@@ -241,6 +241,8 @@ CLAUDE.md の絶対ルール 7（認証情報をコミットしない）を機�
 
 #### 2.9 アセットの上限（A1）
 
+> 2026-12-12 の追記（I-29b）: 改訂版の段階 5A からはスプライトをコミットする形に変わった（005 §14.3、019 §2.3）。検査は生成後ではなくコミットされた `src/img/**` に対して `npm run check:sprites` で行い、`lint.yml` の `node` job（`check:cards`・`check:sprites`・`test:scripts` の step）が実行する。以下の「CI で生成する」「`build:sprites` を実行する」は導入時の記述。
+
 - **対象**: 生成後の `src/img/**`（スプライト生成物と手書きの箱・アイコン画像）。**スプライトは CI で生成する**（コミットしない。仕様書 003 第 5.3 節の確定事項）ため、検査は生成スクリプトの実行後に行う。
 - **ツール【提案】**: Node スクリプト `scripts/lint/check-assets.mjs`（寸法の取得に `image-size` を使う。純 JS で WebP / PNG / JPEG に対応し、`sharp` のようなネイティブ依存を持たない）。生成スクリプト自体は T-009 が `scripts/` に定義する（本書の対象外）。
 - **検査内容と上限【確認】【提案】**: 上限の出典は仕様書 003 第 5.1 節（BGA 公式 [Img](https://en.doc.boardgamearena.com/Game_art:_img_directory) と [Checklist](https://en.doc.boardgamearena.com/Pre-release_checklist)）。
