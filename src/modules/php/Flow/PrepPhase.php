@@ -315,6 +315,7 @@ final class PrepPhase
                 'facedownCount' => $this->cards->count(Zone::Facedown, $playerId),
                 'prepCount' => $this->cards->count(Zone::Prep, $playerId),
                 'outputNow' => $this->calculator->outputNow($playerId),
+                'rigCards' => $this->calculator->rigCards($playerId),
             ];
         }
         return new Notification(null, 'countersUpdate', '', ['players' => $players]);

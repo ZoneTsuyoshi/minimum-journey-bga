@@ -117,7 +117,7 @@ final class StatsRecorderTest extends TestCase
     public function testEndReasonRoundsAndCharm(): void
     {
         $this->recorder->recordNotifications([self::n('gameEndTriggered', ['reason' => 'pile8'])], 3);
-        self::assertSame(StatsRecorder::END_REASON_PILE8, $this->store->table['end_reason']);
+        self::assertSame(StatsRecorder::END_REASON_FARTHEST_PILE, $this->store->table['end_reason']);
         $this->recorder->recordNotifications([self::n('gameEndTriggered', ['reason' => 'unknown'])], 3);
         self::assertSame(StatsRecorder::END_REASON_UNKNOWN, $this->store->table['end_reason']);
 

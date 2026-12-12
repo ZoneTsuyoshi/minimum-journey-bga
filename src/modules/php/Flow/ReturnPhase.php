@@ -57,7 +57,7 @@ final class ReturnPhase
     {
         $this->globals->setPhase(GlobalValues::PHASE_RETURN);
 
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
+        $charm = $this->cards->list(Zone::Amulet)[0] ?? null;
         if ($charm === null) {
             return new ExploreStepResult('next', []);
         }
@@ -70,7 +70,7 @@ final class ReturnPhase
 
         $notifications = [];
         if ($newHolder !== null && $newHolder !== $charm->locationArg) {
-            $this->cards->move($charm, Zone::Charm, $newHolder, 0);
+            $this->cards->move($charm, Zone::Amulet, $newHolder, 0);
             $notifications[] = new Notification(
                 null,
                 'amuletMoved',
@@ -240,8 +240,8 @@ final class ReturnPhase
         }
 
         // 補充中に尽きた場合も終了条件を満たす（Q-19、E11）。次のラウンドは行わない
-        if ($this->cards->count(Zone::ExploreDeck, 8) === 0) {
-            array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_PILE8, 0));
+        if ($this->cards->count(Zone::ExploreDeck, GameSetup::farthestCost()) === 0) {
+            array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_FARTHEST_PILE, 0));
         }
 
         return new ExploreStepResult(RoundFlow::afterRefill($this->globals->gameEndTriggered()), $notifications);
@@ -254,7 +254,7 @@ final class ReturnPhase
      */
     public function finalScoring(array $seatOrder): FinalScoringResult
     {
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
+        $holder = $this->cards->amuletHolders()[0] ?? null;
         $unknownAcquirer = $this->globals->unknownAcquirer();
 
         $scores = [];
@@ -262,7 +262,7 @@ final class ReturnPhase
         foreach ($seatOrder as $playerId) {
             $score = FinalScorer::score(
                 $this->deckCardNos($playerId),
-                $charm !== null && $charm->locationArg === $playerId,
+                $holder === $playerId,
                 $unknownAcquirer === $playerId,
             );
             $scores[$playerId] = $score;

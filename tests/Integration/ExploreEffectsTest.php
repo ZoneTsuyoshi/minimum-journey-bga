@@ -274,7 +274,7 @@ final class ExploreEffectsTest extends DatabaseTestCase
         $this->begin([self::A], [self::A => 4]);
         $result = $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(11)[0]->id, 8);
         self::assertTrue($this->globals->gameEndTriggered());
-        self::assertSame(GlobalValues::END_PILE8, $this->globals->endReason());
+        self::assertSame(GlobalValues::END_FARTHEST_PILE, $this->globals->endReason());
         self::assertCount(1, self::named($result->notifications, 'gameEndTriggered'));
     }
 
@@ -311,7 +311,7 @@ final class ExploreEffectsTest extends DatabaseTestCase
         self::assertSame([], $this->rowCosts(self::A), '使わなければ探査できない');
 
         $result = $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(13)[0]->id, null);
-        self::assertSame(Zone::Removed, $this->cards->findByCardNo(13)[0]->zone);
+        self::assertSame(Zone::Void, $this->cards->findByCardNo(13)[0]->zone);
         self::assertSame([$r->id => 3], $this->rowCosts(self::A));
         self::assertSame(3, $this->players->exploreOutput(self::A), '探査出力は再計算しない');
         $removed = self::named($result->notifications, 'cardsRemoved')[0];
@@ -326,8 +326,8 @@ final class ExploreEffectsTest extends DatabaseTestCase
         $this->begin([self::A], [self::A => 3]);
         $result = $this->phase->useOnExplore(self::A, $map->id, null);
 
-        self::assertSame(Zone::Removed, $this->cards->get($host->id)->zone);
-        self::assertSame(Zone::Removed, $this->cards->get($map->id)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($host->id)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($map->id)->zone);
         $removed = self::named($result->notifications, 'cardsRemoved')[0];
         self::assertSame($host->id, $removed->args['card']['id']);
         self::assertSame($map->id, $removed->args['attached_card']['id']);

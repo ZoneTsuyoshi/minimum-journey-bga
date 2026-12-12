@@ -36,6 +36,7 @@ final class AcquirePhase
         private readonly CardRepository $cards,
         private readonly GlobalValues $globals,
         callable $playerName,
+        private readonly ExploreOutputCalculator $calculator,
     ) {
         $this->playerName = $playerName;
         $this->removal = new CardRemoval($cards, $playerName);
@@ -166,8 +167,7 @@ final class AcquirePhase
      */
     public function excludePrepOptional(int $playerId, ?int $cardId): ExploreStepResult
     {
-        $holder = $this->cards->list(Zone::Charm)[0] ?? null;
-        if ($holder === null || $holder->locationArg !== $playerId) {
+        if (($this->cards->amuletHolders()[0] ?? null) !== $playerId) {
             throw new ExploreRuleViolation(ExploreRuleViolation::NOT_YOUR_TURN);
         }
         $notifications = [];
@@ -349,7 +349,7 @@ final class AcquirePhase
     public function deckCandidates(int $playerId): array
     {
         $cards = [];
-        foreach ([Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown] as $zone) {
+        foreach (Zone::deckZones() as $zone) {
             foreach ($this->cards->list($zone, $playerId) as $card) {
                 $cards[] = $card;
             }
@@ -443,6 +443,7 @@ final class AcquirePhase
             'deckCount' => $this->cards->count(Zone::Deck, $playerId),
             'facedownCount' => $this->cards->count(Zone::Facedown, $playerId),
             'acquiredCount' => $this->cards->count(Zone::Acquired, $playerId),
+            'rigCards' => $this->calculator->rigCards($playerId),
         ]]]);
     }
 }

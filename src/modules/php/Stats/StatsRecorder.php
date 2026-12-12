@@ -15,7 +15,7 @@ use Bga\Games\MinimumJourney\Material\CardKey;
 final class StatsRecorder
 {
     public const END_REASON_UNKNOWN = 1;
-    public const END_REASON_PILE8 = 2;
+    public const END_REASON_FARTHEST_PILE = 2;
 
     private const TABLE_INT = [
         'rounds_played', 'prep_steps', 'solo_draw_rounds', 'all_stop_rounds', 'end_reason',
@@ -87,7 +87,7 @@ final class StatsRecorder
                 case 'gameEndTriggered':
                     $this->store->tableSet('end_reason', ($n->args['reason'] ?? null) === GlobalValues::END_UNKNOWN
                         ? self::END_REASON_UNKNOWN
-                        : self::END_REASON_PILE8);
+                        : self::END_REASON_FARTHEST_PILE);
                     break;
                 case 'finalScore':
                     $this->store->playerSet('deck_size_final', $playerId, (int) ($n->args['deck_size'] ?? 0));

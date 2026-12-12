@@ -70,7 +70,7 @@ final class DrawResolverTest extends DatabaseTestCase
         $this->addPlayers($this->ids);
         $this->globals->setRoundNo(2);
         $this->amulet = $amulet;
-        $this->cards->create(57, 0, Zone::Charm, $amulet);
+        $this->cards->create(57, 0, Zone::Amulet, $amulet);
         $this->resolver = new DrawResolver(
             $this->cards,
             $this->players,
@@ -1613,7 +1613,7 @@ final class DrawResolverTest extends DatabaseTestCase
         $this->resolver->zombieLaser(self::C);
         self::assertSame('done', $this->resolver->advance()->transition);
         self::assertNull($this->globals->lockedCard());
-        self::assertSame(0, $this->cards->count(Zone::Removed));
+        self::assertSame(0, $this->cards->count(Zone::Void));
         self::assertSame(Zone::Row, $this->cards->get($x->id)->zone);
     }
 

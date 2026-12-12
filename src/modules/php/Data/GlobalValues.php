@@ -23,7 +23,8 @@ final class GlobalValues
     public const PHASE_RETURN = 'return';
 
     public const END_UNKNOWN = 'unknown';
-    public const END_PILE8 = 'pile8';
+    /** 終了理由: 最も遠い探査山札（5A はコスト 8）が尽きた。値の文字列は統計・通知の reason に出るので 'pile8' のまま（018 §10-3） */
+    public const END_FARTHEST_PILE = 'pile8';
 
     /** next_choice_records の restrictions[].mode（NEXT_CHOICE_RESTRICTION の params['mode'] と同じ値） */
     public const RESTRICT_DRAW_ONLY = 'DRAW_ONLY';
@@ -34,7 +35,7 @@ final class GlobalValues
     }
 
     /**
-     * 007 §4.2 の初期値を書く（setupNewGame 用）。pile8_initial などの開始時の基準値は別に set する。
+     * 007 §4.2 の初期値を書く（setupNewGame 用）。farthest_pile_initial などの開始時の基準値は別に set する。
      */
     public function initialize(): void
     {
@@ -297,7 +298,7 @@ final class GlobalValues
 
     public function setEndReason(?string $reason): void
     {
-        if ($reason !== null && !in_array($reason, [self::END_UNKNOWN, self::END_PILE8], true)) {
+        if ($reason !== null && !in_array($reason, [self::END_UNKNOWN, self::END_FARTHEST_PILE], true)) {
             throw new \InvalidArgumentException("invalid end_reason: $reason");
         }
         $this->globals->set('end_reason', $reason);
@@ -313,14 +314,15 @@ final class GlobalValues
         $this->globals->set('unknown_acquirer', $playerId);
     }
 
-    public function pile8Initial(): int
+    /** 開始時の最も遠い探査山札（5A はコスト 8）の枚数 */
+    public function farthestPileInitial(): int
     {
-        return (int) $this->globals->get('pile8_initial', 0);
+        return (int) $this->globals->get('farthest_pile_initial', 0);
     }
 
-    public function setPile8Initial(int $value): void
+    public function setFarthestPileInitial(int $value): void
     {
-        $this->globals->set('pile8_initial', $value);
+        $this->globals->set('farthest_pile_initial', $value);
     }
 
     public function pilesInitialTotal(): int

@@ -6,9 +6,10 @@ namespace Bga\Games\MinimumJourney\Flow;
 
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
+use Bga\Games\MinimumJourney\Data\Zone;
 
 /**
- * カードをゲームから除外して通知（N20 cardsRemoved）を作る（004・013・055・058）。
+ * カードをゲームから除外して通知（N20 cardsRemoved。to = 'void'）を作る。除外場（Zone::Void）の location_arg に除外した人を記録する（018 §8-3）（004・013・055・058）。
  * 046 を除外すると付加カードも一緒に除外する（同一カードとして扱う。007 No.5）。
  */
 final class CardRemoval
@@ -31,7 +32,7 @@ final class CardRemoval
     public function remove(int $playerId, Card $card, string $sourceName): Notification
     {
         $attached = $this->cards->attachedTo($card)[0] ?? null;
-        $this->cards->removeFromGame([$card]);
+        $this->cards->removeFromGame([$card], $playerId);
 
         return new Notification(
             null,
@@ -44,6 +45,7 @@ final class CardRemoval
                 'card_name' => DrawEffects::nameOf($card->cardNo),
                 'attached_card' => $attached === null ? null : DrawEffects::cardView($attached),
                 'from' => $card->zone->value,
+                'to' => Zone::Void->value,
                 'source_name' => $sourceName,
                 'i18n' => ['card_name', 'source_name'],
             ],

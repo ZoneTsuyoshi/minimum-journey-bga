@@ -29,18 +29,51 @@ final class ExploreOutputCalculator
      */
     public function total(int $playerId): int
     {
+        return $this->powerMod($playerId)[1]->total();
+    }
+
+    /**
+     * 準備場のカードごとの現在の探査力と名声（N33 countersUpdate と getAllDatas の rigCards。018 §11-3）。
+     * power は探査力変動（上限・書き換え）の適用後の値（横向きは 0）、fame は印字の名声＋付加カードの印字の名声。
+     * 準備場の並び（card_order の昇順）。
+     *
+     * @return list<array{id: int, power: int, fame: int}>
+     */
+    public function rigCards(int $playerId): array
+    {
+        [$prep, $result] = $this->powerMod($playerId);
+        $views = [];
+        foreach ($prep as $i => $card) {
+            $fame = (CardDefinitions::get(sprintf('%03d', $card->cardNo))->fame ?? 0);
+            foreach ($this->cards->attachedTo($card) as $attached) {
+                $fame += CardDefinitions::get(sprintf('%03d', $attached->cardNo))->fame ?? 0;
+            }
+            $views[] = ['id' => $card->id, 'power' => $result->powers[$i], 'fame' => $fame];
+        }
+        return $views;
+    }
+
+    /**
+     * 準備場のカード（並び順）と、探査力変動の計算結果（powers は同じ並び）。
+     *
+     * @return array{0: list<\Bga\Games\MinimumJourney\Data\Card>, 1: PowerModResult}
+     */
+    private function powerMod(int $playerId): array
+    {
+        $prep = $this->cards->list(Zone::Prep, $playerId);
         $inputs = [];
-        foreach ($this->cards->list(Zone::Prep, $playerId) as $card) {
+        foreach ($prep as $card) {
             $definition = CardDefinitions::get(sprintf('%03d', $card->cardNo));
             $attached = $this->cards->attachedTo($card)[0] ?? null;
             $inputs[] = new PrepCardInput($card->cardNo, $definition->power ?? 0, $card->sideways, $attached?->cardNo);
         }
-        return PowerMod::apply(
+        $result = PowerMod::apply(
             $inputs,
             $this->globals->roundNo(),
             $this->heldCharmCardNo($playerId),
             $this->leftNeighborPrepCount($playerId),
-        )->total();
+        );
+        return [$prep, $result];
     }
 
     /**
@@ -48,7 +81,7 @@ final class ExploreOutputCalculator
      */
     private function heldCharmCardNo(int $playerId): ?int
     {
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
+        $charm = $this->cards->list(Zone::Amulet)[0] ?? null;
         return $charm !== null && $charm->locationArg === $playerId ? $charm->cardNo : null;
     }
 

@@ -58,7 +58,7 @@ final class RoundFlowTest extends TestCase
     public static function progressionCases(): iterable
     {
         yield 'start' => [8, 8, 38, 38, 0];
-        yield 'pile8 half' => [8, 4, 38, 38, 50];
+        yield 'farthest pile half' => [8, 4, 38, 38, 50];
         yield 'all piles drawn evenly' => [10, 5, 40, 20, 50];
         yield 'other piles drive (0.8 weight)' => [8, 8, 40, 0, 80];
         yield 'cap at 99' => [8, 0, 38, 0, 99];
@@ -67,9 +67,9 @@ final class RoundFlowTest extends TestCase
     }
 
     #[DataProvider('progressionCases')]
-    public function testProgression(int $pile8Initial, int $pile8, int $totalInitial, int $total, int $expected): void
+    public function testProgression(int $farthestPileInitial, int $farthestPile, int $totalInitial, int $total, int $expected): void
     {
-        self::assertSame($expected, RoundFlow::progression($pile8Initial, $pile8, $totalInitial, $total));
+        self::assertSame($expected, RoundFlow::progression($farthestPileInitial, $farthestPile, $totalInitial, $total));
     }
 
     public function testProgressionIsMonotonicAsPilesShrink(): void

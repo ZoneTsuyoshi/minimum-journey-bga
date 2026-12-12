@@ -28,6 +28,12 @@ final class SetupNewGameTest extends DatabaseTestCase
         4 => [2 => 11, 4 => 12, 6 => 10, 8 => 8],
     ];
 
+    /** 人数 => コスト => 規定枚数（016 §3-9。探査山札と列の合計） */
+    private const QUOTA = [
+        3 => [2 => 13, 4 => 13, 6 => 10, 8 => 8],
+        4 => [2 => 15, 4 => 15, 6 => 12, 8 => 10],
+    ];
+
     /**
      * @return iterable<string, array{int, int}>
      */
@@ -58,11 +64,11 @@ final class SetupNewGameTest extends DatabaseTestCase
     {
         $ids = $this->runSetup($count, $seed);
 
-        // 初期カード 4 枚 × 人数 + 漂流カード 52 + 056 + お守り 1
-        self::assertSame(4 * $count + 52 + 1 + 1, $this->countAll());
-        self::assertSame($count === 3 ? 8 : 0, $this->cards->count(Zone::SetupRemoved));
+        // 初期カード 4 枚 × 人数 + 規定枚数の漂流カード（選ばれなかったカードは作らない）+ 056 + お守り 1
+        self::assertSame(4 * $count + array_sum(self::QUOTA[$count]) + 1 + 1, $this->countAll());
+        self::assertSame(0, $this->cards->count(Zone::Void), '除外場は空');
         self::assertSame(1, $this->cards->count(Zone::Unknown));
-        self::assertSame(1, $this->cards->count(Zone::Charm));
+        self::assertSame(1, $this->cards->count(Zone::Amulet));
 
         foreach ($ids as $id) {
             self::assertSame(4, $this->cards->count(Zone::Deck, $id));
@@ -71,42 +77,39 @@ final class SetupNewGameTest extends DatabaseTestCase
             $row = GameSetup::ROW_SIZES[$count][$cost];
             self::assertSame($row, $this->cards->count(Zone::Row, $cost), "row $cost");
             self::assertSame(self::PILE_AFTER[$count][$cost], $this->cards->count(Zone::ExploreDeck, $cost), "pile $cost");
+            self::assertSame(
+                self::QUOTA[$count][$cost],
+                $row + $this->cards->count(Zone::ExploreDeck, $cost),
+                "quota $cost",
+            );
             // 列はスロット 0 から連続
             self::assertSame(
                 range(0, $row - 1),
                 array_map(static fn(Card $c): int => $c->order, $this->cards->list(Zone::Row, $cost)),
             );
         }
-        // 除外は各コスト 2 枚ずつ
-        if ($count === 3) {
-            $byCost = [];
-            foreach ($this->cards->list(Zone::SetupRemoved) as $card) {
-                $cost = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->cost;
-                $byCost[$cost] = ($byCost[$cost] ?? 0) + 1;
-            }
-            ksort($byCost);
-            self::assertSame([2 => 2, 4 => 2, 6 => 2, 8 => 2], $byCost);
-        }
     }
 
     #[DataProvider('playersAndSeeds')]
-    public function testEveryDriftCardExistsOnceAndCostsMatch(int $count, int $seed): void
+    public function testDriftCardsAreUniqueAndCostsMatchAndUnselectedAreNotCreated(int $count, int $seed): void
     {
         $this->runSetup($count, $seed);
 
         $seen = [];
-        foreach ([Zone::ExploreDeck, Zone::Row, Zone::SetupRemoved] as $zone) {
+        foreach ([Zone::ExploreDeck, Zone::Row] as $zone) {
             foreach ($this->cards->list($zone) as $card) {
                 $seen[] = $card->cardNo;
-                if ($zone !== Zone::SetupRemoved) {
-                    $definition = CardDefinitions::get(sprintf('%03d', $card->cardNo));
-                    self::assertSame($definition?->cost, $card->locationArg, "card {$card->cardNo} in {$zone->value}");
-                }
+                $definition = CardDefinitions::get(sprintf('%03d', $card->cardNo));
+                self::assertSame($definition?->cost, $card->locationArg, "card {$card->cardNo} in {$zone->value}");
                 self::assertSame(0, $card->art);
             }
         }
         sort($seen);
-        self::assertSame(range(4, 55), $seen);
+        // 同じカードは 2 枚作られず、選ばれなかったカードは DB のどこにもない
+        self::assertSame(array_values(array_unique($seen)), $seen);
+        self::assertSame(array_sum(self::QUOTA[$count]), count($seen));
+        self::assertSame([], array_diff($seen, range(4, 55)));
+        self::assertSame(array_sum(self::QUOTA[$count]) + 4 * $count + 2, $this->countAll());
 
         $unknown = $this->cards->list(Zone::Unknown)[0];
         self::assertSame(56, $unknown->cardNo);
@@ -143,6 +146,77 @@ final class SetupNewGameTest extends DatabaseTestCase
     }
 
     #[DataProvider('playersAndSeeds')]
+    public function testStarterArtsFollowTheSeatKSets(int $count, int $seed): void
+    {
+        $ids = $this->runSetup($count, $seed);
+
+        $ks = [];
+        foreach ($ids as $id) {
+            $arts = [1 => [], 2 => [], 3 => []];
+            foreach ($this->cards->list(Zone::Deck, $id) as $card) {
+                $arts[$card->cardNo][] = $card->art;
+            }
+            sort($arts[2]);
+            $k = $arts[1][0];
+            // 国旗は k、乗組員は 2k-1 と 2k、初期探査船は k（018 §8-3）
+            self::assertSame([$k], $arts[1]);
+            self::assertSame([2 * $k - 1, 2 * $k], $arts[2]);
+            self::assertSame([$k], $arts[3]);
+            self::assertGreaterThanOrEqual(1, $k);
+            self::assertLessThanOrEqual(6, $k);
+            $ks[] = $k;
+        }
+        self::assertSame($ks, array_values(array_unique($ks)), 'k は人数分が重ならない');
+    }
+
+    public function testStarterKSetsCoverAllSixValuesAcrossSeeds(): void
+    {
+        $seen = [];
+        for ($seed = 1; $seed <= 60; $seed++) {
+            $this->setUp();
+            $ids = $this->runSetup(4, $seed);
+            foreach ($ids as $id) {
+                foreach ($this->cards->list(Zone::Deck, $id) as $card) {
+                    if ($card->cardNo === 1) {
+                        $seen[$card->art] = true;
+                    }
+                }
+            }
+        }
+        ksort($seen);
+        self::assertSame([1, 2, 3, 4, 5, 6], array_keys($seen));
+    }
+
+    #[DataProvider('playersAndSeeds')]
+    public function testRowStartsAtSlotZeroFromTheFarEnd(int $count, int $seed): void
+    {
+        $this->runSetup($count, $seed);
+        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+            $slots = array_map(static fn(Card $c): int => $c->order, $this->cards->list(Zone::Row, $cost));
+            self::assertSame(range(0, GameSetup::ROW_SIZES[$count][$cost] - 1), $slots);
+        }
+    }
+
+    public function testQuotaTablesCoverTwoToSixPlayers(): void
+    {
+        self::assertSame([2, 3, 4, 5, 6], array_keys(GameSetup::QUOTAS));
+        self::assertSame([2, 3, 4, 5, 6], array_keys(GameSetup::ROW_SIZES));
+        foreach (GameSetup::QUOTAS as $count => $costs) {
+            foreach ($costs as $cost => $quota) {
+                // 列は規定枚数の内側。規定枚数は ABYSS を足した全体に収まる（STANDARD だけで足りるのはコスト 2〜8 の 3〜4 人）
+                self::assertLessThan($quota, GameSetup::ROW_SIZES[$count][$cost], "row $count/$cost");
+            }
+        }
+        foreach ([3, 4] as $count) {
+            foreach (GameSetup::EXPLORE_COSTS as $cost) {
+                self::assertSame(self::QUOTA[$count][$cost], GameSetup::QUOTAS[$count][$cost]);
+                self::assertLessThanOrEqual(count(CardDefinitions::byCost($cost)), GameSetup::QUOTAS[$count][$cost]);
+            }
+        }
+        self::assertSame(8, GameSetup::farthestCost());
+    }
+
+    #[DataProvider('playersAndSeeds')]
     public function testIdsAreUniqueAndNotInCreationOrder(int $count, int $seed): void
     {
         $this->runSetup($count, $seed);
@@ -175,7 +249,7 @@ final class SetupNewGameTest extends DatabaseTestCase
         self::assertFalse($this->globals->gameEndTriggered());
         self::assertNull($this->globals->endReason());
         self::assertNull($this->globals->unknownAcquirer());
-        self::assertSame(8, $this->globals->pile8Initial());
+        self::assertSame(8, $this->globals->farthestPileInitial());
         self::assertSame(11 + 12 + 10 + 8, $this->globals->pilesInitialTotal());
     }
 
@@ -195,22 +269,22 @@ final class SetupNewGameTest extends DatabaseTestCase
     {
         $this->runSetup(3, 5);
 
-        self::assertSame(6, $this->globals->pile8Initial());
+        self::assertSame(6, $this->globals->farthestPileInitial());
         self::assertSame(10 + 10 + 8 + 6, $this->globals->pilesInitialTotal());
     }
 
     public function testCharmFaceFollowsOption(): void
     {
         $this->runSetup(4, 1, null);
-        self::assertSame(57, $this->cards->list(Zone::Charm)[0]->cardNo);
+        self::assertSame(57, $this->cards->list(Zone::Amulet)[0]->cardNo);
 
         $this->setUp();
         $this->runSetup(4, 1, GameSetup::CHARM_SAFE_PASSAGE);
-        self::assertSame(57, $this->cards->list(Zone::Charm)[0]->cardNo);
+        self::assertSame(57, $this->cards->list(Zone::Amulet)[0]->cardNo);
 
         $this->setUp();
         $this->runSetup(4, 1, GameSetup::CHARM_MISFORTUNE_WARDING);
-        $charms = $this->cards->list(Zone::Charm);
+        $charms = $this->cards->list(Zone::Amulet);
         self::assertCount(1, $charms);
         self::assertSame(58, $charms[0]->cardNo);
     }
@@ -221,18 +295,30 @@ final class SetupNewGameTest extends DatabaseTestCase
         for ($seed = 1; $seed <= 40; $seed++) {
             $this->setUp();
             $ids = $this->runSetup(3, $seed);
-            $holder = $this->cards->list(Zone::Charm)[0]->locationArg;
+            $holder = $this->cards->list(Zone::Amulet)[0]->locationArg;
             self::assertContains($holder, $ids);
             $holders[$holder] = true;
         }
         self::assertCount(3, $holders, 'every seat should become the holder for some seed');
     }
 
-    public function testTwoPlayersAreRejected(): void
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function unsupportedCounts(): iterable
     {
-        $this->addPlayers([1, 2]);
+        foreach ([1, 2, 5, 6, 7] as $count) {
+            yield "$count players" => [$count];
+        }
+    }
+
+    #[DataProvider('unsupportedCounts')]
+    public function testUnsupportedPlayerCountsAreRejected(int $count): void
+    {
+        $ids = range(1, $count);
+        $this->addPlayers($ids);
         $this->expectException(\InvalidArgumentException::class);
-        (new GameSetup($this->cards, $this->globals, $this->rand))->run([1, 2]);
+        (new GameSetup($this->cards, $this->globals, $this->rand))->run($ids);
     }
 
     public function testShuffleChangesDeckOrderAcrossSeeds(): void
