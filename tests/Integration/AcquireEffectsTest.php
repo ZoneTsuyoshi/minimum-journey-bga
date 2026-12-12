@@ -18,7 +18,7 @@ use Bga\Games\MinimumJourney\Flow\ReturnPhase;
 use MinimumJourneyTests\Support\DatabaseTestCase;
 
 /**
- * 獲得時の効果（004・034・040・055・058。008 §5）と、帰還フェイズ①②との接続を、実 DB で動かす。
+ * 獲得時の効果（107・136・143・155・158。008 §5、018 §8-2）と、帰還フェイズ①②との接続を、実 DB で動かす。
  */
 final class AcquireEffectsTest extends DatabaseTestCase
 {
@@ -190,8 +190,9 @@ final class AcquireEffectsTest extends DatabaseTestCase
 
     // ---- 034 ----
 
-    public function testTc0341CandidatesAreSolarOrMilkyWayOnlyAndTheTwoLowPiles(): void
+    public function testTc0341CandidatesAreExploreFieldCardsWithEffectiveCostFourOrLess(): void
     {
+        // 136（018 §7-2）: 実効コスト 4 以下の探査場のカード（列と探査山札の上）。Unknown（コスト 10）は入らない（Q069）
         $r4 = $this->mk(4, Zone::Row, 2);
         $r19 = $this->mk(19, Zone::Row, 4);
         $this->mk(51, Zone::Row, 8);
@@ -204,6 +205,21 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $c = $this->acquire->freeCandidates(self::A);
         self::assertEqualsCanonicalizing([$r4->id, $r19->id], array_map(static fn(Card $x): int => $x->id, $c['rows']));
         self::assertSame([2, 4], $c['decks']);
+    }
+
+    public function testTc0341CostIsJudgedAfterTheCostModifiersInEffect(): void
+    {
+        // Q319: その時点で効いている増減を反映する。115 を使って手番の間 -2 なら、コスト 6 の列のカードと山札の上が 4 になって入る
+        $this->prep(self::A, 13);
+        $r36 = $this->mk(36, Zone::Row, 6);
+        $this->mk(51, Zone::Row, 8);
+        $this->mk(40, Zone::ExploreDeck, 6);
+        $this->mk(48, Zone::ExploreDeck, 8);
+        $this->begin(self::A, 6);
+        $this->explore->useOnExplore(self::A, $this->card(13)->id, null);
+        $c = $this->acquire->freeCandidates(self::A);
+        self::assertSame([$r36->id], array_map(static fn(Card $x): int => $x->id, $c['rows']), '6 - 2 = 4 は入り、8 - 2 = 6 は入らない');
+        self::assertSame([6], $c['decks'], '山札の上のコスト 6 も 4 になる');
     }
 
     public function testTc0342And0041ChainedColonyCampTriggersAndDustVacuumStays(): void
@@ -266,9 +282,13 @@ final class AcquireEffectsTest extends DatabaseTestCase
 
     public function testDustVacuumIgnoresTheClouded25And26Bans(): void
     {
+        // Q134: 129・130 が止めるのは探査による獲得だけ。効果による獲得は止めない
         $this->prep(self::A, 25, 26);
         $r4 = $this->mk(4, Zone::Row, 2);
-        self::assertSame([$r4->id], array_map(static fn(Card $x): int => $x->id, $this->acquire->freeCandidates(self::A)['rows']), '008 N-12');
+        $this->mk(5, Zone::ExploreDeck, 2);
+        $c = $this->acquire->freeCandidates(self::A);
+        self::assertSame([$r4->id], array_map(static fn(Card $x): int => $x->id, $c['rows']), 'Q134');
+        self::assertSame([2], $c['decks']);
     }
 
     public function testZombieDustVacuumPicksTheHighestFameRowCard(): void
@@ -303,6 +323,16 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertSame([], $this->globals->topAfterShuffle(), '記録は消す');
         self::assertCount(1, self::named($notes, 'beaconPlaced'));
         self::assertArrayNotHasKey('card', self::named($notes, 'beaconPlaced')[0]->args, '新しい ID は載せない');
+    }
+
+    public function testBeaconRecordHasNoPhaseRestrictionAnymore(): void
+    {
+        // 017 U-08 の (a): 143 の獲得時から only_phase を外した。探査フェイズ以外でも、獲得すれば記録する
+        $this->globals->setPhase(GlobalValues::PHASE_RETURN);
+        $beacon = $this->mk(40, Zone::Acquired, self::A, 0);
+        $this->acquire->enqueue($beacon->id, self::A);
+        self::assertSame('finished', $this->acquire->next()->transition);
+        self::assertSame([['player_id' => self::A, 'card_no' => 40]], $this->globals->topAfterShuffle());
     }
 
     public function testTcA2ExcludedBeaconIsNotPlaced(): void

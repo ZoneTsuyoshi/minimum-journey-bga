@@ -50,6 +50,8 @@ final class FameTotals
                 $this->deckCardNos($playerId),
                 $holder === $playerId,
                 $unknownAcquirer === $playerId,
+                null,
+                $this->amuletCardNo(),
             )->fame();
         }
         return $result;
@@ -73,11 +75,21 @@ final class FameTotals
                 $nos,
                 $holder === $playerId,
                 $unknownAcquirer === $playerId,
+                null,
+                $this->amuletCardNo(),
             );
             $result[$playerId] = ['fame' => $score->fame(), 'unknown' => $score->unknownAcquired]
                 + $score->symbols + ['earth' => FinalScorer::earthCount($nos)];
         }
         return $result;
+    }
+
+    /**
+     * 持っているお守りのカード番号（誰も持っていなければ null）。
+     */
+    public function amuletCardNo(): ?int
+    {
+        return $this->cards->list(Zone::Amulet)[0]->cardNo ?? null;
     }
 
     /**

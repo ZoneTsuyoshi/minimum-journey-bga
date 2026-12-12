@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Flow;
 
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\Symbol;
 
 /**
  * 名声の計算と同点処理の符号化（001 §9、008 §3.2、007 §11.2）の純粋な部分。
- * 名声 ＝ デッキのカードの印字の名声の合計 ＋ 名声変動 ＋ お守りの所持者の +1。
- * お守りの印字の名声は足さない（合計 +1 のみ。Q-22）。
+ * 名声 ＝ デッキのカードの印字の名声の合計 ＋ 名声変動 ＋ 持っているお守りの印字の名声（018 §8-4、017 U-14）。
+ * お守りはデッキに含まれないので、デッキの名声（baseFame）とは別に 1 回だけ足す。
  */
 final class FinalScorer
 {
@@ -26,14 +27,20 @@ final class FinalScorer
      * @param bool $isCharmHolder 帰還フェイズ①の移動後のお守りの所持者か
      * @param bool $unknownAcquired 未確認帯域の獲得者か
      * @param int|null $modifier 名声変動の合計。null なら FameModifiers から計算する
+     * @param int|null $amuletCardNo 持っているお守りのカード番号（typeId）。null なら 157（表裏とも印字の名声は同じ）
      */
-    public static function score(array $deckCardNos, bool $isCharmHolder, bool $unknownAcquired, ?int $modifier = null): FinalScore
-    {
+    public static function score(
+        array $deckCardNos,
+        bool $isCharmHolder,
+        bool $unknownAcquired,
+        ?int $modifier = null,
+        ?int $amuletCardNo = null,
+    ): FinalScore {
         $symbols = self::symbolCounts($deckCardNos);
         return new FinalScore(
             self::baseFame($deckCardNos),
             $modifier ?? FameModifiers::total($deckCardNos, $isCharmHolder),
-            $isCharmHolder ? 1 : 0,
+            $isCharmHolder ? self::amuletFame($amuletCardNo ?? CardKey::SafeVoyageCharm->typeId()) : 0,
             $unknownAcquired,
             $symbols,
             self::aux($unknownAcquired, $symbols),
@@ -41,7 +48,15 @@ final class FinalScorer
     }
 
     /**
-     * デッキのカードの印字の名声の合計。お守りのカードが混ざっていても足さない。
+     * お守りのカードの印字の名声。
+     */
+    public static function amuletFame(int $cardNo): int
+    {
+        return CardDefinitions::get(sprintf('%03d', $cardNo))->fame ?? 0;
+    }
+
+    /**
+     * デッキのカードの印字の名声の合計。お守りのカードが混ざっていても足さない（お守りの名声は amuletFame）。
      *
      * @param list<int> $cardNos
      */

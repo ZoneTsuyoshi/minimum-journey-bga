@@ -34,6 +34,13 @@ abstract class DatabaseTestCase extends TestCase
         $this->players = new PlayerValues($this->db);
     }
 
+    protected function tearDown(): void
+    {
+        // 循環参照のまま残ったオブジェクトが DB 接続を握り続け、テストが増えると MariaDB の接続数の上限（151）に達する
+        gc_collect_cycles();
+        parent::tearDown();
+    }
+
     /**
      * @param list<int> $ids
      */

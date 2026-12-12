@@ -44,29 +44,30 @@ final class ExploreRules
         $rowTargets = [];
         foreach ($rowCards as $card) {
             $symbols = $card['symbols'] ?? [CostContext::pileSymbol($card['cost'])];
-            if ($context->rowBanned($symbols)) {
+            $effective = $context->effective($card['cost'], $symbols);
+            if ($context->banned('row', $effective)) {
                 continue;
             }
-            $effective = $context->effective($card['cost'], $symbols);
             if ($sumCost + $effective <= $output) {
                 $rowTargets[] = ['cardId' => $card['cardId'], 'slot' => $card['slot'], 'cost' => $card['cost'], 'effectiveCost' => $effective];
             }
         }
 
         $unknownTarget = null;
-        if ($unknownCardId !== null && !$context->unknownBanned()) {
+        if ($unknownCardId !== null) {
             $effective = $context->effective(self::UNKNOWN_COST, [Symbol::Unknown]);
-            if ($sumCost + $effective <= $output) {
+            if (!$context->banned('unknown', $effective) && $sumCost + $effective <= $output) {
                 $unknownTarget = ['cardId' => $unknownCardId, 'effectiveCost' => $effective];
             }
         }
 
-        // 山札の上は、必要な出力が山札のコスト（列のカードのコストと同じ）。025・026 の禁止は及ばない（FAQ 7）
+        // 山札の上は、必要な出力が山札のコスト（列のカードのコストと同じ）。129 の禁止は及ばない（列のカードだけ。016 No.20）。
+        // 130 の禁止は実効コストで及ぶ（Q135）
         $deckTargets = [];
         ksort($deckCounts);
         foreach ($deckCounts as $cost => $count) {
             $effective = $context->effective($cost, [CostContext::pileSymbol($cost)]);
-            if ($count > 0 && $sumCost + $effective <= $output) {
+            if ($count > 0 && !$context->banned('deck', $effective) && $sumCost + $effective <= $output) {
                 $deckTargets[] = ['cost' => $cost, 'effectiveCost' => $effective, 'count' => $count];
             }
         }

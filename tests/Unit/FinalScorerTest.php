@@ -33,15 +33,26 @@ final class FinalScorerTest extends TestCase
         self::assertSame(3, FinalScorer::baseFame([1, 58]));
     }
 
-    public function testCharmHolderGetsExactlyPlusOne(): void
+    public function testCharmHolderGetsThePrintedFameOfTheAmuletOnce(): void
     {
+        // 018 §8-4: お守りの所持者は、お守りのカードの印字の名声（157・158 は 1）を 1 回だけ足す
         $holder = FinalScorer::score([1, 2], true, false, 0);
         $other = FinalScorer::score([1, 2], false, false, 0);
         self::assertSame(5, $holder->base);
-        self::assertSame(1, $holder->charmBonus);
+        self::assertSame(1, $holder->amuletFame);
         self::assertSame(6, $holder->fame());
-        self::assertSame(0, $other->charmBonus);
+        self::assertSame(0, $other->amuletFame);
         self::assertSame(5, $other->fame());
+        self::assertSame(1, FinalScorer::score([1, 2], true, false, 0, 58)->amuletFame, '厄除けのお守り（158）の面でも 1');
+        self::assertSame(1, FinalScorer::amuletFame(57));
+        self::assertSame(1, FinalScorer::amuletFame(58));
+    }
+
+    public function testAmuletInTheDeckListIsNotCountedTwice(): void
+    {
+        // お守りのカードがデッキの一覧に混ざっていても、デッキの名声には入らず、お守りの名声として 1 回だけ
+        self::assertSame(3 + 1, FinalScorer::score([1, 57], true, false, 0)->fame());
+        self::assertSame(3, FinalScorer::score([1, 57], false, false, 0)->fame());
     }
 
     public function testModifierIsAddedAndDefaultsToZeroUntilCardEffects(): void
