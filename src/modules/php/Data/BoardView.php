@@ -9,7 +9,7 @@ use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
  * getAllDatas に載せる盤面（仕様書 007 §8.2 のうち骨格に必要な分）。
- * 山札・探査山札は枚数のみ。facedown・setup_removed・prep_choice は含めない（007 §8.1）。
+ * 山札・探査山札は枚数のみ。facedown・prep_choice は含めない（007 §8.1）。除外場（void）は全員に公開する（018 §8-3）。
  * 準備場（付加カード込み）と獲得カードは公開情報なので全員に返す（007 §8.2）。
  * 除外・名声などは I-05 以降で足す。
  */
@@ -40,7 +40,7 @@ final class BoardView
         }
 
         $unknown = $this->cards->list(Zone::Unknown);
-        $charm = $this->cards->list(Zone::Charm);
+        $charm = $this->cards->list(Zone::Amulet);
         $locked = $this->globals->lockedCard();
 
         $finished = $this->players->prepFinishedMap();
@@ -66,6 +66,7 @@ final class BoardView
                 'isHalved' => $this->players->isHalved($playerId),
                 'output' => $this->players->exploreOutput($playerId),
                 'outputNow' => $this->calculator?->outputNow($playerId) ?? 0,
+                'rigCards' => $this->calculator?->rigCards($playerId) ?? [],
             ];
         }
 
@@ -75,6 +76,10 @@ final class BoardView
             'playerOrder' => $playerOrder,
             'piles' => $piles,
             'rows' => $rows,
+            'void' => array_map(
+                static fn(Card $card): array => self::cardView($card) + ['by' => $card->locationArg],
+                $this->cards->voidCards(),
+            ),
             'unknown' => $unknown === [] ? null : self::cardView($unknown[0]),
             'charm' => $charm === [] ? null : ['card' => self::cardView($charm[0]), 'holder' => $charm[0]->locationArg],
             'lockedCard' => $locked === null ? null : ['playerId' => $locked['player_id'], 'cardId' => $locked['card_id']],

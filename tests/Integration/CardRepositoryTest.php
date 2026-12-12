@@ -216,8 +216,39 @@ final class CardRepositoryTest extends DatabaseTestCase
 
         $this->cards->removeFromGame([$host]);
 
-        self::assertSame(Zone::Removed, $this->cards->get($attached->id)->zone);
-        self::assertSame(2, $this->cards->count(Zone::Removed));
+        self::assertSame(Zone::Void, $this->cards->get($attached->id)->zone);
+        self::assertSame(2, $this->cards->count(Zone::Void));
+    }
+
+    public function testVoidKeepsTheRemoverAndTheRemovalOrder(): void
+    {
+        $a = $this->cards->create(5, 0, Zone::Prep, self::P1, 1);
+        $b = $this->cards->create(6, 0, Zone::Deck, self::P2, 1);
+        $c = $this->cards->create(7, 0, Zone::Acquired, self::P1, 1);
+
+        // 除外した人が違っても、除外場全体の通し番号が付く（先の除外が小さい）
+        $this->cards->removeFromGame([$b], self::P2);
+        $this->cards->removeFromGame([$a, $c], self::P1);
+
+        $void = $this->cards->voidCards();
+        self::assertSame([$b->id, $a->id, $c->id], array_map(static fn(Card $x): int => $x->id, $void));
+        self::assertSame([self::P2, self::P1, self::P1], array_map(static fn(Card $x): int => $x->locationArg, $void));
+        self::assertSame([1, 2, 3], array_map(static fn(Card $x): int => $x->order, $void));
+        self::assertSame(Zone::Void, $void[0]->zone);
+        self::assertSame('void', Zone::Void->value);
+        self::assertSame('amulet', Zone::Amulet->value);
+    }
+
+    public function testDeckZonesAreTheFourPlayerZones(): void
+    {
+        self::assertSame([Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown], Zone::deckZones());
+    }
+
+    public function testAmuletHoldersReturnsTheHolderIds(): void
+    {
+        self::assertSame([], $this->cards->amuletHolders());
+        $this->cards->create(57, 0, Zone::Amulet, self::P2);
+        self::assertSame([self::P2], $this->cards->amuletHolders());
     }
 
     public function testMovingNon046DoesNotMoveAttachedLookalike(): void

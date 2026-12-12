@@ -67,16 +67,16 @@ final class RoundFlow
     /**
      * ゲーム進行度（0〜99。006 §8）。探査山札の消費で測る。
      *
-     * @param int $pile8Initial 開始時のコスト 8 の探査山札の枚数
-     * @param int $pile8 現在のコスト 8 の探査山札の枚数
+     * @param int $farthestPileInitial 開始時の最も遠い探査山札（5A はコスト 8）の枚数
+     * @param int $farthestPile 現在の最も遠い探査山札の枚数
      * @param int $totalInitial 開始時の全探査山札の合計
      * @param int $total 現在の全探査山札の合計
      */
-    public static function progression(int $pile8Initial, int $pile8, int $totalInitial, int $total): int
+    public static function progression(int $farthestPileInitial, int $farthestPile, int $totalInitial, int $total): int
     {
-        $g8 = $pile8Initial > 0 ? 1 - $pile8 / $pile8Initial : 0.0;
+        $gFarthest = $farthestPileInitial > 0 ? 1 - $farthestPile / $farthestPileInitial : 0.0;
         $gAll = $totalInitial > 0 ? 1 - $total / $totalInitial : 0.0;
-        $progress = (int) floor(100 * max($g8, 0.8 * $gAll));
+        $progress = (int) floor(100 * max($gFarthest, 0.8 * $gAll));
         return max(0, min($progress, 99));
     }
 }

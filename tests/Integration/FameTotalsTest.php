@@ -31,7 +31,7 @@ final class FameTotalsTest extends DatabaseTestCase
         $totals = $this->start()->totals(self::PLAYER_IDS);
 
         $starter = 3 + 2 + 2 + 1; // 国旗 + 乗組員 2 枚 + 初期探査船
-        $charm = $this->cards->list(Zone::Charm)[0];
+        $charm = $this->cards->list(Zone::Amulet)[0];
         foreach (self::PLAYER_IDS as $playerId) {
             self::assertSame($starter + ($charm->locationArg === $playerId ? 1 : 0), $totals[$playerId]);
         }
@@ -72,7 +72,7 @@ final class FameTotalsTest extends DatabaseTestCase
         self::assertSame($before[$a] + 10, $after[$a], '未確定帯域の名声 10 を足す');
         self::assertSame($before[$b] - 3, $after[$b], '除外した国旗の名声 3 を引く');
         self::assertSame(
-            FinalScorer::score($fame->deckCardNos($a), $this->cards->list(Zone::Charm)[0]->locationArg === $a, true)->fame(),
+            FinalScorer::score($fame->deckCardNos($a), $this->cards->list(Zone::Amulet)[0]->locationArg === $a, true)->fame(),
             $after[$a],
             '最終得点と同じ計算',
         );
