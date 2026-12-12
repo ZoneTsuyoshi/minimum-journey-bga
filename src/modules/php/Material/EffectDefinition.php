@@ -46,6 +46,14 @@ final readonly class EffectDefinition
     }
 
     /**
+     * 借りた効果が他の人に作用しうるか（018 §5-4。優先度 2 の同時の組の区切りになる）。5A は観測衛星だけ。
+     */
+    public function interferes(): bool
+    {
+        return $this->kind === EffectKind::CopyDrawEffect;
+    }
+
+    /**
      * 止める効果に止められないか。優先度 6 のドロー時効果は止められない（R5。ビッグバンの種）。
      */
     public function isImmuneToSuppression(): bool

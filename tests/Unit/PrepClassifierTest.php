@@ -18,14 +18,25 @@ final class PrepClassifierTest extends TestCase
     private const SEATS = [11, 12, 13, 14];
 
     /**
+     * 次の準備選択への記録（018 §8-1 の形）。読みやすさのために、force_draw・draw_only・stop_only・late の短い書き方で上書きできる
+     * （draw_only・stop_only は優先度 1 の記録として、書いた順の seq で並べる）。
+     *
      * @param array<string, mixed> $override
-     * @return array{force_draw: bool, draw_only: list<int>, stop_only: list<int>, late: int|null}
+     * @return array{forceDraw: bool, restrictions: list<array{player: int, mode: string, priority: int, seq: int}>, late: int|null}
      */
     private static function records(array $override = []): array
     {
-        /** @var array{force_draw: bool, draw_only: list<int>, stop_only: list<int>, late: int|null} $merged */
-        $merged = array_replace(GlobalValues::emptyNextChoiceRecords(), $override);
-        return $merged;
+        $records = GlobalValues::emptyNextChoiceRecords();
+        $records['forceDraw'] = (bool) ($override['force_draw'] ?? false);
+        $records['late'] = isset($override['late']) ? (int) $override['late'] : null;
+        $seq = 0;
+        foreach ((array) ($override['draw_only'] ?? []) as $player) {
+            $records['restrictions'][] = ['player' => (int) $player, 'mode' => GlobalValues::RESTRICT_DRAW_ONLY, 'priority' => 1, 'seq' => $seq++];
+        }
+        foreach ((array) ($override['stop_only'] ?? []) as $player) {
+            $records['restrictions'][] = ['player' => (int) $player, 'mode' => GlobalValues::RESTRICT_STOP_ONLY, 'priority' => 1, 'seq' => $seq++];
+        }
+        return $records;
     }
 
     /**
@@ -224,5 +235,36 @@ final class PrepClassifierTest extends TestCase
 
         self::assertSame('allStop', $plan->transition);
         self::assertSame([], $plan->stoppers);
+    }
+
+    /** 同じ人に 128 と 132 の記録があるとき、同じ優先度は後の記録が勝つ（018 §8-1、Q338） */
+    public function testLaterRestrictionOfTheSamePriorityWins(): void
+    {
+        $records = GlobalValues::emptyNextChoiceRecords();
+        $records['restrictions'] = [
+            ['player' => 11, 'mode' => GlobalValues::RESTRICT_DRAW_ONLY, 'priority' => 1, 'seq' => 0],
+            ['player' => 11, 'mode' => GlobalValues::RESTRICT_STOP_ONLY, 'priority' => 1, 'seq' => 3],
+            ['player' => 12, 'mode' => GlobalValues::RESTRICT_STOP_ONLY, 'priority' => 1, 'seq' => 1],
+            ['player' => 12, 'mode' => GlobalValues::RESTRICT_DRAW_ONLY, 'priority' => 1, 'seq' => 4],
+        ];
+
+        $plan = PrepClassifier::plan(self::SEATS, [], self::deckCounts(), $records);
+
+        self::assertSame(PrepChoice::Stop, $plan->fixed[11]);
+        self::assertSame(PrepChoice::Draw, $plan->fixed[12]);
+    }
+
+    /** 優先度が大きい記録（先に解決した方）が、後の記録に勝つ（018 §8-1） */
+    public function testHigherPriorityRestrictionWinsOverALaterOne(): void
+    {
+        $records = GlobalValues::emptyNextChoiceRecords();
+        $records['restrictions'] = [
+            ['player' => 11, 'mode' => GlobalValues::RESTRICT_DRAW_ONLY, 'priority' => 2, 'seq' => 0],
+            ['player' => 11, 'mode' => GlobalValues::RESTRICT_STOP_ONLY, 'priority' => 1, 'seq' => 1],
+        ];
+
+        $plan = PrepClassifier::plan(self::SEATS, [], self::deckCounts(), $records);
+
+        self::assertSame(PrepChoice::Draw, $plan->fixed[11]);
     }
 }

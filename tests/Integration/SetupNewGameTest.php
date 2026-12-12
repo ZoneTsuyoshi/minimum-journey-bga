@@ -7,7 +7,7 @@ namespace MinimumJourneyTests\Integration;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
-use Bga\Games\MinimumJourney\Data\ResolveLevel;
+use Bga\Games\MinimumJourney\Data\ResolveCursor;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
@@ -169,7 +169,8 @@ final class SetupNewGameTest extends DatabaseTestCase
         self::assertSame([], $this->globals->prepSelectors());
         self::assertNull($this->globals->prepLatePlayer());
         self::assertSame(GlobalValues::emptyNextChoiceRecords(), $this->globals->nextChoiceRecords());
-        self::assertSame(ResolveLevel::Init, $this->globals->resolveLevel());
+        self::assertEquals(ResolveCursor::idle(), $this->globals->resolveCursor());
+        self::assertSame([], $this->globals->drawFilters());
         self::assertNull($this->globals->exploreState());
         self::assertFalse($this->globals->gameEndTriggered());
         self::assertNull($this->globals->endReason());
