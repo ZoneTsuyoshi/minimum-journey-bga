@@ -252,6 +252,21 @@ final class ExploreEffectsTest extends DatabaseTestCase
         self::assertContains($top->id, array_keys($this->rowCosts(self::A)), '直ちに探査できる');
     }
 
+    public function testRadarAddsToMaxSlotPlusOneEvenWhenTheRowHasAHole(): void
+    {
+        $this->prep(self::A, 11);
+        $top = $this->mk(22, Zone::ExploreDeck, 4, 1);
+        $this->mk(5, Zone::ExploreDeck, 4, 0);
+        $this->mk(19, Zone::Row, 4, 0);
+        $this->mk(20, Zone::Row, 4, 3);
+        self::assertSame('onExplore', $this->begin([self::A], [self::A => 4]));
+
+        $result = $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(11)[0]->id, 4);
+
+        self::assertSame(4, $this->cards->get($top->id)->order, '穴（1・2）には入らず、探査山札の隣（最大 + 1）');
+        self::assertSame(4, self::named($result->notifications, 'rowCardAdded')[0]->args['slot']);
+    }
+
     public function testTc0112TheLastEightCostCardTriggersTheEndFlagButTheRoundContinues(): void
     {
         $this->prep(self::A, 11);

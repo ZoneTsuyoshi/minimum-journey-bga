@@ -234,7 +234,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame($deck2 - 2, $this->cards->count(Zone::ExploreDeck, 2));
         self::assertSame($deck8 - 1, $this->cards->count(Zone::ExploreDeck, 8));
         $slots = array_map(static fn(Card $c): int => $c->order, $this->cards->list(Zone::Row, 2));
-        self::assertSame(range(0, $sizes[2] - 1), $slots, '左に詰めてから埋める');
+        self::assertSame(range(0, $sizes[2] - 1), $slots, '0 の側（探査山札から遠い端）に詰めてから埋める');
 
         $notes = self::named($result->notifications, 'rowRefilled');
         self::assertCount(2, $notes, '補充のあったコストだけ');
@@ -242,14 +242,14 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame(
             range($sizes[2] - 2, $sizes[2] - 1),
             array_map(static fn(array $e): int => $e['slot'], $notes[0]->args['cards']),
-            '左に詰めてから、空いた右側に入る',
+            '0 の側に詰めてから、探査山札に近い側の空きに入る',
         );
         self::assertSame(8, $notes[1]->args['cost']);
         self::assertFalse($this->globals->gameEndTriggered());
     }
 
     /**
-     * 011 で規定より 1 枚伸びた 3 人用のコスト 2 の列（スロット 0〜3）を作る。
+     * 113 で規定より 1 枚伸びた 3 人用のコスト 2 の列（スロット 0〜3）を作る。
      *
      * @return list<Card> スロット順
      */
@@ -260,7 +260,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         return $this->cards->list(Zone::Row, 2);
     }
 
-    public function testRefillCompactsTheRowExtendedBy011WhenTheLeftCardIsTaken(): void
+    public function testRefillCompactsTheRowExtendedBy011WhenTheSlot0CardIsTaken(): void
     {
         $this->start(3);
         $row = $this->extendedRow();
@@ -298,9 +298,35 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame([$row[2]->id, $row[3]->id], array_map(static fn(array $e): int => $e['id'], $compacted[0]->args['cards']));
         $refilled = self::named($result->notifications, 'rowRefilled');
         self::assertSame(2, $refilled[0]->args['cost']);
-        self::assertSame([2], array_map(static fn(array $e): int => $e['slot'], $refilled[0]->args['cards']), '新しいカードは右');
+        self::assertSame([2], array_map(static fn(array $e): int => $e['slot'], $refilled[0]->args['cards']), '新しいカードは探査山札に近い側（大きい番号）');
         $names = array_map(static fn(Notification $n): string => $n->name, $result->notifications);
         self::assertLessThan(array_search('rowRefilled', $names, true), array_search('rowCompacted', $names, true));
+    }
+
+    public function testRefillClosesAHoleInTheMiddleOfARowExtendedBeyondTheRegularSize(): void
+    {
+        $this->start(3);
+        $row = $this->extendedRow();
+        $this->cards->moveToAcquired($row[1], $this->ids[0]);
+
+        $result = $this->phase->refill($this->ids);
+
+        $now = $this->cards->list(Zone::Row, 2);
+        self::assertSame([$row[0]->id, $row[2]->id, $row[3]->id], array_map(static fn(Card $c): int => $c->id, $now));
+        self::assertSame([0, 1, 2], array_map(static fn(Card $c): int => $c->order, $now));
+        self::assertSame([], self::named($result->notifications, 'rowRefilled'), '規定枚数なので補充しない');
+    }
+
+    public function testRefillDoesNotMoveOrAddAnythingWhenTheRowIsLongerThanTheRegularSizeWithoutHoles(): void
+    {
+        $this->start(3);
+        $row = $this->extendedRow();
+
+        $result = $this->phase->refill($this->ids);
+
+        self::assertSame(array_map(static fn(Card $c): int => $c->id, $row), array_map(static fn(Card $c): int => $c->id, $this->cards->list(Zone::Row, 2)));
+        self::assertSame([], self::named($result->notifications, 'rowCompacted'));
+        self::assertSame([], self::named($result->notifications, 'rowRefilled'));
     }
 
     public function testRefillWithShortPileFillsWhatIsLeftAndLeavesTheRestEmpty(): void

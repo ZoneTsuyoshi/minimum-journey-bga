@@ -38,7 +38,7 @@ final class PrepPhase
     }
 
     /**
-     * 状態 20。記録（054・028・029・049）を読んで分類し、確定済みの選択を書き、記録を消費する。
+     * 状態 20。記録（ビッグバンの種・128・132・150）を読んで分類し、確定済みの選択を書き、記録を消費する。
      *
      * @param list<int> $seatOrder
      */
@@ -52,9 +52,6 @@ final class PrepPhase
         );
 
         $this->players->clearPrepChoices();
-        foreach ($plan->cancelled as $playerId) {
-            $this->players->setPrepFinished($playerId, false);
-        }
         foreach ($plan->fixed as $playerId => $choice) {
             $this->players->setPrepChoice($playerId, $choice);
         }
@@ -64,14 +61,6 @@ final class PrepPhase
         $this->globals->setNextChoiceRecords(GlobalValues::emptyNextChoiceRecords());
 
         $notifications = [];
-        if ($plan->cancelled !== []) {
-            $names = implode(', ', array_map($this->playerName, $plan->cancelled));
-            $notifications[] = new Notification(null, 'prepFinishedCleared', clienttranslate('Preparation is no longer finished for ${names}'), [
-                'player_ids' => $plan->cancelled,
-                'names' => $names,
-            ]);
-        }
-
         array_push($notifications, ...$this->forcedNotifications($seatOrder, $plan));
 
         return new PrepStepResult($plan->transition(), $notifications);

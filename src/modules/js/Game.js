@@ -3091,15 +3091,6 @@ export class Game {
         this.refreshStats(int(args.player_id));
     }
 
-    async notif_prepFinishedCleared(/** @type {{ player_ids: number[] }} */ args) {
-        for (const id of args.player_ids.map(int)) {
-            if (this.stats[id] !== undefined) {
-                this.stats[id].prepFinished = false;
-                this.refreshStats(id);
-            }
-        }
-    }
-
     /**
      * 山札の上から引いたカードを準備場に置く（N6）。
      *

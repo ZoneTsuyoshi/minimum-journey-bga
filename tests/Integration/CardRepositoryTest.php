@@ -279,6 +279,17 @@ final class CardRepositoryTest extends DatabaseTestCase
         self::assertSame([0], $this->cards->rowFillSlots(6, 1));
     }
 
+    public function testRowAppendSlotIsMaxPlusOneAndZeroForAnEmptyRow(): void
+    {
+        $this->cards->create(5, 0, Zone::Row, 2, 0);
+        $this->cards->create(6, 0, Zone::Row, 2, 3);
+        $this->cards->create(7, 0, Zone::Row, 4, 0);
+
+        self::assertSame(4, $this->cards->rowAppendSlot(2), '穴（1・2）には入れず、最大 + 1');
+        self::assertSame(1, $this->cards->rowAppendSlot(4));
+        self::assertSame(0, $this->cards->rowAppendSlot(6));
+    }
+
     public function testDeckViewForOwnerIsSortedByCardNoAndIncludesAttached(): void
     {
         $this->cards->create(9, 0, Zone::Deck, self::P1, 0);

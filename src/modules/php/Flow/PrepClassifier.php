@@ -19,11 +19,14 @@ final class PrepClassifier
     }
 
     /**
-     * 状態 20 の分類（006 §4.6）。
-     * - 054 の記録（forceDraw）があれば、全員の準備終了を打ち消し、山札のある人はドロー確定、山札 0 枚の人はストップ確定。
-     *   028・029・049 の記録は無視する（H3、N38）。山札 0 枚で準備終了済みの人は、そのまま準備終了で選択者にならない。
-     * - なければ、準備終了していない人が選択者。028 → ドロー確定、029 → ストップ確定、山札 0 枚 → ストップ確定、
-     *   049（山札あり）→ 後選び、それ以外は要選択。山札 0 枚の人は 028 でもドローできずストップ。
+     * 状態 20 の分類（006 §4.6、018 §8-1）。
+     * - 優先度 6 の記録（forceDraw。ビッグバンの種）があれば、準備終了していた人は山札があればその回だけドロー確定
+     *   （準備終了のまま。山札 0 枚なら何もしない）。準備終了していなかった人は、山札があればドロー確定、なければストップ確定。
+     *   128・132・150 の記録は無視する（優先度 6 が先。Q338）。
+     * - forceDraw がなければ、準備終了していない人が選択者。128 → ドロー確定、132 → ストップ確定、山札 0 枚 → ストップ確定、
+     *   150（山札あり）→ 後選び、それ以外は要選択。山札 0 枚の人は 128 でもドローできずストップ。
+     * - forceDraw がなく、準備終了している人に 128 の記録があれば、山札があればその回だけドロー確定（Q048。準備終了のまま）。
+     *   132 は意味がなく、150 は適用しないので、どちらも無視する。
      *
      * @param list<int> $seatOrder 席順のプレイヤー ID
      * @param array<int, bool> $finished プレイヤー ID => 準備終了
@@ -32,7 +35,6 @@ final class PrepClassifier
      */
     public static function plan(array $seatOrder, array $finished, array $deckCounts, array $records): PrepPlan
     {
-        $cancelled = [];
         $fixed = [];
         $reasons = [];
         $need = [];
@@ -43,16 +45,10 @@ final class PrepClassifier
             $hasDeck = ($deckCounts[$playerId] ?? 0) > 0;
 
             if ($records['forceDraw']) {
-                if ($isFinished && !$hasDeck) {
-                    continue;
-                }
-                if ($isFinished) {
-                    $cancelled[] = $playerId;
-                }
                 if ($hasDeck) {
                     $fixed[$playerId] = PrepChoice::Draw;
                     $reasons[$playerId] = PrepPlan::REASON_BIG_BANG;
-                } else {
+                } elseif (!$isFinished) {
                     $fixed[$playerId] = PrepChoice::Stop;
                     $reasons[$playerId] = PrepPlan::REASON_EMPTY_DECK;
                 }
@@ -60,6 +56,10 @@ final class PrepClassifier
             }
 
             if ($isFinished) {
+                if ($hasDeck && self::restrictionOf($records, $playerId) === GlobalValues::RESTRICT_DRAW_ONLY) {
+                    $fixed[$playerId] = PrepChoice::Draw;
+                    $reasons[$playerId] = PrepPlan::REASON_MEMORY_ALBUM;
+                }
                 continue;
             }
             if (!$hasDeck) {
@@ -78,7 +78,7 @@ final class PrepClassifier
             }
         }
 
-        return new PrepPlan($cancelled, $fixed, $reasons, $need, $late);
+        return new PrepPlan($fixed, $reasons, $need, $late);
     }
 
     /**

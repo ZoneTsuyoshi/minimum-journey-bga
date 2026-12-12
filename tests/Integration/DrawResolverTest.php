@@ -525,7 +525,7 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame([], $this->globals->prepSelectors());
     }
 
-    /** 例 6 派生 2（H3）: 054 があれば 049 の持ち主もドロー固定。準備終了していた人の準備終了は打ち消される */
+    /** 例 6 派生 2（H3）: 054 があれば 049 の持ち主もドロー固定。準備終了していた人は、その回だけドロー確定で準備終了のまま（018 §8-1） */
     public function testExample6Variant2BigBangFixesTimeStopper(): void
     {
         $this->table(4);
@@ -544,8 +544,35 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertNull($this->globals->prepLatePlayer());
         self::assertSame(PrepChoice::Draw, $this->players->prepChoice(self::D));
         self::assertSame(PrepChoice::Draw, $this->players->prepChoice(self::A));
-        self::assertFalse($this->players->prepFinished(self::A));
-        self::assertSame('prepFinishedCleared', $result->notifications[0]->name);
+        self::assertTrue($this->players->prepFinished(self::A), '準備終了のまま');
+        self::assertSame([], self::named($result->notifications, 'prepFinishedCleared'));
+        self::assertSame([], $this->globals->prepSelectors());
+    }
+
+    /** N-4（018 §8-1）: ビッグバンの種で強制ドローした人は準備終了のままなので、127 の補充の対象になる */
+    public function testFuelRefillsAPlayerWhoWasForcedToDrawByBigBangWhileFinished(): void
+    {
+        $this->table(3);
+        foreach ($this->ids as $id) {
+            $this->deck($id, [self::ROBOT_ARM]);
+        }
+        $this->players->setPrepFinished(self::C, true);
+        $records = GlobalValues::emptyNextChoiceRecords();
+        $records['forceDraw'] = true;
+        $this->globals->setNextChoiceRecords($records);
+        $prep = new PrepPhase($this->cards, $this->players, $this->globals, static fn(int $id): string => 'P' . $id);
+        $prep->begin($this->ids);
+        self::assertSame(PrepChoice::Draw, $this->players->prepChoice(self::C));
+        self::assertTrue($this->players->prepFinished(self::C));
+
+        // 強制ドローの回: C の準備場に 1 枚、A・B は 127 などを引いた
+        $this->resolve([
+            self::A => $this->drawn(self::A, self::FUEL),
+            self::B => $this->drawn(self::B, self::ROBOT_ARM),
+            self::C => $this->drawn(self::C, self::ROBOT_ARM),
+        ]);
+
+        self::assertSame(2, $this->prepCount(self::C), '準備終了のままなので 127 の補充を受ける');
     }
 
     /** 例 8（D-8）: 138 + 108。持ち主 A の席順で 138 が先に解決し、108 は入れ替え後の列から選ぶ。108 が先の席順は別のテスト */

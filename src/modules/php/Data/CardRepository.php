@@ -133,6 +133,8 @@ final class CardRepository
 
     /**
      * 列の空きスロット番号を小さい順に $count 個返す（帰還フェイズ③の補充用）。
+     * スロット番号は、探査山札からいちばん遠い端が 0 で、探査山札に近づくほど大きい（018 §8-3）。
+     * 空きの小さい番号から埋まるので、残ったカードの隣から探査山札の側へ補充される。
      *
      * @return list<int>
      */
@@ -143,6 +145,19 @@ final class CardRepository
             $this->list(Zone::Row, $cost),
         );
         return DeckMath::freeSlots($occupied, $count);
+    }
+
+    /**
+     * 列にカードを足すときのスロット番号。最大のスロット番号 + 1（探査山札の隣。穴には入れない）。列が空なら 0
+     * （113 広範囲レーダー。018 §8-3）。
+     */
+    public function rowAppendSlot(int $cost): int
+    {
+        $orders = array_map(
+            static fn(Card $c): int => $c->order,
+            $this->list(Zone::Row, $cost),
+        );
+        return $orders === [] ? 0 : max($orders) + 1;
     }
 
     /**
