@@ -87,7 +87,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 完了（#86） |
 | I-29a | 統合ブランチ向けの CI・CD のうち `main` に入れる分（`bga-sync.yml` の手動同期のブランチの条件と Summary の step、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。`main` に入れた後、`main` を統合用のブランチに取り込む） | 005 §14.2・§14.4 | T-023 | 完了（#89） |
 | I-29b | 統合ブランチ側の CI・CD（`bga-sync.yml` の `Build sprites` を `check:sprites` だけにする変更と `paths`、`lint.yml` に `check:cards`・`test:scripts`・`check:sprites` の step を足す。仕様書 003・004・009 と 005 §5.3・§11 の「スプライトはコミットしない」という古い記述の修正） | 005 §14.3、019 §2.3 | I-29a、I-25 | 完了（#94。統合用のブランチ `feat/revised-5a`） |
-| I-29c | 同期のスクリプトが `src/fonts/` を転送していなかった不具合の修正と、`src/` 直下の知らないディレクトリで転送の前に止める検査（`scripts/bga-sync/sync.sh`） | 005 §3、019 §4.4 | I-29b | 実装中 |
+| I-29c | 同期のスクリプトが `src/fonts/` を転送していなかった不具合の修正と、`src/` 直下の知らないディレクトリで転送の前に止める検査（`scripts/bga-sync/sync.sh`） | 005 §3、019 §4.4 | I-29b | 完了（#98。統合用のブランチ `feat/revised-5a`） |
 | I-22b | 改訂版のカードデータの取り込み（`scripts/import-revised-cards.mjs`、生成された `CardDefinitions`・`CardTexts`・`CardKey`、発動条件と優先度を持つデータの形、`check:cards` の作り直し。エンジンの挙動は変えない） | 018 §3・§4・§12-2 | I-22a | 完了（#87。統合用のブランチ `feat/revised-5a` に入れる） |
 | I-25 | 改訂版のスプライトの取り込み（`scripts/import-revised-faces.mjs`、80 セルのスプライトをコミット、`FaceCells.php` と `cardInfo.face`、`check:sprites` の作り直し。文字の重ねは I-26） | 019 §2・§3 | I-22a、文字なしの画像 | 完了（#88。統合用のブランチ `feat/revised-5a` に入れる） |
 | I-23c | 探査力変動の計算を優先度の順に置き換える（`Flow/PowerMod`・`Flow/EffectOrder`、上限、お守りの探査力変動、`PowerModStage` の削除） | 018 §6 | I-22b | 完了（#90。統合用のブランチ `feat/revised-5a`） |
@@ -97,7 +97,8 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-24b | 除外場（`Zone::Void`、`gamedatas.void`）、ゾーンの改名、セットアップ（規定枚数・初期カードの絵柄）、名前の整理、`rigCards` | 018 §2-3・§8-3・§10・§11 | I-23 | 完了（#95。統合用のブランチ `feat/revised-5a`） |
 | I-24a | カードごとの効果の差分（手番の初めの行動の順、115・130・136・143・148、名声変動の「N 枚につき」、お守りの名声と `finalScore`） | 018 §7-2・§8-2・§8-4 | I-24b | 完了（#96。統合用のブランチ `feat/revised-5a`） |
 | I-26b | 盤面の数字のチップと準備場の積み、探査列の詰め方の向き、除外場の UI、`docs/development/ui-conventions.md` | 019 §6.2・§9・§11 | I-24、I-26a | 完了（#97。統合用のブランチ `feat/revised-5a`） |
-| I-27・I-28 | 英語の用語（I-27）、テスト・`check:cards`・チュートリアル台本・ルール概要の見直し（I-28） | 015 §6.3、018 §13・§14、019 §8 | I-24 | 未着手 |
+| I-27 | 英語の用語（`docs/publishing/terms.md`、`CardTexts.php`・`Game.js`・PHP の文字列、`export-translation-list.mjs` と `card-text-ja.csv`） | 015 §6.3、019 §8 | I-24 | 完了（#99。統合用のブランチ `feat/revised-5a`） |
+| I-28 | Q&A の裁定から起こすテストの追加（`tests/*/RevisedRulings*`、対応表は `docs/development/revised-rulings-coverage.md`）、チュートリアル台本（012）・ルール概要（`docs/publishing/rules-summary.md`）・ゲーム紹介文の見直し、仕様書 001・002・006〜008・010・011 の改訂版の注記、018・019 への実装との差の反映 | 015 §6.3、018 §13・§14 | I-24 | 完了（#100。統合用のブランチ `feat/revised-5a`） |
 
 ## ユーザー側の準備事項
 
