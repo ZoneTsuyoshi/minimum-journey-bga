@@ -5,17 +5,28 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Flow;
 
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
-use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\EffectDefinition;
+use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\Symbol;
+use Bga\Games\MinimumJourney\Material\Trigger;
 
 /**
- * 名声変動の効果（008 §3。032・033・041・042・045・047）の合計。
- * 全て独立の加算で、評価に順序の依存は無い。デッキにそのカードがあるときだけ加算する。
+ * 名声変動の効果（018 §4-4。123・124・135・142・144）の合計。
+ * カードの定義（`Trigger::FameChange` の `FAME_BONUS`）を読んで、デッキにあるカードごとに独立に加算する。評価に順序の依存は無い。
  * お守りはデッキではなく、シンボルは [お守り] だけなので、数えるシンボルには該当しない（002 No.19）。
+ *
+ * rule（params）:
+ * - `COUNT_SYMBOL`: デッキの `symbol` を持つカードの枚数を `per` で割った商（切り捨て。`per` 省略は 1）
+ * - `KIND_COUNT`: デッキの所属の種類数を `per` で割った商（所属は 6 種。お守りと [未確認帯域] は数えない。Q805）
+ * - `PAIR_SYMBOLS`: `symbols`（2 種）のアイコンの組の数 ＝ それぞれを持つカードの枚数の小さい方（Q064・Q142）
+ * - `HOLDS_CHARM`: お守りを保持していれば `amount`
  */
 final class FameModifiers
 {
-    /** 数える対象の 5 シンボル（045 の種類数。お守りと [未確認帯域] は含まない） */
+    /**
+     * 所属の種類（5A に出てくる 5 種。6 種目の [深淵] は 5A では 0 枚なので、5C で足すまで数えない。Q805）。
+     * お守りと [未確認帯域] は含まない。
+     */
     private const KINDS = [Symbol::Earth, Symbol::SolarSystem, Symbol::MilkyWay, Symbol::VirgoCluster, Symbol::Laniakea];
 
     private function __construct()
@@ -24,39 +35,62 @@ final class FameModifiers
 
     /**
      * @param list<int> $deckCardNos デッキ（山札・準備場・獲得・裏向き。除外を除く）のカード番号。重複あり
-     * @param bool $isCharmHolder 帰還フェイズ①の移動後のお守りの所持者か（041 が使う）
+     * @param bool $isCharmHolder 帰還フェイズ①の移動後のお守りの所持者か（144 が使う）
      */
     public static function total(array $deckCardNos, bool $isCharmHolder): int
     {
-        $has = array_flip($deckCardNos);
         $total = 0;
-
-        if (isset($has[CardKey::PedalGenerator->typeId()])) {
-            $total += self::countWith($deckCardNos, Symbol::Earth);
-        }
-        if (isset($has[CardKey::SolarArray->typeId()])) {
-            $total += self::countWith($deckCardNos, Symbol::SolarSystem);
-        }
-        if (isset($has[CardKey::PurificationWand->typeId()]) && $isCharmHolder) {
-            $total += 1;
-        }
-        if (isset($has[CardKey::UpgradePatch->typeId()])) {
-            $total += min(self::countWith($deckCardNos, Symbol::SolarSystem), self::countWith($deckCardNos, Symbol::MilkyWay));
-        }
-        if (isset($has[CardKey::UpgradeParts->typeId()])) {
-            $kinds = 0;
-            foreach (self::KINDS as $symbol) {
-                if (self::countWith($deckCardNos, $symbol) > 0) {
-                    $kinds++;
+        foreach ($deckCardNos as $cardNo) {
+            $definition = CardDefinitions::get(sprintf('%03d', $cardNo));
+            foreach ($definition?->effectsFor(Trigger::FameChange) ?? [] as $effect) {
+                if ($effect->kind === EffectKind::FameBonus) {
+                    $total += self::bonus($effect, $deckCardNos, $isCharmHolder);
                 }
             }
-            $total += $kinds;
-        }
-        if (isset($has[CardKey::MapToGlory->typeId()]) && isset($has[CardKey::Unknown->typeId()])) {
-            $total += 3;
         }
 
         return $total;
+    }
+
+    /**
+     * @param list<int> $deckCardNos
+     */
+    private static function bonus(EffectDefinition $effect, array $deckCardNos, bool $isCharmHolder): int
+    {
+        $params = $effect->params;
+        $per = max(1, (int) ($params['per'] ?? 1));
+
+        return match ($params['rule'] ?? null) {
+            'COUNT_SYMBOL' => intdiv(self::countWith($deckCardNos, Symbol::from((string) $params['symbol'])), $per),
+            'KIND_COUNT' => intdiv(self::kindCount($deckCardNos), $per),
+            'PAIR_SYMBOLS' => self::pairCount($deckCardNos, array_map(static fn(string $s): Symbol => Symbol::from($s), (array) $params['symbols'])),
+            'HOLDS_CHARM' => $isCharmHolder ? (int) ($params['amount'] ?? 1) : 0,
+            default => throw new \LogicException('unknown fame-change rule: ' . (string) ($params['rule'] ?? '')),
+        };
+    }
+
+    /**
+     * @param list<int> $cardNos
+     */
+    private static function kindCount(array $cardNos): int
+    {
+        $kinds = 0;
+        foreach (self::KINDS as $symbol) {
+            if (self::countWith($cardNos, $symbol) > 0) {
+                $kinds++;
+            }
+        }
+        return $kinds;
+    }
+
+    /**
+     * @param list<int> $cardNos
+     * @param list<Symbol> $symbols
+     */
+    private static function pairCount(array $cardNos, array $symbols): int
+    {
+        $counts = array_map(static fn(Symbol $symbol): int => self::countWith($cardNos, $symbol), $symbols);
+        return $counts === [] ? 0 : min($counts);
     }
 
     /**

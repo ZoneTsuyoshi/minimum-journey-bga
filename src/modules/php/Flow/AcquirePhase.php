@@ -12,7 +12,6 @@ use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\Trigger;
-use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
@@ -20,25 +19,30 @@ use Bga\Games\MinimumJourney\Setup\GameSetup;
  * BGA の Table には依存せず、送る通知は戻り値で返す。結合テストで直接動かす。
  *
  * 獲得したカードを解決待ちの列（globals の acquire_queue）に積み、状態 44 が先頭から 1 枚ずつ解決する。
- * 選択が要る効果（004・034・055）は先頭を残したまま状態 45・46・47 へ出て、アクションで先頭を取り除く。
- * 034 の無料獲得は、新しい獲得を先頭に挿入する（入れ子。034 の処理の中で即時に解決する）。
+ * 選択が要る効果（107・136・155）は先頭を残したまま状態 45・46・47 へ出て、アクションで先頭を取り除く。
+ * 136 の無料獲得は、新しい獲得を先頭に挿入する（入れ子。136 の処理の中で即時に解決する）。
  */
 final class AcquirePhase
 {
     /** @var callable(int): string */
     private $playerName;
+    /** @var (callable(int): CostContext)|null */
+    private $costContext;
     private readonly CardRemoval $removal;
 
     /**
      * @param callable(int): string $playerName
+     * @param (callable(int): CostContext)|null $costContext そのプレイヤーの、いま効いているコストの増減（136 の「コスト 4 以下」の判定用。なければ印字のコスト）
      */
     public function __construct(
         private readonly CardRepository $cards,
         private readonly GlobalValues $globals,
         callable $playerName,
         private readonly ExploreOutputCalculator $calculator,
+        ?callable $costContext = null,
     ) {
         $this->playerName = $playerName;
+        $this->costContext = $costContext;
         $this->removal = new CardRemoval($cards, $playerName);
     }
 
@@ -99,12 +103,10 @@ final class AcquirePhase
             }
             switch ($effect->kind) {
                 case EffectKind::MarkTopAfterShuffle:
-                    // 040: 探査フェイズでの獲得のみ記録する（準備フェイズの 036 では記録しない。002 No.45）
-                    if ($this->globals->phase() === GlobalValues::PHASE_EXPLORE) {
-                        $records = $this->globals->topAfterShuffle();
-                        $records[] = ['player_id' => $player, 'card_no' => $card->cardNo];
-                        $this->globals->setTopAfterShuffle($records);
-                    }
+                    // 143: 獲得したら記録する（017 U-08 の (a)。`only_phase` は外した）。138 の入れ替えは獲得ではないので、準備フェイズでは記録が起きない
+                    $records = $this->globals->topAfterShuffle();
+                    $records[] = ['player_id' => $player, 'card_no' => $card->cardNo];
+                    $this->globals->setTopAfterShuffle($records);
                     $this->dropCurrent();
                     break;
                 case EffectKind::AcquireExcludePrep:
@@ -133,7 +135,7 @@ final class AcquirePhase
         return new ExploreStepResult('finished', []);
     }
 
-    // ---- 004・058（状態 45・51） ----
+    // ---- 107・158（状態 45・51） ----
 
     /**
      * 準備場の表向きのカード（横向きを含む。裏向きの別置き場は除く）。046 は付加カードごと 1 つの候補。
@@ -211,32 +213,33 @@ final class AcquirePhase
         throw new ExploreRuleViolation(ExploreRuleViolation::NOT_A_TARGET);
     }
 
-    // ---- 034（状態 46） ----
+    // ---- 136（状態 46） ----
 
     /**
-     * 034 の候補: 探査場の [太陽系] または [天の川銀河] のみを持つカード。
-     * 列のカード（007 で他プレイヤーに保持されたものは除く）と、コスト 2・4 の探査山札の上。
+     * 136 の候補: 実効コスト 4 以下（`max_cost`）の探査場のカード。列のカード（他のプレイヤーが 108 で予約したものは除く。Q125）と、
+     * 探査山札の上。[未確認帯域] はコスト 10 なので入らない。コストは、いま効いているコストの増減を反映した後の値で見る（Q319）。
+     * 129・130 の探査禁止は、効果による獲得を止めない（Q134）ので見ない。
      *
      * @return array{rows: list<Card>, decks: list<int>}
      */
     public function freeCandidates(int $playerId): array
     {
         $locked = $this->globals->lockedCard();
+        $context = $this->costContext === null ? new CostContext() : ($this->costContext)($playerId);
+        $maxCost = (int) (CardDefinitions::get(CardKey::DustVacuum->cardNo())?->effectsFor(Trigger::Gain)[0]->params['max_cost'] ?? 0);
         $rows = [];
+        $decks = [];
         foreach (GameSetup::EXPLORE_COSTS as $cost) {
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
                 if ($locked !== null && $locked['card_id'] === $card->id && $locked['player_id'] !== $playerId) {
                     continue;
                 }
                 $symbols = CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? [];
-                if ($symbols !== [] && self::onlySolarOrMilkyWay($symbols)) {
+                if ($context->effective($cost, $symbols) <= $maxCost) {
                     $rows[] = $card;
                 }
             }
-        }
-        $decks = [];
-        foreach ([2, 4] as $cost) {
-            if ($this->cards->count(Zone::ExploreDeck, $cost) > 0) {
+            if ($this->cards->count(Zone::ExploreDeck, $cost) > 0 && $context->effective($cost, [CostContext::pileSymbol($cost)]) <= $maxCost) {
                 $decks[] = $cost;
             }
         }
@@ -307,7 +310,7 @@ final class AcquirePhase
     }
 
     /**
-     * zombie の 034: 列の候補のうち名声が最大のカード（同点はカード ID 最小）。なければ山札（コスト 2、なければ 4）の上。
+     * zombie の 136: 列の候補のうち名声が最大のカード（同点はカード ID 最小）。なければ山札（コスト 2、なければ 4）の上。
      */
     public function zombieFreeAcquire(int $playerId): ExploreStepResult
     {
@@ -325,20 +328,7 @@ final class AcquirePhase
         return $this->freeAcquire($playerId, 'deck', $candidates['decks'][0] ?? 0);
     }
 
-    /**
-     * @param list<Symbol> $symbols
-     */
-    private static function onlySolarOrMilkyWay(array $symbols): bool
-    {
-        foreach ($symbols as $symbol) {
-            if ($symbol !== Symbol::SolarSystem && $symbol !== Symbol::MilkyWay) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    // ---- 055（状態 47） ----
+    // ---- 155（状態 47） ----
 
     /**
      * 055 の候補: 自分のデッキ全体（山札・準備場・獲得・別置き場の裏向き。お守りを除く）。046 は付加カードごと 1 つの候補。
