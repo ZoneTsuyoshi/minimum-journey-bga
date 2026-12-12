@@ -66,10 +66,10 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
 
-  // shoot.mjs は page.evaluate の中でブラウザ側のコードを書く
+  // shoot.mjs・check-zoom.mjs は page.evaluate の中でブラウザ側のコードを書く
   {
-    files: ['scripts/preview/shoot.mjs'],
-    languageOptions: { globals: { ...globals.node, document: 'readonly' } },
+    files: ['scripts/preview/shoot.mjs', 'scripts/preview/check-zoom.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 
   // JSONC（gameinfos.jsonc など）。構文と重複キーのみ検査する。末尾カンマは許可しない

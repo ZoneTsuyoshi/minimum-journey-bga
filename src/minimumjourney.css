@@ -96,21 +96,10 @@ body::before {
     min-width: 0;
 }
 
-/* 狭い配置では、左にジャンプリンク（bga-jump-to。幅 32px + margin 5px × 2）の操作しない余白を取る（Game.js の JUMP_GUTTER と一致させる） */
-.mj-board[data-mj-layout="narrow"] {
-    padding-left: calc(8px + 44px);
-}
-
 /* 狭い: 2 列（自分が先頭、席順）。列の幅は .mj-player の固定幅 */
 .mj-board[data-mj-layout="narrow"] .mj-players {
     display: grid;
     grid-template-columns: repeat(2, auto);
-}
-
-/* ジャンプリンク（bga-jump-to。盤面の外に置かれる）は、全体が収まる広い配置では出さない（013 §8） */
-/* stylelint-disable-next-line selector-class-pattern -- bga-jump-to のクラス名 */
-html[data-mj-layout="wide"] .bga-jump-to_controls {
-    display: none;
 }
 
 /* ---- マット（013 §6）。半透明の薄い区画。UI パネルの箱ではなく、卓に敷いた布のようなもの ---- */
@@ -178,6 +167,10 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
     width: var(--mj-w) !important;
     height: var(--mj-h) !important;
     border-radius: 4.2%;
+
+    /* タッチの長押しでブラウザのメニュー・文字選択を出さない（長押しは拡大表示。014 §2.3） */
+    -webkit-touch-callout: none;
+    user-select: none;
 }
 
 /*
@@ -253,14 +246,21 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 }
 
 /*
- * 山札・裏向きの山の下に 1 行ぶんの幅で置く（お守りはその下）。1 列の縦並びなので、枚数が増えると縦に伸びる（046 の組などで横にはみ出したときだけ横にスクロールする）。
- * overflow で縁と影が切れないよう、padding と負の margin で 4px の余白を取る。
+ * 山札・裏向きの山の下に 1 行ぶんの幅で置く（お守りはその下）。1 列の縦並びなので、枚数が増えると縦に伸びる（046 の組は付加カードを本体の右へ重ねるので、列の幅に収まる）。
+ * 縁と影が切れないよう、padding と負の margin で 4px の余白を取る。
  */
 .mj-prep-wrap,
 .mj-acquired-wrap {
     min-width: 0;
     margin: -4px;
     padding: 4px;
+}
+
+/*
+ * 獲得カード（AllVisibleDeck）は 14px ずつずらして横に並べるので、カード幅が小さい配置では 3 枚ほどで列の幅を超える。
+ * 準備場と違って組の重ね方では収められないため、はみ出したときだけ横にスクロールする（014 §5.3。プレビューで確かめた）
+ */
+.mj-acquired-wrap {
     overflow-x: auto;
 }
 
@@ -302,36 +302,27 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 }
 
 /*
- * 付加カード（カード番号 46。作者指示 2026-10-17。009 §8.2）: 本体と付加カードを左右に並べ、1 枚ぶんとして扱う。
- * 付加カードは LineStock の中で本体の直後に置かれる（縦の送りは 0）。translate で本体の右隣へ動かし、
- * margin-right で列の幅を 2 枚ぶん＋枠の余白にする。縦の送りは本体と同じ 1 枠。共通の枠（破線）は本体の ::after で 2 枚を囲み、
- * 付加カードも下半分（効果・名声）が見える。
+ * 付加カード（カード番号 46。作者指示 2026-10-17。009 §8.2、014 §5）: 本体の右へ 0.5 枚ぶんずらして重ね、1 枚ぶんとして扱う。
+ * 付加カードは LineStock の中で本体の直後に置かれる（縦の送りは 0）。translate で本体の右へ動かす。組全体の幅は 1.5 枚ぶんで、列の幅に収まる。
+ * 付加カードは本体の手前（z は本体 + 1。Game.js）で、下半分（効果・名声）が全部見える。本体の右半分は隠れる（拡大表示で見られる）。
+ * 共通の枠（破線）は付加カードの ::after で、本体の左端から付加カードの右端までを囲む。
+ * 横向きの本体は見た目の左端が本体の左端（余白ぶん内側）と同じなので、同じ規則で収まる。
  * translate は bga-animations の transform と競合しないよう、transform ではなく translate プロパティを使う。
  */
 .mj-prep .mj-attached {
-    margin-right: calc(var(--mj-w) + 10px);
     margin-bottom: calc(var(--mj-h) * -1);
-    translate: calc(var(--mj-w) + 4px) calc(var(--mj-h) * var(--mj-prep-step) * -1);
+    translate: calc(var(--mj-w) * 0.5) calc(var(--mj-h) * var(--mj-prep-step) * -1);
 }
 
-.mj-prep .mj-sideways.mj-has-attached + .mj-attached {
-    margin-right: calc(var(--mj-h) + 10px);
-    translate: calc(var(--mj-h) + 4px) calc(var(--mj-h) * var(--mj-prep-step) * -1);
-}
-
-.mj-prep .mj-has-attached::after {
+.mj-prep .mj-attached::after {
     content: "";
     position: absolute;
-    inset: -3px calc((var(--mj-w) + 4px) * -1 - 3px) -3px -3px;
+    inset: -3px -3px -3px calc(var(--mj-w) * -0.5 - 3px);
     z-index: 4;
     box-sizing: border-box;
     border: 3px dashed var(--mj-accent);
     border-radius: 8px;
     pointer-events: none;
-}
-
-.mj-prep .mj-sideways.mj-has-attached::after {
-    inset: -3px calc((var(--mj-h) + 4px - (var(--mj-h) - var(--mj-w)) / 2) * -1 - 3px) -3px calc((var(--mj-h) - var(--mj-w)) / -2 - 3px);
 }
 
 /* 解決の選択（状態 31〜35）: 対象の強調、007 が保持したカード、本人にだけ見せるカードの置き場 */
@@ -458,6 +449,11 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 .mj-charm:has(.mj-card) {
     outline-color: transparent;
     background: transparent;
+}
+
+/* 空の探査山札は列の空きと同じ点線の枠で見せる。bga-cards の .card-stock.deck[data-empty=true] の塗りに、詳細度で勝つ（014 §6.1） */
+.mj-scope .mj-pile.deck[data-empty="true"] {
+    background: var(--mj-slot-bg);
 }
 
 .mj-row {
@@ -646,8 +642,8 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 }
 
 .mj-pile-close {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     border: 1px solid var(--mj-border);
     border-radius: 4px;
     background: transparent;
@@ -852,25 +848,34 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 /* ---- 拡大表示 ---- */
 .mj-zoom {
     /*
-     * 画像の幅。英語の効果テキストが下に入るぶん、高さに余裕を残す。
-     * --mj-avail は Game.js が入れる、実際に見えている範囲での高さの上限（px）。
-     * 100vh は iOS でツールバーを引いた高さより大きいので、入っていないときの代用にとどめる
+     * 画像の幅 --mj-zw、拡大表示の幅と、縦並び・横並び（data-mj-zoom-layout）は Game.js が測って決める（014 §2.2）。
+     * --mj-avail は、実際に見えている範囲での高さの上限（px）。100vh は iOS でツールバーを引いた高さより大きいので使わない
      */
-    --mj-zw: max(140px, min(360px, 90vw, calc((var(--mj-avail, calc(100vh - 16px)) - 120px) * 500 / 699)));
+    --mj-zw: 300px;
 
     position: fixed;
     z-index: 2000;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: max(var(--mj-zw), min(280px, 94vw));
-    max-height: var(--mj-avail, calc(100vh - 16px));
+    max-width: calc(100vw - 16px);
     overflow: hidden;
     border-radius: 8px;
     background: var(--mj-tooltip-bg);
     color: var(--mj-tooltip-fg);
     box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+
+    /* マウスで開いたものは、マウスが拡大表示の上へ動いて pointerout で閉じる循環を避けるため、操作を受けない */
     pointer-events: none;
+}
+
+/* タッチで開いたものは、タップを受ける（閉じる・選ぶ）。英文の欄はスクロールできる */
+.mj-zoom[data-mj-pointer="touch"] {
+    pointer-events: auto;
+}
+
+.mj-zoom[data-mj-zoom-layout="side"] {
+    flex-direction: row;
 }
 
 .mj-zoom-img {
@@ -888,13 +893,25 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 }
 
 .mj-zoom-text {
+    box-sizing: border-box;
+    flex: none;
     min-height: 0;
-    overflow-y: auto;
+    overflow: visible;
     font-size: 14px;
 }
 
 .mj-zoom-text:not(:empty) {
     padding: 8px;
+}
+
+/* 英文が入りきらない低い画面だけ、欄の中でスクロールする。マウスはスクロールできないので文字を小さくして収める */
+.mj-zoom-text.mj-zoom-text-scroll {
+    max-height: var(--mj-avail, calc(100vh - 16px));
+    overflow-y: auto;
+}
+
+.mj-zoom[data-mj-pointer="mouse"] .mj-zoom-text.mj-zoom-text-scroll {
+    font-size: 12px;
 }
 
 /* ---- 拡大表示の英語テキスト（009 §6） ---- */
