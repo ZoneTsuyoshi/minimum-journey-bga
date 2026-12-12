@@ -10,11 +10,7 @@
 
 ## 食い違い
 
-| Q | 裁定の答え | 実装の結果 | テスト |
-| --- | --- | --- | --- |
-| Q411 | 何かの部品（146）の横に置いたカードが国旗なら、準備場に国旗があるので、愛国ロボット（117）の「準備場に国旗があれば探査力 +3」は成り立つ | 成り立たない。`PowerMod::anyLive` が「本体のカードの種別だけを数え、付加カードの種別は使わない」（008 N-4 (a)。初版の決め）のまま | `RevisedRulingsPowerTest::testQ411AttachedFlagCountsAsAFlagInThePrepArea`（未完了。実装が直れば自動で通る） |
-
-再現: 準備場を [愛国ロボット、何かの部品（横に国旗）] にして `PowerMod::apply` を呼ぶと、裁定は [5, 2]、実装は [2, 2]。同じ「付加カードは本体の一部」の読み（Q128・Q410・Q482・Q430）は実装されているので、種別（国旗・乗組員）の判定だけが残っている。中継カメラ（118）の「乗組員」の判定も同じ読みになる（Q411 の答えに「中継カメラの乗組員」が含まれる）。エンジンはこのタスクでは直していない。
+なし。Q411（何かの部品の横の国旗・乗組員を、準備場の種別として数える）は、I-23d（2026-12-13）で `PowerMod::node` が付加カードの種別も node の種別に入れるように直し、テストが通る。
 
 ## 対応表
 
@@ -91,7 +87,7 @@
 | Q408 | お守りの +1 も半減に含める | 既存 | `PowerModTest::testCharmIsAddedBeforeHalving` |
 | Q409 | 核熱ブースターで 0 にした後の、優先度 2 の足し算は足す | 既存 | `PowerModTest::testQ409AdditionAfterTheNuclearBoosterStillCounts` |
 | Q410 | 鉱石ミキサーの直後の何かの部品は、名声を合わせた値が探査力 | 既存 | `PowerModTest::testQ410OreMixerRewritesTheMysteryPartWithItsAttachedFame`、`testQ410AttachedGravityInverterDoesNotFireWhenTheOreMixerStopsIt` |
-| Q411 | 何かの部品の横の国旗は、準備場の国旗として数える | **食い違い** | `RevisedRulingsPowerTest::testQ411AttachedFlagCountsAsAFlagInThePrepArea`（未完了） |
+| Q411 | 何かの部品の横の国旗は、準備場の国旗として数える | 追加（I-23d で修正） | `RevisedRulingsPowerTest::testQ411AttachedFlagCountsAsAFlagInThePrepArea`、`testQ411AttachedCrewCountsForTheRelayCameraByTheMysteryPartPosition` |
 | Q429 | 観測衛星が借りたドリルが引き直せるのは、観測衛星の直前のカード | 追加 | `RevisedRulingsDrawTest::testQ429SatelliteBorrowingTheDrillReturnsTheCardBeforeTheSatellite` |
 | Q470・Q108 | Unknown を獲得しても、そのラウンドの探査は続く。牽引可能コンテナは 2 枚目を探査できる | 追加 | `RevisedRulingsExploreTest::testQ108AndQ470TheRoundContinuesAfterTheUnknownBandIsAcquired` |
 | Q480 | 同点は Unknown の獲得 → ラニアケア → おとめ座 → 天の川 → 太陽系が少ない人 | 既存 | `FinalScorerTest::testAuxOrdersTheTieBreakersInPriority` |
@@ -123,8 +119,8 @@
 | --- | --- |
 | 対象にした裁定（対応表） | 95 |
 | うち、すでにテストがあった（既存） | 78 |
-| うち、このタスクでテストを足した（追加） | 16（Q003・Q018・Q019・Q023・Q029・Q058・Q108・Q127・Q147・Q326・Q327・Q346・Q368・Q429・Q470・Q504。足したテストは 17 件で、うち Q058 は 2 件。Q411 は食い違いの行） |
-| うち、食い違い（`markTestIncomplete`） | 1（Q411） |
+| うち、このタスクでテストを足した（追加） | 16（Q003・Q018・Q019・Q023・Q029・Q058・Q108・Q127・Q147・Q326・Q327・Q346・Q368・Q429・Q470・Q504。足したテストは 17 件で、うち Q058 は 2 件。Q411 は I-23d で修正して通る） |
+| うち、食い違い（`markTestIncomplete`） | 0（Q411 は I-23d で修正） |
 | 対象外にした裁定 | 42（ABYSS・BLUR・CREW & DUAL のカードが要る裁定、2 人用ルールなど。上の表） |
 
 既存のテストは Q 番号がコメントに書かれていないものが多いので、対応は場面で見て数えた。018 §13-4 の表の Q（約 50 件）は全て、「既存」「追加」「食い違い」のどれかに入っている（Q364・Q077 は対象外）。

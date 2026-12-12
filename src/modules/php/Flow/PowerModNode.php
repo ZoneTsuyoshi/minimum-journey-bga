@@ -17,7 +17,7 @@ final class PowerModNode
     /**
      * @param list<string> $cardNos 自身と付加カードの 3 桁のカード番号
      * @param list<Symbol> $symbols 自身と付加カードのシンボル
-     * @param list<string> $subtypes 本体（付加カードではない）の種別（'flag'・'crew'・'ship'。初期カードでなければ空。008 N-4 (a)）
+     * @param list<string> $subtypes 自身と付加カードの種別（'flag'・'crew'・'ship'。Q411）
      * @param int $fame 自身と付加カードの名声の合計
      * @param bool $hasPowerChange 自身または付加カードが、探査力変動の効果を（印刷で）持つか。発動の有無（active）とは関係ない
      * @param bool $hasFameChange 自身または付加カードが、名声変動の効果を持つか

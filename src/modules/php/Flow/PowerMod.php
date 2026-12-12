@@ -155,7 +155,7 @@ final class PowerMod
     }
 
     /**
-     * 付加カードがあれば、探査力・名声・所属・効果の有無を合成して 1 つの node にする（Q128・Q410）。
+     * 付加カードがあれば、探査力・名声・所属・種別・効果の有無を合成して 1 つの node にする（Q128・Q410・Q411）。
      */
     private static function node(PrepCardInput $input): PowerModNode
     {
@@ -176,7 +176,7 @@ final class PowerMod
             }
             $symbols = [...$symbols, ...$definition->symbols];
             $fame += $definition->fame;
-            if ($k === 0 && $definition->subtype !== null) {
+            if ($definition->subtype !== null) {
                 $subtypes[] = $definition->subtype;
             }
             if ($k > 0 && !$input->sideways) {
@@ -365,7 +365,7 @@ final class PowerMod
     }
 
     /**
-     * 横向きでない node のうち、本体の種別が $subtype のものがあるか（付加カードの種別は使わない。008 N-4 (a)）。
+     * 横向きでない node のうち、種別が $subtype のものがあるか。付加カードの種別も node の種別に入る（Q411。初版の 008 N-4 (a) は改訂版で廃止）。
      *
      * @param list<PowerModNode> $nodes
      * @param list<int> $live

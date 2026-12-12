@@ -63,13 +63,20 @@ final class RevisedRulingsPowerTest extends TestCase
     public function testQ411AttachedFlagCountsAsAFlagInThePrepArea(): void
     {
         // 愛国ロボット 2 + 3 = 5、何かの部品 2 + 国旗 0 = 2
-        $actual = self::powers([self::c(CardKey::PatriotRobot), self::attach(CardKey::Flag)]);
-        if ($actual !== [5, 2]) {
-            // 実装は 008 N-4 (a)（付加カードの種別を数えない。PowerMod::anyLive）のままで、Q411（確認済み）と食い違う。
-            // エンジンはこのタスクでは直さない。食い違いが直れば、このテストは自動で通る
-            self::markTestIncomplete('Q411 と実装の食い違い: 横の国旗が準備場の国旗として数えられない（実際の探査力: ' . implode(',', $actual) . '）');
-        }
-        self::assertSame([5, 2], $actual);
+        self::assertSame([5, 2], self::powers([self::c(CardKey::PatriotRobot), self::attach(CardKey::Flag)]));
+        // 付加カードの種別は本体の種別と別に数える（国旗は何かの部品の後ろでも前でも、準備場の国旗）
+        self::assertSame([2, 3], self::powers([self::c(CardKey::PatriotRobot), self::attach(CardKey::Crew)]), '横が乗組員なら国旗ではない');
+        // 横向きの何かの部品は数えない（横に国旗があっても）
+        self::assertSame([2, 0], self::powers([self::c(CardKey::PatriotRobot), PrepCardInput::of(CardKey::MysteryPart->typeId(), true, CardKey::Flag->typeId())]));
+    }
+
+    /** Q411・Q430: 中継カメラの「前に乗組員」は、何かの部品の位置で数える。横が乗組員なら、部品が前にあれば +2、後なら +0 */
+    public function testQ411AttachedCrewCountsForTheRelayCameraByTheMysteryPartPosition(): void
+    {
+        // 何かの部品（横が乗組員）2+1=3、中継カメラ 2+2=4
+        self::assertSame([3, 4], self::powers([self::attach(CardKey::Crew), self::c(CardKey::RelayCamera)]));
+        // 中継カメラが先なら +0
+        self::assertSame([2, 3], self::powers([self::c(CardKey::RelayCamera), self::attach(CardKey::Crew)]));
     }
 
     /** Q147: お守りは準備枚数にも「準備場の〜」にも数えない。ナレッジデータベースの N は準備場のカード数だけ */
