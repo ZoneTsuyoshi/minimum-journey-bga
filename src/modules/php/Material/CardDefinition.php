@@ -19,6 +19,7 @@ final readonly class CardDefinition
      * @param int $count そのカード種別の枚数
      * @param int $artCount 絵柄の数（card_art は 1〜artCount）
      * @param list<EffectDefinition> $effects
+     * @param string|null $subtype 初期カードの種別（'flag'・'crew'・'ship'。017 §3.1）。それ以外は null
      */
     public function __construct(
         public string $cardNo,
@@ -33,6 +34,7 @@ final readonly class CardDefinition
         public int $count,
         public int $artCount,
         public array $effects = [],
+        public ?string $subtype = null,
     ) {
     }
 
@@ -44,6 +46,22 @@ final readonly class CardDefinition
     public function timings(): array
     {
         return array_map(static fn(EffectDefinition $e): EffectTiming => $e->timing, $this->effects);
+    }
+
+    /**
+     * このカードのキー（018 §3-5）。
+     */
+    public function key(): CardKey
+    {
+        return CardKey::fromTypeId((int) $this->cardNo);
+    }
+
+    /**
+     * 指定のキーのカードか。カードの種類の判定はこのメソッド（と `Card::is()` など）に集める。
+     */
+    public function is(CardKey $key): bool
+    {
+        return $key->matches((int) $this->cardNo);
     }
 
     public function hasSymbol(Symbol $symbol): bool

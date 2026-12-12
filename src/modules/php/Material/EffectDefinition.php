@@ -22,7 +22,7 @@ final readonly class EffectDefinition
         public ?PowerModStage $powerModStage = null,
         public ?PowerModTarget $powerModTarget = null,
         public bool $fameModExempt = false,
-        public ?string $absorbedBy = null,
+        public ?CardKey $absorbedBy = null,
         public bool $ignoresBlock = false,
         public bool $immuneToSuppression = false,
         public ?string $suppressRule = null,

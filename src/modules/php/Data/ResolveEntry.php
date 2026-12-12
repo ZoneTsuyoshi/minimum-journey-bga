@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Data;
 
+use Bga\Games\MinimumJourney\Material\CardKey;
+
 /**
  * resolve_entry テーブルの 1 行（仕様書 007 §4.4）。ドロー時効果の解決キューの要素。不変。
  */
@@ -62,6 +64,22 @@ final class ResolveEntry
     public function effectNo(): int
     {
         return $this->copyNo ?? $this->cardNo;
+    }
+
+    /**
+     * この行のカード（コピー元ではなくカード自身）が指定のキーか。
+     */
+    public function isCard(CardKey $key): bool
+    {
+        return $key->matches($this->cardNo);
+    }
+
+    /**
+     * 実際に働く効果のカード（effectNo()）が指定のキーか。
+     */
+    public function isEffect(CardKey $key): bool
+    {
+        return $key->matches($this->effectNo());
     }
 
     public function isValid(): bool

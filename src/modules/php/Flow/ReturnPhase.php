@@ -10,6 +10,7 @@ use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\PlayerValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
@@ -19,8 +20,6 @@ use Bga\Games\MinimumJourney\Setup\GameSetup;
  */
 final class ReturnPhase
 {
-    private const CARD_MISFORTUNE_CHARM = 58;
-
     /** @var callable(int): string */
     private $playerName;
 
@@ -88,7 +87,7 @@ final class ReturnPhase
         }
         // 058 の獲得時効果: 新所有者が準備場から最大 1 枚を除外する（所有者が変わらなくても発動。001 §11 No.10）
         $holder = $newHolder ?? $charm->locationArg;
-        if ($charm->cardNo === self::CARD_MISFORTUNE_CHARM && $this->cards->count(Zone::Prep, $holder) > 0) {
+        if ($charm->is(CardKey::WardCharm) && $this->cards->count(Zone::Prep, $holder) > 0) {
             return new ExploreStepResult('exclude', $notifications, $holder);
         }
         return new ExploreStepResult('next', $notifications);

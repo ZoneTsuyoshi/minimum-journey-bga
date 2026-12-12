@@ -9,6 +9,7 @@ use Bga\Games\MinimumJourney\Data\DeckMath;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 
 /**
  * ゲームの準備（仕様書 001 §3、007 §5.3）。BGA の Table に依存しない部分を切り出したクラス。
@@ -26,13 +27,6 @@ final class GameSetup
 
     public const CHARM_SAFE_PASSAGE = 1;
     public const CHARM_MISFORTUNE_WARDING = 2;
-
-    public const CARD_FLAG = 1;
-    public const CARD_CREW = 2;
-    public const CARD_STARTER_SHIP = 3;
-    public const CARD_UNKNOWN_BAND = 56;
-    public const CARD_SAFE_PASSAGE_CHARM = 57;
-    public const CARD_MISFORTUNE_WARDING_CHARM = 58;
 
     /** 探査山札のコスト（小さい順） */
     public const EXPLORE_COSTS = [2, 4, 6, 8];
@@ -68,8 +62,8 @@ final class GameSetup
     public static function charmCardNo(?int $optionValue): int
     {
         return $optionValue === self::CHARM_MISFORTUNE_WARDING
-            ? self::CARD_MISFORTUNE_WARDING_CHARM
-            : self::CARD_SAFE_PASSAGE_CHARM;
+            ? CardKey::WardCharm->typeId()
+            : CardKey::SafeVoyageCharm->typeId();
     }
 
     /**
@@ -106,15 +100,15 @@ final class GameSetup
      */
     private function createStarterDecks(array $playerIds): void
     {
-        $flagArts = $this->shuffledArts(self::CARD_FLAG);
-        $crewArts = $this->shuffledArts(self::CARD_CREW);
-        $shipArts = $this->shuffledArts(self::CARD_STARTER_SHIP);
+        $flagArts = $this->shuffledArts(CardKey::Flag);
+        $crewArts = $this->shuffledArts(CardKey::Crew);
+        $shipArts = $this->shuffledArts(CardKey::StarterShip);
 
         foreach ($playerIds as $seat => $playerId) {
-            $this->cards->create(self::CARD_FLAG, $flagArts[$seat], Zone::Deck, $playerId);
-            $this->cards->create(self::CARD_CREW, $crewArts[$seat * 2], Zone::Deck, $playerId);
-            $this->cards->create(self::CARD_CREW, $crewArts[$seat * 2 + 1], Zone::Deck, $playerId);
-            $this->cards->create(self::CARD_STARTER_SHIP, $shipArts[$seat], Zone::Deck, $playerId);
+            $this->cards->create(CardKey::Flag->typeId(), $flagArts[$seat], Zone::Deck, $playerId);
+            $this->cards->create(CardKey::Crew->typeId(), $crewArts[$seat * 2], Zone::Deck, $playerId);
+            $this->cards->create(CardKey::Crew->typeId(), $crewArts[$seat * 2 + 1], Zone::Deck, $playerId);
+            $this->cards->create(CardKey::StarterShip->typeId(), $shipArts[$seat], Zone::Deck, $playerId);
             $this->cards->shuffleDeck($playerId);
         }
     }
@@ -161,7 +155,7 @@ final class GameSetup
      */
     private function createUnknownBandAndCharm(array $playerIds, int $charmCardNo): void
     {
-        $this->cards->create(self::CARD_UNKNOWN_BAND, 0, Zone::Unknown);
+        $this->cards->create(CardKey::Unknown->typeId(), 0, Zone::Unknown);
         $holder = $playerIds[($this->rand)(0, count($playerIds) - 1)];
         $this->cards->create($charmCardNo, 0, Zone::Charm, $holder);
     }
@@ -171,11 +165,11 @@ final class GameSetup
      *
      * @return list<int>
      */
-    private function shuffledArts(int $cardNo): array
+    private function shuffledArts(CardKey $key): array
     {
-        $definition = CardDefinitions::get(sprintf('%03d', $cardNo));
+        $definition = CardDefinitions::get($key->cardNo());
         if ($definition === null) {
-            throw new \LogicException("card definition not found: $cardNo");
+            throw new \LogicException("card definition not found: {$key->value}");
         }
         return DeckMath::shuffleList(range(1, $definition->artCount), $this->rand);
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Data;
 
+use Bga\Games\MinimumJourney\Material\CardKey;
+
 /**
  * card テーブルの 1 行（仕様書 007 §3.1）。不変。
  */
@@ -18,6 +20,14 @@ final class Card
         public readonly int $art,
         public readonly bool $sideways,
     ) {
+    }
+
+    /**
+     * 指定のキーのカードか。
+     */
+    public function is(CardKey $key): bool
+    {
+        return $key->matches($this->cardNo);
     }
 
     /**

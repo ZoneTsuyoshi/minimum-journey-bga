@@ -12,6 +12,7 @@ use Bga\Games\MinimumJourney\Data\ResolveEntry;
 use Bga\Games\MinimumJourney\Data\ResolveEntryRepository;
 use Bga\Games\MinimumJourney\Data\ResolveLevel;
 use Bga\Games\MinimumJourney\Data\Zone;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\DrawLevel;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
@@ -208,7 +209,7 @@ final class DrawResolver
     private function stepP2(): ?DrawStep
     {
         foreach ($this->entries->all() as $entry) {
-            if ($entry->effectNo() !== 43 || !$entry->isValid()) {
+            if (!$entry->isEffect(CardKey::RunawayTeleportPod) || !$entry->isValid()) {
                 continue;
             }
             if ($this->podTargets($entry) === []) {
@@ -243,7 +244,7 @@ final class DrawResolver
     private function pendingPod(): ?ResolveEntry
     {
         foreach ($this->entries->all() as $entry) {
-            if ($entry->effectNo() === 43 && $entry->isValid()) {
+            if ($entry->isEffect(CardKey::RunawayTeleportPod) && $entry->isValid()) {
                 return $entry;
             }
         }
@@ -405,7 +406,7 @@ final class DrawResolver
     private function stepP2a(array &$notifications): ?DrawStep
     {
         foreach ($this->entries->all() as $entry) {
-            if ($entry->cardNo !== CardRepository::ATTACH_HOST_CARD_NO || !$entry->isValid()) {
+            if (!$entry->isCard(CardKey::MysteryPart) || !$entry->isValid()) {
                 continue;
             }
             $this->entries->setStatus($entry->id, ResolveEntry::STATUS_DONE);
@@ -435,7 +436,7 @@ final class DrawResolver
             if (self::isFilter($new)) {
                 array_push($notifications, ...$this->applyFilters($new));
             }
-            if ($new->effectNo() === 43 && $this->podTargets($new) !== []) {
+            if ($new->isEffect(CardKey::RunawayTeleportPod) && $this->podTargets($new) !== []) {
                 $this->globals->setResolveLevel(ResolveLevel::P2Wait);
                 return new DrawStep('pod', []);
             }
@@ -448,7 +449,7 @@ final class DrawResolver
     private function stepCopy(): ?DrawStep
     {
         foreach ($this->entries->all() as $entry) {
-            if ($entry->cardNo !== 8 || !$entry->isValid() || $entry->copyNo !== null) {
+            if (!$entry->isCard(CardKey::ObservationSatellite) || !$entry->isValid() || $entry->copyNo !== null) {
                 continue;
             }
             if ($this->copyCandidates() === []) {
@@ -486,7 +487,7 @@ final class DrawResolver
     private function pendingCopy(): ?ResolveEntry
     {
         foreach ($this->entries->all() as $entry) {
-            if ($entry->cardNo === 8 && $entry->isValid() && $entry->copyNo === null) {
+            if ($entry->isCard(CardKey::ObservationSatellite) && $entry->isValid() && $entry->copyNo === null) {
                 return $entry;
             }
         }
@@ -534,7 +535,7 @@ final class DrawResolver
                 'player_name' => ($this->playerName)($playerId),
                 'card_id' => $entry->cardId,
                 'source' => DrawEffects::cardView($source),
-                'card_name' => DrawEffects::nameOf(8),
+                'card_name' => DrawEffects::nameOf(CardKey::ObservationSatellite->typeId()),
                 'source_name' => DrawEffects::nameOf($source->cardNo),
                 'i18n' => ['card_name', 'source_name'],
             ],
@@ -955,7 +956,7 @@ final class DrawResolver
     private function forceDrawEntry(): ?ResolveEntry
     {
         foreach ($this->entries->all() as $entry) {
-            if ($entry->cardNo === 54 && $entry->status !== ResolveEntry::STATUS_RETURNED) {
+            if ($entry->isCard(CardKey::BigBangSeed) && $entry->status !== ResolveEntry::STATUS_RETURNED) {
                 return $entry;
             }
         }
@@ -1011,7 +1012,7 @@ final class DrawResolver
             $origin,
             $host,
             $level,
-            $card->cardNo === 8 ? null : $level, // 008 の実効レベルはコピー元を選ぶまで決まらない
+            $card->is(CardKey::ObservationSatellite) ? null : $level, // 008 の実効レベルはコピー元を選ぶまで決まらない
             $level === null ? ResolveEntry::STATUS_VALID : $status,
         );
     }
