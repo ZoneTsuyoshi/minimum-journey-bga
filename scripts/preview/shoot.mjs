@@ -134,7 +134,7 @@ if (errors.length > 0) {
 }
 
 /**
- * 拡大表示だけを撮る（019 §10.2）。`--zoom 8,40,1:3`（typeId。初期カードは typeId:絵柄）、`--zoom-width 360,300,250`（画像の幅 px）、`--lang en,pseudo`。
+ * 拡大表示だけを撮る（019 §10.2）。`--zoom 8,40,1:3`（typeId。初期カードは typeId:絵柄）、`--zoom-width 360,300,250`（画像の幅 px）、`--lang en,pseudo,ja`。
  * 出力は scripts/preview/out/zoom/<typeId>-<絵柄>-<幅>[-pseudo].png（拡大表示の要素だけ。解像度 2 倍）。
  * 画像の幅は、画面の幅で決まる（zw = min(360, 画面の幅 × 0.9)）ので、画面の幅を zw ÷ 0.9 に合わせる。
  * @param {ReturnType<typeof parseArgs>} a
@@ -153,7 +153,7 @@ async function shootZoom(a) {
         const context = await zoomBrowser.newContext({ viewport: { width: viewWidth, height: 1300 }, deviceScaleFactor: 2, hasTouch: false });
         const page = await context.newPage();
         page.on('pageerror', (e) => console.error(`pageerror: ${e.message}`));
-        await page.goto(`${zoomServer.url}/scripts/preview/index.html?${new URLSearchParams({ fixture: "4p-explore", touch: "0", ...(lang === "pseudo" ? { lang } : {}) })}`);
+        await page.goto(`${zoomServer.url}/scripts/preview/index.html?${new URLSearchParams({ fixture: "4p-explore", touch: "0", ...(lang !== "en" ? { lang } : {}) })}`);
         await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
         for (const spec of a.zoom) {
           const [typeId, art = '1'] = spec.split(':');
@@ -180,7 +180,7 @@ async function shootZoom(a) {
             continue;
           }
           await page.waitForTimeout(150);
-          const file = path.join(dir, `${typeId}-${art}-${width}${lang === 'pseudo' ? '-pseudo' : ''}.png`);
+          const file = path.join(dir, `${typeId}-${art}-${width}${lang !== 'en' ? `-${lang}` : ''}.png`);
           await page.locator('#mj-zoom').screenshot({ path: file });
           console.log(file);
         }

@@ -1,5 +1,5 @@
 // BGA の API を模して Game.js をブラウザで表示するプレビュー（実行方法は README.md）。
-// URL の引数: fixture（固定データの名前）、theme（light / dark）、spectator=1、animations=1、touch=0/1、lang=pseudo（擬似言語。019 §10.2）
+// URL の引数: fixture（固定データの名前）、theme（light / dark）、spectator=1、animations=1、touch=0/1、lang=pseudo（擬似言語。019 §10.2）/ lang=ja（docs/publishing/card-text-ja.csv の和文。プレビューだけ）
 
 /** この幅（px）未満をモバイル表示にする。BGA の実際の境目は未確認なのでここで仮置きしている */
 const MOBILE_MAX_WIDTH = 980;
@@ -20,9 +20,68 @@ root.dataset.theme = theme;
  */
 const pseudo = (text) => text.replace(/\[\w+\]|\$\{\w+\}|<[^>]*>|[A-Za-z]+/g, (m) => (/^[A-Za-z]+$/.test(m) ? m + m.slice(-1).repeat(Math.ceil(m.length * 1.4) - m.length) : m));
 const isPseudo = params.get('lang') === 'pseudo';
+const isJa = params.get('lang') === 'ja';
 if (isPseudo) {
   root.lang = 'en-x-pseudo';
 }
+if (isJa) {
+  root.lang = 'ja'; // 019 §4.4 の :lang(ja) の和文の折り返しが効く
+}
+
+/** CSV（RFC 4180 の簡易版。引用符・改行入りの欄に対応）を行の配列にする @param {string} text */
+function parseCsv(text) {
+  /** @type {string[][]} */
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (c === '"') {
+        quoted = false;
+      } else {
+        field += c;
+      }
+    } else if (c === '"') {
+      quoted = true;
+    } else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += c;
+    }
+  }
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+/** 英文 → 和文（カード名・効果文・フレーバー。CSV に無い文字列は英語のまま） @type {Map<string, string>} */
+const jaMap = new Map();
+if (isJa) {
+  const response = await fetch('/docs/publishing/card-text-ja.csv');
+  if (!response.ok) {
+    throw new Error(`card-text-ja.csv を読めません（${response.status}）`);
+  }
+  for (const [, , en, ja] of parseCsv(await response.text()).slice(1)) {
+    if (en !== undefined && ja !== undefined && ja !== '') {
+      jaMap.set(en, ja);
+    }
+  }
+}
+/** @param {string} text */
+const toJa = (text) => jaMap.get(text) ?? text;
 
 /** @param {unknown} error */
 function showError(error) {
@@ -53,7 +112,7 @@ window.addEventListener('resize', updateBodyClasses);
 
 // ---- グローバル（BGA が提供するもの）----
 Object.assign(window, {
-  _: (/** @type {string} */ text) => (isPseudo ? pseudo(text) : text),
+  _: (/** @type {string} */ text) => (isPseudo ? pseudo(text) : isJa ? toJa(text) : text),
   importEsmLib: (/** @type {string} */ name, /** @type {string} */ version) =>
     import(/* @vite-ignore */ `https://x.boardgamearena.net/data/game-libs/${name}/${version}/dist/${name}.esm.js`),
 });
@@ -185,13 +244,14 @@ async function main() {
   if (gamedatas.cardInfo === undefined) {
     gamedatas.cardInfo = await (await fetch('/scripts/preview/fixtures/card-info.json')).json();
   }
-  if (isPseudo) {
-    // サーバーが翻訳して渡す文字列（名前・効果文・フレーバー）も擬似言語にする
+  if (isPseudo || isJa) {
+    const convert = isJa ? toJa : pseudo;
+    // サーバーが翻訳して渡す文字列（名前・効果文・フレーバー）も擬似言語・和文にする
     for (const info of Object.values(/** @type {Record<string, any>} */ (gamedatas.cardInfo))) {
-      info.name = pseudo(info.name);
-      info.flavor = Array.isArray(info.flavor) ? info.flavor.map(pseudo) : info.flavor === null ? null : pseudo(info.flavor);
+      info.name = convert(info.name);
+      info.flavor = Array.isArray(info.flavor) ? info.flavor.map(convert) : info.flavor === null ? null : convert(info.flavor);
       for (const effect of info.effects) {
-        effect.text = pseudo(effect.text);
+        effect.text = convert(effect.text);
       }
     }
   }

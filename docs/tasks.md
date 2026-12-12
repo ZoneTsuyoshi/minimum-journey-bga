@@ -101,6 +101,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-27 | 英語の用語（`docs/publishing/terms.md`、`CardTexts.php`・`Game.js`・PHP の文字列、`export-translation-list.mjs` と `card-text-ja.csv`） | 015 §6.3、019 §8 | I-24 | 完了（#99。統合用のブランチ `feat/revised-5a`） |
 | I-27b | オプション 101 の表示名の用語の統一（Fame を大文字で始める）、ルール概要ほかの用語の参照の整理 | 019 §8 | I-27 | 実装中 |
 | I-28 | Q&A の裁定から起こすテストの追加（`tests/*/RevisedRulings*`、対応表は `docs/development/revised-rulings-coverage.md`）、チュートリアル台本（012）・ルール概要（`docs/publishing/rules-summary.md`）・ゲーム紹介文の見直し、仕様書 001・002・006〜008・010・011 の改訂版の注記、018・019 への実装との差の反映 | 015 §6.3、018 §13・§14 | I-24 | 完了（#100。統合用のブランチ `feat/revised-5a`） |
+| I-28b | プレビューの検査の不足を埋める（日本語の文字の層 `?lang=ja`、探査列の補充とアニメーションを切ったときの配置） | 019 §10.2・受け入れ条件 | I-28 | 実装中 |
 
 ## ユーザー側の準備事項
 
