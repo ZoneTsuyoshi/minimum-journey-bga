@@ -218,7 +218,7 @@ final class PrepPhase
             $card = $drawn[$playerId];
             $this->cards->setSideways($card, true);
             $this->players->setHalved($playerId, true);
-            $notifications[] = new Notification(null, 'cardSideways', clienttranslate('${card_name} is turned sideways: its power and effects are ignored'), [
+            $notifications[] = new Notification(null, 'cardSideways', clienttranslate('${player_name} busts: the Power and effects of ${card_name} are ignored'), [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),
                 'card_id' => $card->id,

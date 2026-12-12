@@ -169,7 +169,7 @@ async function zoomChecks(/** @type {import('playwright-core').Page} */ page) {
         }
         if (info.effects.length > 0 && text.querySelectorAll('.mj-tip-legend').length !== info.effects.length) bad.push(['凡例の行が常に出る', label]);
         if (zoom.getAttribute('role') !== 'dialog' || zoom.getAttribute('aria-label') !== info.name) bad.push(['拡大表示の role・aria-label', label]);
-        if (/Priority/.test(lower) && /(^| )Exploration cost|Fame \d/.test(lower)) bad.push(['名前・数字の行を出さない', label]);
+        if (/Priority/.test(lower) && /(^| )Cost \d|Fame \d/.test(lower)) bad.push(['名前・数字の行を出さない', label]);
         if (getComputedStyle(img.querySelector('.mj-ftl') ?? img).pointerEvents !== 'none' && img.querySelector('.mj-ftl') !== null) bad.push(['層が pointer-events: none', label]);
         game.hideZoom();
       }

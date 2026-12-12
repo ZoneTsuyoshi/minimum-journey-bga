@@ -81,12 +81,12 @@ final class ExplorePhase
         $this->globals->setExploreIndex(0);
         $this->globals->setExploreState(null);
 
-        $notifications = [new Notification(null, 'exploreStarted', clienttranslate('The exploration phase begins'), [])];
+        $notifications = [new Notification(null, 'exploreStarted', clienttranslate('The Explore phase begins'), [])];
         foreach ($seatOrder as $playerId) {
             $notifications[] = new Notification(
                 null,
                 'exploreOutputDecided',
-                clienttranslate('${player_name} has an exploration output of ${output}'),
+                clienttranslate('${player_name} has an Output of ${output}'),
                 [
                     'player_id' => $playerId,
                     'player_name' => ($this->playerName)($playerId),
@@ -95,7 +95,7 @@ final class ExplorePhase
                 ],
             );
         }
-        $notifications[] = new Notification(null, 'exploreOrderDecided', clienttranslate('Exploration order: ${order_names}'), [
+        $notifications[] = new Notification(null, 'exploreOrderDecided', clienttranslate('Turn order: ${order_names}'), [
             'order' => $order,
             'order_names' => implode(', ', array_map($this->playerName, $order)),
         ]);
@@ -124,7 +124,7 @@ final class ExplorePhase
         ]);
 
         return new ExploreStepResult($this->hasUsableOnExplore($playerId) ? 'onExplore' : 'choose', [
-            new Notification(null, 'exploreTurnStarted', clienttranslate('${player_name} starts the exploration turn'), [
+            new Notification(null, 'exploreTurnStarted', clienttranslate('${player_name} starts the explore turn'), [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),
                 'index' => $index,
@@ -339,7 +339,7 @@ final class ExplorePhase
             $notifications[] = new Notification(
                 null,
                 'rowCardAdded',
-                clienttranslate('${player_name} adds ${card_name} to the ${cost}-cost row (${source_name})'),
+                clienttranslate('${player_name} adds ${card_name} from the Cost ${cost} supply pile to the row (${source_name})'),
                 [
                     'player_id' => $playerId,
                     'player_name' => ($this->playerName)($playerId),

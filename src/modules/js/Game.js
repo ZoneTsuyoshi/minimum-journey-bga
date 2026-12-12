@@ -88,11 +88,11 @@ class PrepChoice {
         }
         switch (entry.reason) {
             case 'bigBang':
-                return _('${you} must Draw (Seed of the Big Bang)');
+                return _('${you} must Draw (${card})').replace('${card}', this.game.cardNameOf(CARD_TYPE_ID.bigBangSeed));
             case 'memoryAlbum':
-                return _('${you} must Draw (Memory Album)');
+                return _('${you} must Draw (${card})').replace('${card}', this.game.cardNameOf(CARD_TYPE_ID.memoryAlbum));
             case 'safetyDevice':
-                return _('${you} must Stop (Safety Device)');
+                return _('${you} must Stop (${card})').replace('${card}', this.game.cardNameOf(CARD_TYPE_ID.safetyLock));
             default:
                 return _('${you} have no cards left in your deck and must Stop');
         }
@@ -127,16 +127,16 @@ class PrepChoice {
         if (!isCurrentPlayerActive && this.myChoice === null) {
             this.deckPress.unbind();
             // 選択者ではない（自動で確定した）人には、確定した理由を出す
-            this.bga.statusBar.setTitle(this.forcedTitle() ?? _('Other players must choose: draw or stop'));
+            this.bga.statusBar.setTitle(this.forcedTitle() ?? _('Other players must choose: Draw or Stop'));
             return;
         }
         if (this.myChoice === null) {
-            this.bga.statusBar.setTitle(_('${you} must choose: draw or stop'));
+            this.bga.statusBar.setTitle(_('${you} must choose: Draw or Stop'));
         } else {
             this.bga.statusBar.setTitle(
                 this.myChoice === 'draw'
-                    ? _('You chose to draw. You can change your choice until everyone has chosen')
-                    : _('You chose to stop. You can change your choice until everyone has chosen'),
+                    ? _('You chose Draw. You can change your choice until everyone has chosen')
+                    : _('You chose Stop. You can change your choice until everyone has chosen'),
             );
         }
         this.bga.statusBar.removeActionButtons();
@@ -202,7 +202,7 @@ class PrepChoiceLate {
      */
     onEnteringState(args, isCurrentPlayerActive) {
         this.bga.statusBar.setTitle(
-            isCurrentPlayerActive ? _('${you} must choose: draw or stop') : _('${actplayer} must choose: draw or stop'),
+            isCurrentPlayerActive ? _('${you} must choose: Draw or Stop') : _('${actplayer} must choose: Draw or Stop'),
         );
         this.deckPress.unbind();
         if (isCurrentPlayerActive) {
@@ -388,18 +388,18 @@ class ExploreChoose {
         if (selection === null) {
             const output = String(this.output);
             if (this.noTargets) {
-                this.bga.statusBar.setTitle(_('No card is within your explore output (${output}). You must pass').replace('${output}', output));
+                this.bga.statusBar.setTitle(_('No card is within your Output (${output}). You must pass').replace('${output}', output));
             } else {
                 this.bga.statusBar.setTitle(
                     (this.additional
-                        ? _('${you} may explore one more card, or pass (explore output: ${output})')
-                        : _('${you} must explore or pass (explore output: ${output})')
+                        ? _('${you} may explore one more card, or pass (Output: ${output})')
+                        : _('${you} must explore or pass (Output: ${output})')
                     ).replace('${output}', output),
                 );
             }
         } else if (selection.source === 'deck') {
             this.bga.statusBar.setTitle(
-                _('Explore the top card of the ${cost}-cost pile? It will be revealed and cannot be undone').replace('${cost}', String(selection.cost)),
+                _('Explore the top card of the Cost ${cost} supply pile? It will be revealed and cannot be undone').replace('${cost}', String(selection.cost)),
             );
         } else {
             this.bga.statusBar.setTitle(_('Explore the selected card?'));
@@ -420,7 +420,7 @@ class ExploreChoose {
             this.bga.statusBar.addActionButton(_('Explore'), () => {}, {
                 color: 'primary',
                 disabled: true,
-                tooltip: _('Select a card or an exploration pile first'),
+                tooltip: _('Select a card or a supply pile first'),
             });
         }
         this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), { color: 'alert' });
@@ -665,6 +665,18 @@ class ExploreOnExploreChoice {
     }
 
     /**
+     * 文の `${radar}`・`${map}` に、カードの名前（訳済み）を入れる。
+     *
+     * @param {string} text
+     * @returns {string}
+     */
+    names(text) {
+        return text
+            .replaceAll('${radar}', this.game.cardNameOf(CARD_TYPE_ID.wideAreaRadar))
+            .replaceAll('${map}', this.game.cardNameOf(CARD_TYPE_ID.localMap));
+    }
+
+    /**
      * @param {{ usable?: { cardId: number, kind: string, deckCosts: number[] }[] }} args
      * @param {boolean} isCurrentPlayerActive
      */
@@ -676,24 +688,24 @@ class ExploreOnExploreChoice {
         const hasMap = this.usable.some((u) => u.kind !== 'radar');
         if (!isCurrentPlayerActive) {
             if (hasRadar && hasMap) {
-                this.bga.statusBar.setTitle(_('${actplayer} may use Wide-Area Radar and Local Map'));
+                this.bga.statusBar.setTitle(this.names(_('${actplayer} may use ${radar} and ${map}')));
             } else if (hasRadar) {
-                this.bga.statusBar.setTitle(_('${actplayer} may use Wide-Area Radar (add the top card of an exploration pile to the row)'));
+                this.bga.statusBar.setTitle(this.names(_('${actplayer} may use ${radar} (add the top card of a supply pile to the row)')));
             } else if (hasMap) {
-                this.bga.statusBar.setTitle(_('${actplayer} may use Local Map (lower all explore costs by 2 this turn)'));
+                this.bga.statusBar.setTitle(this.names(_('${actplayer} may use ${map} (banish it to lower all Costs by 2 this turn)')));
             } else {
-                this.bga.statusBar.setTitle(_('${actplayer} may use on-explore effects'));
+                this.bga.statusBar.setTitle(_('${actplayer} may use Exploring effects'));
             }
             return;
         }
         if (hasRadar && hasMap) {
-            this.bga.statusBar.setTitle(_('${you} may use Wide-Area Radar (choose an exploration pile to add its top card to the row) and Local Map (exclude it to lower all explore costs by 2 this turn)'));
+            this.bga.statusBar.setTitle(this.names(_('${you} may use ${radar} (choose a supply pile to add its top card to the row) and ${map} (banish it to lower all Costs by 2 this turn)')));
         } else if (hasRadar) {
-            this.bga.statusBar.setTitle(_('${you} may use Wide-Area Radar: choose an exploration pile to add its top card to the row'));
+            this.bga.statusBar.setTitle(this.names(_('${you} may use ${radar}: choose a supply pile to add its top card to the row')));
         } else if (hasMap) {
-            this.bga.statusBar.setTitle(_('${you} may use Local Map: exclude it to lower all explore costs by 2 this turn'));
+            this.bga.statusBar.setTitle(this.names(_('${you} may use ${map}: banish it to lower all Costs by 2 this turn')));
         } else {
-            this.bga.statusBar.setTitle(_('${you} may use on-explore effects'));
+            this.bga.statusBar.setTitle(_('${you} may use Exploring effects'));
         }
         this.game.highlightCards(this.usable.map((u) => int(u.cardId)));
         // 013: 局所的な地図のカードを押しても、ボタンと同じ効果を使う
@@ -761,7 +773,7 @@ class ExploreOnExploreChoice {
         if (pile !== null) {
             const { cardId, cost } = pile;
             this.bga.statusBar.addActionButton(
-                _('Wide-Area Radar: add the top card of the ${cost}-cost pile to the row').replace('${cost}', String(cost)),
+                this.names(_('${radar}: add the top card of the Cost ${cost} supply pile to the row')).replace('${cost}', String(cost)),
                 () => this.bga.actions.performAction('actUseOnExplore', { cardId, deckCost: cost }),
                 { color: 'primary' },
             );
@@ -772,7 +784,7 @@ class ExploreOnExploreChoice {
             if (effect.kind !== 'radar') {
                 const cardId = int(effect.cardId);
                 this.bga.statusBar.addActionButton(
-                    _('Local Map: exclude it to lower all explore costs by 2 this turn'),
+                    this.names(_('${map}: banish it to lower all Costs by 2 this turn')),
                     () => this.bga.actions.performAction('actUseOnExplore', { cardId, deckCost: 0 }),
                     { color: 'primary' },
                 );
@@ -895,10 +907,10 @@ class FreeAcquireChoice {
     onEnteringState(args, isCurrentPlayerActive) {
         this.selection = null;
         if (!isCurrentPlayerActive) {
-            this.bga.statusBar.setTitle(_('${actplayer} must choose a card to acquire for free'));
+            this.bga.statusBar.setTitle(_('${actplayer} must choose a card to gain for free'));
             return;
         }
-        this.bga.statusBar.setTitle(_('${you} must choose a card to acquire for free'));
+        this.bga.statusBar.setTitle(_('${you} must choose a card to gain for free'));
         this.game.enableRowSelection((args.rowCandidates ?? []).map((c) => int(c.id)), (id) => {
             this.clearDeck();
             this.selection = id === null ? null : { type: 'row', ref: id };
@@ -958,7 +970,7 @@ class FreeAcquireChoice {
         this.bga.statusBar.removeActionButtons();
         const selection = this.selection;
         this.bga.statusBar.addActionButton(
-            _('Acquire the selected card for free'),
+            _('Gain the selected card for free'),
             () => {
                 if (selection !== null) {
                     this.bga.actions.performAction('actFreeAcquire', { type: selection.type, ref: selection.ref });
@@ -992,12 +1004,12 @@ class DeckExcludeChoice {
     onEnteringState(args, isCurrentPlayerActive) {
         this.selected = [];
         if (!isCurrentPlayerActive) {
-            this.bga.statusBar.setTitle(_('${actplayer} may exclude up to 2 cards from their deck'));
+            this.bga.statusBar.setTitle(_('${actplayer} may banish up to 2 of their cards'));
             return;
         }
-        this.bga.statusBar.setTitle(_('${you} may exclude up to 2 cards from your deck'));
+        this.bga.statusBar.setTitle(_('${you} may banish up to 2 of your cards'));
         const cards = args._private?.deckCards ?? [];
-        this.game.showMultiChoicePanel(_('Your whole deck (choose up to 2 cards to exclude)'), cards, int(args.max ?? 2), (ids) => {
+        this.game.showMultiChoicePanel(_('All your cards (choose up to 2 to banish)'), cards, int(args.max ?? 2), (ids) => {
             this.selected = ids;
             this.render();
         });
@@ -1017,7 +1029,7 @@ class DeckExcludeChoice {
         this.bga.statusBar.removeActionButtons();
         const cardIds = this.selected;
         this.bga.statusBar.addActionButton(
-            _('Exclude the selected cards'),
+            _('Banish the selected cards'),
             () => {
                 if (cardIds.length > 0) {
                     this.bga.actions.performAction('actExcludeDeckCards', { cardIds });
@@ -1025,7 +1037,7 @@ class DeckExcludeChoice {
             },
             { color: 'primary', disabled: cardIds.length === 0, tooltip: cardIds.length === 0 ? _('Select up to 2 cards first') : undefined },
         );
-        this.bga.statusBar.addActionButton(_('Do not exclude'), () => this.bga.actions.performAction('actExcludeDeckCards', { cardIds: [] }), { color: 'secondary' });
+        this.bga.statusBar.addActionButton(_('Do not banish'), () => this.bga.actions.performAction('actExcludeDeckCards', { cardIds: [] }), { color: 'secondary' });
     }
 }
 
@@ -1301,6 +1313,19 @@ const SHEETS = {
 };
 
 /** 裏面の face index（019 §3.2） */
+/**
+ * UI の文の中で名前を引数にして出すカードの typeId（PHP の `CardKey::typeId()` と同じ値。K-1）。
+ * 名前は文字で書かず、`cardInfo` の名前（訳済み）を `${card}` に入れる（019 §8.1）。
+ */
+const CARD_TYPE_ID = Object.freeze({
+    laserSight: 7,
+    wideAreaRadar: 11,
+    localMap: 13,
+    memoryAlbum: 28,
+    safetyLock: 29,
+    bigBangSeed: 54,
+});
+
 const FACE_BACK = 27;
 
 /** 探査山札・列のコスト */
@@ -1434,16 +1459,16 @@ const FACE_FONT_CHECKS = ['500 16px "barlow semi condensed"', 'bold 16px "barlow
  */
 function termLabels() {
     return {
-        power: _('Exploration power'),
+        power: _('Power'),
         fame: _('Fame'),
-        cost: _('Exploration cost'),
+        cost: _('Cost'),
         earth: _('Earth'),
         solar: _('Solar System'),
         milky: _('Milky Way'),
         virgo: _('Virgo Cluster'),
         laniakea: _('Laniakea'),
-        unknown: _('Unknown Region'),
-        charm: _('Charm'),
+        unknown: _('Unknown'),
+        charm: _('Amulet'),
         flag: _('Flag'),
         crew: _('Crew'),
     };
@@ -1456,12 +1481,12 @@ function termLabels() {
  */
 function triggerLabels() {
     return {
-        draw: { label: _('When Drawn'), css: 'draw' },
-        'power-change': { label: _('Exploration Power Change'), css: 'power' },
+        draw: { label: _('On Draw'), css: 'draw' },
+        'power-change': { label: _('Power Change'), css: 'power' },
         'fame-change': { label: _('Fame Change'), css: 'fame' },
-        gain: { label: _('When Acquired'), css: 'acquire' },
-        exploring: { label: _('While Exploring'), css: 'during' },
-        'explore-start': { label: _('On Exploring'), css: 'explore' },
+        gain: { label: _('On Gain'), css: 'acquire' },
+        exploring: { label: _('Exploring'), css: 'during' },
+        'explore-start': { label: _('Explore Start'), css: 'explore' },
     };
 }
 
@@ -1901,18 +1926,18 @@ export class Game {
         this.bga.states.register('SimultaneousEffects', new SimultaneousEffects(this, bga));
         this.bga.states.register('ExploreOnExploreChoice', new ExploreOnExploreChoice(this, bga));
         this.bga.states.register('AcquireExcludeChoice', new PrepExcludeChoice(this, bga, {
-            title: _('${you} must exclude a card from your prep area'),
-            others: _('${actplayer} must exclude a card from their prep area'),
-            button: _('Exclude the selected card'),
+            title: _('${you} must banish a card from your rig'),
+            others: _('${actplayer} must banish a card from their rig'),
+            button: _('Banish the selected card'),
             skip: null,
         }));
         this.bga.states.register('FreeAcquireChoice', new FreeAcquireChoice(this, bga));
         this.bga.states.register('DeckExcludeChoice', new DeckExcludeChoice(this, bga));
         this.bga.states.register('AmuletExcludeChoice', new PrepExcludeChoice(this, bga, {
-            title: _('${you} may exclude a card from your prep area'),
-            others: _('${actplayer} may exclude a card from their prep area'),
-            button: _('Exclude the selected card'),
-            skip: _('Do not exclude'),
+            title: _('${you} may banish a card from your rig'),
+            others: _('${actplayer} may banish a card from their rig'),
+            button: _('Banish the selected card'),
+            skip: _('Do not banish'),
         }));
     }
 
@@ -1979,7 +2004,7 @@ export class Game {
                     <div id="mj-choice-cards" class="mj-choice-cards"></div>
                 </div>
                 <div id="mj-table" class="mj-table">
-                    <div id="mj-explore" class="mj-explore mj-mat mj-scope" role="group" aria-label="${_('Exploration field')}"></div>
+                    <div id="mj-explore" class="mj-explore mj-mat mj-scope" role="group" aria-label="${_('Explore space')}"></div>
                     <div id="mj-players" class="mj-players"></div>
                 </div>
                 <div id="mj-final" class="mj-final"></div>
@@ -2107,8 +2132,8 @@ export class Game {
         }
         this.lastTurnBannerShown = true;
         const message = reason === 'unknown'
-            ? _('This is the last round: the Unknown Region has been reached')
-            : _('This is the last round: the 8-cost exploration pile is empty');
+            ? _('This is the last round: Unknown has been gained')
+            : _('This is the last round: the Cost 8 supply pile is empty');
         this.bga.gameArea.addLastTurnBanner(message);
     }
 
@@ -2173,7 +2198,7 @@ export class Game {
                 </div>
             </div>
             ${rowsHtml}`;
-        this.describe(document.getElementById('mj-unknown'), `${_('Unknown Region')}: ${_('Exploration cost')} 10`, false);
+        this.describe(document.getElementById('mj-unknown'), fmt(_('Unknown: Cost ${cost}'), { cost: 10 }), false);
 
         const stockStyles = {
             selectableCardStyle: { class: 'mj-selectable' },
@@ -2221,7 +2246,7 @@ export class Game {
                         <span class="mj-label">${_('The void')} <span id="mj-void-modal-count"></span></span>
                         <button type="button" id="mj-void-close" class="mj-pile-close" aria-label="${_('Close')}">×</button>
                     </div>
-                    <p class="mj-pile-note">${_('Cards removed from the game, in the order they were removed.')}</p>
+                    <p class="mj-pile-note">${_('Cards banished, in the order they were banished.')}</p>
                     <div id="mj-void-modal-cards" class="mj-void-list"></div>
                 </div>
             </div>`);
@@ -2293,7 +2318,7 @@ export class Game {
             if (card.by > 0) {
                 const by = document.createElement('span');
                 by.className = 'mj-void-by';
-                by.textContent = fmt(_('Removed by ${name}'), { name: this.plainName(card.by) });
+                by.textContent = fmt(_('Banished by ${name}'), { name: this.plainName(card.by) });
                 item.appendChild(by);
             }
         }
@@ -2325,7 +2350,7 @@ export class Game {
         for (const cost of COSTS) {
             const deck = document.getElementById(`mj-explore-deck-${cost}`);
             deck?.classList.toggle('mj-empty', this.pileCounts[cost] === 0);
-            this.describe(deck, fmt(_('Exploration pile: cost ${cost}, ${count} cards left'), { cost, count: this.pileCounts[cost] ?? 0 }));
+            this.describe(deck, fmt(_('Supply pile: Cost ${cost}, ${count} cards left'), { cost, count: this.pileCounts[cost] ?? 0 }));
         }
     }
 
@@ -2410,8 +2435,8 @@ export class Game {
         }
 
         this.describe(el('mj-facedown'), _('Face-down cards drawn when stopping: not counted, not revealed'));
-        this.describe(el('mj-charm'), _('Charm'), false);
-        this.describe(el('mj-acquired'), _('Cards acquired this round'), false);
+        this.describe(el('mj-charm'), _('Amulet'), false);
+        this.describe(el('mj-acquired'), _('Cards gained this round'), false);
         this.describePiles(playerId);
         this.syncVisibility(playerId);
     }
@@ -2472,16 +2497,16 @@ export class Game {
         // 卓の下の全幅の段に、プレイヤーごとにまとめる（013 §5.6）
         const name = this.bga.players.getFormattedPlayerName(playerId);
         root.insertAdjacentHTML('beforeend', `
-            <section class="mj-final-player mj-mat mj-scope" role="group" aria-label="${escapeHtml(`${_('Final deck')}: ${this.plainName(playerId)}`)}">
+            <section class="mj-final-player mj-mat mj-scope" role="group" aria-label="${escapeHtml(fmt(_('Final cards: ${name}'), { name: this.plainName(playerId) }))}">
                 <div class="mj-final-head">
                     <h3 class="mj-player-name${isDimColor(name) ? ' mj-name-dim' : ''}">${name}</h3>
-                    <span class="mj-label">${_('Final deck')} <span class="mj-final-deck-count">(${cards.length})</span></span>
+                    <span class="mj-label">${_('Final cards')} <span class="mj-final-deck-count">(${cards.length})</span></span>
                 </div>
                 ${this.tieSummaryHtml(playerId, summary)}
                 <div id="mj-final-deck-${playerId}" class="mj-final-deck"></div>
             </section>`);
         if (summary !== undefined) {
-            this.bga.gameui.addTooltip(`mj-tie-summary-${playerId}`, _('Tie-breakers, in order: Unknown Region, then fewer Laniakea, Virgo, Milky Way, Solar System cards'), '');
+            this.bga.gameui.addTooltip(`mj-tie-summary-${playerId}`, _('Tie-breakers, in order: Unknown gained, then fewer Laniakea, Virgo Cluster, Milky Way, Solar System cards owned'), '');
         }
         const stock = new BgaCards.LineStock(this.cardsManager, document.getElementById(`mj-final-deck-${playerId}`), { gap: '4px', wrap: 'wrap' });
         stock.addCards(cards.map((c) => this.toCard({ ...c, id: FINAL_DECK_ID_OFFSET + int(c.id) })));
@@ -2526,12 +2551,12 @@ export class Game {
         wrap.insertAdjacentHTML('beforeend', `<button type="button" id="mj-deck-view" class="mj-deck-view"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button>`);
         document.body.insertAdjacentHTML('beforeend', `
             <div id="mj-pile-modal" class="mj-pile-modal" hidden>
-                <div class="mj-pile-dialog mj-scope" role="dialog" aria-modal="true" aria-label="${_('My draw pile')}">
+                <div class="mj-pile-dialog mj-scope" role="dialog" aria-modal="true" aria-label="${_('My deck')}">
                     <div class="mj-pile-dialog-head">
-                        <span class="mj-label">${_('My draw pile')} <span id="mj-pile-modal-count"></span></span>
+                        <span class="mj-label">${_('My deck')} <span id="mj-pile-modal-count"></span></span>
                         <button type="button" id="mj-pile-close" class="mj-pile-close" aria-label="${_('Close')}">×</button>
                     </div>
-                    <p class="mj-pile-note">${_('Sorted by card number. The order of the pile is not shown.')}</p>
+                    <p class="mj-pile-note">${_('Sorted by card number. The order of the deck is not shown.')}</p>
                     <div id="mj-pile-modal-cards" class="mj-pile-modal-cards"></div>
                 </div>
             </div>`);
@@ -2621,14 +2646,14 @@ export class Game {
         const icon = (/** @type {string} */ name, /** @type {string} */ label) =>
             `<span class="mj-icon mj-icon-${name}" role="img" aria-label="${label}"></span>`;
         // 小さなカード形のアイコン（準備枚数）
-        const cardIcon = `<svg class="mj-card-icon" viewBox="0 0 12 17" width="12" height="17" role="img" aria-label="${_('Prepared cards')}"><rect x="1" y="1" width="10" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+        const cardIcon = `<svg class="mj-card-icon" viewBox="0 0 12 17" width="12" height="17" role="img" aria-label="${_('Rig size')}"><rect x="1" y="1" width="10" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
         return `<span class="mj-stats">`
-            + stat('output', _('Current exploration output'), `${icon('power', _('Exploration output'))}<b data-mj-val></b>`)
-            + stat('prepCount', _('Prepared cards'), `${cardIcon}<b data-mj-val></b>`)
+            + stat('output', _('Current Output'), `${icon('power', _('Output'))}<b data-mj-val></b>`)
+            + stat('prepCount', _('Rig size'), `${cardIcon}<b data-mj-val></b>`)
             + stat('chosen', _('Has chosen'), `<span aria-hidden="true">✓</span> ${_('Chosen')}`, true)
-            + stat('prepDone', _('Preparation finished'), `<span aria-hidden="true" data-mj-mark>■</span> <span data-mj-text></span>`, true)
-            + stat('turn', _('Exploration turn order'), `<b data-mj-val></b>`, true)
-            + stat('fame', _('Total fame'), `${icon('fame', _('Fame'))}<b data-mj-val></b>`, true)
+            + stat('prepDone', _('Stopped or bust'), `<span aria-hidden="true" data-mj-mark>■</span> <span data-mj-text></span>`, true)
+            + stat('turn', _('Turn order'), `<b data-mj-val></b>`, true)
+            + stat('fame', _('Total Fame'), `${icon('fame', _('Fame'))}<b data-mj-val></b>`, true)
             + `</span>`;
     }
 
@@ -2658,7 +2683,7 @@ export class Game {
             output: [true, (s.output ?? s.outputNow) + (s.output !== null && s.isHalved ? ' (÷2)' : '')],
             fame: [showFame, String(s.fame ?? '')],
             chosen: [this.chosen.has(playerId), ''],
-            prepDone: [!this.prepOver && (s.prepFinished || s.isHalved), s.prepFinished ? _('Stopped') : _('Drew alone')],
+            prepDone: [!this.prepOver && (s.prepFinished || s.isHalved), s.prepFinished ? _('Stopped') : _('Bust')],
             turn: [turnIndex >= 0, `#${turnIndex + 1}`],
         };
         for (const node of document.querySelectorAll(`[data-mj-pid="${playerId}"][data-mj-stat]`)) {
@@ -2734,7 +2759,7 @@ export class Game {
         div.classList.toggle('mj-locked', locked);
         div.querySelector('.mj-lock')?.remove();
         if (locked) {
-            const text = _('Locked by Laser Sight: other players cannot acquire this card');
+            const text = _('Locked by ${card}: other players cannot gain this card').replace('${card}', this.cardNameOf(CARD_TYPE_ID.laserSight));
             div.insertAdjacentHTML('beforeend', `<span class="mj-lock" role="img" aria-label="${text}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg></span>`);
         }
     }
@@ -2753,7 +2778,7 @@ export class Game {
             // 英語名を代替テキストにする（009 §6、§11）
             const info = this.cardInfo[card.cardNo];
             div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : this.cardAriaLabel(info))
-                + (card.sideways === true ? `, ${_('Sideways: power and effects are ignored')}` : ''));
+                + (card.sideways === true ? `, ${_('Bust: its Power and effects are ignored')}` : ''));
             div.setAttribute('role', 'img');
         }
         // 準備場の重なり順: 後からめくったカードほど前（上）
@@ -2897,6 +2922,16 @@ export class Game {
     }
 
     // ---- 拡大表示（009 §9.5） ---------------------------------------------
+
+    /**
+     * カードの名前（訳済み）。UI の文の `${card}` に入れる。cardInfo に無ければ空文字。
+     *
+     * @param {number} typeId
+     * @returns {string}
+     */
+    cardNameOf(typeId) {
+        return String(this.cardInfo[typeId]?.name ?? '');
+    }
 
     /**
      * 盤面のカードの読み上げ用の名前: 「カード名。効果の文（アイコンは用語にした文字）」。長いときは先頭 200 文字まで（019 §4.8）。
@@ -3278,13 +3313,13 @@ export class Game {
     zoomStateHtml(cardEl) {
         const lines = [];
         if (cardEl.classList.contains('mj-locked')) {
-            lines.push(_('Locked by Laser Sight: other players cannot acquire this card'));
+            lines.push(_('Locked by ${card}: other players cannot gain this card').replace('${card}', this.cardNameOf(CARD_TYPE_ID.laserSight)));
         }
         if (cardEl.classList.contains('mj-sideways')) {
-            lines.push(_('Sideways: power and effects are ignored'));
+            lines.push(_('Bust: its Power and effects are ignored'));
         }
         if (cardEl.classList.contains('mj-has-attached')) {
-            lines.push(_('The attached card is placed beside this card: its power, effects and symbols are added to this card'));
+            lines.push(_('The attached card is placed beside this card: its Power, effects and symbols are added to this card'));
         }
         return lines.map((line) => `<p class="mj-tip-effect mj-tip-state">${escapeHtml(line)}</p>`).join('');
     }

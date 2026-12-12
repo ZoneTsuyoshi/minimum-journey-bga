@@ -13,6 +13,8 @@ MINIMUM JOURNEY の BGA 実装に関する開発用ドキュメントの索引�
 | [publishing/game-description.md](publishing/game-description.md) | 英語のゲーム紹介文（BGG・BGA の説明文） |
 | [publishing/bga-license.md](publishing/bga-license.md) | BGA のライセンス申請（作者が権利者として許諾する）の手順とフォームへの記入例 |
 | [publishing/rules-summary.md](publishing/rules-summary.md) | BGA のルール概要（wiki の Gamehelp）の英語・日本語の文面と掲載手順 |
+| [publishing/terms.md](publishing/terms.md) | 英語の用語の表（画面・ログの語を改訂版の `terms.csv` に揃える） |
+| [publishing/card-text-ja.csv](publishing/card-text-ja.csv) | カードの名前・効果文・フレーバーの英文と和文の対（Beta で翻訳者が使う。`scripts/export-translation-list.mjs` で作る） |
 | [development/cicd.md](development/cicd.md) | CI（lint）と BGA Studio への自動同期の方針 |
 | [development/ui-conventions.md](development/ui-conventions.md) | UI の決まり（原則・手順・PR に貼るチェックリスト） |
 

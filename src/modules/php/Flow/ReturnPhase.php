@@ -231,7 +231,7 @@ final class ReturnPhase
             $notifications[] = new Notification(
                 null,
                 'rowRefilled',
-                clienttranslate('${count} card(s) are added to the ${cost}-cost row'),
+                clienttranslate('${count} card(s) from the Cost ${cost} supply pile are added to the row'),
                 ['cost' => $cost, 'count' => count($added), 'cards' => $added],
             );
         }
@@ -271,7 +271,7 @@ final class ReturnPhase
             $notifications[] = new Notification(
                 null,
                 'finalScore',
-                clienttranslate('${player_name} scores ${fame} fame'),
+                clienttranslate('${player_name} scores ${fame} Fame'),
                 [
                     'player_id' => $playerId,
                     'player_name' => ($this->playerName)($playerId),
