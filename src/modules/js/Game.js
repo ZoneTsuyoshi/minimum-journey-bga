@@ -1340,7 +1340,18 @@ const TEXT_ICONS = /** @type {Record<string, string>} */ ({
 /** サーバーのシンボル ID（Symbol enum）→ テキストのキー */
 const SYMBOL_KEYS = /** @type {Record<string, string>} */ ({
     EARTH: 'earth', SOLAR_SYSTEM: 'solar', MILKY_WAY: 'milky', VIRGO_CLUSTER: 'virgo',
-    LANIAKEA: 'laniakea', UNKNOWN: 'unknown', CHARM: 'charm',
+    LANIAKEA: 'laniakea', UNKNOWN: 'unknown', AMULET: 'charm',
+});
+
+/** 効果文のトークン（revision の英語の `[Power]` の形。019 §5.4）→ TEXT_ICONS のキー */
+const TEXT_TOKENS = /** @type {Record<string, string>} */ ({
+    Power: 'power', Fame: 'fame', Cost: 'cost', Earth: 'earth', Solar: 'solar', MilkyWay: 'milky',
+    Virgo: 'virgo', Laniakea: 'laniakea', Unknown: 'unknown', Amulet: 'charm', Flag: 'flag', Crew: 'crew',
+});
+
+/** 効果文の発動条件のトークン → 発動条件（triggerLabels のキー） */
+const TRIGGER_TOKENS = /** @type {Record<string, string>} */ ({
+    OnDraw: 'draw', PowerChange: 'power-change', FameChange: 'fame-change', OnGain: 'gain', Exploring: 'exploring', ExploreStart: 'explore-start',
 });
 
 /**
@@ -1367,18 +1378,18 @@ function termLabels() {
 }
 
 /**
- * 効果タイミングのラベル（ON_DRAW など → 翻訳した文字列と CSS 名）。
+ * 発動条件のラベル（カード定義の trigger → 翻訳した文字列と CSS 名）。
  *
  * @returns {Record<string, { label: string, css: string }>}
  */
-function timingLabels() {
+function triggerLabels() {
     return {
-        ON_DRAW: { label: _('When Drawn'), css: 'draw' },
-        ON_EXPLORE: { label: _('On Exploring'), css: 'explore' },
-        DURING_EXPLORE: { label: _('While Exploring'), css: 'during' },
-        POWER_MOD: { label: _('Exploration Power Change'), css: 'power' },
-        FAME_MOD: { label: _('Fame Change'), css: 'fame' },
-        ON_ACQUIRE: { label: _('When Acquired'), css: 'acquire' },
+        draw: { label: _('When Drawn'), css: 'draw' },
+        'power-change': { label: _('Exploration Power Change'), css: 'power' },
+        'fame-change': { label: _('Fame Change'), css: 'fame' },
+        gain: { label: _('When Acquired'), css: 'acquire' },
+        exploring: { label: _('While Exploring'), css: 'during' },
+        'explore-start': { label: _('On Exploring'), css: 'explore' },
     };
 }
 
@@ -1404,13 +1415,29 @@ function termHtml(key, withLabel = true) {
 }
 
 /**
- * 効果テキストを HTML にする。{key} をアイコン付きの用語に置き換える（他の文字は全て無害化する）。
+ * 発動条件のラベル（効果の先頭と、文中の [OnDraw] などに使う）。
+ *
+ * @param {string} trigger カード定義の trigger
+ * @returns {string} HTML（未知の trigger は空）
+ */
+function triggerHtml(trigger) {
+    const t = triggerLabels()[trigger];
+    return t === undefined ? '' : `<span class="mj-timing mj-timing-${t.css}">${escapeHtml(t.label)}</span>`;
+}
+
+/**
+ * 効果テキストを HTML にする。[Power] などのトークンをアイコン付きの用語・発動条件のラベルに置き換える（他の文字は全て無害化する）。
  *
  * @param {string} text
  * @returns {string}
  */
 function effectTextHtml(text) {
-    return escapeHtml(text).replace(/\{(\w+)\}/g, (whole, key) => (key in TEXT_ICONS ? termHtml(key) : whole));
+    return escapeHtml(text).replace(/\[(\w+)\]/g, (whole, token) => {
+        if (token in TEXT_TOKENS) {
+            return termHtml(TEXT_TOKENS[token]);
+        }
+        return token in TRIGGER_TOKENS ? triggerHtml(TRIGGER_TOKENS[token]) : whole;
+    });
 }
 
 /** 通知で受ける値を整数にそろえる（PHP から文字列で来ることがある。009 §10） */
@@ -2484,14 +2511,9 @@ export class Game {
             stat('fame', info.fame),
         ].join('');
         const symbols = info.symbols.map((/** @type {string} */ id) => termHtml(SYMBOL_KEYS[id] ?? 'earth')).join('');
-        const timings = timingLabels();
-        const effects = info.effects.map((/** @type {{ timings: string[], text: string }} */ effect) => {
-            const labels = effect.timings.map((id) => {
-                const t = timings[id];
-                return t === undefined ? '' : `<span class="mj-timing mj-timing-${t.css}">${escapeHtml(t.label)}</span>`;
-            }).join('');
-            return `<p class="mj-tip-effect">${labels} ${effectTextHtml(effect.text)}</p>`;
-        }).join('');
+        const effects = info.effects.map((/** @type {{ trigger: string, priority: number, text: string }} */ effect) => (
+            `<p class="mj-tip-effect">${triggerHtml(effect.trigger)} ${effectTextHtml(effect.text)}</p>`
+        )).join('');
         return `
             <div class="mj-tip-head"><b>${escapeHtml(info.name)}</b><span class="mj-tip-ja" lang="ja">${escapeHtml(info.nameJa)}</span></div>
             <div class="mj-tip-stats">${stats}</div>

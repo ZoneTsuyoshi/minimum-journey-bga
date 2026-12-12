@@ -1,6 +1,7 @@
 {
  "1": {
   "cardNo": 1,
+  "printedId": "101",
   "name": "Flag",
   "nameEn": "Flag",
   "nameJa": "国旗",
@@ -10,10 +11,19 @@
   "symbols": [
    "EARTH"
   ],
-  "effects": []
+  "effects": [],
+  "flavor": [
+   "Five stars, and a vow to come home.",
+   "The crescent promises a full moon yet unseen.",
+   "Wherever we go, the sun stays over this flag.",
+   "The farther we go, the more we miss this blue.",
+   "Like a comet: fast, and far.",
+   "We'll find fuel for the way back out there."
+  ]
  },
  "2": {
   "cardNo": 2,
+  "printedId": "102",
   "name": "Crew",
   "nameEn": "Crew",
   "nameJa": "乗組員",
@@ -23,10 +33,25 @@
   "symbols": [
    "EARTH"
   ],
-  "effects": []
+  "effects": [],
+  "flavor": [
+   "A journey without fear is no journey.",
+   "One thumb says most of it.",
+   "No mishaps, no stories.",
+   "\"Beep-boop\" mostly means \"nice to meet you.\"",
+   "When the ears go up, something's coming.",
+   "A bolt he tightens never comes loose.",
+   "Paw pads flip star charts fastest.",
+   "Flightless on Earth. Out here, I soar.",
+   "The voyage isn't over until you're home.",
+   "Don't know? Let's go and find out.",
+   "A crew, like an army, flies on its stomach.",
+   "To him, an all-night watch is just daytime."
+  ]
  },
  "3": {
   "cardNo": 3,
+  "printedId": "103",
   "name": "Starter Ship",
   "nameEn": "Starter Ship",
   "nameJa": "初期探査船",
@@ -36,10 +61,19 @@
   "symbols": [
    "EARTH"
   ],
-  "effects": []
+  "effects": [],
+  "flavor": [
+   "The smaller the ship the farther it goes.",
+   "Pack light, dream heavy.",
+   "On these wings, first to the next star.",
+   "Any fool can go up. Landing is the art.",
+   "You never forget your first orbit.",
+   "Ignition in three. No turning back."
+  ]
  },
  "4": {
   "cardNo": 4,
+  "printedId": "107",
   "name": "Colony Camp",
   "nameEn": "Colony Camp",
   "nameJa": "コロニーキャンプ",
@@ -49,10 +83,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Banish 1 card in your rig."
+   }
+  ],
+  "flavor": "Every frontier town was once one tent."
  },
  "5": {
   "cardNo": 5,
+  "printedId": "105",
   "name": "Robot Arm",
   "nameEn": "Robot Arm",
   "nameJa": "ロボットアーム",
@@ -62,10 +104,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top 2 cards and put them back in any order."
+   }
+  ],
+  "flavor": "Even cosmic relics are seized by this one arm."
  },
  "6": {
   "cardNo": 6,
+  "printedId": "106",
   "name": "Torn Map",
   "nameEn": "Torn Map",
   "nameJa": "破れた地図",
@@ -75,10 +125,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "[MilkyWay]/[Laniakea]: [Cost]-1."
+   }
+  ],
+  "flavor": "Half a map is still half the way."
  },
  "7": {
   "cardNo": 7,
+  "printedId": "108",
   "name": "Laser Sight",
   "nameEn": "Laser Sight",
   "nameJa": "レーザー照準器",
@@ -88,10 +146,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "Choose 1 card in the row (not [Unknown]). Only you can gain it."
+   }
+  ],
+  "flavor": "A star winked beyond the crosshairs."
  },
  "8": {
   "cardNo": 8,
+  "printedId": "111",
   "name": "Observation Satellite",
   "nameEn": "Observation Satellite",
   "nameJa": "観測衛星",
@@ -101,12 +167,20 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may trigger the [OnDraw] of 1 [Solar]/[MilkyWay] card in the row."
+   }
+  ],
+  "flavor": "Circling Earth, it was always looking out."
  },
  "9": {
   "cardNo": 9,
-  "name": "Capricious Drill",
-  "nameEn": "Capricious Drill",
+  "printedId": "109",
+  "name": "Fickle Drill",
+  "nameEn": "Fickle Drill",
   "nameJa": "気まぐれなドリル",
   "cost": 2,
   "power": 2,
@@ -114,12 +188,20 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may redraw the previous card."
+   }
+  ],
+  "flavor": "It spins when it's in the mood."
  },
  "10": {
   "cardNo": 10,
-  "name": "Efficient Development Manual",
-  "nameEn": "Efficient Development Manual",
+  "printedId": "110",
+  "name": "Lean Dev Manual",
+  "nameEn": "Lean Dev Manual",
   "nameJa": "効率的な開発マニュアル",
   "cost": 2,
   "power": 2,
@@ -127,10 +209,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top card. Put it on the top or bottom."
+   }
+  ],
+  "flavor": "Every sticky note is someone's all-nighter."
  },
  "11": {
   "cardNo": 11,
+  "printedId": "113",
   "name": "Wide-Area Radar",
   "nameEn": "Wide-Area Radar",
   "nameJa": "広範囲レーダー",
@@ -140,10 +230,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 3,
+    "text": "You may add the top card of 1 supply pile to the row."
+   }
+  ],
+  "flavor": "A blip nobody can name, at the screen's edge."
  },
  "12": {
   "cardNo": 12,
+  "printedId": "114",
   "name": "Towable Container",
   "nameEn": "Towable Container",
   "nameJa": "牽引可能コンテナ",
@@ -153,10 +251,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You may explore 1 more card if the total [Cost] is within your Output."
+   }
+  ],
+  "flavor": "Don't ask what's inside. Courier's code."
  },
  "13": {
   "cardNo": 13,
+  "printedId": "115",
   "name": "Local Map",
   "nameEn": "Local Map",
   "nameJa": "局所的な地図",
@@ -166,10 +272,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You may banish this card from your rig: [Cost]-2."
+   }
+  ],
+  "flavor": "A map that's done its job stays here."
  },
  "14": {
   "cardNo": 14,
+  "printedId": "112",
   "name": "Recycler",
   "nameEn": "Recycler",
   "nameJa": "リサイクル装置",
@@ -179,10 +293,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may redraw all [Earth] in your rig."
+   }
+  ],
+  "flavor": "One crew's junk is another's launchpad."
  },
  "15": {
   "cardNo": 15,
+  "printedId": "116",
   "name": "Rover Probe",
   "nameEn": "Rover Probe",
   "nameJa": "ローバー探査機",
@@ -192,23 +314,39 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If your Output is the lowest, [Cost]-2."
+   }
+  ],
+  "flavor": "The smallest wheels roll the farthest."
  },
  "16": {
   "cardNo": 16,
+  "printedId": "117",
   "name": "Patriot Robot",
   "nameEn": "Patriot Robot",
   "nameJa": "愛国ロボット",
   "cost": 2,
   "power": 2,
-  "fame": 2,
+  "fame": 1,
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+3 [Power] if your rig has a [Flag]."
+   }
+  ],
+  "flavor": "Its patriotism is second to none."
  },
  "17": {
   "cardNo": 17,
+  "printedId": "118",
   "name": "Relay Camera",
   "nameEn": "Relay Camera",
   "nameJa": "中継カメラ",
@@ -218,10 +356,18 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+2 [Power] if a [Crew] was prepped before this card."
+   }
+  ],
+  "flavor": "Starlight, straight to the living-room couch."
  },
  "18": {
   "cardNo": 18,
+  "printedId": "104",
   "name": "Gamble Charger",
   "nameEn": "Gamble Charger",
   "nameJa": "ギャンブルチャージャー",
@@ -231,25 +377,41 @@
   "symbols": [
    "SOLAR_SYSTEM"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "If this is the Nth card in your rig, +N [Power] (max 5 [Power])."
+   }
+  ],
+  "flavor": "Hand on the lever, heart in the throat."
  },
  "19": {
   "cardNo": 19,
+  "printedId": "121",
   "name": "Ore Mixer",
   "nameEn": "Ore Mixer",
   "nameJa": "鉱石ミキサー",
   "cost": 4,
   "power": 2,
-  "fame": 2,
+  "fame": 4,
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 4,
+    "text": "If the next card is not [FameChange], its [PowerChange] doesn't trigger and its [Fame] becomes its [Power]."
+   }
+  ],
+  "flavor": "All that glitters is fuel."
  },
  "20": {
   "cardNo": 20,
-  "name": "Solar System Exploration Manual",
-  "nameEn": "Solar System Exploration Manual",
+  "printedId": "120",
+  "name": "Solar Survey Manual",
+  "nameEn": "Solar Survey Manual",
   "nameJa": "太陽系探査マニュアル",
   "cost": 4,
   "power": 2,
@@ -257,10 +419,18 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may search for a [Solar]."
+   }
+  ],
+  "flavor": "We know the least about the stars next door."
  },
  "21": {
   "cardNo": 21,
+  "printedId": "122",
   "name": "Virgo Cluster Map",
   "nameEn": "Virgo Cluster Map",
   "nameJa": "乙女座銀河団の地図",
@@ -270,12 +440,20 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "[Virgo]: [Cost]-1."
+   }
+  ],
+  "flavor": "A thousand galaxies on one sheet of vellum."
  },
  "22": {
   "cardNo": 22,
-  "name": "Small Satellite",
-  "nameEn": "Small Satellite",
+  "printedId": "125",
+  "name": "Microsatellite",
+  "nameEn": "Microsatellite",
   "nameJa": "小型衛星",
   "cost": 4,
   "power": 2,
@@ -283,12 +461,20 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 1,
+    "text": "+1 [Power] if your rig size is no more than your left neighbor's."
+   }
+  ],
+  "flavor": "Small enough to slip through the gaps."
  },
  "23": {
   "cardNo": 23,
-  "name": "Fussy Control Stick",
-  "nameEn": "Fussy Control Stick",
+  "printedId": "126",
+  "name": "Trusty Joystick",
+  "nameEn": "Trusty Joystick",
   "nameJa": "こだわりの操縦桿",
   "cost": 4,
   "power": 2,
@@ -296,12 +482,20 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if the previous card is not [Solar], or this is your first card."
+   }
+  ],
+  "flavor": "Any other grip, and it just feels wrong."
  },
  "24": {
   "cardNo": 24,
-  "name": "Overflowing Fuel",
-  "nameEn": "Overflowing Fuel",
+  "printedId": "127",
+  "name": "Fuel Overflow",
+  "nameEn": "Fuel Overflow",
   "nameJa": "溢れ出る燃料",
   "cost": 4,
   "power": 3,
@@ -309,12 +503,20 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "Each player who has stopped: Refill 1."
+   }
+  ],
+  "flavor": "Spilled fuel. Cry later, grab a rag!"
  },
  "25": {
   "cardNo": 25,
-  "name": "Clouded Space Telescope",
-  "nameEn": "Clouded Space Telescope",
+  "printedId": "129",
+  "name": "Clouded Telescope",
+  "nameEn": "Clouded Telescope",
   "nameJa": "曇った宇宙望遠鏡",
   "cost": 4,
   "power": 3,
@@ -322,12 +524,20 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You can't explore cards in the row (except [Unknown])."
+   }
+  ],
+  "flavor": "It peered in, trying to see the unseen."
  },
  "26": {
   "cardNo": 26,
-  "name": "Oversized Engine",
-  "nameEn": "Oversized Engine",
+  "printedId": "130",
+  "name": "Brute Engine",
+  "nameEn": "Brute Engine",
   "nameJa": "大振りエンジン",
   "cost": 4,
   "power": 3,
@@ -335,12 +545,20 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You can't explore cards of [Cost] 4 or less."
+   }
+  ],
+  "flavor": "The mount screams, but the flame never stops."
  },
  "27": {
   "cardNo": 27,
-  "name": "Nearly Expired Space Food",
-  "nameEn": "Nearly Expired Space Food",
+  "printedId": "131",
+  "name": "Expiring Space Food",
+  "nameEn": "Expiring Space Food",
   "nameJa": "賞味期限が近い宇宙食",
   "cost": 4,
   "power": 3,
@@ -348,25 +566,41 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If you go last, [Cost]+1."
+   }
+  ],
+  "flavor": "Best before: sooner than you'd like."
  },
  "28": {
   "cardNo": 28,
+  "printedId": "128",
   "name": "Memory Album",
   "nameEn": "Memory Album",
   "nameJa": "思い出のアルバム",
   "cost": 4,
   "power": 3,
-  "fame": 4,
+  "fame": 3,
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 1,
+    "text": "Your next choice must be Draw."
+   }
+  ],
+  "flavor": "Launch morning, everyone cried a little."
  },
  "29": {
   "cardNo": 29,
-  "name": "Safety Device",
-  "nameEn": "Safety Device",
+  "printedId": "132",
+  "name": "Safety Lock",
+  "nameEn": "Safety Lock",
   "nameJa": "安全装置",
   "cost": 4,
   "power": 4,
@@ -374,12 +608,20 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 1,
+    "text": "Your next choice must be Stop."
+   }
+  ],
+  "flavor": "One press, and that's all, folks."
  },
  "30": {
   "cardNo": 30,
-  "name": "Nuclear Thermal Booster",
-  "nameEn": "Nuclear Thermal Booster",
+  "printedId": "133",
+  "name": "Nuclear Booster",
+  "nameEn": "Nuclear Booster",
   "nameJa": "核熱ブースター",
   "cost": 4,
   "power": 4,
@@ -387,10 +629,18 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 3,
+    "text": "The previous card's [Power] becomes 0, and its [PowerChange] is negated."
+   }
+  ],
+  "flavor": "The lower stage exists to burn out."
  },
  "31": {
   "cardNo": 31,
+  "printedId": "119",
   "name": "Unbreakable Mirror",
   "nameEn": "Unbreakable Mirror",
   "nameJa": "割れない鏡",
@@ -400,36 +650,70 @@
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 1,
+    "text": "+[Power] equal to the previous card's [Power] (with [PowerChange]; max 4)."
+   }
+  ],
+  "flavor": "The hammer gave up first."
  },
  "32": {
   "cardNo": 32,
+  "printedId": "123",
   "name": "Pedal Generator",
   "nameEn": "Pedal Generator",
   "nameJa": "人力発電機",
   "cost": 4,
   "power": 2,
-  "fame": 0,
+  "fame": 1,
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per [Earth] in your rig (max 3 [Power])."
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 [Earth] you own."
+   }
+  ],
+  "flavor": "No pain, no light."
  },
  "33": {
   "cardNo": 33,
-  "name": "Solar Power Plant",
-  "nameEn": "Solar Power Plant",
+  "printedId": "124",
+  "name": "Solar Array",
+  "nameEn": "Solar Array",
   "nameJa": "太陽光発電設備",
   "cost": 4,
   "power": 2,
-  "fame": 0,
+  "fame": 1,
   "symbols": [
    "MILKY_WAY"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per [Solar] in your rig (max 2 [Power])."
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 [Solar] you own."
+   }
+  ],
+  "flavor": "Make hay while the Sun shines."
  },
  "34": {
   "cardNo": 34,
+  "printedId": "136",
   "name": "Dust Vacuum",
   "nameEn": "Dust Vacuum",
   "nameJa": "粉塵バキューマ",
@@ -439,25 +723,41 @@
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Gain 1 card of [Cost] 4 or less."
+   }
+  ],
+  "flavor": "Sift enough dust and you strike gold."
  },
  "35": {
   "cardNo": 35,
-  "name": "Milky Way Exploration Manual",
-  "nameEn": "Milky Way Exploration Manual",
-  "nameJa": "天の川銀河探査マニュアル",
+  "printedId": "137",
+  "name": "Milky Way Survey Manual",
+  "nameEn": "Milky Way Survey Manual",
+  "nameJa": "天の川探査マニュアル",
   "cost": 6,
   "power": 3,
-  "fame": 2,
+  "fame": 3,
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may search for a [MilkyWay]."
+   }
+  ],
+  "flavor": "If lost, read the spiral from outside in."
  },
  "36": {
   "cardNo": 36,
-  "name": "Makeshift Wormhole",
-  "nameEn": "Makeshift Wormhole",
+  "printedId": "138",
+  "name": "Pocket Wormhole",
+  "nameEn": "Pocket Wormhole",
   "nameJa": "簡易ワームホール",
   "cost": 6,
   "power": 3,
@@ -465,10 +765,18 @@
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "You may swap your top card with a card of the same [Cost] in the row."
+   }
+  ],
+  "flavor": "A pocket-sized shortcut to the other side."
  },
  "37": {
   "cardNo": 37,
+  "printedId": "139",
   "name": "Fluffy Bed",
   "nameEn": "Fluffy Bed",
   "nameJa": "ふかふかのベッド",
@@ -478,10 +786,18 @@
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If this is the last card you prepped, [Cost]-1."
+   }
+  ],
+  "flavor": "Early to bed, late to rise, and still the wisest crew aboard."
  },
  "38": {
   "cardNo": 38,
+  "printedId": "141",
   "name": "Rough Map",
   "nameEn": "Rough Map",
   "nameJa": "大まかな地図",
@@ -491,12 +807,20 @@
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If you go first, [Cost]-1."
+   }
+  ],
+  "flavor": "Sort out the details when you get there."
  },
  "39": {
   "cardNo": 39,
-  "name": "Jamming Transmitter",
-  "nameEn": "Jamming Transmitter",
+  "printedId": "140",
+  "name": "Signal Jammer",
+  "nameEn": "Signal Jammer",
   "nameJa": "妨害電波発信機",
   "cost": 6,
   "power": 3,
@@ -504,10 +828,18 @@
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 5,
+    "text": "For this draw, everyone triggers only the [OnDraw] of [Virgo]."
+   }
+  ],
+  "flavor": "For now, only our frequency gets through."
  },
  "40": {
   "cardNo": 40,
+  "printedId": "143",
   "name": "Pioneer's Beacon",
   "nameEn": "Pioneer's Beacon",
   "nameJa": "先駆者の道標",
@@ -517,38 +849,77 @@
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "On return, after shuffling, put this card on top of your deck."
+   },
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if this is your first card."
+   }
+  ],
+  "flavor": "The first to walk this way left a light."
  },
  "41": {
   "cardNo": 41,
-  "name": "Pretty Little Box",
-  "nameEn": "Pretty Little Box",
-  "nameJa": "綺麗な小箱",
+  "printedId": "144",
+  "name": "Purification Wand",
+  "nameEn": "Purification Wand",
+  "nameJa": "祓串",
   "cost": 6,
   "power": 3,
   "fame": 3,
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if you hold the [Amulet]."
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] if you hold the [Amulet]."
+   }
+  ],
+  "flavor": "Cleanse the stain, and the route runs clear."
  },
  "42": {
   "cardNo": 42,
+  "printedId": "142",
   "name": "Upgrade Patch",
   "nameEn": "Upgrade Patch",
   "nameJa": "アップグレードパッチ",
   "cost": 6,
   "power": 3,
-  "fame": 3,
+  "fame": 2,
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if the previous card is [Solar]/[MilkyWay]."
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per pair of [Solar] and [MilkyWay] you own."
+   }
+  ],
+  "flavor": "New wisdom for an old ship."
  },
  "43": {
   "cardNo": 43,
-  "name": "Runaway Transfer Pod",
-  "nameEn": "Runaway Transfer Pod",
+  "printedId": "145",
+  "name": "Runaway Teleport Pod",
+  "nameEn": "Runaway Teleport Pod",
   "nameJa": "暴走転送ポッド",
   "cost": 6,
   "power": 4,
@@ -556,62 +927,107 @@
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 4,
+    "text": "Other players may redraw the card they drew on this draw."
+   }
+  ],
+  "flavor": "One bad apple spoils the schedule."
  },
  "44": {
   "cardNo": 44,
+  "printedId": "134",
   "name": "Knowledge Database",
   "nameEn": "Knowledge Database",
   "nameJa": "ナレッジデータベース",
   "cost": 6,
   "power": 0,
-  "fame": 4,
+  "fame": 3,
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per card in your rig (max 5 [Power])."
+   }
+  ],
+  "flavor": "To err is human. To archive it, divine."
  },
  "45": {
   "cardNo": 45,
+  "printedId": "135",
   "name": "Upgrade Parts",
   "nameEn": "Upgrade Parts",
   "nameJa": "アップグレードパーツ",
   "cost": 6,
   "power": 1,
-  "fame": 0,
+  "fame": 1,
   "symbols": [
    "VIRGO_CLUSTER"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per affiliation type in your rig (max 3 [Power])."
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 affiliation types you own."
+   }
+  ],
+  "flavor": "If it plugs in, it runs."
  },
  "46": {
   "cardNo": 46,
-  "name": "Some Part",
-  "nameEn": "Some Part",
+  "printedId": "146",
+  "name": "Mystery Part",
+  "nameEn": "Mystery Part",
   "nameJa": "何かの部品",
   "cost": 8,
   "power": 2,
-  "fame": 4,
+  "fame": 3,
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 5,
+    "text": "Draw 1 card beside this. Add its [Power], [Fame], effects, and affiliations."
+   }
+  ],
+  "flavor": "The manual is 30,000 light-years away."
  },
  "47": {
   "cardNo": 47,
+  "printedId": "148",
   "name": "Map to Glory",
   "nameEn": "Map to Glory",
   "nameJa": "栄光への地図",
   "cost": 8,
   "power": 3,
-  "fame": 2,
+  "fame": 3,
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "[Unknown]: [Cost]-2."
+   }
+  ],
+  "flavor": "X marks a spot no one has seen."
  },
  "48": {
   "cardNo": 48,
+  "printedId": "147",
   "name": "Gravity Inverter",
   "nameEn": "Gravity Inverter",
   "nameJa": "重力反転装置",
@@ -621,10 +1037,18 @@
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 4,
+    "text": "Every card in your rig without [PowerChange] uses its [Fame] as its [Power]."
+   }
+  ],
+  "flavor": "What goes up must come down. Usually."
  },
  "49": {
   "cardNo": 49,
+  "printedId": "150",
   "name": "Time Stopper",
   "nameEn": "Time Stopper",
   "nameJa": "時間停止装置",
@@ -634,12 +1058,20 @@
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 1,
+    "text": "Make your next choice after the other players."
+   }
+  ],
+  "flavor": "Sorry. We're on different clocks."
  },
  "50": {
   "cardNo": 50,
-  "name": "Space Exploration Manual",
-  "nameEn": "Space Exploration Manual",
+  "printedId": "149",
+  "name": "Cosmic Survey Manual",
+  "nameEn": "Cosmic Survey Manual",
   "nameJa": "宇宙探査マニュアル",
   "cost": 8,
   "power": 3,
@@ -647,10 +1079,18 @@
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may search for any 1 card."
+   }
+  ],
+  "flavor": "The final page is the missing piece."
  },
  "51": {
   "cardNo": 51,
+  "printedId": "151",
   "name": "Zeus Material",
   "nameEn": "Zeus Material",
   "nameJa": "ゼウスマテリアル",
@@ -659,15 +1099,17 @@
   "fame": 3,
   "symbols": [
    "EARTH",
+   "SOLAR_SYSTEM",
    "MILKY_WAY",
-   "LANIAKEA",
    "VIRGO_CLUSTER",
-   "SOLAR_SYSTEM"
+   "LANIAKEA"
   ],
-  "effects": []
+  "effects": [],
+  "flavor": "Each of the five colors came from another sky."
  },
  "52": {
   "cardNo": 52,
+  "printedId": "152",
   "name": "Scales of Fate",
   "nameEn": "Scales of Fate",
   "nameJa": "運命の天秤",
@@ -677,10 +1119,18 @@
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top 2 cards. Put 1 on top and the other on the bottom."
+   }
+  ],
+  "flavor": "Light and dark never weigh quite the same."
  },
  "53": {
   "cardNo": 53,
+  "printedId": "153",
   "name": "Superflare Trigger",
   "nameEn": "Superflare Trigger",
   "nameJa": "スーパーフレア誘発装置",
@@ -690,23 +1140,39 @@
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 5,
+    "text": "On this draw, other players' [OnDraw] don't trigger."
+   }
+  ],
+  "flavor": "In the flash, every gauge goes blind."
  },
  "54": {
   "cardNo": 54,
-  "name": "Seed of the Big Bang",
-  "nameEn": "Seed of the Big Bang",
+  "printedId": "154",
+  "name": "Big Bang Seed",
+  "nameEn": "Big Bang Seed",
   "nameJa": "ビッグバンの種",
   "cost": 8,
   "power": 4,
-  "fame": 6,
+  "fame": 5,
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 6,
+    "text": "Everyone's next choice is Draw (even players who stopped)."
+   }
+  ],
+  "flavor": "Once it sprouts, there's no talking it down."
  },
  "55": {
   "cardNo": 55,
+  "printedId": "155",
   "name": "Black Hole Generator",
   "nameEn": "Black Hole Generator",
   "nameJa": "ブラックホール発生機",
@@ -716,10 +1182,18 @@
   "symbols": [
    "LANIAKEA"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Banish up to 2 of your cards."
+   }
+  ],
+  "flavor": "Out of sight, out of mind, out of the universe."
  },
  "56": {
   "cardNo": 56,
+  "printedId": "156",
   "name": "Unknown",
   "nameEn": "Unknown",
   "nameJa": "Unknown",
@@ -729,32 +1203,49 @@
   "symbols": [
    "UNKNOWN"
   ],
-  "effects": []
+  "effects": [],
+  "flavor": "No one has decided what to call it."
  },
  "57": {
   "cardNo": 57,
-  "name": "Safe Passage Charm",
-  "nameEn": "Safe Passage Charm",
+  "printedId": "157",
+  "name": "Safe Voyage Charm",
+  "nameEn": "Safe Voyage Charm",
   "nameJa": "航路安全のお守り",
   "cost": null,
-  "power": 1,
+  "power": 0,
   "fame": 1,
   "symbols": [
-   "CHARM"
+   "AMULET"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] from round 2 on."
+   }
+  ],
+  "flavor": "The blessing kicks in once you know the road."
  },
  "58": {
   "cardNo": 58,
-  "name": "Misfortune-Warding Charm",
-  "nameEn": "Misfortune-Warding Charm",
+  "printedId": "158",
+  "name": "Ward Charm",
+  "nameEn": "Ward Charm",
   "nameJa": "厄除けのお守り",
   "cost": null,
   "power": 0,
   "fame": 1,
   "symbols": [
-   "CHARM"
+   "AMULET"
   ],
-  "effects": []
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "You may banish 1 card in your rig."
+   }
+  ],
+  "flavor": "Leave the bad things right here."
  }
 }

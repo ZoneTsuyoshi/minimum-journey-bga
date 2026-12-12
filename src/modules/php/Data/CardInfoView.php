@@ -7,20 +7,20 @@ namespace Bga\Games\MinimumJourney\Data;
 use Bga\Games\MinimumJourney\Material\CardDefinition;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardTexts;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
 use Bga\Games\MinimumJourney\Material\Symbol;
 
 /**
  * ツールチップ用のカード情報（009 §6）。全 58 種の静的な内容で、非公開情報を含まない。
- * 英語の名前と効果テキストは、渡された翻訳関数（Game の _()）で翻訳して返す。
+ * 英語の名前・効果テキスト・フレーバーは、渡された翻訳関数（Game の _()）で翻訳して返す。
+ * 初期カードのフレーバーは絵柄ごとの配列（art − 1 の添字）、それ以外は文字列。
  */
 final class CardInfoView
 {
     /**
      * @param callable(string): string $translate
      * @return array<int, array{
-     *     cardNo: int, name: string, nameEn: string, nameJa: string, cost: int|null, power: int, fame: int,
-     *     symbols: list<string>, effects: list<array{timings: list<string>, text: string}>
+     *     cardNo: int, printedId: string, name: string, nameEn: string, nameJa: string, cost: int|null, power: int, fame: int,
+     *     symbols: list<string>, effects: list<array{trigger: string, priority: int, text: string}>, flavor: string|list<string>|null
      * }> カード番号 => 内容
      */
     public static function build(callable $translate): array
@@ -35,23 +35,28 @@ final class CardInfoView
     /**
      * @param callable(string): string $translate
      * @return array{
-     *     cardNo: int, name: string, nameEn: string, nameJa: string, cost: int|null, power: int, fame: int,
-     *     symbols: list<string>, effects: list<array{timings: list<string>, text: string}>
+     *     cardNo: int, printedId: string, name: string, nameEn: string, nameJa: string, cost: int|null, power: int, fame: int,
+     *     symbols: list<string>, effects: list<array{trigger: string, priority: int, text: string}>, flavor: string|list<string>|null
      * }
      */
     private static function one(CardDefinition $definition, callable $translate): array
     {
         $texts = CardTexts::get($definition->cardNo) ?? ['name' => $definition->nameEn, 'effects' => []];
         $effects = [];
-        foreach ($texts['effects'] as $effect) {
+        foreach ($definition->effects as $i => $effect) {
             $effects[] = [
-                'timings' => array_map(static fn(EffectTiming $t): string => $t->value, $effect['timings']),
-                'text' => $translate($effect['text']),
+                'trigger' => $effect->trigger->value,
+                'priority' => $effect->priority,
+                'text' => $translate($texts['effects'][$i]['text'] ?? ''),
             ];
         }
+        $flavor = isset($texts['flavors'])
+            ? array_map($translate, $texts['flavors'])
+            : (isset($texts['flavor']) ? $translate($texts['flavor']) : null);
 
         return [
             'cardNo' => (int) $definition->cardNo,
+            'printedId' => $definition->printedId,
             'name' => $translate($texts['name']),
             'nameEn' => $definition->nameEn,
             'nameJa' => $definition->nameJa,
@@ -60,6 +65,7 @@ final class CardInfoView
             'fame' => $definition->fame,
             'symbols' => array_map(static fn(Symbol $s): string => $s->value, $definition->symbols),
             'effects' => $effects,
+            'flavor' => $flavor,
         ];
     }
 }

@@ -41,10 +41,11 @@ final class ExploreOutputTest extends TestCase
 
     public function testCharmPowerIsZeroOnTheFirstRoundOnly(): void
     {
-        self::assertSame(0, ExploreOutput::charmPower(1, 1, 1));
-        self::assertSame(1, ExploreOutput::charmPower(1, 1, 2));
-        self::assertSame(1, ExploreOutput::charmPower(1, 1, 7));
-        self::assertSame(0, ExploreOutput::charmPower(0, null, 3), '厄除けは常に 0');
+        // 157: 印字の探査力 0 + 探査力変動「2 ラウンド目以降なら +1」（018 §4-3）
+        self::assertSame(0, ExploreOutput::charmPower(0, 1, 2, 1));
+        self::assertSame(1, ExploreOutput::charmPower(0, 2, 2, 1));
+        self::assertSame(1, ExploreOutput::charmPower(0, 7, 2, 1));
+        self::assertSame(0, ExploreOutput::charmPower(0, 3), '厄除けは常に 0');
     }
 
     public function testPowerModHookReturnsPrintedPowerAndIgnoresSideways(): void

@@ -14,9 +14,10 @@ use Bga\Games\MinimumJourney\Flow\DrawResolver;
 use Bga\Games\MinimumJourney\Flow\DrawRuleViolation;
 use Bga\Games\MinimumJourney\Flow\ExploreOutputCalculator;
 use Bga\Games\MinimumJourney\Flow\ExplorePhase;
+use Bga\Games\MinimumJourney\Flow\LegacyStages;
 use Bga\Games\MinimumJourney\Flow\Notification;
 use Bga\Games\MinimumJourney\Flow\PrepPhase;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use MinimumJourneyTests\Support\DatabaseTestCase;
 
 /**
@@ -234,7 +235,7 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame(['pod', 'done'], $result['transitions']);
         self::assertSame([self::C], self::suppressedPlayers($result['notes']));
         $suppressed = self::named($result['notes'], 'effectSuppressed')[0];
-        self::assertSame('Jamming Transmitter', $suppressed->args['source_name']);
+        self::assertSame('Signal Jammer', $suppressed->args['source_name']);
         // 決定の通知に内容は載らない（H8）
         foreach (self::named($result['notes'], 'podDecided') as $n) {
             self::assertSame(['player_id', 'player_name'], array_keys($n->args));
@@ -354,7 +355,7 @@ final class DrawResolverTest extends DatabaseTestCase
             static fn(Notification $n): bool => $n->args['reason'] === 'fuel',
         ));
         self::assertCount(2, $fuel);
-        self::assertSame('Overflowing Fuel', $fuel[0]->args['source_name']);
+        self::assertSame('Fuel Overflow', $fuel[0]->args['source_name']);
     }
 
     /** 例 5 派生 a: 053 に止められた 024 は誰にも作用しない */
@@ -560,7 +561,7 @@ final class DrawResolverTest extends DatabaseTestCase
 
         self::assertSame(['copy', 'simul', 'done'], $result['transitions']);
         self::assertSame(1, $this->prepCount(self::C));
-        self::assertSame('Overflowing Fuel', self::named($result['notes'], 'copySourceChosen')[0]->args['source_name']);
+        self::assertSame('Fuel Overflow', self::named($result['notes'], 'copySourceChosen')[0]->args['source_name']);
         // 008 の解決レベルはコピー元のレベル（P3）なので、020 の選択（P5）より前に C が準備している
         $names = self::names($result['notes']);
         self::assertLessThan(array_search('deckShuffled', $names, true) ?: PHP_INT_MAX, array_search('cardDrawn', $names, true));
@@ -823,7 +824,8 @@ final class DrawResolverTest extends DatabaseTestCase
         $manual = $this->drawn(self::A, self::SPACE_MANUAL, 6);
         $this->resolver->enqueue([self::A => $scales]);
         // 同じプレイヤーの 2 つ目の同時解決効果（実際は 046 の付加や 008 のコピーで起こる）
-        $level = DrawEffects::definitionOf(self::SPACE_MANUAL)?->effectsFor(EffectTiming::OnDraw)[0]->drawLevel?->order();
+        $manualEffect = DrawEffects::definitionOf(self::SPACE_MANUAL)?->effectsFor(Trigger::Draw)[0];
+        $level = $manualEffect === null ? null : LegacyStages::drawLevel($manualEffect)?->order();
         (new ResolveEntryRepository($this->db))->insert(
             self::A,
             $manual->id,

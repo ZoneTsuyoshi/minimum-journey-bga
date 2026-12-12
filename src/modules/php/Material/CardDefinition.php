@@ -10,8 +10,9 @@ namespace Bga\Games\MinimumJourney\Material;
 final readonly class CardDefinition
 {
     /**
-     * @param string $cardNo 3 桁のカード番号（'001'〜'058'）
-     * @param string $id 英語識別子（snake_case）
+     * @param string $cardNo カード番号（typeId を 3 桁にした文字列。'001'〜'058'）
+     * @param string $id 英語識別子（CardKey の値。snake_case）
+     * @param string $printedId カードに印刷された ID（表示用。'101'〜'158'）
      * @param list<Symbol> $symbols
      * @param int|null $cost 探査コスト。お守りは null
      * @param int $power 探査力の印刷値
@@ -24,6 +25,7 @@ final readonly class CardDefinition
     public function __construct(
         public string $cardNo,
         public string $id,
+        public string $printedId,
         public string $nameEn,
         public string $nameJa,
         public CardCategory $category,
@@ -39,13 +41,13 @@ final readonly class CardDefinition
     }
 
     /**
-     * 効果タイミング（002 の「効果タイミング」欄。効果記述子の並び順）。
+     * 発動条件（効果記述子の並び順）。
      *
-     * @return list<EffectTiming>
+     * @return list<Trigger>
      */
-    public function timings(): array
+    public function triggers(): array
     {
-        return array_map(static fn(EffectDefinition $e): EffectTiming => $e->timing, $this->effects);
+        return array_map(static fn(EffectDefinition $e): Trigger => $e->trigger, $this->effects);
     }
 
     /**
@@ -70,15 +72,15 @@ final readonly class CardDefinition
     }
 
     /**
-     * 指定タイミングの効果記述子を返す。
+     * 指定の発動条件（探査中なら区分も）の効果記述子を返す。
      *
      * @return list<EffectDefinition>
      */
-    public function effectsFor(EffectTiming $timing): array
+    public function effectsFor(Trigger $trigger, ?ExploringStage $stage = null): array
     {
         return array_values(array_filter(
             $this->effects,
-            static fn(EffectDefinition $e): bool => $e->timing === $timing,
+            static fn(EffectDefinition $e): bool => $e->trigger === $trigger && ($stage === null || $e->exploringStage === $stage),
         ));
     }
 }

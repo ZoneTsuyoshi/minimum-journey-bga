@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class PowerModTest extends TestCase
 {
+    // 改訂版の名声（鉱石ミキサー 2→4・愛国ロボット 2→1・ナレッジデータベース 4→3・何かの部品 4→3）に合わせて、書き換えの期待値を更新している。
     /** 横向きを表すマーカー（カード番号に足す）。 */
     private const SIDE = 1000;
 
@@ -55,17 +56,17 @@ final class PowerModTest extends TestCase
         yield 'E1 048 right of 030' => [[29, 30, 48], 6];
         yield "E1' 048 left of 030" => [[48, 29, 30], 6];
         yield 'E2 019 and 030' => [[19, 29, 30], 6];
-        yield 'E3 019 and 048' => [[19, 29, 48], 7];
+        yield 'E3 019 and 048' => [[19, 29, 48], 9];
         yield 'E4a 031 after rewritten' => [[19, 18, 31], 5];
         yield 'E4b 031 after 030' => [[3, 30, 31], 9];
         yield 'E4c 031 with 048' => [[29, 31, 48], 8];
         yield 'E4d 031 negated by 030' => [[31, 30], 4];
         yield 'E5 030 first' => [[30, 2], 5];
         yield 'E6a 019 skips fame mod' => [[19, 32, 2], 6];
-        yield 'E6b 048 skips fame mod' => [[48, 45, 44, 2], 13];
+        yield 'E6b 048 skips fame mod' => [[48, 45, 44, 2], 12];
         yield 'E6c 030 hits fame mod' => [[19, 32, 30], 6];
         yield 'E7a 046 with 018' => [[2, [46, 18]], 5];
-        yield 'E7b 046 with 018 and 048' => [[2, [46, 18], 48], 10];
+        yield 'E7b 046 with 018 and 048' => [[2, [46, 18], 48], 9];
         yield 'E7c 046 with 018 and 030' => [[2, [46, 18], 30], 5];
         yield 'E8a sideways counts (044)' => [[2, 44, 29 + self::SIDE], 4];
         yield 'E8b sideways 030 is ignored' => [[2, 29, 30 + self::SIDE], 5];
@@ -94,11 +95,11 @@ final class PowerModTest extends TestCase
     public function testE9CharmAddedBeforeHalving(): void
     {
         $total = self::total([3, 4]);
-        self::assertSame(4, ExploreOutput::decided($total, ExploreOutput::charmPower(1, 1, 1), false), '1 ラウンド目');
-        self::assertSame(5, ExploreOutput::decided($total, ExploreOutput::charmPower(1, 1, 2), false), '2 ラウンド目');
+        self::assertSame(4, ExploreOutput::decided($total, ExploreOutput::charmPower(0, 1, 2, 1), false), '1 ラウンド目');
+        self::assertSame(5, ExploreOutput::decided($total, ExploreOutput::charmPower(0, 2, 2, 1), false), '2 ラウンド目');
         $halvedTotal = self::total([3, 4 + self::SIDE]);
-        self::assertSame(1, ExploreOutput::decided($halvedTotal, ExploreOutput::charmPower(1, 1, 1), true));
-        self::assertSame(1, ExploreOutput::decided($halvedTotal, ExploreOutput::charmPower(1, 1, 2), true));
+        self::assertSame(1, ExploreOutput::decided($halvedTotal, ExploreOutput::charmPower(0, 1, 2, 1), true));
+        self::assertSame(1, ExploreOutput::decided($halvedTotal, ExploreOutput::charmPower(0, 2, 2, 1), true));
     }
 
     public function testE8SidewaysCardsHaveZeroPower(): void
@@ -138,8 +139,8 @@ final class PowerModTest extends TestCase
         yield 'TC-019-1' => [[19, 29], 4];
         yield 'TC-019-2' => [[19, 32], 4];
         yield 'TC-019-3' => [[3, 19], 4];
-        yield 'TC-019-4' => [[19, 16, 1], 4];
-        yield 'TC-019-5' => [[19, 29, 48], 7];
+        yield 'TC-019-4' => [[19, 16, 1], 3];
+        yield 'TC-019-5' => [[19, 29, 48], 9];
         yield 'TC-023-1' => [[1, 23], 3];
         yield 'TC-023-2' => [[4, 23], 4];
         yield 'TC-023-3' => [[23], 3];
@@ -167,7 +168,7 @@ final class PowerModTest extends TestCase
         yield 'TC-048-1' => [[29, 48], 5];
         yield 'TC-048-2' => [[32, 1, 48], 9];
         yield 'TC-048-3' => [[29, 30, 48], 6];
-        yield 'TC-048-4' => [[19, 29, 48], 7];
+        yield 'TC-048-4' => [[19, 29, 48], 9];
     }
 
     /**

@@ -84,13 +84,15 @@ final class ExploreOutputCalculator
         if ($definition === null) {
             return 0;
         }
-        $zeroOnRound = null;
+        $fromRound = null;
+        $bonus = 0;
         foreach ($definition->effects as $effect) {
-            if ($effect->kind === EffectKind::CharmPower && isset($effect->params['zero_on_round'])) {
-                $zeroOnRound = (int) $effect->params['zero_on_round'];
+            if ($effect->kind === EffectKind::PowerSelfBonus && ($effect->params['rule'] ?? '') === 'ROUND_AT_LEAST') {
+                $fromRound = (int) $effect->params['round'];
+                $bonus = (int) $effect->params['amount'];
             }
         }
-        return ExploreOutput::charmPower($definition->power, $zeroOnRound, $this->globals->roundNo());
+        return ExploreOutput::charmPower($definition->power, $this->globals->roundNo(), $fromRound, $bonus);
     }
 
     /**
