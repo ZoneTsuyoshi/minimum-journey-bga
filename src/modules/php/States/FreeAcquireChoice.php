@@ -25,8 +25,8 @@ class FreeAcquireChoice extends GameState
             $game,
             id: StateId::FREE_ACQUIRE_CHOICE,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} must choose a card to acquire for free'),
-            descriptionMyTurn: clienttranslate('${you} must choose a card to acquire for free'),
+            description: clienttranslate('${actplayer} must choose a card to gain for free'),
+            descriptionMyTurn: clienttranslate('${you} must choose a card to gain for free'),
             transitions: [
                 'acquired' => StateId::ACQUIRE_DISPATCH,
             ],

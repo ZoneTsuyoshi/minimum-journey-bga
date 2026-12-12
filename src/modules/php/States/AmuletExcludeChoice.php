@@ -25,8 +25,8 @@ class AmuletExcludeChoice extends GameState
             $game,
             id: StateId::AMULET_EXCLUDE_CHOICE,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} may exclude a card from their prep area'),
-            descriptionMyTurn: clienttranslate('${you} may exclude a card from your prep area'),
+            description: clienttranslate('${actplayer} may banish a card from their rig'),
+            descriptionMyTurn: clienttranslate('${you} may banish a card from your rig'),
             transitions: [
                 'done' => StateId::RETURN_SHUFFLE,
             ],

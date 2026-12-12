@@ -1,0 +1,197 @@
+key,kind,en,ja
+101:name,name,Flag,国旗
+102:name,name,Crew,乗組員
+103:name,name,Starter Ship,初期探査船
+104:name,name,Gamble Charger,ギャンブルチャージャー
+104:e1,effect,"If this is the Nth card in your rig, +N [Power] (max 5 [Power]).",このカードが準備場のN枚目なら[Power]+N（最大5）。
+105:name,name,Robot Arm,ロボットアーム
+105:e1,effect,Look at your top 2 cards and put them back in any order.,山札の上2枚を見て、好きな順で戻す。
+106:name,name,Torn Map,破れた地図
+106:e1,effect,[MilkyWay]/[Laniakea]: [Cost]-1.,[MilkyWay]/[Laniakea]の[Cost]-1。
+107:name,name,Colony Camp,コロニーキャンプ
+107:e1,effect,Banish 1 card in your rig.,準備場の1枚を除外する。
+108:name,name,Laser Sight,レーザー照準器
+108:e1,effect,Choose 1 card in the row (not [Unknown]). Only you can gain it.,探査列の1枚を、自分しか獲得できなくする（[Unknown]除く）。
+109:name,name,Fickle Drill,気まぐれなドリル
+109:e1,effect,You may redraw the previous card.,直前のカードを引き直してよい。
+110:name,name,Lean Dev Manual,効率的な開発マニュアル
+110:e1,effect,Look at your top card. Put it on the top or bottom.,山札の上1枚を見て、上/下に置く。
+111:name,name,Observation Satellite,観測衛星
+111:e1,effect,You may trigger the [OnDraw] of 1 [Solar]/[MilkyWay] card in the row.,探査列の[Solar]/[MilkyWay]1枚の[OnDraw]を発動してよい。
+112:name,name,Recycler,リサイクル装置
+112:e1,effect,You may redraw all [Earth] in your rig.,準備場の[Earth]を全て引き直してよい。
+113:name,name,Wide-Area Radar,広範囲レーダー
+113:e1,effect,You may add the top card of 1 supply pile to the row.,探査山札1つの上1枚を探査列に加えてよい。
+114:name,name,Towable Container,牽引可能コンテナ
+114:e1,effect,You may explore 1 more card if the total [Cost] is within your Output.,合計[Cost]が探査出力以下なら、もう1枚探査してよい。
+115:name,name,Local Map,局所的な地図
+115:e1,effect,You may banish this card from your rig: [Cost]-2.,準備場のこのカードを任意除外：[Cost]-2。
+116:name,name,Rover Probe,ローバー探査機
+116:e1,effect,"If your Output is the lowest, [Cost]-2.",探査出力が最小なら[Cost]-2。
+117:name,name,Patriot Robot,愛国ロボット
+117:e1,effect,+3 [Power] if your rig has a [Flag].,準備場に[Flag]があれば[Power]+3。
+118:name,name,Relay Camera,中継カメラ
+118:e1,effect,+2 [Power] if a [Crew] was prepped before this card.,このカードより前に[Crew]があれば[Power]+2。
+119:name,name,Unbreakable Mirror,割れない鏡
+119:e1,effect,+[Power] equal to the previous card's [Power] (with [PowerChange]; max 4).,[Power]+直前の[Power]（[PowerChange]を含む。最大4）。
+120:name,name,Solar Survey Manual,太陽系探査マニュアル
+120:e1,effect,You may search for a [Solar].,[Solar]を探索してよい。
+121:name,name,Ore Mixer,鉱石ミキサー
+121:e1,effect,"If the next card is not [FameChange], its [PowerChange] doesn't trigger and its [Fame] becomes its [Power].",直後が非[FameChange]なら、その[PowerChange]は発動せず[Fame]を[Power]とする。
+122:name,name,Virgo Cluster Map,乙女座銀河団の地図
+122:e1,effect,[Virgo]: [Cost]-1.,[Virgo]の[Cost]-1。
+123:name,name,Pedal Generator,人力発電機
+123:e1,effect,+1 [Power] per [Earth] in your rig (max 3 [Power]).,準備場の[Earth]1枚につき[Power]+1（最大3）。
+123:e2,effect,+1 [Fame] per 2 [Earth] you own.,デッキの[Earth]2枚につき[Fame]+1。
+124:name,name,Solar Array,太陽光発電設備
+124:e1,effect,+1 [Power] per [Solar] in your rig (max 2 [Power]).,準備場の[Solar]1枚につき[Power]+1（最大2）。
+124:e2,effect,+1 [Fame] per 2 [Solar] you own.,デッキの[Solar]2枚につき[Fame]+1。
+125:name,name,Microsatellite,小型衛星
+125:e1,effect,+1 [Power] if your rig size is no more than your left neighbor's.,準備枚数が左隣以下なら[Power]+1。
+126:name,name,Trusty Joystick,こだわりの操縦桿
+126:e1,effect,"+1 [Power] if the previous card is not [Solar], or this is your first card.",直前が[Solar]以外/1枚目なら[Power]+1。
+127:name,name,Fuel Overflow,溢れ出る燃料
+127:e1,effect,Each player who has stopped: Refill 1.,準備終了した人は全員、補充1。
+128:name,name,Memory Album,思い出のアルバム
+128:e1,effect,Your next choice must be Draw.,次の準備選択はドローしか選べない。
+129:name,name,Clouded Telescope,曇った宇宙望遠鏡
+129:e1,effect,You can't explore cards in the row (except [Unknown]).,探査列のカードを探査できない（[Unknown]除く）。
+130:name,name,Brute Engine,大振りエンジン
+130:e1,effect,You can't explore cards of [Cost] 4 or less.,[Cost]4以下のカードを探査できない。
+131:name,name,Expiring Space Food,賞味期限が近い宇宙食
+131:e1,effect,"If you go last, [Cost]+1.",手番が最後なら[Cost]+1。
+132:name,name,Safety Lock,安全装置
+132:e1,effect,Your next choice must be Stop.,次の準備選択はストップしか選べない。
+133:name,name,Nuclear Booster,核熱ブースター
+133:e1,effect,"The previous card's [Power] becomes 0, and its [PowerChange] is negated.",直前の[Power]を0にし、[PowerChange]を無効にする。
+134:name,name,Knowledge Database,ナレッジデータベース
+134:e1,effect,+1 [Power] per card in your rig (max 5 [Power]).,準備場1枚につき[Power]+1（最大5）。
+135:name,name,Upgrade Parts,アップグレードパーツ
+135:e1,effect,+1 [Power] per affiliation type in your rig (max 3 [Power]).,準備場の所属1種類につき[Power]+1（最大3）。
+135:e2,effect,+1 [Fame] per 2 affiliation types you own.,デッキの所属2種類につき[Fame]+1。
+136:name,name,Dust Vacuum,粉塵バキューマ
+136:e1,effect,Gain 1 card of [Cost] 4 or less.,[Cost]4以下を1枚獲得する。
+137:name,name,Milky Way Survey Manual,天の川探査マニュアル
+137:e1,effect,You may search for a [MilkyWay].,[MilkyWay]を探索してよい。
+138:name,name,Pocket Wormhole,簡易ワームホール
+138:e1,effect,You may swap your top card with a card of the same [Cost] in the row.,山札の上1枚を、同じ[Cost]の探査列と交換してよい。
+139:name,name,Fluffy Bed,ふかふかのベッド
+139:e1,effect,"If this is the last card you prepped, [Cost]-1.",このカードが最後の準備なら[Cost]-1。
+140:name,name,Signal Jammer,妨害電波発信機
+140:e1,effect,"For this draw, everyone triggers only the [OnDraw] of [Virgo].",このドローは全員、[Virgo]の[OnDraw]だけ発動する。
+141:name,name,Rough Map,大まかな地図
+141:e1,effect,"If you go first, [Cost]-1.",手番が最初なら[Cost]-1。
+142:name,name,Upgrade Patch,アップグレードパッチ
+142:e1,effect,+1 [Power] if the previous card is [Solar]/[MilkyWay].,直前が[Solar]/[MilkyWay]なら[Power]+1。
+142:e2,effect,+1 [Fame] per pair of [Solar] and [MilkyWay] you own.,デッキの[Solar]と[MilkyWay]の組ごとに[Fame]+1。
+143:name,name,Pioneer's Beacon,先駆者の道標
+143:e1,effect,"On return, after shuffling, put this card on top of your deck.",帰還時のシャッフル後、このカードを山札の上に置く。
+143:e2,effect,+1 [Power] if this is your first card.,このカードが1枚目なら[Power]+1。
+144:name,name,Purification Wand,祓串
+144:e1,effect,+1 [Power] if you hold the [Amulet].,[Amulet]を保持していれば[Power]+1。
+144:e2,effect,+1 [Fame] if you hold the [Amulet].,[Amulet]を保持していれば[Fame]+1。
+145:name,name,Runaway Teleport Pod,暴走転送ポッド
+145:e1,effect,Other players may redraw the card they drew on this draw.,他の人はこのドローで引いたカードを引き直してよい。
+146:name,name,Mystery Part,何かの部品
+146:e1,effect,"Draw 1 card beside this. Add its [Power], [Fame], effects, and affiliations.",1枚引いて横に置き、[Power]・[Fame]・効果・所属を加える。
+147:name,name,Gravity Inverter,重力反転装置
+147:e1,effect,Every card in your rig without [PowerChange] uses its [Fame] as its [Power].,準備場の[PowerChange]を持たない全カードは[Fame]を[Power]とする。
+148:name,name,Map to Glory,栄光への地図
+148:e1,effect,[Unknown]: [Cost]-2.,[Unknown]の[Cost]-2。
+149:name,name,Cosmic Survey Manual,宇宙探査マニュアル
+149:e1,effect,You may search for any 1 card.,好きな1枚を探索してよい。
+150:name,name,Time Stopper,時間停止装置
+150:e1,effect,Make your next choice after the other players.,次の準備選択は他の人の後に選ぶ。
+151:name,name,Zeus Material,ゼウスマテリアル
+152:name,name,Scales of Fate,運命の天秤
+152:e1,effect,Look at your top 2 cards. Put 1 on top and the other on the bottom.,山札の上2枚を見て、1枚を上、残りを下に置く。
+153:name,name,Superflare Trigger,スーパーフレア誘発装置
+153:e1,effect,"On this draw, other players' [OnDraw] don't trigger.",このドローの他の人の[OnDraw]は発動しない。
+154:name,name,Big Bang Seed,ビッグバンの種
+154:e1,effect,Everyone's next choice is Draw (even players who stopped).,次の準備選択は全員ドロー（準備終了した人も）。
+155:name,name,Black Hole Generator,ブラックホール発生機
+155:e1,effect,Banish up to 2 of your cards.,デッキの2枚までを除外する。
+156:name,name,Unknown,Unknown
+157:name,name,Safe Voyage Charm,航路安全のお守り
+157:e1,effect,+1 [Power] from round 2 on.,2ラウンド目以降なら[Power]+1。
+158:name,name,Ward Charm,厄除けのお守り
+158:e1,effect,You may banish 1 card in your rig.,準備場の1枚を任意除外。
+101-1:flavor,flavor,"Five stars, and a vow to come home.",五つの星に、帰る場所を誓う。
+101-2:flavor,flavor,The crescent promises a full moon yet unseen.,三日月は、まだ見ぬ満月への約束。
+101-3:flavor,flavor,"Wherever we go, the sun stays over this flag.",どこへ行っても、太陽はこの旗の上に。
+101-4:flavor,flavor,"The farther we go, the more we miss this blue.",遠くへ行くほど、この青が恋しい。
+101-5:flavor,flavor,"Like a comet: fast, and far.",彗星のように、速く、遠くへ。
+101-6:flavor,flavor,We'll find fuel for the way back out there.,帰りの燃料は、向こうで探す。
+102-01:flavor,flavor,A journey without fear is no journey.,怖くない旅なんて、旅じゃない。
+102-02:flavor,flavor,One thumb says most of it.,親指ひとつで、だいたい伝わる。
+102-03:flavor,flavor,"No mishaps, no stories.",ハプニングも旅の醍醐味。
+102-04:flavor,flavor,"""Beep-boop"" mostly means ""nice to meet you.""",「ピポ」は、だいたい「よろしく」。
+102-05:flavor,flavor,"When the ears go up, something's coming.",耳が立ったら、何かが来る。
+102-06:flavor,flavor,A bolt he tightens never comes loose.,ボルトを締めるのは俺の役目だ。
+102-07:flavor,flavor,Paw pads flip star charts fastest.,星図は、肉球でめくるのがいちばん速い。
+102-08:flavor,flavor,"Flightless on Earth. Out here, I soar.",空は飛べなくても、宇宙なら飛べる。
+102-09:flavor,flavor,The voyage isn't over until you're home.,帰ってくるまでが、航海だ。
+102-10:flavor,flavor,Don't know? Let's go and find out.,わからないから、行ってみる。
+102-11:flavor,flavor,"A crew, like an army, flies on its stomach.",温かいごはんは、いちばんの燃料。
+102-12:flavor,flavor,"To him, an all-night watch is just daytime.",夜通しの交信も、昼間と同じ。
+103-1:flavor,flavor,The smaller the ship the farther it goes.,小さな船ほど、遠くまで行ける。
+103-2:flavor,flavor,"Pack light, dream heavy.",荷物は少なく、夢は多めに。
+103-3:flavor,flavor,"On these wings, first to the next star.",この翼で、まずは隣の星まで。
+103-4:flavor,flavor,Any fool can go up. Landing is the art.,着陸できなきゃ、宇宙に来た甲斐がない。
+103-5:flavor,flavor,You never forget your first orbit.,初めての軌道は、何度でも思い出す。
+103-6:flavor,flavor,Ignition in three. No turning back.,引き返すつもりは、微塵もない。
+104:flavor,flavor,"Hand on the lever, heart in the throat.",レバーを引く手が、いつも少し震える。
+105:flavor,flavor,Even cosmic relics are seized by this one arm.,宇宙の遺物を掴むのもこの腕ひとつ。
+106:flavor,flavor,Half a map is still half the way.,半分だけでも、行き先は分かる。
+107:flavor,flavor,Every frontier town was once one tent.,テントひとつから、開拓は始まる。
+108:flavor,flavor,A star winked beyond the crosshairs.,照準器の向こうで、星がひとつ瞬いた。
+109:flavor,flavor,It spins when it's in the mood.,気が向くまで、何度でもまわしてみる。
+110:flavor,flavor,Every sticky note is someone's all-nighter.,付箋の数だけ、誰かが徹夜した。
+111:flavor,flavor,"Circling Earth, it was always looking out.",地球を周りながら、ずっと外を見ていた。
+112:flavor,flavor,One crew's junk is another's launchpad.,古いものから、新しい出発を。
+113:flavor,flavor,"A blip nobody can name, at the screen's edge.",画面の端に、まだ誰も知らない点がひとつ。
+114:flavor,flavor,Don't ask what's inside. Courier's code.,中身は聞くな。それが運び屋の流儀。
+115:flavor,flavor,A map that's done its job stays here.,役目を終えた地図は、ここに置いていく。
+116:flavor,flavor,The smallest wheels roll the farthest.,いちばん小さな車輪が、いちばん遠くへ。
+117:flavor,flavor,Its patriotism is second to none.,愛国心は誰にも負けない。
+118:flavor,flavor,"Starlight, straight to the living-room couch.",地球の茶の間に、星の景色を届ける。
+119:flavor,flavor,The hammer gave up first.,金づちのほうが、先に音を上げた。
+120:flavor,flavor,We know the least about the stars next door.,近所の星ほど、意外と知らない。
+121:flavor,flavor,All that glitters is fuel.,宝石だって、燃やせばただの燃料だ。
+122:flavor,flavor,A thousand galaxies on one sheet of vellum.,千の銀河が、羊皮紙一枚に収まっている。
+123:flavor,flavor,"No pain, no light.",ペダルを漕ぐ者だけが、明かりを灯す。
+124:flavor,flavor,Make hay while the Sun shines.,太陽が近いうちに、たくさん貯めておこう。
+125:flavor,flavor,Small enough to slip through the gaps.,小さいからこそ、すき間を抜けられる。
+126:flavor,flavor,"Any other grip, and it just feels wrong.",この握りじゃないと、落ち着かない。
+127:flavor,flavor,"Spilled fuel. Cry later, grab a rag!",キャップが飛んだ。誰か、雑巾を！
+128:flavor,flavor,"Launch morning, everyone cried a little.",打ち上げの朝、みんな少し泣いていた。
+129:flavor,flavor,"It peered in, trying to see the unseen.",見えないモノを見ようとして覗き込んだ。
+130:flavor,flavor,"The mount screams, but the flame never stops.",台座が悲鳴を上げても、炎は止まらない。
+131:flavor,flavor,Best before: sooner than you'd like.,期限が切れたら、探査も終わる。
+132:flavor,flavor,"One press, and that's all, folks.",押したら最後、何もかも止まる。
+133:flavor,flavor,The lower stage exists to burn out.,前の段は、燃え尽きるためにある。
+134:flavor,flavor,"To err is human. To archive it, divine.",人類の失敗も、ここには全部しまってある。
+135:flavor,flavor,"If it plugs in, it runs.",規格がばらばらでも、つながれば動く。
+136:flavor,flavor,Sift enough dust and you strike gold.,吸い込んだ塵の中に、ときどき掘り出し物。
+137:flavor,flavor,"If lost, read the spiral from outside in.",迷ったら、渦の外側から読むこと。
+138:flavor,flavor,A pocket-sized shortcut to the other side.,手のひらサイズの、向こう側への近道。
+139:flavor,flavor,"Early to bed, late to rise, and still the wisest crew aboard.",睡眠は三文の徳。
+140:flavor,flavor,"For now, only our frequency gets through.",今だけは、こちらの周波数しか届かない。
+141:flavor,flavor,Sort out the details when you get there.,細かいことは、着いてから考える。
+142:flavor,flavor,New wisdom for an old ship.,古い船にも、新しい知恵を。
+143:flavor,flavor,The first to walk this way left a light.,最初に到達した人が、灯りを残していった。
+144:flavor,flavor,"Cleanse the stain, and the route runs clear.",穢れを祓えば、航路は澄みわたる。
+145:flavor,flavor,One bad apple spoils the schedule.,一台の暴走で、全員の予定が狂う。
+146:flavor,flavor,"The manual is 30,000 light-years away.",取扱説明書は、三万光年先。
+147:flavor,flavor,What goes up must come down. Usually.,上と下が入れ替われば、重さも入れ替わる。
+148:flavor,flavor,X marks a spot no one has seen.,最後の印は、まだ誰も見たことがない場所。
+149:flavor,flavor,The final page is the missing piece.,残ったページが、最後のピース。
+150:flavor,flavor,Sorry. We're on different clocks.,君の世界とは、時間の流れは違うんだよ。
+151:flavor,flavor,Each of the five colors came from another sky.,五つの色はそれぞれ、別の空から来た。
+152:flavor,flavor,Light and dark never weigh quite the same.,光と闇の重さは、いつも少しだけ違う。
+153:flavor,flavor,"In the flash, every gauge goes blind.",閃光の間、誰の計器も役に立たない。
+154:flavor,flavor,"Once it sprouts, there's no talking it down.",芽吹いたら最後、誰も止められない。
+155:flavor,flavor,"Out of sight, out of mind, out of the universe.",要らないものは、ぜんぶ吸い込んでもらう。
+156:flavor,flavor,No one has decided what to call it.,それを何と呼ぶか、誰も決めていない。
+157:flavor,flavor,The blessing kicks in once you know the road.,旅慣れたころに、ご利益が効いてくる。
+158:flavor,flavor,Leave the bad things right here.,悪いものは、ここで置いていきなさい。

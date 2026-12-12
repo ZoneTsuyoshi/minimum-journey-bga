@@ -36,8 +36,8 @@ final class GameEndTrigger
             [
                 'reason' => $reason,
                 'reason_label' => $reason === GlobalValues::END_UNKNOWN
-                    ? clienttranslate('the Unknown Region was acquired')
-                    : clienttranslate('the 8-cost pile is empty'),
+                    ? clienttranslate('Unknown was gained')
+                    : clienttranslate('the Cost 8 supply pile is empty'),
                 'player_id' => $playerId,
                 'player_name' => $playerId === 0 ? '' : $playerName($playerId),
                 'i18n' => ['reason_label'],

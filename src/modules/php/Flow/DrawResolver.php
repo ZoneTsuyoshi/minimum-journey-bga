@@ -386,7 +386,7 @@ final class DrawResolver
         return new Notification(
             null,
             'effectSuppressed',
-            clienttranslate('The draw effect of ${card_name} (${player_name}) is cancelled by ${source_name}'),
+            clienttranslate('The On Draw effect of ${card_name} (${player_name}) is cancelled by ${source_name}'),
             [
                 'player_id' => $entry->player,
                 'player_name' => ($this->playerName)($entry->player),
@@ -784,7 +784,7 @@ final class DrawResolver
         $notifications = [new Notification(
             null,
             'wormholeSwapped',
-            clienttranslate('${player_name} swaps ${card_name} with ${row_card_name} in the ${cost}-cost row'),
+            clienttranslate('${player_name} swaps ${card_name} with ${row_card_name} of Cost ${cost} in the row'),
             [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),

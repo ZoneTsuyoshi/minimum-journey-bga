@@ -1,0 +1,87 @@
+# 英語の用語の表（BGA の画面・ログ）
+
+画面・ログ・状態の説明・ツールチップ・統計・オプションの英語は、この表の語に揃える（仕様書 019 §8、015 No.15）。
+一次情報は改訂版の `data/en/terms.csv`（revision リポジトリ）。「案」の語は暫定で入れ、`terms.csv` で変わったら直す。
+`terms.csv` と仕様書 019 §8.1 の表が食い違うときは `terms.csv` を正とする（食い違いは末尾）。
+
+文言の決まり（BGA の翻訳の決まり。<https://en.doc.boardgamearena.com/Translations>）:
+
+- 文は 1 つの文字列にして、変わる値は `${}` の引数で入れる（文字列を連結しない）。
+- 選択肢の名前（Draw・Stop）は大文字で始める。用語（Power・Cost・Fame・Output）は文中でも大文字で始める。
+- ボタン・見出しに終止符を付けない。文には付ける。
+- カードの名前を文に入れるときは、文字で書かず `${card}`（JS は `cardInfo` の訳済みの名前。PHP は `card_name` と `i18n`）で入れる。
+- 識別子（変数名・クラス名・CSS のクラス名・通知名・統計 ID）は変えない。`charm` を含むものも。
+
+## 用語の表
+
+| 概念 | 日本語 | 英語 | `terms.csv` | BGA での採用 | 主な場所 |
+| --- | --- | --- | --- | --- | --- |
+| 準備場 | 準備場 | rig | 決定 | そのまま | 状態の説明（banish a card from your rig）、パネルの Rig size |
+| 準備枚数 | 準備枚数 | rig size | 決定 | そのまま（パネル・aria-label は Rig size） | パネル |
+| 山札 | 山札 | deck | 決定 | そのまま | 状態の説明、ログ、ボタン（View my deck）、オプション 102 |
+| 自分のカード全体 | デッキ | your cards | 決定 | そのまま。「Final deck」は Final cards、統計は Cards with …（deck は山札だけを指す） | 最終のカード一覧、同点処理、統計 |
+| 除外 | 除外 | banish | 決定 | そのまま | 状態の説明、ボタン、ログ、統計 |
+| 除外場 | 除外場 | the void | 決定 | そのまま | 除外場の見出し・一覧 |
+| 獲得 | 獲得 | gain | 決定 | そのまま。「無料で獲得」は gain for free | 状態の説明、ボタン、ログ、統計 |
+| 獲得時 | 獲得時 | On Gain | 決定 | そのまま | 拡大表示の凡例 |
+| 探査 | 探査 | explore | 決定 | そのまま（カードを探査する）。ログは `explores ${card_name}` | 状態の説明、ボタン、ログ |
+| 探査列 | 探査列 | the row | 決定 | そのまま | ログ、状態の説明 |
+| 探査山札 | 探査山札 | supply pile | 決定 | そのまま。コスト別は Cost N supply pile | 状態の説明、ボタン、ログ、aria-label |
+| 探査場 | 探査場 | space | 案 | 見出しだけ Explore space（U-13。「Explore」系を残す） | aria-label |
+| 探査力 | 探査力 | Power | 決定 | そのまま | 拡大表示、パネル、状態の説明 |
+| 探査コスト | 探査コスト | Cost | 決定 | そのまま。数値は `Cost 8` の形 | 同上、最終ラウンドの文 |
+| 名声 | 名声 | Fame | 決定 | そのまま | パネル（Total Fame）、ログ |
+| 探査出力 | 探査出力 | Output | 決定 | そのまま | パネル、状態の説明、ログ、統計 |
+| 探査手番 | 探査手番 | turn（explore turn） | 決定 | そのまま。順は Turn order | パネル、ログ、統計 |
+| ラウンド | ラウンド | round | 決定 | そのまま | ログ |
+| 準備フェイズ | 準備フェイズ | Prep phase | 案 | 画面に出る文言には使っていない | なし |
+| 探査フェイズ | 探査フェイズ | Explore phase | 案 | 暫定で採用（ログ） | ログ |
+| 準備（動詞） | 準備する | prep | 決定 | そのまま（preps） | ログ |
+| 準備選択 | 準備選択 | choice | 決定 | そのまま。値は Draw・Stop（大文字） | 状態の説明、ログ、統計 |
+| ドロー・ストップ | ドロー・ストップ | Draw・Stop | 決定 | そのまま | ボタン、状態の説明、ログ |
+| 準備失敗 | 準備失敗 | bust | 決定 | そのまま。初版の「Sideways（横向き）」の文言を置き換える | ログ、パネル、aria-label、拡大表示の状態 |
+| 準備終了した人 | 準備終了 | stopped | 決定 | そのまま。パネルのタイトルは Stopped or bust（準備終了と準備失敗の両方を表すため） | パネル |
+| 補充 | 補充 | Refill | 決定 | そのまま（ログの「card(s) … added to the row」は補充の結果の説明。Refill の語は使っていない） | ログ |
+| 引き直し | 引き直し | redraw | 決定 | そのまま | ボタン（Return and redraw） |
+| 交換 | 交換 | swap | 決定 | そのまま | 状態の説明、ボタン、ログ |
+| 公開 | 公開 | reveal | 決定 | そのまま | ログ |
+| 探索 | 探索 | search for | 決定 | そのまま | ログ |
+| お守り | お守り | Amulet | 決定 | そのまま。カード名は … Charm（Safe Voyage Charm・Ward Charm） | パネル（aria-label）、オプション 100 |
+| 国旗・乗組員 | 国旗・乗組員 | Flag・Crew | 決定 | そのまま | 拡大表示の凡例 |
+| 初期探査船 | 初期探査船 | Starter Ship（Ship） | 決定 | カード名はそのまま | カード名 |
+| 所属 | 所属 | affiliation | 決定 | 画面の文言には使っていない | なし |
+| 地球 | 地球 | Earth | 決定 | そのまま | 拡大表示、統計 |
+| 太陽系 | 太陽系 | Solar System | 決定 | そのまま | 同上 |
+| 天の川銀河 | 天の川銀河 | Milky Way | 決定 | そのまま | 同上 |
+| おとめ座銀河団 | おとめ座銀河団 | Virgo Cluster | 決定 | そのまま（トークンは `[Virgo]`。文言は Virgo Cluster） | 同上、同点処理 |
+| ラニアケア超銀河団 | ラニアケア超銀河団 | Laniakea | 決定 | そのまま | 同上 |
+| 未確認帯域 | Unknown | Unknown | 決定 | そのまま。初版の「Unknown Region」を置き換える | 状態の説明、最終ラウンドの文、同点処理、統計 |
+| ドロー時 | ドロー時 | On Draw | 決定 | そのまま | 拡大表示の凡例、ログ |
+| 探査力変動 | 探査力変動 | Power Change | 決定 | そのまま | 同上 |
+| 名声変動 | 名声変動 | Fame Change | 決定 | そのまま | 同上 |
+| 探査開始時 | 探査開始時 | Explore Start | 決定 | そのまま | 同上 |
+| 探査中 | 探査中 | Exploring | 決定 | そのまま。初版の While Exploring・On Exploring を置き換える | 同上、状態の説明（Exploring effects） |
+| 優先度 | 優先度 | priority | 案 | 暫定で採用（拡大表示の凡例の Priority N） | 拡大表示の凡例 |
+| 勝利（Unknown 獲得） | 勝利 | gain / win | 決定 | 同点処理は「Unknown gained」 | gameinfos、統計 |
+| 全員 | 全員 | everyone | 決定 | そのまま | ログ |
+| 国家など（5C・DUAL・CREW の語） | — | 5A の画面に出ない | 案 | 使わない | なし |
+
+## カード名を引数にする文
+
+次の文は、カード名を文字で書かず `${card}`（JS）の形にして、`cardInfo` の訳済みの名前を入れる。名前が付け替わっても文を直さなくてよい。
+
+| 文 | カード | JS の定数（`Game.js` の `CARD_TYPE_ID`。値は PHP の `CardKey::typeId()`） |
+| --- | --- | --- |
+| `${you} must Draw (${card})` | Big Bang Seed・Memory Album | `bigBangSeed`・`memoryAlbum` |
+| `${you} must Stop (${card})` | Safety Lock | `safetyLock` |
+| `${radar}: …`・`${map}: …`（探査中の効果の状態の説明・ボタン） | Wide-Area Radar・Local Map | `wideAreaRadar`・`localMap` |
+| `Locked by ${card}: other players cannot gain this card` | Laser Sight | `laserSight` |
+
+PHP のログは、もとから `${card_name}`・`${source_name}` と `i18n` の形で、カード名を文に埋め込んでいない。
+
+## `terms.csv` と仕様書の食い違い
+
+- 仕様書 018 N-8 は「Virgo Cluster → Virgo」と書くが、`terms.csv`（所属）と 019 §5.1 は **Virgo Cluster**。文言は `terms.csv` に従い **Virgo Cluster**（トークンの `[Virgo]` はそのまま）。
+- 仕様書 019 §8.1 は、探査場を「Explore」系で残す提案。`terms.csv` は space（案）。見出しだけ **Explore space** とした（U-13）。
+- 仕様書 019 §8.1 は「ドロー時 = On Draw」などを「発動条件の名前」とするが、`terms.csv` は発動条件に **Game Start・Prep Start・Prepping・Event Reveal・Instant・Constant** も持つ（案。5A の STANDARD のカードに無い）。使わない。
+- 初版の `Wide-Area Radar` の文の「explore costs」は、`terms.csv` の `Cost` に合わせて「Costs」とした。

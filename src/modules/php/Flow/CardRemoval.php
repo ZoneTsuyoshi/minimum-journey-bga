@@ -37,7 +37,7 @@ final class CardRemoval
         return new Notification(
             null,
             'cardsRemoved',
-            clienttranslate('${player_name} removes ${card_name} from the game (${source_name})'),
+            clienttranslate('${player_name} banishes ${card_name} (${source_name})'),
             [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),

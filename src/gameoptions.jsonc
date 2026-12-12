@@ -3,12 +3,12 @@
   // See https://en.doc.boardgamearena.com/Options_and_preferences:_gameoptions.json,_gamepreferences.json for more details
   // MINIMUM JOURNEY のゲームオプション（docs/specs/007-data-model.md §13.1）。ゲーム作成後は変更できない
 
-  // お守りカードの使う面（001 §3-5）。値は GameSetup::CHARM_* と一致させる
+  // お守りカードの使う面（英語の表示名は Amulet。カード名は … Charm。terms.md）（001 §3-5）。値は GameSetup::CHARM_* と一致させる
   "100": {
-    "name": "Charm side",
+    "name": "Amulet side",
     "values": {
-      "1": { "name": "Safe Passage Charm", "tmdisplay": "Safe Passage Charm" },
-      "2": { "name": "Misfortune-Warding Charm", "tmdisplay": "Misfortune-Warding Charm" }
+      "1": { "name": "Safe Voyage Charm", "tmdisplay": "Safe Voyage Charm" },
+      "2": { "name": "Ward Charm", "tmdisplay": "Ward Charm" }
     },
     "default": 1,
     "level": "base"
@@ -27,10 +27,10 @@
 
   // 自分の山札の一覧を見られるか（007 §13.1・009 §8.2.2）。本人にだけ見え、カード番号の順に並べるので山札の順序は漏れない
   "102": {
-    "name": "View your own draw pile",
+    "name": "View your own deck",
     "values": {
       "1": { "name": "Off" },
-      "2": { "name": "On", "tmdisplay": "Draw pile viewable" }
+      "2": { "name": "On", "tmdisplay": "Deck viewable" }
     },
     "default": 2,
     "level": "additional"
