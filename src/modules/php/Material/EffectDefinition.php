@@ -46,6 +46,14 @@ final readonly class EffectDefinition
     }
 
     /**
+     * 借りた効果が他の人に作用しうるか（018 §5-4。優先度 2 の同時の組の区切りになる）。5A は観測衛星だけ。
+     */
+    public function interferes(): bool
+    {
+        return $this->kind === EffectKind::CopyDrawEffect;
+    }
+
+    /**
      * 同じ優先度の自分の効果どうしで、順によって結果が変わりうるか（018 §6-3。探査力の書き換え・無効化・参照）。
      * 足し引きだけの効果（POWER_SELF_BONUS）は順に依存しない（Q086）。
      */

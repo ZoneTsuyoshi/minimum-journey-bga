@@ -14,7 +14,7 @@ use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
 /**
- * 043 暴走転送ポッド（P2）：対象全員（持ち主以外でこの回にカードを引いた人）が、引いたカードを山札に戻すかを
+ * 145 暴走転送ポッド（優先度 4）：対象全員（持ち主以外でこの回にカードを引いた人）が、引いたカードを山札に戻すかを
  * 同時に・互いに見えない状態で決める（H8）。押した時点で確定する。結果は全員が決めた後に 30 が適用して公開する。
  */
 class ReturnPodDecision extends GameState

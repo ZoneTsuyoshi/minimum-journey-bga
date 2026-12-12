@@ -37,16 +37,16 @@ CREATE TABLE IF NOT EXISTS `resolve_entry` (
   `entry_seq` SMALLINT NOT NULL,
   `entry_player` INT UNSIGNED NOT NULL,
   `entry_card_id` INT UNSIGNED NULL DEFAULT NULL,
-  `entry_card_no` SMALLINT UNSIGNED NOT NULL,
+  `entry_type_id` SMALLINT UNSIGNED NOT NULL,
   `entry_origin` VARCHAR(8) NOT NULL,
   `entry_host` INT UNSIGNED NULL DEFAULT NULL,
-  `entry_level` SMALLINT NULL DEFAULT NULL,
-  `entry_eff_level` SMALLINT NULL DEFAULT NULL,
+  `entry_priority` SMALLINT NULL DEFAULT NULL,
+  `entry_eff_priority` SMALLINT NULL DEFAULT NULL,
   `entry_status` VARCHAR(8) NOT NULL DEFAULT 'pending',
-  `entry_copy_no` SMALLINT UNSIGNED NULL DEFAULT NULL,
+  `entry_borrowed_type_id` SMALLINT UNSIGNED NULL DEFAULT NULL,
   `entry_decision` TINYINT NULL DEFAULT NULL,
   PRIMARY KEY (`entry_id`),
-  KEY `idx_entry_status` (`entry_status`, `entry_eff_level`)
+  KEY `idx_entry_status` (`entry_status`, `entry_eff_priority`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 AUTO_INCREMENT=1;
 
 ALTER TABLE `player` ADD `prep_finished` TINYINT(1) NOT NULL DEFAULT 0;

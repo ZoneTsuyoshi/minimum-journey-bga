@@ -107,10 +107,10 @@ final class CardKeyTest extends TestCase
 
     public function testResolveEntryIsCardAndIsEffect(): void
     {
-        $entry = new ResolveEntry(1, 1, 10, 5, 8, ResolveEntry::ORIGIN_DRAWN, null, null, null, ResolveEntry::STATUS_VALID, 43, null);
+        $entry = new ResolveEntry(1, 1, 10, 5, 8, ResolveEntry::ORIGIN_BORROWED, 2, 2, 4, ResolveEntry::STATUS_PENDING, 43, null);
         self::assertTrue($entry->isCard(CardKey::ObservationSatellite));
         self::assertFalse($entry->isCard(CardKey::RunawayTeleportPod));
-        self::assertTrue($entry->isEffect(CardKey::RunawayTeleportPod), 'コピー元の効果が働く');
+        self::assertTrue($entry->isEffect(CardKey::RunawayTeleportPod), '借りた効果（コピー元）が働く');
         self::assertFalse($entry->isEffect(CardKey::ObservationSatellite));
     }
 

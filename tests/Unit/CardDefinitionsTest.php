@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace MinimumJourneyTests\Unit;
 
-use Bga\Games\MinimumJourney\Flow\LegacyStages;
+use Bga\Games\MinimumJourney\Flow\DrawPriorities;
 use Bga\Games\MinimumJourney\Material\CardCategory;
 use Bga\Games\MinimumJourney\Material\CardDefinition;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
-use Bga\Games\MinimumJourney\Material\DrawLevel;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\ExploringStage;
 use Bga\Games\MinimumJourney\Material\Symbol;
@@ -149,34 +148,83 @@ final class CardDefinitionsTest extends TestCase
         self::assertCount(1, self::of(CardKey::MapToGlory)->effects, '名声変動の記述子は削除');
     }
 
-    public function testLegacyStagesMapPrioritiesToTheCurrentEngine(): void
+    public function testDrawPrioritiesTableMapsEveryCardToItsHandler(): void
     {
-        // 018 §4-5 の対応表
-        $draw = [
-            CardKey::BigBangSeed->value => DrawLevel::P0, CardKey::SignalJammer->value => DrawLevel::P1,
-            CardKey::SuperflareTrigger->value => DrawLevel::P1, CardKey::MysteryPart->value => DrawLevel::P2A,
-            CardKey::RunawayTeleportPod->value => DrawLevel::P2, CardKey::ObservationSatellite->value => DrawLevel::Copy,
-            CardKey::FuelOverflow->value => DrawLevel::P3, CardKey::PocketWormhole->value => DrawLevel::P4,
-            CardKey::LaserSight->value => DrawLevel::P5Seq, CardKey::RobotArm->value => DrawLevel::P5Sim,
-            CardKey::CosmicSurveyManual->value => DrawLevel::P5Sim, CardKey::MemoryAlbum->value => DrawLevel::P6,
-            CardKey::SafetyLock->value => DrawLevel::P6, CardKey::TimeStopper->value => DrawLevel::P6,
+        // 018 §5-3 の表（優先度 → 処理）
+        $expected = [
+            CardKey::BigBangSeed->value => [6, DrawPriorities::HANDLER_RECORD],
+            CardKey::SignalJammer->value => [5, DrawPriorities::HANDLER_SUPPRESS],
+            CardKey::SuperflareTrigger->value => [5, DrawPriorities::HANDLER_SUPPRESS],
+            CardKey::MysteryPart->value => [5, DrawPriorities::HANDLER_ATTACH],
+            CardKey::RunawayTeleportPod->value => [4, DrawPriorities::HANDLER_POD],
+            CardKey::FuelOverflow->value => [3, DrawPriorities::HANDLER_EXTRA_PREPARE],
+            CardKey::PocketWormhole->value => [3, DrawPriorities::HANDLER_WORMHOLE],
+            CardKey::LaserSight->value => [3, DrawPriorities::HANDLER_LASER],
+            CardKey::RobotArm->value => [2, DrawPriorities::HANDLER_SIMUL],
+            CardKey::FickleDrill->value => [2, DrawPriorities::HANDLER_SIMUL],
+            CardKey::CosmicSurveyManual->value => [2, DrawPriorities::HANDLER_SIMUL],
+            CardKey::ObservationSatellite->value => [2, DrawPriorities::HANDLER_COPY],
+            CardKey::MemoryAlbum->value => [1, DrawPriorities::HANDLER_RECORD],
+            CardKey::SafetyLock->value => [1, DrawPriorities::HANDLER_RECORD],
+            CardKey::TimeStopper->value => [1, DrawPriorities::HANDLER_RECORD],
         ];
-        foreach ($draw as $id => $level) {
+        foreach ($expected as $id => [$priority, $handler]) {
             $definition = CardDefinitions::getById($id);
             self::assertNotNull($definition);
-            self::assertSame($level, LegacyStages::drawLevel($definition->effects[0]), $id);
+            $effect = $definition->effects[0];
+            self::assertSame(Trigger::Draw, $effect->trigger, $id);
+            self::assertSame($priority, $effect->priority, $id);
+            self::assertSame($handler, DrawPriorities::handlerFor($priority, $effect->kind), $id);
         }
-        self::assertNull(LegacyStages::drawLevel(self::of(CardKey::TornMap)->effects[0]));
+        // 表にない組み合わせは何もしない（S-2）
+        self::assertSame(DrawPriorities::HANDLER_NOOP, DrawPriorities::handlerFor(5, EffectKind::PowerSelfBonus));
+        self::assertSame(DrawPriorities::HANDLER_NOOP, DrawPriorities::handlerFor(2, EffectKind::ReturnDrawnCard));
     }
 
-    public function testEveryDrawEffectHasALegacyLevel(): void
+    public function testEveryDrawEffectHasARegisteredHandler(): void
     {
         foreach (CardDefinitions::all() as $definition) {
-            foreach ($definition->effects as $e) {
-                if ($e->trigger === Trigger::Draw) {
-                    self::assertNotNull(LegacyStages::drawLevel($e), $definition->id);
+            foreach ($definition->effectsFor(Trigger::Draw) as $e) {
+                self::assertNotSame(
+                    DrawPriorities::HANDLER_NOOP,
+                    DrawPriorities::handlerFor($e->priority, $e->kind),
+                    $definition->id,
+                );
+            }
+            self::assertLessThanOrEqual(1, count($definition->effectsFor(Trigger::Draw)), $definition->id);
+        }
+    }
+
+    /**
+     * 018 §5-6: 1 回のドローで、同じ人の同じ優先度の未解決の行が 2 つになるのは、何かの部品（146）と
+     * 同じ優先度の付加カード（140・153）だけ。観測衛星（111）は、自分の行を済ませてから借りた行を足すので、重ならない。
+     * 5C で崩れたら、016 §7 の「順で結果が変わるときだけ順を選ばせる」を実装する。
+     */
+    public function testSamePlayerSamePriorityPairsAreOnlyTheHostAndAnAttachedCardOfTheSamePriority(): void
+    {
+        $pairs = [];
+        foreach (CardDefinitions::all() as $host) {
+            $hostEffect = $host->effectsFor(Trigger::Draw)[0] ?? null;
+            if ($hostEffect === null || $hostEffect->kind !== EffectKind::AttachCard) {
+                continue;
+            }
+            foreach (CardDefinitions::all() as $attached) {
+                $attachedEffect = $attached->effectsFor(Trigger::Draw)[0] ?? null;
+                if ($attachedEffect !== null && $attached->id !== $host->id && $attachedEffect->priority === $hostEffect->priority) {
+                    $pairs[] = $host->id . '+' . $attached->id;
                 }
             }
         }
+        sort($pairs);
+        self::assertSame([
+            CardKey::MysteryPart->value . '+' . CardKey::SignalJammer->value,
+            CardKey::MysteryPart->value . '+' . CardKey::SuperflareTrigger->value,
+        ], $pairs);
+        // 区切りになる（他の人に作用しうる）借りる効果は 111 だけ
+        $interfering = array_filter(
+            CardDefinitions::all(),
+            static fn(CardDefinition $d): bool => array_filter($d->effects, static fn($e): bool => $e->interferes()) !== [],
+        );
+        self::assertSame([CardKey::ObservationSatellite->value], array_values(array_map(static fn(CardDefinition $d): string => $d->id, $interfering)));
     }
 }

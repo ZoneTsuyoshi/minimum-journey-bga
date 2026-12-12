@@ -432,8 +432,10 @@ final class PrepPhaseTest extends DatabaseTestCase
         $this->start(4);
         [$a, $b, $c, $d] = $this->ids;
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['draw_only'] = [$a];
-        $records['stop_only'] = [$b];
+        $records['restrictions'] = [
+            ['player' => $a, 'mode' => GlobalValues::RESTRICT_DRAW_ONLY, 'priority' => 1, 'seq' => 0],
+            ['player' => $b, 'mode' => GlobalValues::RESTRICT_STOP_ONLY, 'priority' => 1, 'seq' => 1],
+        ];
         $this->globals->setNextChoiceRecords($records);
 
         $begin = $this->phase->begin($this->ids);
@@ -515,7 +517,7 @@ final class PrepPhaseTest extends DatabaseTestCase
         // 054 の記録（I-09 が書く）。d は山札 0 枚
         $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $d");
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $records['late'] = $a;
         $this->globals->setNextChoiceRecords($records);
 
@@ -576,7 +578,7 @@ final class PrepPhaseTest extends DatabaseTestCase
         $this->runStep([$a => 'draw', $b => 'draw']);
         $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $d");
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $this->globals->setNextChoiceRecords($records);
 
         $begin = $this->phase->begin($this->ids);
@@ -603,7 +605,7 @@ final class PrepPhaseTest extends DatabaseTestCase
         [$a, $b, $c] = $this->ids;
         $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $c");
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $this->globals->setNextChoiceRecords($records);
 
         $forced = self::named($this->phase->begin($this->ids)->notifications, 'prepForced');
@@ -620,7 +622,7 @@ final class PrepPhaseTest extends DatabaseTestCase
             $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $id");
         }
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $this->globals->setNextChoiceRecords($records);
 
         $this->phase->begin($this->ids);

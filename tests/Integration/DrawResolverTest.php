@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace MinimumJourneyTests\Integration;
 
 use Bga\Games\MinimumJourney\Data\Card;
+use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\PrepChoice;
+use Bga\Games\MinimumJourney\Data\ResolveCursor;
 use Bga\Games\MinimumJourney\Data\ResolveEntry;
 use Bga\Games\MinimumJourney\Data\ResolveEntryRepository;
 use Bga\Games\MinimumJourney\Data\Zone;
-use Bga\Games\MinimumJourney\Flow\DrawEffects;
 use Bga\Games\MinimumJourney\Flow\DrawResolver;
 use Bga\Games\MinimumJourney\Flow\DrawRuleViolation;
 use Bga\Games\MinimumJourney\Flow\ExploreOutputCalculator;
 use Bga\Games\MinimumJourney\Flow\ExplorePhase;
-use Bga\Games\MinimumJourney\Flow\LegacyStages;
 use Bga\Games\MinimumJourney\Flow\Notification;
 use Bga\Games\MinimumJourney\Flow\PrepPhase;
+use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\Trigger;
 use MinimumJourneyTests\Support\DatabaseTestCase;
 
@@ -116,7 +117,7 @@ final class DrawResolverTest extends DatabaseTestCase
      * 解決を最後まで進める。割り込みには $answers で答える（無ければ無難な既定）。
      *
      * @param array<int, Card> $drawn
-     * @param array<string, mixed> $answers pod: [playerId => bool]、copy: カード ID、wormhole: ?列のカード ID、
+     * @param array<string, mixed> $answers pod: [playerId => bool]、copy: カード ID（無ければ使わない）、wormhole: ?列のカード ID、
      *     laser: カード ID、simul: [playerId => [action, payload]]
      * @return array{transitions: list<string|null>, notes: list<Notification>}
      */
@@ -141,7 +142,9 @@ final class DrawResolverTest extends DatabaseTestCase
                 case 'copy':
                     $owner = $this->resolver->copyOwner();
                     self::assertNotNull($owner);
-                    array_push($notes, ...$this->resolver->chooseCopy($owner, $answers['copy'])->notifications);
+                    $source = $answers['copy'] ?? null; // 使わないときは null（Q329）
+                    $result = $source === null ? $this->resolver->skipCopy($owner) : $this->resolver->chooseCopy($owner, $source);
+                    array_push($notes, ...$result->notifications);
                     break;
                 case 'wormhole':
                     $owner = $this->resolver->wormholeOwner();
@@ -205,11 +208,23 @@ final class DrawResolverTest extends DatabaseTestCase
     }
 
     /**
+     * 次の準備選択への記録を、読みやすい形にまとめる（restrictions は解決した順のまま mode で分ける）。
+     *
      * @return array{force_draw: bool, draw_only: list<int>, stop_only: list<int>, late: int|null}
      */
     private function records(): array
     {
-        return $this->globals->nextChoiceRecords();
+        $records = $this->globals->nextChoiceRecords();
+        $only = static fn(string $mode): array => array_values(array_map(
+            static fn(array $r): int => $r['player'],
+            array_filter($records['restrictions'], static fn(array $r): bool => $r['mode'] === $mode),
+        ));
+        return [
+            'force_draw' => $records['forceDraw'],
+            'draw_only' => $only(GlobalValues::RESTRICT_DRAW_ONLY),
+            'stop_only' => $only(GlobalValues::RESTRICT_STOP_ONLY),
+            'late' => $records['late'],
+        ];
     }
 
     // ---- 010 §7 の検証例 ----
@@ -249,7 +264,10 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame(1, $this->prepCount(self::B));
     }
 
-    /** 例 2: 039 + 053 + 043（F3・F4・D8）。互いに無効になり、誰もカードを戻せない */
+    /**
+     * 例 2（D-3・Q141）: 140 + 153 + 145。旧は互いに無効だったが、新しい形は先に解決した方が後を止める。
+     * 持ち主 A が先に並ぶので 140 が先に解決し、153 を止める。止められた 153 は何も止めず、145（乙女座）は有効
+     */
     public function testExample2JammerSuperflareAndPod(): void
     {
         $this->table(3);
@@ -263,9 +281,46 @@ final class DrawResolverTest extends DatabaseTestCase
             self::C => $this->drawn(self::C, self::POD),
         ]);
 
-        self::assertSame(['done'], $result['transitions']);
-        self::assertSame([self::A, self::B, self::C], self::suppressedPlayers($result['notes']));
-        self::assertNotContains('cardReturned', self::names($result['notes']));
+        self::assertSame(['pod', 'done'], $result['transitions']);
+        self::assertSame([self::B], self::suppressedPlayers($result['notes']));
+        self::assertSame('Signal Jammer', self::named($result['notes'], 'effectSuppressed')[0]->args['source_name']);
+        self::assertNotContains('cardReturned', self::names($result['notes']), '誰も戻さない（既定）');
+    }
+
+    /**
+     * Q141（E-1・E-2）: 140 と 153 が同じドローで重なるとき、お守りの持ち主から時計回りで先の方が、後を止める。
+     * 3 人・4 人で、持ち主が各席のとき。残りの席は ROBOT_ARM（太陽系。どちらにも止められる）
+     */
+    public function testQ141TheEarlierOfJammerAndSuperflareStopsTheOther(): void
+    {
+        foreach ([3, 4] as $count) {
+            foreach (range(0, $count - 1) as $holderIndex) {
+                $this->setUp();
+                $this->table($count, [self::A, self::B, self::C, self::D][$holderIndex]);
+                foreach ($this->ids as $id) {
+                    $this->deck($id);
+                }
+                // 140 は A、153 は B、残りは ROBOT_ARM。解決の順は持ち主から時計回り
+                $drawn = [self::A => $this->drawn(self::A, self::JAMMER), self::B => $this->drawn(self::B, self::SUPERFLARE)];
+                foreach (array_slice($this->ids, 2) as $id) {
+                    $drawn[$id] = $this->drawn($id, self::ROBOT_ARM);
+                }
+                $order = array_merge(array_slice($this->ids, $holderIndex), array_slice($this->ids, 0, $holderIndex));
+                $jammerFirst = array_search(self::A, $order, true) < array_search(self::B, $order, true);
+
+                $result = $this->resolve($drawn);
+
+                $label = "count=$count holder=$holderIndex";
+                $others = array_slice($this->ids, 2);
+                // 140 が先: 153（と ROBOT_ARM）を止める。153 が先: 自分以外の効果（140 と ROBOT_ARM）を止める
+                $expected = array_merge([$jammerFirst ? self::B : self::A], $others);
+                $suppressed = self::suppressedPlayers($result['notes']);
+                sort($expected);
+                sort($suppressed);
+                self::assertSame($expected, $suppressed, $label);
+                self::assertSame(['done'], $result['transitions'], $label);
+            }
+        }
     }
 
     /** 例 3: 053 + 043 */
@@ -493,7 +548,7 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame('prepFinishedCleared', $result->notifications[0]->name);
     }
 
-    /** 例 8: 036 + 007。036 が先で、007 は入れ替え後の列から選ぶ（D3・D4） */
+    /** 例 8（D-8）: 138 + 108。持ち主 A の席順で 138 が先に解決し、108 は入れ替え後の列から選ぶ。108 が先の席順は別のテスト */
     public function testExample8WormholeBeforeLaser(): void
     {
         $this->table(4);
@@ -567,8 +622,11 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertLessThan(array_search('deckShuffled', $names, true) ?: PHP_INT_MAX, array_search('cardDrawn', $names, true));
     }
 
-    /** 例 11 派生（K1）: 036 がいても、コピー元は 036 の入れ替え前の列から選び、P4 の前に解決する */
-    public function testExample11VariantCopyIsChosenBeforeWormhole(): void
+    /**
+     * 例 11 派生（D-7・016 No.6）: 138（優先度 3）が 111（優先度 2）より先に解決する。コピー元は 111 の位置（優先度 2）で、
+     * 138 の入れ替え後の列から選ぶ。入れ替えなければ列は変わらず、燃料（127）を借りてその場で解決する
+     */
+    public function testExample11VariantCopyIsChosenAfterWormhole(): void
     {
         $this->table(4);
         foreach ($this->ids as $id) {
@@ -583,14 +641,38 @@ final class DrawResolverTest extends DatabaseTestCase
                 self::A => $this->drawn(self::A, self::SATELLITE),
                 self::D => $this->drawn(self::D, self::WORMHOLE),
             ],
-            ['copy' => $fuel->id, 'wormhole' => $fuel->id],
+            ['wormhole' => null, 'copy' => $fuel->id],
         );
 
-        self::assertSame(['copy', 'wormhole', 'done'], $result['transitions']);
+        self::assertSame(['wormhole', 'copy', 'done'], $result['transitions']);
         $names = self::names($result['notes']);
-        self::assertLessThan(array_search('wormholeSwapped', $names, true), array_search('cardDrawn', $names, true));
+        self::assertLessThan(array_search('cardDrawn', $names, true), array_search('wormholeKept', $names, true));
         self::assertSame(1, $this->prepCount(self::C));
-        self::assertSame(Zone::Row, $this->cards->get($d[0]->id)->zone);
+        self::assertSame(Zone::Deck, $this->cards->get($d[0]->id)->zone, '入れ替えなければ山札の上のまま');
+    }
+
+    /** 138 が先に燃料を山札へ入れ替えると、111 の候補から外れる（コピー元は優先度 2 の位置で選ぶ） */
+    public function testExample11VariantSwappedOutCardIsNoLongerACopySource(): void
+    {
+        $this->table(4);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+        $this->deck(self::D, [self::COST4, 1, 1, 1, 1, 1]);
+        $fuel = $this->row(self::FUEL, 4);
+        $this->players->setPrepFinished(self::C, true);
+
+        $result = $this->resolve(
+            [
+                self::A => $this->drawn(self::A, self::SATELLITE),
+                self::D => $this->drawn(self::D, self::WORMHOLE),
+            ],
+            ['wormhole' => $fuel->id],
+        );
+
+        self::assertSame(['wormhole', 'done'], $result['transitions'], '111 の候補がなく、選択は起きない');
+        self::assertSame(0, $this->prepCount(self::C));
+        self::assertNotContains('copySourceChosen', self::names($result['notes']));
     }
 
     /** 例 11 派生 2: 046 の付加カードが 008 なら、同じ時点でコピー元を選べる */
@@ -633,7 +715,10 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertTrue($this->records()['force_draw']);
     }
 
-    /** 例 13 派生 a: 043 が有効で、A が 054 を戻せば強制ドローは残らない。戻さなければ残る */
+    /**
+     * 例 13 派生 a（D-4・Q393）: 154（優先度 6）は 145（優先度 4）より先に解決するので、A が 154 を戻しても強制ドローは残る。
+     * 戻しても戻さなくても記録は同じで、128（B）の記録も残る
+     */
     public function testExample13aBigBangReturnedByPod(): void
     {
         foreach ([true, false] as $returned) {
@@ -654,16 +739,16 @@ final class DrawResolverTest extends DatabaseTestCase
             );
 
             self::assertSame(['pod', 'simul', 'done'], $result['transitions']);
-            self::assertSame(!$returned, $this->records()['force_draw']);
+            self::assertTrue($this->records()['force_draw'], 'returned=' . var_export($returned, true));
             self::assertSame([self::B], $this->records()['draw_only']);
-            self::assertEmpty(array_filter(
-                self::named($result['notes'], 'nextChoiceRecorded'),
-                static fn(Notification $n): bool => $n->args['kind'] === 'forceDraw' && $returned,
-            ));
+            self::assertSame(
+                ['forceDraw', 'drawOnly'],
+                array_map(static fn(Notification $n): string => (string) $n->args['kind'], self::named($result['notes'], 'nextChoiceRecorded')),
+            );
         }
     }
 
-    /** 例 13 派生 b: 039 を戻しても抑止は残る。054 を戻せば強制ドローは残らない */
+    /** 例 13 派生 b（D-4）: 140 を戻しても止めた作用は残る。154 を戻しても強制ドローは残る（先に解決済み） */
     public function testExample13bJammerReturnedKeepsEffect(): void
     {
         $this->table(4);
@@ -683,7 +768,7 @@ final class DrawResolverTest extends DatabaseTestCase
 
         self::assertSame(['pod', 'done'], $result['transitions']);
         self::assertSame([self::D], self::suppressedPlayers($result['notes']));
-        self::assertFalse($this->records()['force_draw']);
+        self::assertTrue($this->records()['force_draw']);
     }
 
     /** 例 14: 046 の付加カードが 039。まだ解決していない他プレイヤーの効果を止める（H6・J2・J4） */
@@ -823,17 +908,15 @@ final class DrawResolverTest extends DatabaseTestCase
         $scales = $this->drawn(self::A, self::SCALES, 5);
         $manual = $this->drawn(self::A, self::SPACE_MANUAL, 6);
         $this->resolver->enqueue([self::A => $scales]);
-        // 同じプレイヤーの 2 つ目の同時解決効果（実際は 046 の付加や 008 のコピーで起こる）
-        $manualEffect = DrawEffects::definitionOf(self::SPACE_MANUAL)?->effectsFor(Trigger::Draw)[0];
-        $level = $manualEffect === null ? null : LegacyStages::drawLevel($manualEffect)?->order();
+        // 同じプレイヤーの 2 つ目の同時解決の行（実際は 146 の付加カードや 111 のコピーで起こる）
         (new ResolveEntryRepository($this->db))->insert(
             self::A,
             $manual->id,
             self::SPACE_MANUAL,
             ResolveEntry::ORIGIN_DRAWN,
             null,
-            $level,
-            $level,
+            2,
+            2,
             ResolveEntry::STATUS_PENDING,
         );
 
@@ -864,7 +947,7 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame('done', $step->transition);
         self::assertSame([], $this->resolver->simulRequests());
         foreach ((new ResolveEntryRepository($this->db))->all() as $entry) {
-            self::assertNotSame('valid', $entry->status);
+            self::assertSame(ResolveEntry::STATUS_DONE, $entry->status);
         }
     }
 
@@ -920,7 +1003,7 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame([self::B], $this->records()['draw_only']);
     }
 
-    /** TC-036-1・TC-036-4: 入れ替える／入れ替えない */
+    /** TC-036-1: 入れ替える（D-16・018 §5-3）。シャッフルしない。入れ替えたカードは山札の上に残り、獲得ではない */
     public function testWormholeSwapAndKeep(): void
     {
         $this->table(2);
@@ -942,10 +1025,14 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame(1, $this->cards->get($a[0]->id)->order);
         self::assertSame(6, $this->cards->count(Zone::Deck, self::A)); // 山札の上の 1 枚が列へ、列のカードが山札へ
         self::assertNotContains($row->id, $this->ids(Zone::Deck, self::A)); // 山札に入ったカードの ID は付け替わる（007 §7.4）
+        // シャッフルしない: 列から来たカードが山札の上にある
+        self::assertSame(self::COST4B, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo);
+        self::assertNotContains('deckShuffled', self::names($swap['notes']));
+        self::assertNotContains('wormholeKept', self::names($swap['notes']));
     }
 
-    /** N-8 (b): 前の回で 007 が保持した列のカードは、他プレイヤーの 036 の入れ替え候補から除く */
-    public function testWormholeExcludesCardLockedByOtherPlayer(): void
+    /** 108 が予約した列のカード（他プレイヤーが持つ）も、138 は交換できる（016 No.8・Q125）。予約はそのカードが列を離れて終わる */
+    public function testWormholeCanSwapTheCardLockedByAnotherPlayer(): void
     {
         $this->table(2);
         $a = $this->deck(self::A, [self::COST4, 1, 1, 1, 1, 1]);
@@ -954,42 +1041,23 @@ final class DrawResolverTest extends DatabaseTestCase
         $this->globals->setLockedCard(['player_id' => self::B, 'card_id' => $locked->id]);
 
         $revealed = $this->cards->get($a[0]->id);
-        self::assertSame([], $this->resolver->wormholeCandidates($revealed, self::A));
+        self::assertSame([$locked->id], array_map(static fn(Card $c): int => $c->id, $this->resolver->wormholeCandidates($revealed)));
 
-        // 候補が無いので選択は発生せず、表にしたカードは山札へ戻る。列のカードはそのまま
-        $result = $this->resolve([self::A => $this->drawn(self::A, self::WORMHOLE), self::B => $this->drawn(self::B, self::ALBUM)]);
+        $result = $this->resolve(
+            [self::A => $this->drawn(self::A, self::WORMHOLE), self::B => $this->drawn(self::B, self::ALBUM)],
+            ['wormhole' => $locked->id],
+        );
 
-        self::assertSame(['done'], $result['transitions']);
-        self::assertNotContains('wormholeSwapped', self::names($result['notes']));
-        self::assertSame(Zone::Row, $this->cards->get($locked->id)->zone);
+        self::assertSame(['wormhole', 'done'], $result['transitions']);
+        self::assertSame(Zone::Row, $this->cards->get($a[0]->id)->zone);
+        self::assertNull($this->globals->lockedCard());
     }
 
-    /** 保持した本人の 036 では、保持したカードも候補に残る。他の候補は他プレイヤーの保持でも残る */
-    public function testWormholeKeepsOwnLockedCardAndOtherRowCards(): void
+    /** 入れ替えなければ山札の上に戻す（シャッフルしない。N17 wormholeKept）。表にした通知は先に出る（Q476） */
+    public function testWormholeKeepReturnsRevealedCardWithoutShuffling(): void
     {
         $this->table(2);
         $a = $this->deck(self::A, [self::COST4, 1, 1, 1, 1, 1]);
-        $this->deck(self::B);
-        $locked = $this->row(self::COST4B, 4, 1);
-        $other = $this->row(self::COST4B, 4, 2);
-        $revealed = $this->cards->get($a[0]->id);
-
-        $this->globals->setLockedCard(['player_id' => self::A, 'card_id' => $locked->id]);
-        self::assertEqualsCanonicalizing([$locked->id, $other->id], array_map(static fn($c) => $c->id, $this->resolver->wormholeCandidates($revealed, self::A)));
-
-        $this->globals->setLockedCard(['player_id' => self::B, 'card_id' => $locked->id]);
-        self::assertSame([$other->id], array_map(static fn($c) => $c->id, $this->resolver->wormholeCandidates($revealed, self::A)));
-
-        $this->expectException(DrawRuleViolation::class);
-        $this->resolver->enqueue([self::A => $this->drawn(self::A, self::WORMHOLE), self::B => $this->drawn(self::B, self::ALBUM)]);
-        $this->resolver->advance();
-        $this->resolver->wormhole(self::A, $locked->id);
-    }
-
-    public function testWormholeKeepShufflesAndReturnsRevealedCard(): void
-    {
-        $this->table(2);
-        $this->deck(self::A, [self::COST4, 1, 1, 1, 1, 1]);
         $this->deck(self::B);
         $row = $this->row(self::COST4B, 4, 1);
 
@@ -1001,8 +1069,29 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertSame(['wormhole', 'done'], $result['transitions']);
         self::assertSame(Zone::Row, $this->cards->get($row->id)->zone);
         self::assertSame(6, $this->cards->count(Zone::Deck, self::A));
+        self::assertSame($a[0]->id, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->id, '山札の上のまま');
         self::assertContains('wormholeRevealed', self::names($result['notes']));
-        self::assertContains('deckShuffled', self::names($result['notes']));
+        self::assertContains('wormholeKept', self::names($result['notes']));
+        self::assertNotContains('deckShuffled', self::names($result['notes']));
+        self::assertNotContains('cardReturned', self::names($result['notes']));
+        $kept = self::named($result['notes'], 'wormholeKept')[0];
+        self::assertSame(['player_id', 'player_name', 'card_name', 'i18n'], array_keys($kept->args));
+    }
+
+    /** 候補（同じコストの列のカード）が無いときは選ばせず、山札の上に戻す */
+    public function testWormholeWithoutCandidatesKeepsWithoutAsking(): void
+    {
+        $this->table(2);
+        $this->deck(self::A, [self::COST4, 1, 1, 1, 1, 1]);
+        $this->deck(self::B);
+
+        $result = $this->resolve([self::A => $this->drawn(self::A, self::WORMHOLE), self::B => $this->drawn(self::B, self::ALBUM)]);
+
+        self::assertSame(['done'], $result['transitions']);
+        self::assertSame(['wormholeRevealed', 'wormholeKept'], array_values(array_filter(
+            self::names($result['notes']),
+            static fn(string $n): bool => str_starts_with($n, 'wormhole'),
+        )));
     }
 
     /** TC-007-1: 007 が保持した列のカードは、持ち主以外は探査できない */
@@ -1067,6 +1156,385 @@ final class DrawResolverTest extends DatabaseTestCase
         self::assertNull($this->globals->lockedCard());
     }
 
+    /**
+     * 108 が先（持ち主から時計回りで 108 の持ち主が先）のとき、138 は 108 が予約した列のカードを交換できる（D-8・016 No.8）。
+     * 優先度 3 は 138・108 のカード種別でなく席順で並ぶ
+     */
+    public function testLaserSightFirstThenWormholeSwapsTheReservedCard(): void
+    {
+        $this->table(3, self::B);
+        $a = $this->deck(self::A, [self::COST4, 1, 1, 1, 1, 1]);
+        foreach ([self::B, self::C] as $id) {
+            $this->deck($id);
+        }
+        $x = $this->row(self::COST4B, 4, 0);
+        $this->row(self::COST2, 2);
+
+        $result = $this->resolve(
+            [self::A => $this->drawn(self::A, self::WORMHOLE), self::B => $this->drawn(self::B, self::LASER)],
+            ['laser' => $x->id, 'wormhole' => $x->id],
+        );
+
+        self::assertSame(['laser', 'wormhole', 'done'], $result['transitions']);
+        self::assertNull($this->globals->lockedCard(), '予約したカードが列を離れたので予約は終わる');
+        self::assertSame(Zone::Row, $this->cards->get($a[0]->id)->zone);
+        self::assertSame(self::COST4B, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo);
+    }
+
+    /** 同じ 138・108 でも、持ち主 A が先なら 138 が先（Example 8 の逆）。108 は入れ替え後の列から選ぶ */
+    public function testWormholeFirstThenLaserSightChoosesFromTheSwappedRow(): void
+    {
+        $this->table(3, self::A);
+        $a = $this->deck(self::A, [self::COST4, 1, 1, 1, 1, 1]);
+        foreach ([self::B, self::C] as $id) {
+            $this->deck($id);
+        }
+        $x = $this->row(self::COST4B, 4, 0);
+
+        $result = $this->resolve(
+            [self::A => $this->drawn(self::A, self::WORMHOLE), self::B => $this->drawn(self::B, self::LASER)],
+            ['wormhole' => $x->id, 'laser' => $a[0]->id],
+        );
+
+        self::assertSame(['wormhole', 'laser', 'done'], $result['transitions']);
+        self::assertSame(['player_id' => self::B, 'card_id' => $a[0]->id], $this->globals->lockedCard());
+    }
+
+    /** Q329: 111 は任意。使わなければ何も借りず、通知も出ない */
+    public function testSatelliteMayBeSkipped(): void
+    {
+        $this->table(3);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+        $fuel = $this->row(self::FUEL, 4);
+        $this->players->setPrepFinished(self::C, true);
+
+        $result = $this->resolve([self::A => $this->drawn(self::A, self::SATELLITE)]);
+
+        self::assertSame(['copy', 'done'], $result['transitions']);
+        self::assertNotContains('copySourceChosen', self::names($result['notes']));
+        self::assertSame(0, $this->prepCount(self::C), '127 を借りていない');
+        self::assertSame(Zone::Row, $this->cards->get($fuel->id)->zone);
+        $this->expectException(DrawRuleViolation::class);
+        $this->resolver->skipCopy(self::A); // 解決は終わっている
+    }
+
+    /** 候補が列に無ければ、111 は選択を求めない */
+    public function testSatelliteWithoutCandidatesIsDoneWithoutAsking(): void
+    {
+        $this->table(2);
+        $this->deck(self::A);
+        $this->deck(self::B);
+        $this->row(self::TIME_STOPPER, 8); // 時間停止装置は [ラニアケア] なので候補ではない
+
+        $result = $this->resolve([self::A => $this->drawn(self::A, self::SATELLITE)]);
+
+        self::assertSame(['done'], $result['transitions']);
+    }
+
+    /**
+     * E-5・R8: 111 が思い出のアルバム（128。優先度 1）を借りたとき、優先度 1 まで待つ。借りた行は 111 の持ち主の席順で並び、
+     * 132（B）の記録と同じ優先度 1 の中で席順になる
+     */
+    public function testSatelliteCopiesAnPriorityOneEffectAndWaitsForPriorityOne(): void
+    {
+        foreach ([[self::A, ['drawOnly', 'stopOnly']], [self::B, ['stopOnly', 'drawOnly']]] as [$holder, $kinds]) {
+            $this->setUp();
+            $this->table(3, $holder);
+            foreach ($this->ids as $id) {
+                $this->deck($id);
+            }
+            $album = $this->row(self::ALBUM, 4);
+
+            $result = $this->resolve(
+                [self::A => $this->drawn(self::A, self::SATELLITE), self::B => $this->drawn(self::B, self::SAFETY)],
+                ['copy' => $album->id],
+            );
+
+            self::assertSame(['copy', 'done'], $result['transitions']);
+            self::assertSame([self::A], $this->records()['draw_only'], 'holder=' . $holder);
+            self::assertSame([self::B], $this->records()['stop_only']);
+            self::assertSame($kinds, array_map(
+                static fn(Notification $n): string => (string) $n->args['kind'],
+                self::named($result['notes'], 'nextChoiceRecorded'),
+            ));
+            // 借りた記録の card_name は借りたカード（思い出のアルバム）
+            self::assertSame('Memory Album', self::named($result['notes'], 'nextChoiceRecorded')[$kinds[0] === 'drawOnly' ? 0 : 1]->args['card_name']);
+        }
+    }
+
+    /** 108（優先度 3）を借りると、優先度 2 の位置でその場で解決する（R8）。自分の予約になる */
+    public function testSatelliteCopiesLaserSightAndResolvesItInPlace(): void
+    {
+        $this->table(3);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+        $laser = $this->row(self::LASER, 2, 0);
+        $x = $this->row(self::COST4B, 4, 0);
+
+        $result = $this->resolve([self::A => $this->drawn(self::A, self::SATELLITE)], ['copy' => $laser->id, 'laser' => $x->id]);
+
+        self::assertSame(['copy', 'laser', 'done'], $result['transitions']);
+        self::assertSame(['player_id' => self::A, 'card_id' => $x->id], $this->globals->lockedCard());
+    }
+
+    /**
+     * 5-4: 111 は優先度 2 の同時の組の区切りになる。持ち主から時計回りで 111 より前の席の同時の効果は先に、後の席は後に解決する
+     */
+    public function testSatelliteDividesTheSimultaneousGroup(): void
+    {
+        $expected = [
+            self::A => ['copy', 'simul', 'done'],
+            self::B => ['simul', 'copy', 'done'],
+            self::C => ['simul', 'copy', 'simul', 'done'],
+            self::D => ['copy', 'simul', 'done'],
+        ];
+        foreach ($expected as $holder => $transitions) {
+            $this->setUp();
+            $this->table(4, $holder);
+            foreach ($this->ids as $id) {
+                $this->deck($id);
+            }
+            $fuel = $this->row(self::FUEL, 4);
+            $this->players->setPrepFinished(self::D, true);
+
+            $result = $this->resolve(
+                [
+                    self::A => $this->drawn(self::A, self::SATELLITE),
+                    self::B => $this->drawn(self::B, self::MANUAL_010),
+                    self::C => $this->drawn(self::C, self::ROBOT_ARM),
+                ],
+                ['copy' => $fuel->id],
+            );
+
+            self::assertSame($transitions, $result['transitions'], 'holder=' . $holder);
+            self::assertSame(1, $this->prepCount(self::D), '借りた 127 がその場で解決される');
+        }
+    }
+
+    /**
+     * R8・R5・Q339: 111 が借りた止める効果（優先度 5）は、その場で解決し、まだ解決していない行だけを止める。
+     * 5A の STANDARD は 153 が [ラニアケア] で 111 のコピー元の候補にならないので、借りた行を直接足して確かめる
+     */
+    public function testBorrowedSuperflareStopsOnlyUnresolvedRows(): void
+    {
+        $this->table(4);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+        $this->row(self::FUEL, 4);
+        $this->players->setPrepFinished(self::D, true);
+        $satellite = $this->drawn(self::A, self::SATELLITE);
+        $this->resolver->enqueue([
+            self::A => $satellite,
+            self::B => $this->drawn(self::B, self::ROBOT_ARM), // 優先度 2: まだ解決していない
+            self::C => $this->drawn(self::C, self::FUEL),      // 優先度 3: 先に解決済み（D に補充させる）
+        ]);
+        self::assertSame('copy', $this->resolver->advance()->transition);
+        self::assertSame(1, $this->prepCount(self::D));
+
+        $this->borrow($satellite, self::SUPERFLARE);
+        $step = $this->resolver->advance();
+
+        self::assertSame('done', $step->transition, 'B の 105 が止められたので、同時の組はない');
+        self::assertSame([self::B], self::suppressedPlayers($step->notifications));
+        self::assertSame(1, $this->prepCount(self::D), '解決済みの 127 は取り消さない');
+    }
+
+    /** E-4・R8: 111 が借りたビッグバンの種（優先度 6）は、その場で記録が確定する。153 など止める効果を借りても止められない */
+    public function testBorrowedBigBangRecordsInPlace(): void
+    {
+        $this->table(3);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+        $this->row(self::FUEL, 4);
+        $satellite = $this->drawn(self::A, self::SATELLITE);
+        $this->resolver->enqueue([self::A => $satellite, self::B => $this->drawn(self::B, self::SAFETY)]);
+        self::assertSame('copy', $this->resolver->advance()->transition);
+
+        $this->borrow($satellite, self::BIG_BANG);
+        $step = $this->resolver->advance();
+
+        self::assertSame('done', $step->transition);
+        self::assertTrue($this->records()['force_draw']);
+        self::assertSame([self::B], $this->records()['stop_only'], '優先度 1 の記録は 154 があっても残る（読む側が 154 を優先する）');
+        self::assertSame(['forceDraw', 'stopOnly'], array_map(
+            static fn(Notification $n): string => (string) $n->args['kind'],
+            self::named($step->notifications, 'nextChoiceRecorded'),
+        ));
+    }
+
+    /** 借りる側が 111 の行を終え、借りた行（コピー元のカードの効果）を足す。5A の STANDARD で候補にならないコピー元を直接足す */
+    private function borrow(Card $satellite, int $sourceNo): void
+    {
+        $repo = new ResolveEntryRepository($this->db);
+        $lender = null;
+        foreach ($repo->all() as $entry) {
+            if ($entry->cardId === $satellite->id && $entry->origin === ResolveEntry::ORIGIN_DRAWN) {
+                $lender = $entry;
+            }
+        }
+        self::assertNotNull($lender);
+        $priority = CardDefinitions::get(sprintf('%03d', $sourceNo))?->effectsFor(Trigger::Draw)[0]->priority;
+        self::assertNotNull($priority);
+        $repo->setStatus($lender->id, ResolveEntry::STATUS_DONE);
+        $repo->insert(
+            $lender->player,
+            $lender->cardId,
+            $lender->typeId,
+            ResolveEntry::ORIGIN_BORROWED,
+            $lender->id,
+            $lender->priority,
+            $priority,
+            ResolveEntry::STATUS_PENDING,
+            $sourceNo,
+        );
+        $this->globals->setResolveCursor($this->globals->resolveCursor()->withWait(null));
+    }
+
+    /**
+     * Q393・R9: 145 が引いたカードを戻すと、まだ解決していない効果（132。優先度 1）は発動しない。
+     * すでに解決した 154（優先度 6）の記録は残る
+     */
+    public function testPodReturnsPendingEffectsButNotTheBigBangRecord(): void
+    {
+        $this->table(4);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+
+        $result = $this->resolve(
+            [
+                self::A => $this->drawn(self::A, self::POD),
+                self::B => $this->drawn(self::B, self::SAFETY),
+                self::C => $this->drawn(self::C, self::BIG_BANG),
+                self::D => $this->drawn(self::D, self::ALBUM),
+            ],
+            ['pod' => [self::B => true, self::C => true]],
+        );
+
+        self::assertSame(['pod', 'done'], $result['transitions']);
+        self::assertTrue($this->records()['force_draw']);
+        self::assertSame([], $this->records()['stop_only'], '戻した 132 は発動しない');
+        self::assertSame([self::D], $this->records()['draw_only']);
+    }
+
+    /** Q144: 145 の引き直しで引いたカードは、ドロー時の効果が発動しない（新しい行は作らない） */
+    public function testCardsDrawnAfterReturningDoNotTriggerTheirEffects(): void
+    {
+        $this->table(3);
+        $this->deck(self::A);
+        $this->deck(self::B, array_fill(0, 6, self::SUPERFLARE));
+        $this->deck(self::C);
+
+        $result = $this->resolve(
+            [
+                self::A => $this->drawn(self::A, self::POD),
+                self::B => $this->drawn(self::B, self::ALBUM),
+                self::C => $this->drawn(self::C, self::ROBOT_ARM),
+            ],
+            ['pod' => [self::B => true]],
+        );
+
+        self::assertSame(['pod', 'simul', 'done'], $result['transitions'], 'C の 105 は止められない');
+        self::assertSame([], self::suppressedPlayers($result['notes']));
+        self::assertSame([], $this->records()['draw_only'], '戻した 128 は発動しない');
+        self::assertSame(1, $this->prepCount(self::B));
+    }
+
+    /** E-7・Q400: 145 が 146（付加カード付き）を戻すと、2 枚一緒に山札へ戻り、補充は 1 枚。付加カードの効果は発動しない */
+    public function testPodReturnsTheHostAndTheAttachedCardTogether(): void
+    {
+        $this->table(3);
+        $this->deck(self::A);
+        $this->deck(self::B, [self::ALBUM, 1, 1, 1, 1, 1]);
+        $this->deck(self::C);
+
+        $result = $this->resolve(
+            [self::A => $this->drawn(self::A, self::POD), self::B => $this->drawn(self::B, self::PART)],
+            ['pod' => [self::B => true]],
+        );
+
+        self::assertSame(['pod', 'done'], $result['transitions']);
+        $returned = self::named($result['notes'], 'cardReturned');
+        self::assertCount(1, $returned);
+        self::assertNotNull($returned[0]->args['attached_id']);
+        self::assertSame(1, $this->prepCount(self::B), '補充は 1 枚');
+        self::assertSame([], $this->records()['draw_only'], '付加カードの 128 は発動しない');
+        self::assertSame(0, $this->cards->count(Zone::Attached, $this->cards->findByCardNo(self::PART)[0]->id));
+    }
+
+    /** R5・016 No.7: 146 が付加カードで引いた 111 は、あとから解決する 153 に止められる（借りた効果の行も、止める効果の対象） */
+    public function testAttachedSatelliteIsStoppedByALaterSuperflare(): void
+    {
+        $this->table(3);
+        $this->deck(self::A, [self::SATELLITE, 1, 1, 1, 1, 1]);
+        $this->deck(self::B);
+        $this->deck(self::C);
+        $this->row(self::FUEL, 4);
+
+        $result = $this->resolve([
+            self::A => $this->drawn(self::A, self::PART),
+            self::B => $this->drawn(self::B, self::SUPERFLARE),
+            self::C => $this->drawn(self::C, self::ROBOT_ARM),
+        ]);
+
+        self::assertSame(['done'], $result['transitions'], '付加カードの 111 も C の 105 も止められる');
+        self::assertSame([self::A, self::C], self::suppressedPlayers($result['notes']));
+    }
+
+    /** カーソル（018 §5-2）: 解決中は優先度と待ちを持ち、終わると開始前に戻る */
+    public function testCursorFollowsThePriorityAndTheWait(): void
+    {
+        $this->table(3);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+        $this->resolver->enqueue([
+            self::A => $this->drawn(self::A, self::BIG_BANG),
+            self::B => $this->drawn(self::B, self::POD),
+            self::C => $this->drawn(self::C, self::ALBUM),
+        ]);
+        self::assertEquals(new ResolveCursor(6, null), $this->globals->resolveCursor());
+
+        self::assertSame('pod', $this->resolver->advance()->transition);
+        self::assertEquals(new ResolveCursor(4, ResolveCursor::WAIT_POD), $this->globals->resolveCursor());
+
+        foreach ($this->resolver->podTargetPlayers() as $playerId) {
+            $this->resolver->decideReturn($playerId, false);
+        }
+        self::assertSame('done', $this->resolver->advance()->transition);
+        self::assertEquals(ResolveCursor::idle(), $this->globals->resolveCursor());
+        self::assertSame([], (new ResolveEntryRepository($this->db))->all());
+        self::assertSame([], $this->globals->drawFilters());
+    }
+
+    /** 次の準備選択への記録の形（018 §8-1）: restrictions は優先度と解決した順（seq）を持つ */
+    public function testNextChoiceRecordsKeepPriorityAndOrder(): void
+    {
+        $this->table(3);
+        foreach ($this->ids as $id) {
+            $this->deck($id);
+        }
+        $this->resolve([
+            self::A => $this->drawn(self::A, self::SAFETY),
+            self::B => $this->drawn(self::B, self::ALBUM),
+            self::C => $this->drawn(self::C, self::TIME_STOPPER),
+        ]);
+
+        $records = $this->globals->nextChoiceRecords();
+        self::assertFalse($records['forceDraw']);
+        self::assertSame(self::C, $records['late']);
+        self::assertSame(
+            [[self::A, GlobalValues::RESTRICT_STOP_ONLY, 1], [self::B, GlobalValues::RESTRICT_DRAW_ONLY, 1]],
+            array_map(static fn(array $r): array => [$r['player'], $r['mode'], $r['priority']], $records['restrictions']),
+        );
+        self::assertLessThan($records['restrictions'][1]['seq'], $records['restrictions'][0]['seq']);
+    }
+
     // ---- zombie（006 §7） ----
 
     public function testZombieChoices(): void
@@ -1084,14 +1552,15 @@ final class DrawResolverTest extends DatabaseTestCase
             self::A => $this->drawn(self::A, self::SATELLITE),
             self::B => $this->drawn(self::B, self::WORMHOLE),
         ]);
-        // 008: 候補（024・028）の最小 ID を選ぶ。選んだ 024 は P3 で解決される
-        self::assertSame('copy', $this->resolver->advance()->transition);
-        $this->resolver->zombieCopy(self::A);
+        // 138（優先度 3）が先: 入れ替えない
         self::assertSame('wormhole', $this->resolver->advance()->transition);
-        // 036: 入れ替えない
         $this->resolver->zombieWormhole(self::B);
+        // 111（優先度 2）: 離脱したプレイヤーは使わない（018 §5-5）。候補（127・128）があっても何も借りない
+        self::assertSame('copy', $this->resolver->advance()->transition);
+        $notes = $this->resolver->zombieCopy(self::A)->notifications;
+        self::assertSame([], $notes);
         self::assertSame('done', $this->resolver->advance()->transition);
-        self::assertSame(1, $this->prepCount(self::C));
+        self::assertSame(0, $this->prepCount(self::C), '127 を借りていないので C は準備しない');
         self::assertSame(Zone::Row, $this->cards->get($fuel->id)->zone);
         self::assertSame(Zone::Row, $this->cards->get($album->id)->zone);
     }
