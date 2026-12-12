@@ -178,6 +178,10 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
     width: var(--mj-w) !important;
     height: var(--mj-h) !important;
     border-radius: 4.2%;
+
+    /* タッチの長押しでブラウザのメニュー・文字選択を出さない（長押しは拡大表示。014 §2.3） */
+    -webkit-touch-callout: none;
+    user-select: none;
 }
 
 /*
@@ -852,25 +856,34 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 /* ---- 拡大表示 ---- */
 .mj-zoom {
     /*
-     * 画像の幅。英語の効果テキストが下に入るぶん、高さに余裕を残す。
-     * --mj-avail は Game.js が入れる、実際に見えている範囲での高さの上限（px）。
-     * 100vh は iOS でツールバーを引いた高さより大きいので、入っていないときの代用にとどめる
+     * 画像の幅 --mj-zw、拡大表示の幅と、縦並び・横並び（data-mj-zoom-layout）は Game.js が測って決める（014 §2.2）。
+     * --mj-avail は、実際に見えている範囲での高さの上限（px）。100vh は iOS でツールバーを引いた高さより大きいので使わない
      */
-    --mj-zw: max(140px, min(360px, 90vw, calc((var(--mj-avail, calc(100vh - 16px)) - 120px) * 500 / 699)));
+    --mj-zw: 300px;
 
     position: fixed;
     z-index: 2000;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: max(var(--mj-zw), min(280px, 94vw));
-    max-height: var(--mj-avail, calc(100vh - 16px));
+    max-width: calc(100vw - 16px);
     overflow: hidden;
     border-radius: 8px;
     background: var(--mj-tooltip-bg);
     color: var(--mj-tooltip-fg);
     box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+
+    /* マウスで開いたものは、マウスが拡大表示の上へ動いて pointerout で閉じる循環を避けるため、操作を受けない */
     pointer-events: none;
+}
+
+/* タッチで開いたものは、タップを受ける（閉じる・選ぶ）。英文の欄はスクロールできる */
+.mj-zoom[data-mj-pointer="touch"] {
+    pointer-events: auto;
+}
+
+.mj-zoom[data-mj-zoom-layout="side"] {
+    flex-direction: row;
 }
 
 .mj-zoom-img {
@@ -888,13 +901,25 @@ html[data-mj-layout="wide"] .bga-jump-to_controls {
 }
 
 .mj-zoom-text {
+    box-sizing: border-box;
+    flex: none;
     min-height: 0;
-    overflow-y: auto;
+    overflow: visible;
     font-size: 14px;
 }
 
 .mj-zoom-text:not(:empty) {
     padding: 8px;
+}
+
+/* 英文が入りきらない低い画面だけ、欄の中でスクロールする。マウスはスクロールできないので文字を小さくして収める */
+.mj-zoom-text.mj-zoom-text-scroll {
+    max-height: var(--mj-avail, calc(100vh - 16px));
+    overflow-y: auto;
+}
+
+.mj-zoom[data-mj-pointer="mouse"] .mj-zoom-text.mj-zoom-text-scroll {
+    font-size: 12px;
 }
 
 /* ---- 拡大表示の英語テキスト（009 §6） ---- */
