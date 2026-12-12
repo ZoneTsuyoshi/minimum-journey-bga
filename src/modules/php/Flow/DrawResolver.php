@@ -1034,12 +1034,12 @@ final class DrawResolver
         $result = [];
         foreach (GameSetup::EXPLORE_COSTS as $cost) {
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
-                $draw = DrawEffects::definitionOf($card->cardNo)?->effectsFor(Trigger::Draw)[0] ?? null;
-                if ($draw === null || $draw->interferes()) {
+                $definition = DrawEffects::definitionOf($card->cardNo);
+                $draw = $definition?->effectsFor(Trigger::Draw)[0] ?? null;
+                if ($definition === null || $draw === null || $draw->interferes()) {
                     continue;
                 }
-                $definition = DrawEffects::definitionOf($card->cardNo);
-                if ($definition !== null && ($definition->hasSymbol(Symbol::SolarSystem) || $definition->hasSymbol(Symbol::MilkyWay))) {
+                if ($definition->hasSymbol(Symbol::SolarSystem) || $definition->hasSymbol(Symbol::MilkyWay)) {
                     $result[] = $card;
                 }
             }
