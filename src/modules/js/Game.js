@@ -1769,6 +1769,17 @@ function fmt(text, values) {
     return Object.entries(values).reduce((acc, [key, value]) => acc.replaceAll('${' + key + '}', String(value)), text);
 }
 
+/**
+ * 除外場のカード 1 枚（this.voidCards の要素）。必要な 4 つの値だけを数値にして持つ。
+ *
+ * @param {{ id: number | string, cardNo: number | string, art: number | string }} raw
+ * @param {number | string} by 除外した人のプレイヤー ID（0 = なし）
+ * @returns {{ id: number, cardNo: number, art: number, by: number }}
+ */
+function voidEntry(raw, by) {
+    return { id: int(raw.id), cardNo: int(raw.cardNo), art: int(raw.art), by: int(by) };
+}
+
 /** 終了時のデッキ一覧のカード ID を、盤面のカードと重ならないようにするずらし幅 */
 const FINAL_DECK_ID_OFFSET = 1000000;
 
@@ -2195,7 +2206,7 @@ export class Game {
             }
         }
         this.updatePileMarks();
-        this.voidCards = (gamedatas.void ?? []).map((/** @type {{ id: number, cardNo: number, art: number, by?: number }} */ c) => ({ ...this.toCard(c), by: int(c.by ?? 0) }));
+        this.voidCards = (gamedatas.void ?? []).map((/** @type {{ id: number, cardNo: number, art: number, by?: number }} */ c) => voidEntry(c, c.by ?? 0));
         this.setupVoid();
     }
 
@@ -3119,7 +3130,7 @@ export class Game {
 
     setupZoom() {
         const board = /** @type {HTMLElement} */ (document.getElementById('mj-board'));
-        const modals = [this.drawPileModal, this.voidModal].filter((m) => m !== null);
+        const modals = [this.drawPileModal, this.voidModal].flatMap((m) => (m === null ? [] : [m]));
         const cardOf = (/** @type {EventTarget | null} */ target) => {
             const found = target instanceof Element ? target.closest('.mj-card') : null;
             return found instanceof HTMLElement && found.dataset.mjKey !== undefined ? found : null;
@@ -3794,7 +3805,7 @@ export class Game {
         this.trimRowSlots();
         if (args.to === 'void') {
             for (const raw of cards) {
-                this.voidCards.push({ ...this.toCard(raw), by: playerId });
+                this.voidCards.push(voidEntry(raw, playerId));
             }
             this.renderVoid();
         }
