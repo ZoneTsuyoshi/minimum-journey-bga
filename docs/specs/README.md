@@ -28,6 +28,6 @@
 | 016 | 改訂版のルール（STANDARD の変更・ABYSS・2〜6 人） | Approved | T-016 |
 | 017 | 改訂版のカードデータ（STANDARD・ABYSS） | Approved | T-017 |
 | 018 | 改訂版のエンジン（段階 5A: STANDARD・3〜4 人） | Approved | T-018 |
-| 019 | 改訂版のカード面・アセット・UI（段階 5A） | Draft | T-019 |
+| 019 | 改訂版のカード面・アセット・UI（段階 5A） | Approved | T-019 |
 
 各仕様書は別ブランチ（`docs/spec-NNN-<slug>`）で作成し、PR のマージで `main` に入る。

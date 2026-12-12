@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ステータス | Draft |
+| ステータス | Approved（2026-12-12。#84。U-02・U-05・U-20 は確定。ほかの未確定事項は暫定案で進める） |
 | 対応タスク | T-019 |
 | 作成日 | 2026-12-12 |
 | 関連仕様書 | 009（UI・アセット設計）、013（Public Alpha 審査の UI 指摘への対応）、014（UX 追加対応）、015（改訂版への移行と拡張の全体方針）、016（改訂版ルール）、017（改訂版カードデータ）、018（エンジンの変更。並行して作成中）、020（2 人用 AI）、022（ABYSS の UI） |
@@ -30,7 +30,7 @@ BGA 版を改訂版に全面移行する（015 A）。改訂版のカード面�
 ## 記法と一次情報
 
 - 記法は 013・014・015 と同じ。**【確認】** は一次情報・公式ドキュメントで確かめた事実、**【実測】** は今回、実物のファイルやコードを読んで確かめた値、**【計算】** は式から求めた値、**【試算】** は試作で見積もった値、**【提案】** はこの仕様書の案（決めるのは作者）、**【未確認】** は確かめられなかった点。調査日は 2026-12-12。
-- revision のファイルは `revision: data/en/cards.csv` のように書く（private リポジトリ。ローカルのパスは書かない）。revision の HEAD は動いている（調査の終わりは `e83adfa`）。数値は変わりうるので、取り込みのたびに入力の検査（§2.2）をやり直す。
+- revision のファイルは `revision: data/en/cards.csv` のように書く（private リポジトリ。ローカルのパスは書かない）。文字なしの画像と位置の一覧は revision の `e502294`（2026-12-12）で届いた。revision はまだ動いているので、取り込みのたびに入力の検査（§2.2）をやり直す。
 
 | 略称 | 資料 |
 | --- | --- |
@@ -71,22 +71,26 @@ BGA 版を改訂版に全面移行する（015 A）。改訂版のカード面�
 
 #### 1.2 改訂版のカード面【実測】
 
-`revision: build/png/en/standard/` の実物（`101-1`・`104`・`123`・`143`・`146`・`157`）を見て、`revision: scripts/gen/en_text.py`・`cockpit_d.py`・`layout_base.py` を読んだ。
+`revision: build/textless/`（`e502294`。文字なしの画像と `layout.json`）と、`build/png/en/standard/` の実物（`101-1`・`104`・`123`・`143`・`146`・`157`）を見て、`revision: scripts/gen/en_text.py`・`cockpit_d.py` を読んだ。
 
-- 画像は 756×1056 px の RGBA。63×88 mm のカードを 12 px/mm で描いたもの（`layout_base.TW`・`TH`）。縦横比は 1056/756 = 1.3968 で、いまのセル（419/300 = 1.3967）と同じ。**セルの縦横比と CSS の定数（419/300）はそのまま使える**。
-- 1 面は約 0.74 MB（PNG）。STANDARD の和文・英語は各 55〜56 MB。`build/` は revision の `.gitignore` に入っていて、**PNG は git で追跡されていない**（作者の Mac と Dropbox にだけある。`revision: docs/png-sync.md`）。置き場所の検討（§2.3）の前提になる。
-- 文字を重ねる領域と書体（756×1056 での値。mm の値は revision のスクリプトから 12 倍した）:
+- 画像は 756×1056 px の RGBA。63×88 mm のカードを 12 px/mm で描いたもの。縦横比は 1056/756 = 1.3968 で、いまのセル（419/300）と同じ。**セルの縦横比と CSS の定数（419/300）はそのまま使える**。
+- 文字なしの画像は `build/textless/standard/`（79）・`abyss/`（56）で、全て 756×1056・RGBA。1 面 約 0.7 MB（135 面で約 95 MB）。`build/` は revision の `.gitignore` に入っていて、**PNG は git で追跡されていない**（作者の Mac と Dropbox にだけある）。置き場所（§2.3）の前提。
+- **`layout.json`**（上位のキー `image`・`note`・`styles`・`cards`）: `cards` は 135 個で、キーは PNG のファイル名（拡張子なし）と一致する（【実測】）。
+- 文字を重ねる領域（px。**カード名・効果文・フレーバーの矩形は 135 枚すべて共通**【実測】）:
 
-| 領域 | 位置・大きさ（px） | 書体・大きさ（revision の組み方） | 文字の色 |
+| 層 | 位置・大きさ | 書体・大きさ（印刷の組み方） | 色 |
 | --- | --- | --- | --- |
-| カード名 | 銘板の中。中心 x = 442、縦の中心 y = 65、幅 432（`NAME` = (15.6, 2.2, 45, 6.4) mm の銘板から。メインエージェントの実測は (218,37)-(661,88)） | Barlow Semi Condensed ExtraBold。最大 11.5 pt = 48.7 px。入らなければ 8 pt = 33.9 px まで 0.25 pt ずつ縮める（`en_text.NAME_MAX/MIN`）。中央ぞろえ、1 行 | `#1A1C22`（象牙色の銘板の上） |
-| 効果文 1 段目 | (351,656)-(708,786)（幅 357、高さ 130。実測） | Barlow Semi Condensed Medium。8 pt = 33.9 px 固定で縮めない。行送り 1.17 倍。左ぞろえで、枠の上下の真ん中に組む。折り返しは語単位と「/」の後ろ。アイコンは字の 1.1 倍の受け | `#1A1C22`（象牙色の枠） |
-| 効果文 2 段目 | (351,826)-(708,956)（実測） | 同上。効果が 1 つのカードの 2 段目は空の枠（星空の窓）で、文字は無い | 同上 |
-| フレーバー | 左端 x = 40（`2.9 + 0.4` mm）、幅 514（`ID_X − 4.2` = 42.8 mm）、縦の中心 y ≈ 1007（`FOOT_Y` = 82.6 mm の帯の中） | Spectral SemiBold Italic。最大 6 pt = 25.4 px、入らなければ 5 pt = 21.2 px まで縮める。1 行、左ぞろえ | クリーム色（暗い帯の上） |
+| カード名 | x 225.6、y 35.4、幅 432、高さ 58.8、縦の中心 `mid_y` 64.8。中央ぞろえ | Barlow Semi Condensed 800。11.5 pt = 48.69 px、0.25 pt ずつ縮めて最小 8 pt = 33.87 px。1 行。大文字の高さの中心を `mid_y` に置く | `#1A1C22` |
+| 効果文 1 段目（`text1`。107 枚にある） | x 360、y 654.6、幅 343.2、高さ 136.5、`mid_y` 722.9。左ぞろえ | Barlow Semi Condensed 500。8 pt = 33.87 px 固定（縮めない）。行送り 1.17 em。`padding_y` 3.6 px。行のまとまりを枠の上下の真ん中に置く。折り返しは語と「/」の後ろ | `#1A1C22` |
+| 効果文 2 段目（`text2`。19 枚） | x 360、y 824.7、幅 343.2、高さ 136.5、`mid_y` 892.9 | 同上 | 同上 |
+| フレーバー | x 39.6、y 989.4、幅 513.6、高さ 37.8、`mid_y` 1008。左ぞろえ | Spectral 600 italic。6 pt = 25.4 px、最小 5 pt = 21.17 px。1 行 | `#F0ECDF`（暗い蹴込み板の上） |
+| 所属名（`aff_names`。134 枚に 1 つずつ。**151 だけ無い**＝所属が 5 つ） | x 172.8、y 561.8、幅 366.6、高さ 18.6、`baseline_y` 580.5。左ぞろえ。**位置・大きさ・字間は 134 枚で共通**。色だけ所属ごと（8 種） | Chakra Petch 700。25.2 px、字間 1.68 px、全部大文字。字の外側に `halo_color` の縁（太さ 5.4 px。板の網点を消す） | 所属ごとの濃い色 `color`、縁は `halo_color`（8 種。所属ごとに 1 組で、カードによらない） |
+| 語（`words`。20 枚。1 枚に 1 つ） | **カードごとに違う**: `row`（段。1 が上）、`center_x`・`mid_y`（字の墨の中心）、`size_px`（22.6〜31.8） | Tektur 800。中央ぞろえ。`font-variant-numeric: lining-nums` | `#F0ECDF` |
 
-- 値の正本は、revision 側のセッションが書き出す位置の一覧（§2.1 の `layout.json`）。上の値は、それが届くまでの暫定（【提案】）で、届いたら表を直す。
-- 【実測】効果文は最大 3 行まで入る（`en_text.fits` の式で、高さ 130 px・行送り 39.7 px・アイコンの受け 37.3 px のとき、3 行は 116.7 px で入り、4 行は入らない）。STANDARD の英文は最長 107 文字（`data/en/cards.csv`）。
-- 【実測】**画像に言語依存の文字が 2 種類ある**。(1) 所属名（`MILKY WAY`・`VIRGO CLUSTER` など。和文の画像にも英語で入る）。(2) 効果アイコンの枠の中の語（`FIRST`・`LAST`・`MAX`・`MIN`・`R≥2`。143・157 で確認。`revision: scripts/gen/effects.py` の `badge`）。**U-02 の確定（2026-12-12。015 No.13 の再回答）で、両方とも画像から外して翻訳できる文字を重ねる**（C.1）。画像に残るのは、数字・不等号だけの印（`0`・`?`・`≤4`・`≤6`・`≥2`。語でないと読んだ）、ギリシャ文字（Σ・Δ。作者の指示）、ID。
+- 効果文は最大 3 行まで入る（高さ 136.5 px、行送り 39.6 px、アイコンの受け 37.3 px）。STANDARD の英文は最長 107 文字。
+- **語**: 20 枚にある（STANDARD 12 枚: 111 COPY、116 MIN、128・132・154 MUST、131・139 LAST、140 ONLY、141・143 FIRST、150 WAIT、157 R≧2。ABYSS 8 枚: A101・A125・A127・A142 ANY、A116・A144 MAX、A150 LAST、A155 R≧2）。種類は 10（FIRST・LAST・MIN・MAX・R≧2・ONLY・WAIT・MUST・COPY・ANY。表記は `layout.json` の `s` を正とする）。語には枠がなく、効果アイコンの式の中の字。
+- **画像に残るもの**: 数字、不等号（`≦4` など）、変数の N（104）、倍率の x2（A117）、ID。ギリシャ文字は STANDARD・ABYSS に無い。所属名・語は画像に無く、文字の層で出す（U-02 確定。015 No.13 の再回答。C.1）。
+- 文中アイコンは `build/textless/inline/<トークン>.svg`（39 個。§3.7）。`styles.text.inline_icon`: 大きさ 1.1 em、左右の余白 0.08 em、アイコンの中心はベースラインの 0.34 em 上。
 
 #### 1.3 いまのカード幅【実測】【計算】
 
@@ -111,21 +115,21 @@ BGA 版を改訂版に全面移行する（015 A）。改訂版のカード面�
 
 #### 2.1 受け取るもの
 
-revision 側のセッションに 2026-12-12 に依頼した書き出し（まだ届いていない）と、019 のために**追加で要るもの（R2〜R4）**。R2〜R4 は依頼に入っていないので、追加の依頼が要る（作者を通して revision 側のセッションに頼む。このリポジトリのエージェントは revision を編集しない。015 No.3）。
+revision 側のセッションに依頼した書き出しは、**2026-12-12 に届いた**（revision の `e502294`。R1・R1'・R1''・R2）。R3・R4・R5 は実物で足りるかを確かめた。R2〜R4 は依頼に入っていないので、追加の依頼が要る（作者を通して revision 側のセッションに頼む。このリポジトリのエージェントは revision を編集しない。015 No.3）。
 
 | 番号 | 内容 | 形 | 状態 |
 | --- | --- | --- | --- |
-| R1 | 文字を描かないカード画像。STANDARD の 79 面（`101-1`〜`158`）と、5C 用に ABYSS の 56 面。756×1056、RGBA、ファイル名は元と同じ（拡張子を除いたものが「印刷の ID」）。描かないのは、カード名・効果文（文の中のアイコンも）・フレーバー。残すのは、絵・枠・銘板・効果文の枠（空）・左上の数字と印・所属アイコン・発動条件アイコンと優先度の点・効果アイコンの枠（数字・不等号の印とギリシャ文字は残す）・種別バッジ・ID。**描かないものに、所属名と、効果アイコン枠の語（`FIRST`・`LAST`・`MAX`・`MIN`・`R≥2`）を足す**（U-02） | PNG | 依頼済み（未着）。所属名と語の除外の追加依頼は 2026-12-12 に revision 側のセッションへ送った |
-| R1' | 裏面 `build/png/back/drift.png`（756×1056） | PNG | revision にある（【実測】）。文字なしの扱いは不要（裏面に文字が無いことは目で確かめる） |
-| R1'' | 位置・書体の一覧（`layout.json`）: 領域ごと（カード名・効果文 1・2・フレーバー）の矩形（px）、書体名と大きさ（最大・最小。pt と px）、行送り、色、ぞろえ。**足すもの: カードごとの所属名の領域**（位置・ぞろえ・書体・大きさ・色。1〜2 個の所属のカードだけに名前が出る）と、**語の領域**（語・位置・書体・大きさ・色。カードごとに位置が違う） | JSON | 依頼済み（未着）。追加分は同じ日に送った |
-| R2 | 文中アイコンの画像: `data/icon_tokens.csv` の各トークン（STANDARD の 18 個。§5.4）について、**受け（薄い色の丸角の背景）付きの完成した絵**。revision の `en_text.inline_icon` が描く見た目（受けの色は `glyph_tone`、図は `deep`）を、1 個ずつ 128×128 の透過 SVG か PNG に。5C 用に ABYSS のトークン（`Abyss`・`ExploreStart`・`Exploring`・`OnGain`・`OnBanish`・`OnDock`・`OnReturn`・`ReturnDock`・`Docked`）も | SVG（推奨）または PNG | 未依頼 |
-| R3 | 印刷の ID とカードの対応: `data/card_renumber.csv` と、各 PNG のファイル名・ID・名前・初期カードの絵柄（`101-1`〜`6`・`102-01`〜`12`・`103-1`〜`6`）の一覧 | CSV | `card_renumber.csv` は revision にある。絵柄の一覧は未依頼 |
-| R4 | 書体のファイル（暫定案。どの書体を載せるかは U-19）: Barlow Semi Condensed の Medium・ExtraBold と、OFL のライセンス文。`src/fonts/` に置く（BGA の `fonts` ディレクトリ。【確認】GameFonts）。ファイル名は `barlow-semi-condensed.woff2`（Medium）・`barlow-semi-condensed-bold.woff2`（ExtraBold）・`.txt`（ライセンス）。Spectral（フレーバー用）は暫定案では載せない | WOFF2（ラテン文字のサブセット） | 元の TTF は `revision: build/fonts/barlowsemicondensed__*.ttf`（Medium・Bold・ExtraBold。【実測】Italic は無い）。Spectral の取得元は `ofl:spectral/Spectral-SemiBoldItalic.ttf`（`scripts/gen/fontkit.py`） |
+| R1 | 文字なしのカード画像。`build/textless/standard/`（79。`101-1`〜`158`）・`abyss/`（56。`A101`〜`A156`）。756×1056、RGBA、ファイル名は英語版と同じ（拡張子を除いたものが「印刷の ID」）。描かないのは、カード名・効果文（文の中のアイコンも）・フレーバー・所属名・効果アイコン枠の語。残すのは、絵・枠・銘板・効果文の枠（空）・数字と印（不等号・N・x2）・所属アイコン・発動条件アイコンと優先度の点・種別バッジ・ID（ギリシャ文字は対象のカードが無い） | PNG | **届いた**（`e502294`）。作り直しは `python scripts/ai/png_en.py --textless` |
+| R1' | 裏面 `build/png/back/drift.png`（756×1056） | PNG | revision にある（【実測】）。裏面に文字が無いことは目で確かめる |
+| R1'' | `build/textless/layout.json`: 上の §1.2 の表の値（共通の矩形・書体・大きさ・色。カードごとの `aff_names`・`words`） | JSON | **届いた**。`--json` で JSON と inline だけ作り直せる |
+| R2 | 文中アイコン `build/textless/inline/<トークン>.svg`（39 個。受けの背景つき。viewBox 0 0 100 100。名前は `icon_tokens.csv` の `en` 列。`Power`・`Cost`・`Fame`・`Earth`・`OnDraw`・`PowerChange` など。STANDARD の 18 個と ABYSS の `Abyss`・`ExploreStart`・`Exploring`・`OnGain`・`OnBanish`・`OnDock`・`OnReturn`・`ReturnDock`・`Docked` を含む） | SVG | **届いた** |
+| R3 | 印刷の ID とカードの対応: `data/card_renumber.csv`。**実物で足りる**: `layout.json` の `cards` のキーと PNG のファイル名が 135 個で一致し、初期カードの絵柄（`101-1`〜`6`・`102-01`〜`12`・`103-1`〜`6`）もこの名前で区別される | CSV・JSON | 足りる |
+| R4 | 書体のファイル: `revision: build/fonts/` に、印刷が使う 4 ファミリーがある（【実測】）: Barlow Semi Condensed（Medium・Bold・ExtraBold）、Spectral（SemiBoldItalic）、Chakra Petch（Bold ほか）、Tektur（`Tektur[wdth,wght].ttf`。可変の 1 ファイル）。どれを載せるかは U-19。載せるときは WOFF2（ラテン文字のサブセット）にして `src/fonts/` に置く（【確認】GameFonts）。OFL のライセンス文を `.txt` で添える | TTF → WOFF2 | 足りる |
 | R5 | 英語・日本語の文: `data/en/cards.csv`（名前・e1・e2）、`data/en/flavor.csv`、`data/cards_v2.csv`（和名・和文の効果文・優先度・発動条件）、`data/flavor.csv`（和文のフレーバー）、`data/icon_tokens.csv`（和と英のトークン）、`data/en/terms.csv` | CSV | revision にある。取り込み（§2.2）が読む |
 
 #### 2.2 受け取りの検査（`scripts/import-revised-faces.mjs`。I-25 で作る）
 
-- 入力は 2 つの引数: `--source <revision のチェックアウト>`（既定は環境変数 `REVISION_DIR`）と `--textless <文字なしの PNG のフォルダ>`（既定は `<source>/build/png/textless`。届いた置き場所の例）。**revision のコミットを `git -C <source> rev-parse HEAD` で読んで記録する**（§2.3）。
+- 入力は 2 つの引数: `--source <revision のチェックアウト>`（既定は環境変数 `REVISION_DIR`）と `--textless <文字なしの PNG のフォルダ>`（既定は `<source>/build/textless`。`standard/`・`abyss/`・`layout.json`・`inline/` を読む）。**revision のコミットを `git -C <source> rev-parse HEAD` で読んで記録する**（§2.3）。
 - 検査（1 つでも落ちたら終了コード 1。一覧を出す）:
 
 | 検査 | 内容 |
@@ -133,7 +137,7 @@ revision 側のセッションに 2026-12-12 に依頼した書き出し（ま�
 | 枚数 | STANDARD は 79 面と `drift.png`。ABYSS は 56 面（5C。`--set abyss` のときだけ）。ファイル名の集合が、R3 の一覧と一致する（欠けも余りもない） |
 | 寸法・形式 | 全て 756×1056、RGBA（`sharp` の `metadata()`） |
 | 文字が残っていない | 各面について、同じ印刷の ID の文字入りの画像（`<source>/build/png/en/<set>/<ID>.png`）との画素の差を計算し、**差のある画素が `layout.json` の文字の領域（カード名・効果文 2 段・フレーバー・所属名・語）の中に収まる**ことを確かめる。領域の外に差があれば、絵や枠が変わっている（文字なし以外の変更）ので失敗にする。領域の中の画素が、周囲の枠の色に比べて文字の濃さ（輝度の分散）が残っていないことも見る（分散が閾値以下。閾値は I-25 で、文字入りの画像と比べて決める）。目でも 10 枚ほど確かめる（`123`・`143`・`146`・`157`・`101-1`・`156` を含む） |
-| 領域 | `layout.json` の矩形が画像の内側にあり、効果文 2 段が重ならない |
+| 領域 | `layout.json` の `cards` のキーと PNG のファイル名が一致する（135 個。欠けも余りもない）。矩形が画像の内側にあり、効果文 2 段が重ならない。`aff_names` が 134 枚（151 を除く）、`words` が 20 枚で、語が §5.1 の 10 種に収まる |
 | 書体・アイコン | 書体ファイルがある。R2 のトークンが、使うトークン（§5.4）を全て含む |
 | ID の対応 | `card_renumber.csv` で、印刷の ID が 018 の `typeId`（§3.3）に 1 対 1 で対応する。**ID が付け替わっていたら、対応表だけを更新し、セルの位置は動かさない**（§3.3） |
 
@@ -157,17 +161,9 @@ revision 側のセッションに 2026-12-12 に依頼した書き出し（ま�
 
 どの案でも変えないこと: `data/` の既存の内容は触らない（CLAUDE.md の絶対ルール 6）。スプライトは `src/img/` に出す（`src/` と BGA 側のフォルダは 1 対 1）。`data/` には何も足さない（B・C は採らない）。
 
-#### 2.4 文字なしの画像が届くまでの作業の進め方
+#### 2.4 文字なしの画像が届いたあとの進め方
 
-文字なしの画像（R1）が届く前に進められる範囲と、届いたときの差し替えの手順。
-
-| 段階 | できること | できないこと |
-| --- | --- | --- |
-| 届く前 | (a) 入力の検査と取り込みのスクリプト、スプライトのレイアウト、マニフェスト、`check-sprites.mjs` の更新（§3）。(b) 文字の重ねの実装（§4）と、プレビューでの確認。**英語の文字入りの画像（`build/png/en/standard`）を仮の入力にし**、文字の領域に**不透明のカバーを重ねて**元の文字を隠せば、重ねた文字の位置・大きさ・折り返しを確かめられる（プレビュー専用。BGA には出さない）。(c) 翻訳の文字列（§5）、用語（§8）、UI（§9）、自動チェックの実装 | 本物の見た目の確認（枠の背景の模様が文字の下に出るため、カバーは目安）。文字が残っていないことの検査 |
-| 届いたとき | `--textless` を指定して取り込み、検査を通し、スプライトを作り直し、プレビューの全 fixture を撮り直す。位置の一覧（R1'')が仮の値と違えば、§1.2 の表と CSS の定数を直す | — |
-| 届くのが遅れるとき | **フォールバック**: `FACE_TEXT_MODE = 'baked-en'`（英語の文字入りの画像をそのままスプライトにして、文字の重ねを切る。拡大表示は英文の欄を常に出す）で出す。BGA の回答（015 §3.2 の 3: 画像の差し替えはアルファの間に進めてよく、その間も翻訳されたカード情報が使えること）の範囲。**画像に英語が焼き込まれる**ので C.1 に反する。使うのは作者が了承したときだけ（U-03） | — |
-
-`FACE_TEXT_MODE`（`'overlay'` | `'baked-en'`）は `Game.js` の定数 1 つ。`overlay` が本来の形で、文字なしの画像が届いたら `overlay` にする。仮のスプライト（英語の文字入り）と本物（文字なし）を取り違えて出さないよう、`check-sprites.mjs` は `revised-source.json` の `kind`（`textless` | `en-baked`）を読み、`overlay` の定数と食い違えば失敗にする（§3.6）。
+文字なしの画像と位置の一覧は届いた（2026-12-12。`e502294`）。**英語の文字入りの画像で仮に進める手順と、`FACE_TEXT_MODE = 'baked-en'` のフォールバックはやめる**（届いたので不要。文字の重ねに問題が出たときは、`main` に入れずに直す。§13.2）。revision が動いて画像・位置の一覧が変わったら、`import-revised-faces.mjs` を再実行する（§2.2）。位置の一覧が変わっても、共通の値（§1.2）は JS の定数、カードごとの値は生成物（§4.9）なので、取り込みだけで追従できる。
 
 ### 3. スプライト
 
@@ -210,7 +206,7 @@ revision 側のセッションに 2026-12-12 に依頼した書き出し（ま�
 
 - 015 §4・018 §3（K-1）: カードは印刷の ID でなく、**整数の `typeId`**（初版の番号を内部の通し番号にしたもの。STANDARD は 1〜58、ABYSS は 1001〜1056、それ以外は 2001〜。018 §3-3）で参照する。PHP は `CardKey` の定数。通知・DB の `cardNo`（= `typeId`）の名前は 5A では据え置き（018 N-11）。印刷の ID は表示用（`printedId`）。
 - 019 の前提【提案】:
-  1. **`typeId` → face index の対応は、サーバーの生成物 `Material/FaceCells.php` に持つ**。`import-revised-faces.mjs` が、018 の登録簿（`scripts/card-registry.json`。`typeId`・`key`・`lastId`）と、取り込んだ面から作る。JS には持たせない（`Game.js` は 1 ファイルで、生成物を埋め込めない。§1.1）。`CardInfoView` に `face`（整数）を足す変更も I-25 に含める（018 §11-3 の表で、`face` は I-25 まで無い）。**018 §3-5・§12-1 の「`typeId` から `printedId` を引いてスプライトを選ぶ」は使わない**（印刷の ID が変わっても絵のセルが動かないようにするため）。
+  1. **`typeId` → face index の対応は、サーバーの生成物 `Material/FaceCells.php` に持つ**。`import-revised-faces.mjs` が、018 の登録簿（`scripts/card-registry.json`。`typeId`・`key`・`lastId`）と、取り込んだ面から作る。JS には持たせない（`Game.js` は 1 ファイルで、生成物を埋め込めない。§1.1）。`FaceCells.php` は `typeId` ごとに `face` と、語のあるカードの `words`（§4.9）を持つ。`CardInfoView` に `face`・`words` を足す変更も I-25 に含める（018 §11-3 の表で、`face` は I-25 まで無い）。**018 §3-5・§12-1 の「`typeId` から `printedId` を引いてスプライトを選ぶ」は使わない**（印刷の ID が変わっても絵のセルが動かないようにするため）。
   2. JS は face index から、シートと列・行を求める**規則だけ**を持つ（`faceCell(faceIndex, tier)`。シートごとの先頭の番号・列数・行数の定数。`sprite-layout.mjs` と同じ値で、`check-sprites.mjs` が突き合わせる。009 の案 M1 を、キーでなく番号に変えた形）。
   3. 印刷の ID が付け替わったとき: 取り込みが `card_renumber.csv` と登録簿で「PNG のファイル名（印刷の ID）→ `typeId`」を引き直す。**`typeId` → face index は変えない**。
   4. 新しいカードを足すとき（5C）は、face index を**末尾に追記**する。
@@ -258,16 +254,16 @@ revision 側のセッションに 2026-12-12 に依頼した書き出し（ま�
 | --- | --- |
 | `scripts/lib/sprite-layout.mjs` | `START_KEYS`・`DRIFT_KEYS`・`CARD_KEYS`・`cardPosition(key, tier)`（キー → 位置）を廃止し、`FACE_COUNT`・`SHEET_PLAN`（シートごとの先頭の face index・個数・列数・行数・ファイル名）と `faceCell(faceIndex, tier)` に置き換える。`TIERS` のセルを 300×419・400×559 に。`ICON_*` は §3.7 に合わせて作り直す |
 | `scripts/build-sprites.mjs` | 入力を `data/cards`（初版）から、`import-revised-faces.mjs` が検査した面に変える（A1: 取り込みの段階でスプライトまで作る）。`readCardInputs` は face index の順で面を読む。`fit: 'fill'` のリサイズは同じ。背景（`data/banner`）は変えない。決定性の検査（`--verify-determinism`）は残す。マニフェストの `version` を 2 に |
-| `scripts/check-sprites.mjs` | 期待するファイルの一覧を `SHEET_PLAN` から作る。`source.count` を 80 にする。**`Game.js` の定数（シートの列数・行数・先頭の face index）と `sprite-layout.mjs` の一致を検査する**（既存の方式を継続）。`revised-source.json` の `kind` と `FACE_TEXT_MODE` の一致（§2.4）。ファイル数・総量・サブフォルダなしの検査は既存。警告の閾値は §3.5 |
+| `scripts/check-sprites.mjs` | 期待するファイルの一覧を `SHEET_PLAN` から作る。`source.count` を 80 にする。**`Game.js` の定数（シートの列数・行数・先頭の face index）と `sprite-layout.mjs` の一致を検査する**（既存の方式を継続）。ファイル数・総量・サブフォルダなしの検査は既存。警告の閾値は §3.5 |
 | `scripts/import-revised-faces.mjs`（新規） | §2.2 |
 | `.github/workflows/bga-sync.yml`、`.gitignore` | A1（確定）: `/src/img/cards_*.webp`・`icons.webp` の `.gitignore` を外し、CD の `Build sprites` を `check:sprites` だけに（スプライトの生成は作者の Mac）。トリガーの `paths` から `data/cards/**`・`data/icons/**` を外す。**005 の更新を伴うので、I-25 の PR に含める** |
 | `Game.js` | `SHEETS`・`START_KEYS`・`spriteKey`・`cardPosition` を `SHEETS`（新しい構成）と `faceCell` に置き換える。`setupSprite(div, faceIndex)`。裏面は face index 27 |
 
 #### 3.7 アイコンのシート
 
-- 文中アイコン（§4.7）・用語の札（`termHtml`）・パネルの記号は、**R2 の受け付きの絵に統一**する（現在の `icons.webp` は初版の `data/icons/*.svg`。見た目が改訂版のカードの文中アイコンと違う）。
-- セルは 64×64（表示は 1.1 em ≒ 18〜26 px。DPR 3 でも足りる）。STANDARD の 18 個 + ABYSS 用の 9 個 + 発動条件の 6 個 = 33 個を 8 列×5 行（512×320）に。可逆の WebP。表示は出力寸法の 1/2 と 1/4 の両方に使えるよう、`background-size` で合わせる。
-- 名前は revision の `icon_tokens.csv` の `svg` 列（`stat-power`・`aff-0-earth`・`trig-draw` など）。`mj-icon-*` の CSS クラスを、この名前から**生成**する（手で書かない。`sprite-layout.mjs` の一覧から CSS の断片を作る `scripts/gen-icon-css.mjs`。生成物は `src/minimumjourney.css` の末尾の領域に貼る。貼る位置の目印のコメントを決める）。
+- 文中アイコン・用語の札（`termHtml`）・パネルの記号は、**`build/textless/inline/*.svg`（R2。39 個。受け付き）に統一**する（現在の `icons.webp` は初版の `data/icons/*.svg`。見た目が改訂版の文中アイコンと違う）。
+- 取り込みが 39 個を 1 枚のシートにする: セル 64×64（表示は 1.1 em ≒ 18〜26 px。DPR 3 でも足りる）、8 列×5 行（512×320。40 セル）、可逆の WebP。SVG の viewBox は 100×100 なので、`sharp` の density で 64 px に描く。表示は `background-size` で合わせる。
+- 名前は `icon_tokens.csv` の `en` 列（`Power`・`Earth`・`OnDraw` など）。`mj-ti-<名前>` の CSS クラスを、この名前から**生成**する（手で書かない。`sprite-layout.mjs` の一覧から CSS の断片を作る `scripts/gen-icon-css.mjs`。生成物は `src/minimumjourney.css` の末尾の領域に貼る）。
 
 #### 3.8 ABYSS の 56 面を後から足せる形
 
@@ -298,14 +294,14 @@ revision 側のセッションに 2026-12-12 に依頼した書き出し（ま�
 #### 4.3 CSS の方針
 
 - `.mj-ftl`: `position: absolute; left: 0; top: 0; width: 756px; height: 1056px; pointer-events: none; user-select: none`。面（`.mj-face`）は `overflow: hidden`。
-- 領域: `.mj-ft-name`・`.mj-ft-fx1`・`.mj-ft-fx2`・`.mj-ft-flavor`。すべて `position: absolute` で、`left`・`top`・`width`・`height` を設計 px で書く（例: カード名 `left: 226px; top: 37px; width: 432px; height: 51px`。値は位置の一覧が届いたらそれに）。`overflow: hidden`。
-- 色: カード名・効果文 `#1A1C22`、フレーバーはクリーム色（暫定 `#F3E9D2`）。**ライト・ダークのテーマには従わない**（面の色は画像で決まるため）。
+- 領域: `.mj-ft-name`・`.mj-ft-fx1`・`.mj-ft-fx2`・`.mj-ft-flavor`・`.mj-ft-aff`・`.mj-ft-word`（§4.9）。すべて `position: absolute`・`overflow: hidden` で、`left`・`top`・`width`・`height` を設計 px で書く。**値は §1.2 の表（`layout.json`）のとおり**（カード名 `left: 225.6px; top: 35.4px; width: 432px; height: 58.8px`、効果文 1 段目 `360 / 654.6 / 343.2 / 136.5`、2 段目 `360 / 824.7 / 343.2 / 136.5`、フレーバー `39.6 / 989.4 / 513.6 / 37.8`）。これらは 135 枚で共通なので、`Game.js` の定数 `FACE_LAYOUT` に持つ。取り込みが全カードで共通であることを検査し、`check-sprites.mjs` が `FACE_LAYOUT` と `layout.json` の一致を検査する（既存の突き合わせの方式）。
+- 色: カード名・効果文 `#1A1C22`、フレーバー `#F0ECDF`（`styles`）。**ライト・ダークのテーマには従わない**（面の色は画像で決まるため）。
 
 #### 4.4 書体の読み込み
 
 - 【確認】GameFonts: 書体のファイルを `fonts` ディレクトリ（`src/fonts/`）に置けば、`@font-face` を書かずに、ファイル名（拡張子なし・ダッシュを空白に）を `font-family` にして使える。全員のブラウザが、ゲームを開くときに読み込む。形式は woff2 が優先。ライセンスの `.txt` を同梱する。
 - **どの書体を載せるか**は U-19。UxGuide C.1 が「ゲーム全体で一貫した 1 つの書体」「特別な理由がなければ BGA の既定の書体」を求めるため。【提案】カード面だけ **Barlow Semi Condensed の 1 ファミリー**（Medium・ExtraBold。フレーバーも同じファミリーの Medium）。UI の文字は BGA の既定の書体のまま。理由: 効果文の枠は、この幅の狭い書体の 8 pt で設計されていて、BGA の既定の書体では縮小・省略が増える。代案 A: BGA の既定の書体だけ（ファイルなし。ガイドラインに最も沿うが、縮小が増える）。代案 B: Barlow ＋ Spectral（印刷に忠実。2 ファミリー）。
-- 暫定案のファイル: `src/fonts/barlow-semi-condensed.woff2`（family `barlow semi condensed`。Medium）、`barlow-semi-condensed-bold.woff2`（`font-weight: bold`。ExtraBold）、`barlow-semi-condensed.txt`（OFL の全文と著作権表示）。CSS は `font-family: 'barlow semi condensed', 'Arial Narrow', Arial, sans-serif`。
+- 暫定案のファイル: カード面の層（カード名・効果文・フレーバー・所属名・語）は**全部 Barlow Semi Condensed の 1 ファミリー**にする（U-19。印刷は 4 ファミリー: Barlow Semi Condensed・Spectral・Chakra Petch・Tektur）。`src/fonts/barlow-semi-condensed.woff2`（family `barlow semi condensed`。Medium = 500）、`barlow-semi-condensed-bold.woff2`（`font-weight: bold`。ExtraBold = 800。カード名・所属名・語）、`barlow-semi-condensed.txt`（OFL の全文と著作権表示）。CSS は `font-family: 'barlow semi condensed', 'Arial Narrow', Arial, sans-serif`。フレーバーは Medium の直立（Spectral の italic は載せない）。
 - 全員に読み込まれるので、**ラテン文字のサブセット**にする（`scripts/subset-fonts.mjs` か `pyftsubset`。大きさは【未確認】。1 ファイル 20〜40 KB の想定）。【未確認】OFL の Reserved Font Name の有無（あれば、サブセット化した書体は元の名前を使えない場合がある。サブセット化の前に、元のライセンス文で確かめる）。
 - `@font-face` を書かないので、`font-display` は指定できない。読み込みが終わる前の拡大表示は代替の書体で組まれるので、`document.fonts.ready` の後に、収まりのキャッシュ（§4.2）を捨てて測り直す。
 - プレビュー（`scripts/preview/`）には BGA の仕組みが無いので、`preview.css` に `@font-face`（同じ family 名で、`src/fonts/` のファイルを指す）を書く。
@@ -355,19 +351,20 @@ revision は効果文を 8 pt で縮めず、入らない訳を短くして直�
 - 盤面のカードの `aria-label` を、カード名だけから **「カード名。効果の文（アイコンは用語にした文字）」**（長いときは先頭 200 文字まで）に広げる。状態（横向き・錠前）は今までどおり後ろに足す。`plainText(effectText)` はトークンを `termLabels()` の語に置き換える。
 - 拡大表示（`#mj-zoom`）に `role="dialog"`、`aria-label` にカード名、閉じるときにフォーカスは動かさない（014 の方針を変えない）。拡大表示の文字の層は、読み上げの対象として残す。
 
-#### 4.9 所属名と効果アイコン枠の語の層（U-02 の確定）
+#### 4.9 所属名と語の層（U-02 の確定。`layout.json` の値）
 
-画像から外した所属名と語（§1.2）を、文字の層として足す。位置・書体・大きさ・色は、位置の一覧（R1''）が正本。下の値は暫定の見積り【提案】（`123`・`143` の実物から。設計 px）。
+画像から外した所属名と語（§1.2）を、文字の層として足す。
 
-| 層 | クラス | 内容 | 暫定の大きさ・位置 | 収まり |
-| --- | --- | --- | --- | --- |
-| 所属名 | `.mj-ft-aff` | 1 カードに 1 つ。1〜2 個の所属のカードだけに出る（3 個以上は区画の空きがなく名前なし。`revision: cockpit_d.py`）。所属アイコンの並びの横（例: 123 の `MILKY WAY` は x ≈ 172、y ≈ 570）。2 個のときは短い形（`SOLAR SYS`・`VIRGO CL`）。翻訳できる文字（§5.1） | 約 28 px、太字、左ぞろえ | 1 行。縮める段階 1.0 → 0.85 → 0.7。`ellipsis` |
-| 語 | `.mj-ft-badge` | 効果アイコンの枠の上辺の語（`FIRST`・`LAST`・`MAX`・`MIN`・`R≥2`）。語のあるカードだけ。**段ごと**（`.mj-ft-badge1`・`.mj-ft-badge2`）。位置はカードごとに違う | 約 24 px、太字 | 1 行。縮める段階 1.0 → 0.85。入らなければ作らない |
+| 層 | クラス | 値 | 収まり |
+| --- | --- | --- | --- |
+| 所属名 | `.mj-ft-aff` | 134 枚に 1 つ（151 は無い）。**位置・大きさ・字間は全カード共通**（§1.2: x 172.8、y 561.8、幅 366.6、高さ 18.6、ベースライン 580.5、25.2 px、字間 1.68 px）。全部大文字。色は所属ごと 8 組（`color`・`halo_color`。EARTH・SOLAR SYSTEM・MILKY WAY・VIRGO CLUSTER・LANIAKEA・ABYSS・AMULET・UNKNOWN）で、`FACE_LAYOUT.aff[所属]` の定数 | 1 行。幅 366.6 に入るまで縮める（0.85 → 0.7）。長い名前の字幅は書体で変わる |
+| 語 | `.mj-ft-word` | 20 枚に 1 つ（10 種。§1.2）。**カードごとに違う**: `row`（段）、`center_x`・`mid_y`（字の墨の中心）、`size_px`（22.6〜31.8）。色 `#F0ECDF`。字の墨の中心を `(center_x, mid_y)` に置く（`transform: translate(-50%, -50%)` で中心ぞろえ） | 1 行。縮めない（枠が無く、アイコンの式の中の字）。下限（9 px）を下回るときは作らない |
 
-- 収まりの測り方・キャッシュ・「画面上の大きさが下限以上のときだけ作る」は §4.5・§6.1 と同じ。下限は 9 px。暫定の大きさでは、所属名は面の幅 243 px 以上、語は 284 px 以上で出る【計算】。**盤面のカード（55〜120 px）には作らない**（§6.1。U-08 が (a) のとき）。
-- 盤面では、所属は所属アイコンの並びで分かる（名前の層が無くても）。名前は拡大表示で出る。語の意味（`FIRST` など）は、盤面では効果アイコン枠の形と、拡大表示の効果文で分かる。
-- DOM は `.mj-ftl` の中に `<div class="mj-ft mj-ft-aff"><span>Milky Way</span></div>`、語は `mj-ft-badge mj-ft-badge2` の形。大文字は CSS の `text-transform: uppercase`（言語で不自然なら `none`。U-12 で確認）。
-- ギリシャ文字（Σ・Δ）と、数字・不等号だけの印は画像に残り、この層には出ない。CREW & DUAL を将来取り込むときは、語（翻訳する）と記号（残す）を区別する決まりに従う（エッジケース）。
+- **縁（halo）の出し方**: 印刷は字の外側に `halo_color` の縁（太さ 5.4 px。`paint-order: stroke`）を付けて板の網点を消している。CSS では `paint-order: stroke fill; -webkit-text-stroke: 5.4px <halo_color>`、対応しないブラウザの代わりに 8 方向の `text-shadow`（半径 2.7 px）。見え方は I-26 のプレビューで印刷と重ねて確かめる（ブラウザの差は【未確認】）。文字の層は面の上に重なるので、縁の色が板と同じ色で網点を隠す。
+- **語の値の渡し方**【提案】: カードごとの値（語・`row`・`center_x`・`mid_y`・`size_px`。20 枚）は、`import-revised-faces.mjs` が `layout.json` から `Material/FaceCells.php`（`typeId` → `face` と `words`。§3.3 と同じ生成物）に入れ、`CardInfoView` が `cardInfo[typeId].words` で渡す。共通の値は `FACE_LAYOUT`（JS の定数）。所属名はカードの所属から決まる（`cardInfo.symbols`）ので、カードごとの値を渡さない。語を訳す文字列は §5.1 の用語（`R≧2` は `R≧2` のキーで引く）。
+- 出る幅の境【計算】: 9 px の下限で、所属名は面の幅 270 px 以上、語は `size_px` により 214 px（31.8 px）〜301 px（22.6 px）以上。**盤面のカード（55〜120 px）には作らない**（§6.1。U-08 が (a) のとき）。盤面では、所属は所属アイコンの並びで分かり、語の意味は効果アイコンの式と拡大表示の効果文で分かる。
+- DOM は `.mj-ftl` の中に `<div class="mj-ft mj-ft-aff"><span>Milky Way</span></div>`、`<div class="mj-ft mj-ft-word" style="--x:277.9px;--y:863.6px;font-size:31.51px"><span>FIRST</span></div>` の形。
+- ギリシャ文字（Σ・Δ）と数字・不等号・N・x2 は画像に残り、この層には出ない。CREW & DUAL を将来取り込むときは、語（翻訳して重ねる）と記号（残す）を区別する決まりに従う（エッジケース）。
 
 ### 5. 翻訳
 
@@ -380,9 +377,9 @@ revision は効果文を 8 pt で縮めず、入らない訳を短くして直�
 | カード名 | 58 | 初期カードは 1 種ずつ（Flag・Crew・Starter Ship）。お守りは `… Charm` |
 | 効果文 | 59 | 1 段の文として数える（2 段のカードは 2 つ）。最長 107 文字。トークンを含む（STANDARD で 15 種。ABYSS で 14 種。重なりを除いて 17 種） |
 | フレーバー | 79 | 初期カードは絵柄ごとに 1 つ（国旗 6・乗組員 12・初期探査船 6）。最長 61 文字 |
-| 所属名 | 7（+ 短い形 2） | カードに英字で出るもの: Earth・Solar System・Milky Way・Virgo Cluster・Laniakea・Unknown・Amulet。ABYSS で Abyss が足される。2 個の所属のカード用の短い形は Solar Sys・Virgo Cl（`revision: cockpit_d.py` の `TAG_EN`・`NAME_EN`）。**用語として 1 か所に持つ**（カードごとには持たない）。017 §7.4・`terms.csv` の所属の語と同じ。Sanctuary・Forbidden は CREW & DUAL（範囲外） |
-| 語 | 5 | `FIRST`・`LAST`・`MAX`・`MIN`・`R≥2`。用語として 1 か所に持つ。`R≥2` の R は Round の略で、訳すときは「ラウンド 2 以降」の意味を保つ（`≥2` の記号は訳さない）。`≤4`・`≤6` などの数字の印は画像に残り、翻訳しない |
-| 計 | **208**（名前 58 + 効果文 59 + フレーバー 79 + 所属名 7 + 語 5） | ABYSS（5C）は名前 56・効果文 66・フレーバー約 56・所属名 1（Abyss）・語 MAX |
+| 所属名 | 7（ABYSS で +1） | カードに出る英名（`layout.json` の `aff_names.s`）: Earth・Solar System・Milky Way・Virgo Cluster・Laniakea・Unknown・Amulet（STANDARD）。Abyss が ABYSS で足される。短い形は無い。**用語として 1 か所に持つ**（カードごとには持たない）。`terms.csv` の所属の語と同じ |
+| 語 | 8（ABYSS で +2。計 10） | STANDARD: FIRST・LAST・MIN・R≧2・ONLY・WAIT・MUST・COPY。ABYSS で ANY・MAX が足される。**用語として 1 か所に持つ**。`R≧2` の R は Round の略で、訳すときは「ラウンド 2 以降」の意味を保つ（`≧2` の記号は訳さない）。画像に残る不等号（`≦4` など）・N・x2 は翻訳しない |
+| 計 | **211**（名前 58 + 効果文 59 + フレーバー 79 + 所属名 7 + 語 8） | ABYSS（5C）は名前 56・効果文 66・フレーバー約 56・所属名 1（Abyss）・語 2（ANY・MAX） |
 
 UI の文字列（`Game.js` の `_()` が約 150 個、PHP の状態説明・ログ）は別（§8）。
 
@@ -459,7 +456,7 @@ CardKey::PedalGenerator->value => [          // 018 §3-3 の生成物。typeId 
 | 268 px | 0.354 | 17.3 px | 12.0 px | 9.0 px | 名前・効果文・フレーバー | — |
 | 360 px | 0.476 | 23.2 px | 16.1 px | 12.1 px | すべて | 拡大表示の通常の幅 |
 
-- 所属名・語の層（§4.9）は暫定の大きさで 243 px・284 px 以上で出る【計算】。
+- 所属名・語の層（§4.9）は、所属名が 270 px 以上、語が 214〜301 px 以上で出る【計算】。
 - `f < 1` の言語では、同じ層を出す幅が上がる（例: 効果文 `f = 0.76` は 293 px 以上）。
 - **盤面のカード（55〜120 px）には、どの層も成立しない**。盤面の名前・効果は、拡大表示（ホバー 400 ms・長押し 500 ms。014）で読む。盤面にも重ねる案は U-08。`BOARD_TEXT`（盤面に層を作るか）1 つで切り替えられる。
 
@@ -504,7 +501,6 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 | 状態の説明の行（錠前・横向き・付加カード。014 §3 の `zoomStateHtml`） | 状態があるとき |
 | 「Tap the card to select it」（タッチで、選べるカードのとき） | 今までどおり |
 | 省かれた文字（効果文の全文。名前。フレーバー） | §6.1 の規則で層を作らないとき、または `clipped` の層があるとき。省かれた層の全文だけを出す |
-| `FACE_TEXT_MODE = 'baked-en'` のとき | 常に全文（§2.4 のフォールバック） |
 
 - 名前（英名・和名の併記）、コスト・探査力・名声の行、所属のアイコン行は**やめる**（画像にある。014 の `getCardTooltipHtml` の `mj-tip-head`・`mj-tip-stats`・`mj-tip-symbols` を削除）。和名の併記（`mj-tip-ja`）は、翻訳できない日本語を埋め込む形で C.1・翻訳の決まりに反する恐れがあるので**廃止**する。ただし Beta まで日本語が一切出なくなる（§5.5）。Beta まで日本語の補助を残す案は採らない（U-20 確定: Beta まで英語だけ）。
 - 下の欄の高さは、凡例の行（1〜2 行）+ 状態の行 = 多くのカードで 40〜80 px【提案。実装で測る】。014 の 218 px から大きく減る。
@@ -588,7 +584,7 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 
 【提案】**P1 を推す**（推しを変えない）。理由: P4 は 4 枚以上で幅に収まらず、準備場は 4 枚以上になるのがふつう。P4 は、列を広げてよい（カードが小さくなる）なら選べる。P1 のチップは、盤面全体の数字の読みやすさ（§6.2）にも効く。P4 を選ぶときも、チップは値が変わったとき・幅が狭いときの補いに回せる。決めるのは作者（U-01）。
 
-**確かめること**（I-26 の最初）: 文字なしの画像が届いたら、準備場の 3〜5 枚の積みを撮り、見える帯に何が出るかを確認する。この問題はエンジンでなく画像の配置の問題なので、019 の受け入れ条件に入れる。
+**確かめること**（I-26 の最初）: 届いた文字なしの画像で、準備場の 3〜5 枚の積みを撮り、見える帯に何が出るかを確認する。この問題はエンジンでなく画像の配置の問題なので、019 の受け入れ条件に入れる。
 
 #### 9.2 探査列の詰め方の向き（016 No.21）
 
@@ -632,7 +628,7 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 
 | 項目 | 内容 | 019 の用途 |
 | --- | --- | --- |
-| `cardInfo[typeId]` の追加項目 | 018 §11-3 の対応表のとおり。`printedId`・`effects[].trigger`・`effects[].priority` は `CardDefinition` から（I-22b）。**`face` は I-25 が `CardInfoView` に足す**（`FaceCells.php` を I-25 が生成。§3.3）。`flavor` は 018 の取り込みスクリプト（I-22b）が `revision: data/en/flavor.csv` から `CardTexts.php` に持たせる（018 §3-4・§11-3） | §3.3、§5.3、§7.2 |
+| `cardInfo[typeId]` の追加項目 | 018 §11-3 の対応表のとおり。`printedId`・`effects[].trigger`・`effects[].priority` は `CardDefinition` から（I-22b）。**`face`・`words` は I-25 が `CardInfoView` に足す**（`FaceCells.php` を I-25 が生成。§3.3）。`flavor` は 018 の取り込みスクリプト（I-22b）が `revision: data/en/flavor.csv` から `CardTexts.php` に持たせる（018 §3-4・§11-3） | §3.3、§5.3、§7.2 |
 | カードの参照 | 018 のとおり（`typeId` を `cardNo` の名前のまま。N-11。`card.art` は残す）。019 の追加要望は無い。**スプライトは `typeId` → face index で引く**（`printedId` では引かない。§3.3） | §3.3 |
 | 除外場 | `getAllDatas.void`（`[{ id, cardNo, art, by }]`）、通知 N20 `cardsRemoved` の `to = 'void'`（018 のとおり） | §9.3 |
 | 探査列の詰め | 018 のとおり（N21・N31・N39 の形は同じ。スロット 0 が探査山札から遠い端）。N31 `rowRefilled` の args は `cost`・`count`・`cards[{slot, card}]`（007 §10.2）で、補充のアニメーションに足りる。追加要望は無い | §9.2 |
@@ -682,7 +678,7 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 | --- | --- |
 | 1. この文書の使い方 | UI を変える PR は、この文書の「手順」と「チェックリスト」を満たす。014 の `preview:check` を必須にする |
 | 2. 原則（013・014 から） | 暗い卓に部品を直接置く。浮いた操作部・大きな角丸の箱を作らない。空の領域を作らない（中身がなければ場所を取らない）。中央寄せと最大幅。入れ子のスクロールを作らない。`title` 属性を使わない（BGA の `addTooltip`）。押せる要素は 32 px 以上。操作はステータスバーと部品の強調で伝える。タッチで全部できる（ホバー専用にしない）。同じ情報を 2 度出さない |
-| 3. カード面 | 文字は画像に焼き込まない。文字の層は、画面上の字が下限以上の面だけ（§6.1。実際には拡大表示）。設計寸法で組んで `scale` で合わせる。書体・収まり・アイコンの差し込みの規則。`FACE_TEXT_MODE` |
+| 3. カード面 | 文字は画像に焼き込まない。文字の層は、画面上の字が下限以上の面だけ（§6.1。実際には拡大表示）。設計寸法で組んで `scale` で合わせる。書体・収まり・アイコンの差し込みの規則 |
 | 4. 画像・スプライト | 形式・大きさ・ファイル数・総量の上限（【確認】GameArt）。取り込みの手順。変わらないキー |
 | 5. 翻訳 | 英語が原文。連結しない。変数は `${}`。トークンは翻訳の後に差し込む。用語の表（`docs/publishing/terms.md`） |
 | 6. 手順 | (1) 仕様書（`docs/specs/`）を先に書く。(2) `npm run preview:shots` で全 fixture × サイズを撮る。(3) `npm run preview:check` を通す。(4) 審査チェックリスト（§12）を PR の説明に貼って埋める。(5) Studio での確認の項目（作者）を PR に書く |
@@ -698,7 +694,7 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 | カードの文字が小さい。過度な拡大なしで読めること | 盤面の文字は読ませず、拡大表示で効果文を 16 px 前後にする（§6.1）。盤面の数字は画像のままでは読めない（2〜4 px）ので、数字のチップで補う（§6.2。U-01） | `preview:check`（最小の px）、撮影 |
 | 左の浮いたボタン、フッターに重なる、不要な入れ子のスクロール | 除外場の一覧は 1 つのスクロール。拡大表示の下の欄は、収まらないときだけスクロール（既存） | `preview:check`（入れ子のスクロール） |
 | 文字はすべて BGA の翻訳機構で翻訳できる（C.1） | 画像に残る文字は、数字・不等号の印、ギリシャ文字、ID だけ（U-02 確定）。カード名・効果文・フレーバー・所属名・語は `clienttranslate()` | `import-revised-faces.mjs`、`&dummyTranslations` |
-| 画像の差し替えの間も、翻訳された情報が使える（BGA の回答 3） | `FACE_TEXT_MODE = 'baked-en'` のときも、拡大表示の下の欄に全文を出す（§2.4・§7.2） | `preview:check` |
+
 | モバイルでも全部できる | 盤面のカードの長押しで拡大。除外場・一覧はタップ。360 px で横にはみ出さない | `preview:check`（360〜2560） |
 
 ### 13. 実装タスクの分割と `main` への入れ方
@@ -721,11 +717,10 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 
 - 案 A（018 の推し）: I-22a だけを先に `main`。以降（018 の I-22b・I-23・I-24、019 の I-25〜I-27、I-28）は統合ブランチ `feat/revised-5a` に PR で積み、最後に 1 回だけ `main`。途中の Studio での確認は、`bga-sync.yml` の `workflow_dispatch` で統合ブランチを同期して行う。
 - 案 D: 1 PR ずつ `main`。Studio は新旧が混在する。
-- どちらでも 019 の条件: (1) A1（スプライトをコミットする。§2.3）のスプライト、`FaceCells.php`、`cardInfo.face`、新しい定義を、**揃わない状態で `main` に入れない**（案 D なら I-22b と I-25 を同じ PR か連続したマージに）。(2) 旧い絵のまま新しい定義を出さない。(3) `FACE_TEXT_MODE = 'baked-en'`（§2.4）を使うときは、`revised-source.json` の `kind` で英語の文字入りと記録し、文字なしへの差し替えで `overlay` に切り替える。(4) `main` の前に、ローカルのプレビュー・`check:sprites`・`preview:check` が通る。
+- どちらでも 019 の条件: (1) A1（スプライトをコミットする。§2.3）のスプライト、`FaceCells.php`、`cardInfo.face`、新しい定義を、**揃わない状態で `main` に入れない**（案 D なら I-22b と I-25 を同じ PR か連続したマージに）。(2) 旧い絵のまま新しい定義を出さない。(3) `main` の前に、ローカルのプレビュー・`check:sprites`・`preview:check` が通る。
 
 ## エッジケース
 
-- 文字なしの画像が届く前に承認・実装が進む: §2.4。英語の画像で仮に進める。仮のスプライトを `main` に入れない（フォールバックを使うときを除く）。
 - 印刷の ID がまた付け替わる: 取り込みが `card_renumber.csv` で対応表だけを更新する。face index は変えない（§3.3）。018 のキーが変わる場合は 018 と合わせる。
 - ブラウザのズーム（Ctrl＋）・BGA の拡大縮小: `--mj-s` は面の実際の幅を測って更新する（収まりのキャッシュは `s` に依らないので、再計算は要らない）。
 - 画像の側の欠け（ファイルが無い）: `import-revised-faces.mjs` が止める。`FaceCells.php` に無いキーは、`cardInfo.face` が無く、JS は裏面で出す（`faceCell` の未知は裏面。既存の方針）。
@@ -733,27 +728,27 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 
 ## 未確定事項
 
-作者に決めてもらう点。暫定案は【提案】で、回答がなければ暫定案で進める（このリポジトリの進め方）。015〜017 で決まった点（フレーバーは出す、文字なしの画像に重ねる、など）は聞き直さない。U-02 は 015 No.13（所属名は画像に残す）の再回答で、決定が変わった。U-14・U-17 は欠番（初稿の質問を本文の方針に吸収した。盤面のカードに名前の札は付けない = §6.1、読み上げは `aria-label` = §4.8）。
+作者に決めてもらう点。暫定案は【提案】で、回答がなければ暫定案で進める（このリポジトリの進め方）。015〜017 で決まった点（フレーバーは出す、文字なしの画像に重ねる、など）は聞き直さない。U-02 は 015 No.13（所属名は画像に残す）の再回答で、決定が変わった。回答欄が「暫定案で進める」の項目は、PR（#84）で一覧を示した後に作者からの指摘がなかったもので、確定ではない（作者が後から変えたい項目は番号を指定すれば直す）。U-14・U-17 は欠番（初稿の質問を本文の方針に吸収した。盤面のカードに名前の札は付けない = §6.1、読み上げは `aria-label` = §4.8）。
 
 | No. | 質問 | 暫定案と理由 | 関係する節・資料 | 回答 |
 | --- | --- | --- | --- | --- |
-| U-01 | **（高）** 盤面のカードの数字（コスト・探査力・名声）は、55〜120 px 幅で高さ 2〜4 px になり読めない（UxGuide C.1・C.4）。準備場の積みでは、古いカードの数字が隠れる。どう直すか | P1: 積み方は現行のまま、**探査力・名声のチップ**（HTML。言語に依らない数字）を盤面の表向きのカードと、準備場の古いカードの見える帯に重ねる。代案 P2（新しいカードを下に）、P3（横に重ねる）、**P4（説明書どおり、右上にずらす。4 枚以上は幅 1.5c に収まらず、収めるには列を広げてカードが約 25 % 小さくなる）**。チップを値が変わったときだけにする枝もある。**P5**: 盤面用の簡略な面（数字・所属・効果アイコンを大きくした、文字なしの小さい表示専用の面）を revision 側で描いてもらい、盤面はそれを使う。長所: 画像だけで読める（A.5 の「配置を考える」に沿う）。短所: 新しい面のデザインと書き出しが要る。効果で変わった値は出せない。5A では勧めない | §6.2、§9.1。`revision: ideas/rulebook/05-text-abyss-blur.md`・`img/03-prep-stack-r3.png`、009 §8.2 | |
-| U-02 | **画像に残る英語の語**。UxGuide C.1 は "Never embed words into graphics."。所属名（`MILKY WAY` など）と効果アイコン枠の語（`FIRST`・`LAST`・`MAX`・`MIN`・`R≥2`）を、画像から外して翻訳できる文字を重ねるか | 外して重ねる（おすすめ）。数【実測】（`revision: data/fx_mapping.csv`）: 語の入ったカードは STANDARD が 6 枚（FIRST: 141・143、LAST: 131・139、MIN: 116、R≥2: 157）、ABYSS が 3 枚（MAX: A116・A144、R≥2: A155）。ギリシャ文字（Σ・Δ）は STANDARD・ABYSS に無く、CREW & DUAL にだけある。数字と不等号だけの印（`0`・`?`・`≤4`・`≤6`・`≥2`）は語でないので画像に残す（読み方はメインエージェント） | §1.2、§2.1 の R1・R1''、§4.9、§5。`revision: scripts/gen/effects.py` の `badge`、`cockpit_d.py` の `NAME_EN`・`TAG_EN` | 確定（2026-12-12）。作者回答「おすすめで」「ギリシャ文字はそのままで」。外して重ねる。ギリシャ文字は画像に残す。015 No.13 を変更 |
-| U-03 | 文字なしの画像が届くのが遅れるとき、英語の文字入りの画像で先に出してよいか（`FACE_TEXT_MODE = 'baked-en'`。C.1 に反するが、015 §3.2 の BGA の回答 3 の範囲） | 遅れるときだけ使う（作者が了承したとき）。届いたら差し替える。出さずに待つのが本来 | §2.4、§13.2 | |
-| U-04 | 除外場は、STANDARD で 0 枚のときも画面に出すか（017 U-17）。出さない案との違いは「空の領域を作らない」（013 §5.2） | 1 枚以上あるときだけ出す（探査場の Unknown の行の右の空きに、小さな積み）。0 枚の枠は出さない。データは常に持つ | §9.3 | |
+| U-01 | **（高）** 盤面のカードの数字（コスト・探査力・名声）は、55〜120 px 幅で高さ 2〜4 px になり読めない（UxGuide C.1・C.4）。準備場の積みでは、古いカードの数字が隠れる。どう直すか | P1: 積み方は現行のまま、**探査力・名声のチップ**（HTML。言語に依らない数字）を盤面の表向きのカードと、準備場の古いカードの見える帯に重ねる。代案 P2（新しいカードを下に）、P3（横に重ねる）、**P4（説明書どおり、右上にずらす。4 枚以上は幅 1.5c に収まらず、収めるには列を広げてカードが約 25 % 小さくなる）**。チップを値が変わったときだけにする枝もある。**P5**: 盤面用の簡略な面（数字・所属・効果アイコンを大きくした、文字なしの小さい表示専用の面）を revision 側で描いてもらい、盤面はそれを使う。長所: 画像だけで読める（A.5 の「配置を考える」に沿う）。短所: 新しい面のデザインと書き出しが要る。効果で変わった値は出せない。5A では勧めない | §6.2、§9.1。`revision: ideas/rulebook/05-text-abyss-blur.md`・`img/03-prep-stack-r3.png`、009 §8.2 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-02 | **画像に残る英語の語**。UxGuide C.1 は "Never embed words into graphics."。所属名（`MILKY WAY` など）と効果アイコン枠の語（`FIRST`・`LAST`・`MAX`・`MIN`・`R≥2`）を、画像から外して翻訳できる文字を重ねるか | 外して重ねる（おすすめ）。数【実測】（`revision: data/fx_mapping.csv`）: 語の入ったカードは STANDARD が 6 枚（FIRST: 141・143、LAST: 131・139、MIN: 116、R≥2: 157）、ABYSS が 3 枚（MAX: A116・A144、R≥2: A155）。届いた実物では STANDARD 12 枚・ABYSS 8 枚（§1.2）。ギリシャ文字（Σ・Δ）は STANDARD・ABYSS に無く、CREW & DUAL にだけある。数字と不等号だけの印（`0`・`?`・`≤4`・`≤6`・`≥2`）は語でないので画像に残す（読み方はメインエージェント） | §1.2、§2.1 の R1・R1''、§4.9、§5。`revision: scripts/gen/effects.py` の `badge`、`cockpit_d.py` の `NAME_EN`・`TAG_EN` | 確定（2026-12-12）。作者回答「おすすめで」「ギリシャ文字はそのままで」。外して重ねる。届いた実物（`e502294`）では、語は **20 枚・10 種**（STANDARD 12 枚・ABYSS 8 枚。想定より多い）。N（104）・x2（A117）・不等号も画像に残る。ギリシャ文字は画像に残す。015 No.13 を変更 |
+| U-03 | 文字なしの画像が遅れるとき、英語の文字入りの画像で先に出してよいか | **解決済み**: 文字なしの画像が届いた（2026-12-12。`e502294`）ので、英語の文字入りの画像は使わない。`FACE_TEXT_MODE` のフォールバックもやめた | §2.4 | 解決済み（届いたため） |
+| U-04 | 除外場は、STANDARD で 0 枚のときも画面に出すか（017 U-17）。出さない案との違いは「空の領域を作らない」（013 §5.2） | 1 枚以上あるときだけ出す（探査場の Unknown の行の右の空きに、小さな積み）。0 枚の枠は出さない。データは常に持つ | §9.3 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
 | U-05 | スプライトの置き場所: A1（作者の Mac で取り込み、スプライトをリポジトリにコミット）、B（`data/revised/` に写しを置く）、C（Release に置く）のどれか。**015 の No.4 と同じ 1 つの決定**（回答は 1 つでよい） | A1。`data/` を触らず、revision の PNG が git の外にあるため。CD のスプライト生成をやめる（005 の更新を伴う）。1 回の取り込みで約 7 MB 増える。弱点: コミットだけでは入力を再現できない（SHA-256 を記録）。B は絵が変わるたび全面（約 58 MB）が履歴に増える（非可逆 WebP 品質 92 なら約 30 MB） | §2.3 | 確定（2026-12-12）。作者回答「おすすめで」。A1（`data/` には置かない。手元の revision から取り込み、スプライトをコミットする。CD でのスプライト生成はやめる）。015 No.4 も確定 |
-| U-06 | zoom の解像度を 500 px から 400 px に下げてよいか（文字が HTML なので、画像で文字を読ませる必要がなくなった。シートを 2 MB（GameArt の目安）に収めるため） | 400×559。絵がぼやけるなら、シートを増やして 500 px を保つ。I-25 で実物の画像を見て決める | §3.4、§3.5 | |
-| U-07 | 総量の目標（009 の 6 MB 以下）を 10 MB に（5C の後は 14 MB）緩めてよいか。GameArt に総量の数値はなく、15 MB は 009 §1.1 の Checklist の記述 | 緩める。新しい絵は網点で 1.5 倍重い。15 MB は守る。アルファの申請で理由を書く | §3.5 | |
-| U-08 | 盤面のカード（55〜120 px）に文字を重ねるか | (a) 重ねない（暫定案。銘板と効果文の枠が空で見える。C.1 の「小さいスマホで読める」に反する文字を置かない。名前は 7.7 px で読めない）。(b) 全ての大きさで重ねる（印刷のカードと同じ見た目。盤面では 2〜8 px の読めない文字になり、C.1 の指摘を受けうる）。`scale` 方式なので、切り替えは定数 `BOARD_TEXT` 1 つ | §4.1、§6.1 | |
+| U-06 | zoom の解像度を 500 px から 400 px に下げてよいか（文字が HTML なので、画像で文字を読ませる必要がなくなった。シートを 2 MB（GameArt の目安）に収めるため） | 400×559。絵がぼやけるなら、シートを増やして 500 px を保つ。I-25 で実物の画像を見て決める | §3.4、§3.5 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-07 | 総量の目標（009 の 6 MB 以下）を 10 MB に（5C の後は 14 MB）緩めてよいか。GameArt に総量の数値はなく、15 MB は 009 §1.1 の Checklist の記述 | 緩める。新しい絵は網点で 1.5 倍重い。15 MB は守る。アルファの申請で理由を書く | §3.5 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-08 | 盤面のカード（55〜120 px）に文字を重ねるか | (a) 重ねない（暫定案。銘板と効果文の枠が空で見える。C.1 の「小さいスマホで読める」に反する文字を置かない。名前は 7.7 px で読めない）。(b) 全ての大きさで重ねる（印刷のカードと同じ見た目。盤面では 2〜8 px の読めない文字になり、C.1 の指摘を受けうる）。`scale` 方式なので、切り替えは定数 `BOARD_TEXT` 1 つ | §4.1、§6.1 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
 | U-09 | 拡大表示の下の欄から、名前（英・和）・数字・シンボルの行を**やめる**、凡例（発動条件の名前・優先度）を常に出す、でよいか。和名の併記は U-20 と合わせる | やめる。画像にあって二重になる（B.1）。凡例は、文字にしないと分からない情報だけ | §7.2 | 確定（2026-12-12）（和名の併記をやめる部分のみ。作者回答「おすすめで」）。ほかは暫定案 |
-| U-10 | 作者が Beta のときに使う和文の一覧 `docs/publishing/card-text-ja.csv` を出してよいか（revision の和文。015〜017 のとおり公開のリポジトリに置いてよい） | 出す（I-27）。Beta まで画面には出ない（U-20） | §5.5 | |
-| U-11 | 文字の色・書体の暫定値（フレーバーの色など）は revision の位置・書体の一覧（届く）に合わせてよいか | 届いた一覧を正とし、仕様書の暫定の値を直す | §1.2、§4.3 | |
-| U-12 | カード名・効果文の最小の大きさ（画面上 10〜11 px）と縮める段階（§4.5）の値でよいか。BGA に文字の最小の大きさの目安があるか | 名前 10 px・効果文 10 px（縮めた後）・フレーバー 9 px。【未確認】BGA の目安。Studio で見て調整 | §4.5、§6.1 | |
-| U-13 | UI の見出し「Exploration field」を、`terms.csv` の「space（案）」に合わせるか。ほかの「案」の語（Prep phase・Explore phase・Return phase）はどうするか | 暫定で `terms.csv` の案に合わせる（015 No.15）。ただし「space」は見出しとして曖昧なので、見出しは「Explore」系を残し、確定したら直す | §8.1 | |
-| U-15 | 準備場のバッジに表示する値の範囲: 探査力だけか、名声も出すか | 探査力と名声（効果で変わった値）。コストは出さない | §9.1 | |
-| U-16 | 探査列の詰め方の向き: 「右に詰める」の右は、探査山札から遠い端（画面の右。018 のスロット 0）でよいか | 画面の右（探査山札から遠い端）。fixture を撮って作者が確認する | §9.2。016 No.21 | |
-| U-18 | 日本語訳を、Beta の前に開発者が入れる方法が BGA にあるか（作者が BGA に確認）。Translations には「Beta の後に利用者が翻訳する」とあり、開発者が入れる方法は書かれていない（not stated） | 【未確認】。ない前提で、Beta で翻訳者が使える一覧を渡す | §5.5 | |
-| U-19 | **カード面にどの書体を載せるか**（独自の書体を載せることは GameFonts で確認できた）。UxGuide C.1 が "Use one consistent font across your game."・"Stick to the default BGA font unless there's a compelling reason otherwise." と書く | 暫定案: カード面だけ **Barlow Semi Condensed の 1 ファミリー**（Medium・ExtraBold。フレーバーも Medium）を `src/fonts/` に載せる。UI の文字は BGA の既定の書体。理由: 効果文の枠がこの幅の狭い書体の 8 pt で設計されていて、既定の書体では縮小・省略が増える。代案 A: BGA の既定の書体だけ（ガイドラインに最も沿うが、縮小が増える）。代案 B: Barlow ＋ Spectral（印刷に忠実。2 ファミリー）。【未確認】OFL の Reserved Font Name（サブセット化の前に確認） | §4.4。GameFonts、UxGuide C.1 | |
+| U-10 | 作者が Beta のときに使う和文の一覧 `docs/publishing/card-text-ja.csv` を出してよいか（revision の和文。015〜017 のとおり公開のリポジトリに置いてよい） | 出す（I-27）。Beta まで画面には出ない（U-20） | §5.5 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-11 | 文字の色・書体・位置の暫定値は revision の位置の一覧に合わせてよいか | **解決済み**: `layout.json`（`e502294`）を正とする（§1.2） | §1.2、§4.3 | 解決済み（届いたため） |
+| U-12 | カード名・効果文の最小の大きさ（画面上 10〜11 px）と縮める段階（§4.5）の値でよいか。BGA に文字の最小の大きさの目安があるか | 名前 10 px・効果文 10 px（縮めた後）・フレーバー 9 px。【未確認】BGA の目安。Studio で見て調整 | §4.5、§6.1 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-13 | UI の見出し「Exploration field」を、`terms.csv` の「space（案）」に合わせるか。ほかの「案」の語（Prep phase・Explore phase・Return phase）はどうするか | 暫定で `terms.csv` の案に合わせる（015 No.15）。ただし「space」は見出しとして曖昧なので、見出しは「Explore」系を残し、確定したら直す | §8.1 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-15 | 準備場のバッジに表示する値の範囲: 探査力だけか、名声も出すか | 探査力と名声（効果で変わった値）。コストは出さない | §9.1 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-16 | 探査列の詰め方の向き: 「右に詰める」の右は、探査山札から遠い端（画面の右。018 のスロット 0）でよいか | 画面の右（探査山札から遠い端）。fixture を撮って作者が確認する | §9.2。016 No.21 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-18 | 日本語訳を、Beta の前に開発者が入れる方法が BGA にあるか（作者が BGA に確認）。Translations には「Beta の後に利用者が翻訳する」とあり、開発者が入れる方法は書かれていない（not stated） | 【未確認】。ない前提で、Beta で翻訳者が使える一覧を渡す | §5.5 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
+| U-19 | **カード面にどの書体を載せるか**（独自の書体を載せることは GameFonts で確認できた）。印刷は 4 ファミリー（Barlow Semi Condensed・Spectral・Chakra Petch・Tektur）。UxGuide C.1 が "Use one consistent font across your game."・"Stick to the default BGA font unless there's a compelling reason otherwise." と書く | 暫定案: カード面の文字の層は**全部 Barlow Semi Condensed の 1 ファミリー**（所属名・語も。Medium・ExtraBold）を `src/fonts/` に載せる。UI の文字は BGA の既定の書体。理由: 効果文の枠がこの幅の狭い書体の 8 pt で設計されていて、既定の書体では縮小・省略が増える。代案 A: BGA の既定の書体だけ（ファイルなし。ガイドラインに最も沿うが、縮小が増える）。代案 B: 印刷どおり 4 ファミリー（Spectral・Chakra Petch・Tektur は各 1 ファイル。ファイルが増える）。【未確認】OFL の Reserved Font Name（サブセット化の前に確認） | §4.4。GameFonts、UxGuide C.1 | 暫定案で進める（2026-12-12 の時点で作者の指摘なし） |
 | U-20 | **（高）Beta まで画面は英語だけでよいか**。5A の後は、初版の画像に焼き込まれていた日本語が無くなり、翻訳は Beta の後に利用者が行う（Translations: "Once your game enters Beta, the BGA player community will ... translate it"）。§7.2 は和名の併記もやめる案 | (a) よい（暫定案。BGA の標準）。(b) Beta まで日本語の補助を残す（例: 拡大表示の下の欄に和名・和文を出す。翻訳できない日本語を埋め込む形で、C.1 と翻訳の決まりに反する恐れ） | §5.5、§7.2、U-09・U-10・U-18 | 確定（2026-12-12）。作者回答「おすすめで」。(a) Beta まで英語だけ。和名の併記もやめる |
 
 ## 受け入れ条件
@@ -785,4 +780,4 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 - [ ] 書体は U-19 の決定どおり（`src/fonts/` のファイル名が GameFonts の規則どおりで、ライセンスの `.txt` がある。プレビューに `@font-face` がある）。
 - [ ] 盤面の数字が、U-01 の決定どおり、100 % の表示で読める（チップの字が 11 px 以上）。
 - [ ] 翻訳の扱いが U-20 の決定どおり（(a) なら、Beta まで英語だけ。日本語の文字が画面に出ない）。
-- [ ] `FACE_TEXT_MODE` と `revised-source.json` の `kind` が一致する。`main` に入る前に、スプライトとカード定義（018）が同じ版で整合する（§13.2）。
+- [ ] `main` に入る前に、スプライトとカード定義（018）が同じ版で整合する（§13.2）。
