@@ -482,6 +482,7 @@ R4 は「他の人に影響しない効果は全員が同時に解決してよ�
 
 ```text
 nodes = 準備場の各カード（付加カードがあれば 1 つの node に合成: 探査力・名声・所属・効果を足す。Q128・Q410）
+        # 2026-12-13 注記（I-23d）: 付加カードの種別（国旗・乗組員）も node の種別に入れる（Q411）。117・118 が数える
 live  = 横向きでない node（横向きは所属・探査力・効果を数えない。F）
 power[i] = node の印刷の探査力 + 付加カードの探査力（live のみ。横向きは 0）
 active[i] = true                                    # その node の探査力変動が発動するか
@@ -991,7 +992,7 @@ CLAUDE.md の決まりに従い、タスクごとにワークツリーを作る�
 | Q146・Q805・Q064・Q142 | 名声変動の数え方 | `FameModifiersTest` |
 | Q014 | 列は規定枚数を超えても減らさない | `ReturnPhaseTest` |
 
-> **実施の結果（2026-12-13、I-28）**: この表の裁定と、017 §9 の索引のうち 5A にかかわる STANDARD・共通の裁定の、テストとの対応表を [revised-rulings-coverage.md](../development/revised-rulings-coverage.md) に作った（対象 95 件。既存のテスト 78・追加 16・食い違い 1・対象外 42 は別に記録）。足したテストは `tests/Unit/RevisedRulingsPowerTest.php`・`tests/Integration/RevisedRulingsDrawTest.php`・`tests/Integration/RevisedRulingsExploreTest.php`。**食い違いが 1 件ある**: Q411（何かの部品の横の国旗が、準備場の国旗として数えられない。`PowerMod::anyLive` が付加カードの種別を使わない。008 N-4 (a)）。エンジンは直していないので、作者に報告して直し方を決める。13-1・13-2 の表の更新は、実装の PR（#90〜#97）で行われている（`FinalScorerTest` のお守り、`DrawRulesTest` の 3 件の削除、`SetupNewGameTest` の規定枚数など）。
+> **実施の結果（2026-12-13、I-28）**: この表の裁定と、017 §9 の索引のうち 5A にかかわる STANDARD・共通の裁定の、テストとの対応表を [revised-rulings-coverage.md](../development/revised-rulings-coverage.md) に作った（対象 95 件。既存のテスト 78・追加 16・食い違い 1・対象外 42 は別に記録）。足したテストは `tests/Unit/RevisedRulingsPowerTest.php`・`tests/Integration/RevisedRulingsDrawTest.php`・`tests/Integration/RevisedRulingsExploreTest.php`。**食い違いが 1 件あった（2026-12-13、I-23d で修正済み）**: Q411（何かの部品の横の国旗が、準備場の国旗として数えられない。`PowerMod::anyLive` が付加カードの種別を使わなかった。008 N-4 (a)）。I-23d で、付加カードの種別も node の種別に入れて直した。13-1・13-2 の表の更新は、実装の PR（#90〜#97）で行われている（`FinalScorerTest` のお守り、`DrawRulesTest` の 3 件の削除、`SetupNewGameTest` の規定枚数など）。
 
 ### 14. 影響一覧（変更は別のタスク）
 
