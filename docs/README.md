@@ -14,6 +14,7 @@ MINIMUM JOURNEY の BGA 実装に関する開発用ドキュメントの索引�
 | [publishing/bga-license.md](publishing/bga-license.md) | BGA のライセンス申請（作者が権利者として許諾する）の手順とフォームへの記入例 |
 | [publishing/rules-summary.md](publishing/rules-summary.md) | BGA のルール概要（wiki の Gamehelp）の英語・日本語の文面と掲載手順 |
 | [development/cicd.md](development/cicd.md) | CI（lint）と BGA Studio への自動同期の方針 |
+| [development/ui-conventions.md](development/ui-conventions.md) | UI の決まり（原則・手順・PR に貼るチェックリスト） |
 
 ## 一次情報
 

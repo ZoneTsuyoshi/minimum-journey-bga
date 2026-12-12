@@ -68,7 +68,7 @@ export default defineConfig([
 
   // shoot.mjs・check-zoom.mjs は page.evaluate の中でブラウザ側のコードを書く
   {
-    files: ['scripts/preview/shoot.mjs', 'scripts/preview/check-zoom.mjs', 'scripts/preview/check-faces.mjs'],
+    files: ['scripts/preview/shoot.mjs', 'scripts/preview/check-zoom.mjs', 'scripts/preview/check-faces.mjs', 'scripts/preview/check-board.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 
