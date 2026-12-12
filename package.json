@@ -16,7 +16,7 @@
     "lint:links": "lychee --config lychee.toml \"./**/*.md\"",
     "preview": "node scripts/preview/serve.mjs",
     "preview:shots": "node scripts/preview/shoot.mjs",
-    "preview:check": "node scripts/preview/check-zoom.mjs && node scripts/preview/check-faces.mjs",
+    "preview:check": "node scripts/preview/check-zoom.mjs && node scripts/preview/check-faces.mjs && node scripts/preview/check-board.mjs",
     "build:sprites": "node scripts/build-sprites.mjs",
     "check:sprites": "node scripts/check-sprites.mjs",
     "check:cards": "node scripts/check-card-definitions.mjs",

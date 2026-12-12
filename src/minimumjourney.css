@@ -481,6 +481,163 @@ body::before {
     display: none;
 }
 
+/*
+ * 探査列のスロットの向き（019 §9.2・U-16）。スロット 0 は探査山札からいちばん遠い端（山札が左なら右端）。
+ * スロットの DOM は 0, 1, 2 … の順なので、row-reverse で 0 を右端に置く。'near'（初版の向き）に戻すには Game.js の ROW_SLOT0_EDGE を変える。
+ */
+.mj-board[data-mj-row0="far"] .mj-row-slots {
+    flex-direction: row-reverse;
+}
+
+/* 未確認帯域の行。右の空きに除外場を置き、足りなければ行の下へ折り返す（019 §9.3）。どちらも無ければ行ごと隠す */
+.mj-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.mj-top-row:not(:has(.mj-card)) {
+    display: none;
+}
+
+/* 除外場: 探査山札と同じ形の小さな積み（約 0.5 倍。裏向きの山と同じ規則）。表向きでいちばん上のカードを見せ、見出しのボタンで一覧を開く */
+.mj-void-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    min-width: 64px;
+}
+
+.mj-void-wrap[hidden] {
+    display: none;
+}
+
+.mj-void-top {
+    --mj-w: calc(var(--mj-cw) * 0.5);
+    --mj-h: calc(var(--mj-w) * 419 / 300);
+
+    width: var(--mj-w);
+    height: var(--mj-h);
+}
+
+.mj-void-open {
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 32px;
+    padding: 2px 8px;
+    border: 1px solid var(--mj-border);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.mj-void-open:hover,
+.mj-void-open:focus-visible {
+    outline: 2px solid var(--mj-accent);
+}
+
+/* 除外場の一覧: 山札の一覧と同じ部品。スクロールは一覧の 1 つだけ。カードごとに、除外した人の名前を添える */
+.mj-void-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.mj-void-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    max-width: calc(var(--mj-w) + 16px);
+}
+
+.mj-void-by {
+    font-size: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/*
+ * 数字のチップ（019 §6.2・§9.1）。盤面のカードの画像の数字は 2〜4 px で読めないので、探査力（歯車）と名声（星）の位置に HTML の数字を重ねる。
+ * 画像の数字の列の位置（x = 11.25 %、探査力 y = 22.4 %、名声 y = 35.2 %。756×1056 の実測）に、16 px のチップの中心を合わせる。
+ * 幅 55 px ではアイコンの間隔が 16 px 未満なので、名声のチップを探査力の下へ押し下げる。クリック・長押し・ホバーの判定は変えない。
+ * 準備場の古いカードは上 42 % が新しいカードの背後にあるので、見える帯の左上に 2 つ並べる。
+ * 色だけで区別しない: 探査力は左（灰）、名声は右（金）の順で、画像の列（探査力が上、名声が下）と同じ並び。
+ */
+.mj-chip {
+    position: absolute;
+    z-index: 5;
+    box-sizing: border-box;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 2px;
+    border: 1px solid #c9ced8;
+    border-radius: 8px;
+    background: #272c38;
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 14px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.mj-chip-power {
+    top: max(1px, calc(var(--mj-h) * 0.224 - 8px));
+    left: max(1px, calc(var(--mj-w) * 0.1125 - 8px));
+}
+
+.mj-chip-fame {
+    top: max(calc(var(--mj-h) * 0.352 - 8px), calc(var(--mj-h) * 0.224 + 9px));
+    left: max(1px, calc(var(--mj-w) * 0.1125 - 8px));
+    border-color: #f2c94c;
+    background: #4a3a05;
+}
+
+/* 効果で印字の値から変わっているとき: 白い二重の輪と下線で示す（色だけに頼らない） */
+.mj-chip[data-mj-changed] {
+    box-shadow: 0 0 0 2px #fff;
+    text-decoration: underline;
+}
+
+/* 獲得カードは 14 px ずつずらして重ねる。隠れた古いカードのチップは出さない（いちばん上のカードのチップだけ） */
+.mj-acquired > .mj-card:not(:last-child) > .mj-chip {
+    display: none;
+}
+
+/* 準備場の古いカード（前に別の本体がある）: 見える帯（上 42 % の下）の左上に横に並べる */
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip {
+    top: calc(var(--mj-h) * 0.42 + 2px);
+}
+
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip-power {
+    left: 3px;
+}
+
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip-fame {
+    left: 23px;
+}
+
+/* 付加カードを持つ本体: 付加カードが右半分を覆うので、名声のチップは探査力の下に縦に並べる */
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card.mj-has-attached > .mj-chip-fame {
+    top: calc(var(--mj-h) * 0.42 + 20px);
+    left: 3px;
+}
+
 /* 枠の幅を中身（絶対配置のカード）に頼らず固定し、横並びで縮んだり左へずれたりしないようにする */
 .mj-pile-wrap,
 .mj-deck-wrap,
