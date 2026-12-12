@@ -17,6 +17,7 @@ MINIMUM JOURNEY の BGA 実装に関する開発用ドキュメントの索引�
 | [publishing/card-text-ja.csv](publishing/card-text-ja.csv) | カードの名前・効果文・フレーバーの英文と和文の対（Beta で翻訳者が使う。`scripts/export-translation-list.mjs` で作る） |
 | [development/cicd.md](development/cicd.md) | CI（lint）と BGA Studio への自動同期の方針 |
 | [development/ui-conventions.md](development/ui-conventions.md) | UI の決まり（原則・手順・PR に貼るチェックリスト） |
+| [development/revised-5a-acceptance-audit.md](development/revised-5a-acceptance-audit.md) | 改訂版（段階 5A）の受け入れ条件の監査（2026-12-13） |
 | [development/revised-rulings-coverage.md](development/revised-rulings-coverage.md) | 改訂版の Q&A の裁定とテストの対応表（食い違いの記録を含む） |
 
 ## 一次情報
