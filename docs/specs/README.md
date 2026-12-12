@@ -23,5 +23,8 @@
 | 011 | 探査力変動効果の適用順 | Implemented | T-011 |
 | 012 | チュートリアルの台本 | Approved | T-012 |
 | 013 | Public Alpha 審査の UI 指摘への対応 | Approved | T-013 |
+| 015 | 改訂版への移行と拡張の全体方針 | Draft | T-015 |
+| 016 | 改訂版のルール（STANDARD の変更・ABYSS・2〜6 人） | Draft | T-016 |
+| 017 | 改訂版のカードデータ（STANDARD・ABYSS） | Draft | T-017 |
 
 各仕様書は別ブランチ（`docs/spec-NNN-<slug>`）で作成し、PR のマージで `main` に入る。
