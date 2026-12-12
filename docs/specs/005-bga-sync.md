@@ -161,7 +161,7 @@ cat bga_known_hosts.txt
 | **サーバーにしかないファイルの削除** | **既定では削除しない（`--delete` を付けない）**。サーバー上にだけ残るファイル（`_ide_helper.php`、`bga-framework.d.ts`、TypeScript テンプレート（`package.json`、`rollup.config.mjs`、`tsconfig.json`、`src-disabled/`）、各 `README`）は、`--delete` を使わないのでそのまま残る（2026-10-14 の初期ファイルで確認） | Studio が生成した初期ファイル、`_ide_helper.php`（Studio が配置・更新）、将来 Studio が追加するファイルを誤って消さないため |
 | 削除が必要なファイル（非推奨ファイルの除去、画像の差し替え） | `scripts/bga-sync/remote-delete.txt`（1 行 1 パス、`src/` 相対）に列挙し、転送後に `rm` する。存在しなくてもエラーにしない（冪等） | 意図したファイルだけを明示的に消す。画像の削除はコントロールパネルでの追加操作も必要（FileRef）。第 8 節に記載 |
 | `--delete` を有効にする場合 | 今は有効にしない。将来有効にするなら、**除外リスト**（`--exclude`）に `_ide_helper.php`、Studio が生成するファイル、`misc/`、`.svn`（あれば）を必ず入れ、`--dry-run` の出力を人が確認してから。さらに削除対象を `modules/`・`img/` に限定する | 誤削除の影響が大きい。導入時の接続テストで、サーバー上のファイル一覧を取得してから判断する（第 4 節） |
-| 転送順序 | 3 段階: (1) `img/`、(2) `modules/` と `*.css`、(3) ルートの設定・スキーマ（`gameinfos.jsonc`、`gameoptions.jsonc`、`stats.jsonc`、`dbmodel.sql`、`gamepreferences.jsonc`）。lftp スクリプト内で `mirror` を順に実行する | 画像が先にあれば、新しい JS・CSS が参照する画像が存在しない時間が最短になる。設定・スキーマは最後（部分失敗時に新設定と旧コードの組み合わせを避ける） |
+| 転送順序 | 3 段階（2026-12-12 の I-29c で 4 段階に変更。下の追記を参照）: (1) `img/`、(2) `modules/` と `*.css`、(3) ルートの設定・スキーマ（`gameinfos.jsonc`、`gameoptions.jsonc`、`stats.jsonc`、`dbmodel.sql`、`gamepreferences.jsonc`）。lftp スクリプト内で `mirror` を順に実行する。**追記（2026-12-12、I-29c）**: `src/fonts/`（カード面の書体。BGA は `fonts` ディレクトリの書体を `@font-face` なしで使える。019 §4.4）を転送していなかった不具合を直した。段階は **img → fonts → modules → ルートのファイル**の 4 段階になった（書体は画像と同じく資源なので先に置く）。あわせて、`src/` の直下に転送の対象として知らないディレクトリ（`sync.sh` の `known_dirs` にないもの。隠しディレクトリも含む）があれば、転送を始める前にエラーで止める検査を足した（`dry-run`・`sync` 共通。ルート直下の `mirror` は再帰しないので、知らないディレクトリは黙って転送されないため）。新しいディレクトリを足すときは `known_dirs` と転送の段階の両方に足す | 画像が先にあれば、新しい JS・CSS が参照する画像が存在しない時間が最短になる。設定・スキーマは最後（部分失敗時に新設定と旧コードの組み合わせを避ける） |
 | 失敗時の中途半端な状態 | 完全なアトミックにはできない（SFTP に一括置換の機構がない）。対処: (1) 転送前に lint と画像チェックで失敗しうる要因を排除、(2) 3 段階の順序で影響を小さく、(3) lftp の再試行（`net:max-retries 3`）、(4) 失敗したらワークフローを再実行（冪等）。Studio は開発環境なので、一時的な中途半端な状態は許容する | 本番ではないため、ブルー/グリーン切り替えのような仕組みは過剰 |
 | 冪等性 | 同じコミットを何度同期しても同じ結果になる。`remote-delete.txt` の削除も存在確認不要。再実行・ロールバック（第 9 節）はこの性質に依存する | 失敗時の再実行を安全にするため |
 | 並列度 | `--parallel=2`（公式例は 10 だが、同時接続の制限が**【未確認】**のため控えめにする。問題なければ引き上げ） | 安全側 |
@@ -670,7 +670,7 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 | `workflow_dispatch` を既定以外のブランチで実行できるか | **できる**。UI の Branch の選択、`gh workflow run --ref`、REST API の `ref` で指定する。【確認】 | <https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow> |
 | そのときの `github.ref` と `GITHUB_SHA` | `GITHUB_REF` は「dispatch を受けたブランチかタグ」、`GITHUB_SHA` は「その `GITHUB_REF` の最後のコミット」。【確認】したがって `github.ref == 'refs/heads/feat/revised-5a'` のようになる | <https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows> |
 | `workflow_dispatch` の前提 | このトリガーは**ワークフローのファイルが既定ブランチにあるときだけ**イベントを受ける。【確認】`bga-sync.yml` は `main` にあるので満たす。**(i) の変更は先に `main` に入れる必要がある**（統合ブランチだけにあると、UI にもイベントにも現れない可能性がある） | 同上 |
-| dispatch で、どのブランチの版のワークフローのファイルが実行されるか | **【未確認】**。上の 2 ページはこの点を書いていない。実装時に確かめる（(i) の受け入れ条件）。確かめるまでは、(i) の変更を `main` と統合ブランチの**両方**に入れて、どちらの版でも同じ動きになるようにする | — |
+| dispatch で、どのブランチの版のワークフローのファイルが実行されるか | **選んだブランチの版**が使われる。【確認】（2026-12-12 の実行。公式ドキュメントではなく実測）。`main` の版は step の名前が `Build sprites`、統合用のブランチの版は `Check sprites` だった。統合用のブランチを選んで手動実行（run 48988208230）したところ、`Check sprites` の step が実行された。したがって (i) の変更を両方のブランチに入れなくても、選んだブランチのファイルの内容どおりに動く（ただし (i) は `main` にも先に入っている） | 実行の記録（run 48988208230） |
 | `pull_request` の `branches` の対象 | **PR の宛先（base）のブランチ**に対するフィルター。glob（`*`・`**`）が使える。【確認】 | <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax>（`on.pull_request.branches`） |
 | `pull_request` で、どのコミットの版のワークフローのファイルが使われるか | **【未確認】**（上のページは書いていない。`GITHUB_REF` が `refs/pull/N/merge` になることは【確認】）。このため (iii) の `lint.yml` の変更は、**先に `main` に入れる**（`main` 上の版に `feat/revised-5a` が入っていれば、どちらの読み方でも動く） | events-that-trigger-workflows |
 | Secrets をブランチで制限できるか | リポジトリの Secrets は、ブランチによる制限が書かれていない（制限するのは Environments の機能で、この仕様書は使わない。未確定事項 No.3）。fork の PR と Dependabot には渡されない。【確認】したがって **Secrets の保護は `if` の条件（ブランチの限定）で行う** | <https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions> |
@@ -716,7 +716,7 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 - [x] `feat/revised-5a` で `workflow_dispatch`（`mode: dry-run`）が動き、Summary に「ブランチ `feat/revised-5a`・コミット SHA」と、本番にも出る旨の警告が出る。成功（run 48981971325。ログに「ブランチ feat/revised-5a・コミット 34f5699…・モード dry-run」と、本番にも出る旨の警告）。
 - [x] 許可リストにないブランチで `workflow_dispatch` を実行すると、`sync` job がスキップされる。確認（`main` から作った一時的なブランチで実行。run 48981805106。`Sync` がスキップ）。
 - [x] `push` では `main` 以外で `sync` が動かない（`feat/revised-5a` への push で起動しない）。確認（`feat/revised-5a` への push では同期のワークフローが起動していない）。
-- [ ] dispatch で、どのブランチの版のワークフローのファイルが実行されるかを確かめ、結果を PR に書く（14.1 の【未確認】）。**まだ確かめていない**。上の確認では 2 つのブランチのファイルが同じ内容で区別できなかった。I-29b で 2 つの版が違うものになる（`feat/revised-5a` だけ `Check sprites`）ので、5A のマージ後の dry-run のログで確かめる。
+- [x] dispatch で、どのブランチの版のワークフローのファイルが実行されるかを確かめた（14.1 の【確認】）。2026-12-12、`main` は `Build sprites`、統合用のブランチは `Check sprites` という違いのある状態で、統合用のブランチを選んで実行（run 48988208230）し、`Check sprites` の step が実行された。選んだブランチの版が使われる。
 - [x] `bga-sync.yml` の変更が `main` と `feat/revised-5a` の両方に入っている。確認（#89 を `main` に入れ、`main` を統合用のブランチに取り込んだ）。
 
 運用上の注意: 同時に複数の手動実行を起動すると、`concurrency` の決まりで、待機中の 1 件が後から来た 1 件に置き換えられて取り消される（2026-12-12 に発生）。**手動実行は 1 件ずつ起動する**（前の実行の終了を待つ）。
@@ -736,7 +736,7 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 
 受け入れ条件:
 
-- [x] CD（`mode: sync`・`dry-run`）が `build:sprites` を呼ばず、`check:sprites` が通れば転送に進む（`bga-sync.yml` の `Check sprites` step。I-29b。実行での確認は 5A のマージ後の dry-run）。
+- [x] CD（`mode: sync`・`dry-run`）が `build:sprites` を呼ばず、`check:sprites` が通れば転送に進む（`bga-sync.yml` の `Check sprites` step。I-29b。実行での確認: 2026-12-12、統合用のブランチを選んだ `dry-run`（run 48988208230）で `Check sprites` が成功し、`Run (dry-run)` に進んだ）。
 - [x] `data/cards/**`・`data/icons/**`（と `data/banner/**`）だけの変更では同期が起動しない（`on.push.paths` から外した。I-29b）。
 - [x] コミットしたスプライトが `src/img/` に入り、`git status` にスプライトが未追跡で残らない（I-25）。
 - [x] 第 5.3 節・第 11 節の記述に本節への参照が付いている（I-29b）。
@@ -758,8 +758,8 @@ PHPUnit は CI に入っていない【実測】（`lint.yml` の job は Markdo
 
 受け入れ条件:
 
-- [ ] `feat/revised-5a` 宛ての PR で lint（`Lint gate`）が走り、結果が PR に出る。
-- [ ] `main` 宛ての PR の lint は従来どおり走る。
+- [x] `feat/revised-5a` 宛ての PR で lint（`Lint gate`）が走り、結果が PR に出る（#94 以降の PR で、自動で起動し、6 件とも成功。2026-12-12）。
+- [x] `main` 宛ての PR の lint は従来どおり走る（#89 で確認。2026-12-12）。
 - [ ] `lint.yml` の変更が先に `main` に入っている（14.1 の【未確認】のため）。
 - [ ] 統合ブランチ宛ての PR の説明に、`npm run test:integration` の結果が書かれている。
 
