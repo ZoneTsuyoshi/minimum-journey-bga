@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace MinimumJourneyTests\Unit;
 
 use Bga\Games\MinimumJourney\Flow\DrawPriorities;
-use Bga\Games\MinimumJourney\Flow\LegacyStages;
 use Bga\Games\MinimumJourney\Material\CardCategory;
 use Bga\Games\MinimumJourney\Material\CardDefinition;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\ExploringStage;
-use Bga\Games\MinimumJourney\Material\PowerModStage;
 use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Material\Trigger;
 use PHPUnit\Framework\TestCase;
@@ -228,32 +226,5 @@ final class CardDefinitionsTest extends TestCase
             static fn(CardDefinition $d): bool => array_filter($d->effects, static fn($e): bool => $e->interferes()) !== [],
         );
         self::assertSame([CardKey::ObservationSatellite->value], array_values(array_map(static fn(CardDefinition $d): string => $d->id, $interfering)));
-    }
-
-    public function testLegacyStagesMapPrioritiesToTheCurrentPowerModEngine(): void
-    {
-        // 018 §4-5 の対応表（探査力変動。I-23c で置き換わる）
-        $stages = [
-            CardKey::OreMixer->value => PowerModStage::Rewrite, CardKey::GravityInverter->value => PowerModStage::Rewrite,
-            CardKey::NuclearBooster->value => PowerModStage::Negate, CardKey::GambleCharger->value => PowerModStage::Own,
-            CardKey::Microsatellite->value => PowerModStage::Own, CardKey::UnbreakableMirror->value => PowerModStage::Reference,
-        ];
-        foreach ($stages as $id => $stage) {
-            $definition = CardDefinitions::getById($id);
-            self::assertNotNull($definition);
-            self::assertSame($stage, LegacyStages::powerModStage($definition->effects[0]), $id);
-        }
-        self::assertNull(LegacyStages::powerModStage(self::of(CardKey::TornMap)->effects[0]));
-    }
-
-    public function testEveryPowerChangeHasAStage(): void
-    {
-        foreach (CardDefinitions::all() as $definition) {
-            foreach ($definition->effects as $e) {
-                if ($e->trigger === Trigger::PowerChange) {
-                    self::assertNotNull(LegacyStages::powerModStage($e), $definition->id);
-                }
-            }
-        }
     }
 }
