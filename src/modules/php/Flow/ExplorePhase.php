@@ -70,6 +70,9 @@ final class ExplorePhase
             $this->players->setExploreOutput($playerId, $outputs[$playerId]);
         }
 
+        // 探査出力の確定の後・探査手番の決定の前（018 §2-3 S-3）。5A は空
+        ExploreStartEffects::resolve();
+
         $charm = $this->cards->list(Zone::Charm)[0] ?? null;
         $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $charm?->locationArg);
 
@@ -333,7 +336,7 @@ final class ExplorePhase
                 throw new ExploreRuleViolation(ExploreRuleViolation::NOT_A_TARGET);
             }
             $top = $this->cards->peekTop(Zone::ExploreDeck, $deckCost, 1)[0];
-            $slot = $this->cards->rowFillSlots($deckCost, 1)[0];
+            $slot = $this->cards->rowAppendSlot($deckCost);
             $this->cards->move($top, Zone::Row, $deckCost, $slot);
             $notifications[] = new Notification(
                 null,
