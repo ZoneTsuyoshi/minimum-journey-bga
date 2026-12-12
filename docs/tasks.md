@@ -84,8 +84,9 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | T-021 | ABYSS のエンジン（予定） | `specs/021-*.md` | T-016, T-017 | 未着手 |
 | T-022 | ABYSS の UI（予定） | `specs/022-*.md` | T-019, T-021 | 未着手 |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
-| T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 仕様レビュー中（#86） |
-| I-29 | 統合ブランチ向けの CI・CD の実装（`bga-sync.yml` の手動同期でブランチを選べる変更、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。スプライトをコミットする形への変更は I-25） | 005 §14.2・§14.4 | T-023 の承認 | 未着手 |
+| T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 完了（#86） |
+| I-29a | 統合ブランチ向けの CI・CD のうち `main` に入れる分（`bga-sync.yml` の手動同期のブランチの条件と Summary の step、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。`main` に入れた後、`main` を統合用のブランチに取り込む） | 005 §14.2・§14.4 | T-023 | 実装中 |
+| I-29b | 統合ブランチ側の CI・CD（`bga-sync.yml` の `Build sprites` を `check:sprites` だけにする変更と `paths`、`lint.yml` に `check:cards`・`test:scripts`・`check:sprites` の step を足す。仕様書 003・004・009 と 005 §5.3・§11 の「スプライトはコミットしない」という古い記述の修正） | 005 §14.3、019 §2.3 | I-29a、I-25 | 未着手 |
 | I-22b〜I-28 | 5A の実装（カード定義と ID の移行／優先度エンジン／効果の差分／スプライト生成／カード面の文字／英語の用語／テストと `check:cards`・チュートリアル台本の見直し）。ID は予定 | 015 §6.3 | T-018, T-019 | 未着手（統合ブランチ `feat/revised-5a` に PR で積む。I-29 の後に着手。ワークツリーは `origin/feat/revised-5a` から） |
 
 ## ユーザー側の準備事項

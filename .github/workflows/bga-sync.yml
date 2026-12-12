@@ -1,7 +1,9 @@
 # BGA Studio への自動同期。仕様書: docs/specs/005-bga-sync.md
-# 導入の第 1 段階（接続テスト）。実際に動作確認済みなのは workflow_dispatch の mode: test のみ。
-# dry-run / sync / push トリガーは仕様どおりに書いてあるが、Secrets / Variables が未登録の間は
-# 「未設定のためスキップ」と表示して成功終了する（main への push で失敗し続けないため）。
+# main への push（on.push.paths に一致する変更）で自動同期する。2026-10-14 に PR #15 のマージで初めて動き、
+# CI からの接続・認証・転送の成功を確認済み（005 第 13 節）。
+# 手動実行（workflow_dispatch）の mode は test / dry-run / sync。改訂版の段階 5A の間だけ、
+# feat/revised-5a も手動で同期できる（005 第 14.2 節）。
+# Secrets / Variables が未登録のときは「未設定のためスキップ」と表示して成功終了する。
 name: BGA sync
 
 on:
@@ -45,9 +47,11 @@ jobs:
   sync:
     name: Sync (${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'sync' }})
     needs: lint
-    # main 限定。Environments が使えるプランなら、下の environment を有効にして
-    # デプロイ先ブランチを main に限定し、Secrets / Variables を環境に移してもよい。
-    if: github.ref == 'refs/heads/main'
+    # main と、手動実行（workflow_dispatch）のときの feat/revised-5a だけ（完全一致の 2 つ。005 第 14.2 節）。
+    # 5A の後は feat/revised-5a の条件を消して main 限定に戻す。
+    # Environments が使えるプランなら、下の environment を有効にして
+    # デプロイ先ブランチを限定し、Secrets / Variables を環境に移してもよい。
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/revised-5a')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # environment: bga-studio
@@ -56,6 +60,33 @@ jobs:
     env:
       MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'sync' }}
     steps:
+      # どのブランチ・コミットを同期するかをログと Summary に出す（005 第 14.2 節）。
+      # 式は env 経由で渡し、run: に直接書かない。Secrets は渡さない
+      - name: Show sync target
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          echo "::notice title=BGA sync target::ブランチ $REF_NAME・コミット $SHA・モード $MODE"
+          {
+            echo "## BGA sync の対象"
+            echo
+            echo "- ブランチ: \`$REF_NAME\`"
+            echo "- コミット: \`$SHA\`"
+            echo "- モード: \`$MODE\`（\`test\`・\`dry-run\` のときは転送しません）"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$REF_NAME" != main ]; then
+            echo "::warning title=BGA sync: main 以外のブランチ::Studio は $REF_NAME の内容になります。本番（Alpha）にも自動で出ます。main に戻すには、main で workflow_dispatch（mode: sync）を実行してください。"
+            {
+              echo
+              echo "### 注意: main 以外のブランチです"
+              echo
+              echo "- Studio は \`$REF_NAME\` の内容になります。本番（Alpha）にも自動で出ます。"
+              echo "- \`main\` に戻すには、\`main\` で \`workflow_dispatch\`（\`mode: sync\`）を実行してください。"
+              echo "- Studio のプロジェクトフォルダは 1 つなので、後から同期した方が勝ちます。確認中は \`main\` に \`src/\` を変える PR をマージしないでください（マージすると自動同期で Studio が \`main\` の内容に上書きされます）。"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # 値が無ければここで止め、以降の step を全て飛ばして成功終了する
       - name: Check configuration
         id: config

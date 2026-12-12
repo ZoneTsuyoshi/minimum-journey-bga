@@ -52,7 +52,7 @@ git fetch --prune && git pull --ff-only origin main
 
 - I-22b〜I-28 のタスクは、ワークツリーを `origin/feat/revised-5a` から作り、PR の base を `feat/revised-5a` にする（squash merge）。
 - 5A に関係しない変更（文書、緊急の修正）は今までどおり `main` 向け。
-- 統合用のブランチを Studio で確認するときは、`workflow_dispatch` でそのブランチを同期する（仕様書 005 §14。実装後）。Studio の内容は本番（Alpha）にも自動で出る。
+- 統合用のブランチを Studio で確認するときは、`workflow_dispatch` でそのブランチを同期する（仕様書 005 §14.2。I-29a で `main` に入れた後に使える。実行すると Summary にブランチとコミットが出る）。Studio の内容は本番（Alpha）にも自動で出る。
 
 ## ドキュメント
 

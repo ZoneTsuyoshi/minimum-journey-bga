@@ -4,7 +4,8 @@ name: Lint
 
 on:
   pull_request:
-    branches: [main]
+    # feat/revised-5a は改訂版（段階 5A）の統合用のブランチ。5A の後に消す（005 第 14.4 節）
+    branches: [main, feat/revised-5a]
   push:
     branches: [main]
   workflow_dispatch:
