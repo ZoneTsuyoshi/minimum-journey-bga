@@ -153,7 +153,7 @@ final class GameSetup
         $total = 0;
         foreach (self::EXPLORE_COSTS as $cost) {
             $quota = self::QUOTAS[$playerCount][$cost];
-            $definitions = DeckMath::shuffleList(array_values(CardDefinitions::byCost($cost)), $this->rand);
+            $definitions = DeckMath::shuffleList(CardDefinitions::byCost($cost), $this->rand);
             if (count($definitions) < $quota) {
                 throw new \LogicException("not enough cards for cost $cost: need $quota");
             }
