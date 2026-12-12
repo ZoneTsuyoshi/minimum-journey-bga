@@ -1241,7 +1241,6 @@ class SimultaneousEffects {
 
 const BgaAnimations = await importEsmLib('bga-animations', '1.x');
 const BgaCards = await importEsmLib('bga-cards', '1.x');
-const BgaJumpTo = await importEsmLib('bga-jump-to', '1.x');
 
 /**
  * 画面に出すカード 1 枚の情報。サーバーの `{ id, cardNo, art }` に表示用の項目を足したもの。
@@ -1251,7 +1250,7 @@ const BgaJumpTo = await importEsmLib('bga-jump-to', '1.x');
  * @property {number | string} id
  * @property {number} cardNo カード番号。0 は裏面だけの偽カード
  * @property {number} art 絵柄番号（001〜003 は 1 以上。それ以外は 0）
- * @property {number} [stack] 準備場の重なり順（大きいほど前。本体は order × 2、付加カードは本体 − 1。新しいカードほど前）
+ * @property {number} [stack] 準備場の重なり順（大きいほど前。本体は order × 2、付加カードは本体 + 1。新しいカードほど前）
  * @property {boolean} [sideways] 横向き（1 人だけドローしたカード）
  * @property {number | null} [attachedTo] 付加カードのとき、本体（カード番号 46）の ID
  * @property {boolean} [hasAttached] 付加カードを持つ本体か
@@ -1493,7 +1492,6 @@ function defaultRowQuota(playerCount) {
  *   PLAYER_EXTRA .mj-player の幅 = カード幅 × 1.5 + この値（山札と裏向きの山の間の gap 6px + MAT_CHROME）
  *   BOARD_PAD    .mj-board の左右の padding
  *   BOARD_MAX    .mj-board の max-width
- *   JUMP_GUTTER  狭い配置で .mj-board の左に取る、ジャンプリンク（bga-jump-to。32px + margin 5px × 2）の分の余白
  */
 const MAT_CHROME = 22;
 const SLOT_GAP = 6;
@@ -1503,7 +1501,6 @@ const TABLE_GAP = 24;
 const PLAYER_EXTRA = 28;
 const BOARD_PAD = 8;
 const BOARD_MAX = 1600;
-const JUMP_GUTTER = 44;
 /** 縦スクロールバーの出入り（15〜20px）で配置が行き来しないための余裕（px） */
 const LAYOUT_HYSTERESIS = 24;
 const LAYOUT_RANK = { narrow: 0, standard: 1, wide: 2 };
@@ -1751,7 +1748,6 @@ export class Game {
         for (const playerId of ordered) {
             this.setupPlayerArea(playerId, gamedatas.players[playerId] ?? {});
         }
-        this.setupJumpTo(ordered);
         this.setupCharm(gamedatas.charm);
         for (const [pid, cards] of Object.entries(gamedatas.finalDecks ?? {})) {
             this.showFinalDeck(int(pid), /** @type {any[]} */ (cards), gamedatas.finalSummaries?.[pid]);
@@ -1807,20 +1803,13 @@ export class Game {
         // ページ上端からゲーム領域までの高さ（トップバー・ステータスバーなど）を引いた、見えている高さ
         const height = window.innerHeight - (area.getBoundingClientRect().top + window.scrollY);
         const slots = Math.max(1, ...COSTS.map((cost) => this.rowStocks[cost]?.getSlotsIds().length ?? this.rowQuota[cost] ?? 0));
-        // 狭い配置では左にジャンプリンクの余白を取る。余白を引いた幅で、狭い配置になるかを判定し直す
         let { layout, cardWidth } = computeLayout(rawWidth, height, this.playerCount, slots);
-        if (layout === 'narrow') {
-            ({ layout, cardWidth } = computeLayout(rawWidth - JUMP_GUTTER, height, this.playerCount, slots));
-        }
         // ヒステリシス: 大きい配置・大きいカード幅へ変えるのは、幅が 24px 狭くても同じ結果になるときだけ。小さい方へはすぐ変える
         const current = this.layoutKey === '' ? null : { layout: /** @type {'wide' | 'standard' | 'narrow'} */ (this.layoutKey.split('-')[0]), cardWidth: Number(this.layoutKey.split('-')[1]) };
         if (current !== null) {
             const bigger = LAYOUT_RANK[layout] > LAYOUT_RANK[current.layout] || (layout === current.layout && cardWidth > current.cardWidth);
             if (bigger) {
-                let safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots);
-                if (safe.layout === 'narrow') {
-                    safe = { layout: 'narrow', cardWidth: computeLayout(rawWidth - LAYOUT_HYSTERESIS - JUMP_GUTTER, height, this.playerCount, slots).cardWidth };
-                }
+                const safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots);
                 if (safe.layout !== layout || safe.cardWidth !== cardWidth) {
                     ({ layout, cardWidth } = current);
                     // 現在の配置が今の幅でも収まるかを確かめる（収まらなければ、安全な方へ）
@@ -1836,28 +1825,7 @@ export class Game {
         }
         this.layoutKey = key;
         board.dataset.mjLayout = layout;
-        // ジャンプリンク（盤面の外にある）を広い配置で隠すために、<html> にも付ける
-        document.documentElement.dataset.mjLayout = layout;
         document.documentElement.style.setProperty('--mj-cw', `${cardWidth}px`);
-    }
-
-    /**
-     * 「Exploration field」と各プレイヤーの領域へのジャンプリンク（bga-jump-to。013 §8）。広い配置では全体が収まるので CSS で隠す。
-     *
-     * @param {number[]} ordered 領域の並び順のプレイヤー ID
-     */
-    setupJumpTo(ordered) {
-        const entries = [new BgaJumpTo.Entry(_('Exploration field'), 'mj-explore', { color: '#9cc3ff' })];
-        for (const playerId of ordered) {
-            const info = this.gamedatas.players?.[playerId] ?? {};
-            const name = typeof info.name === 'string' ? info.name : this.plainName(playerId);
-            const color = typeof info.color === 'string' ? `#${info.color}` : '#9cc3ff';
-            entries.push(new BgaJumpTo.Entry(name, `mj-player-${playerId}`, {
-                color,
-                backgroundImage: `url('${this.bga.players.getPlayerAvatarUrl(playerId, 32)}')`,
-            }));
-        }
-        new BgaJumpTo.Manager({ entries, element: this.bga.gameArea.getElement(), localStorageFoldedKey: 'minimumjourney-jumpto-folded' });
     }
 
     /**
@@ -2128,7 +2096,7 @@ export class Game {
     prepEntryCards(entry) {
         const attached = entry.attached ?? [];
         const host = this.toCard(entry.card, { stack: int(entry.order) * 2, sideways: entry.sideways === true, hasAttached: attached.length > 0 });
-        return [host, ...attached.map((a) => this.toCard(a, { attachedTo: int(host.id), stack: int(entry.order) * 2 - 1 }))];
+        return [host, ...attached.map((a) => this.toCard(a, { attachedTo: int(host.id), stack: int(entry.order) * 2 + 1 }))];
     }
 
     /**
@@ -2955,7 +2923,7 @@ export class Game {
         }
         const hostIndex = area.prep.getCards().findIndex((/** @type {MjCard} */ c) => c.id === hostId);
         const lastAttached = area.prep.getCards().reduce((/** @type {number} */ acc, /** @type {MjCard} */ c, /** @type {number} */ i) => (c.attachedTo === hostId ? i : acc), hostIndex);
-        await area.prep.addCard(this.toCard(args.card, { attachedTo: hostId, stack: (host?.card.stack ?? 0) - 1 }), { index: lastAttached + 1, fromElement: area.deck.getElement() });
+        await area.prep.addCard(this.toCard(args.card, { attachedTo: hostId, stack: (host?.card.stack ?? 0) + 1 }), { index: lastAttached + 1, fromElement: area.deck.getElement() });
     }
 
     /** ストップしたプレイヤーが山札の上から伏せた 1 枚（中身は誰にも見えない。N7） */
