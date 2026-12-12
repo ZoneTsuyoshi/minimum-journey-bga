@@ -14,6 +14,7 @@ BGA Studio に上げなくても、実際のクライアント（`src/modules/js
 ```bash
 npm run preview        # サーバーを起動し、開く URL を表示（ポートは PREVIEW_PORT、既定 8765）
 npm run preview:shots  # 全 fixture × 全サイズ × 2 テーマを撮影（約 3 分）
+npm run preview:check  # 拡大表示・ツールチップ・準備場・ジャンプリンクを機械的に検査（約 1 分。CI には入れない）
 npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 ```
 
@@ -22,6 +23,15 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 - 出力は `scripts/preview/out/<fixture>/<W>x<H>-<theme>.png`（見えている範囲）と `...-full.png`（ページ全体）。`out/` は `.gitignore` 済み。
 - ページのエラー（`pageerror`、`console.error`、リクエスト失敗、`data-error`）があると一覧を出して終了コード 1 になる。読み込みが終わると `<html data-ready="1">` が立つ。
 - 操作の記録: `performAction` は `console.log` され、`window.__mjActions` に積まれる。
+
+## 自動チェック（`npm run preview:check`）
+
+`scripts/preview/check-zoom.mjs`（仕様書 014 §9.2）。`preview:shots` と同じく Chrome（`CHROME_PATH`）と Playwright を使う。全カードの効果文を最長の英文（043 Runaway Transfer Pod。`CardTexts.php` から取り出す）に差し替えて、次を確かめる。失敗した項目の一覧を出して終了コード 1 にする。
+
+- マウス（1280×480・1280×800・1366×768・1440×900・1920×1080。fixture `4p-explore`・`4p-prep-late`）: 拡大表示の英文が切れない・画面内・ステータスバー（`#page-title`）の下・ホバーしたカードに重ならない。1280×480 は横並びの検査用の低い画面。
+- タッチ（390×844・768×1024。`4p-explore`）: 長押しで拡大が開き、指を離しても閉じず、「Tap the card to select it」が出て、拡大のタップでそのカードが選ばれる。選べるカードの単発タップは拡大せずに選ぶ。閉じるタップ・外側のタップは下の要素に届かない。
+- 全画面幅（360〜2560px。`4p-prep-late`）: 準備場が横にはみ出さない・ジャンプリンクが無い（どちらも I-21 の実装後に通る項目。I-21 のマージ前は失敗する）・`[title]` 属性が無い・ページが横にはみ出さない。
+- 引数: `--shots`（検査中の画面を `out/check/` に保存）、`--ignore-i21`（I-21 待ちの項目の失敗を終了コードに数えない。一覧には出す）。
 
 ## 固定データ
 
@@ -45,7 +55,8 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 - モバイルの境目は `MOBILE_MAX_WIDTH = 980`（`preview.js` と `shoot.mjs` の定数）。BGA の実際の境目は未確認。
 - `touch-device` は実際のタッチ検出（`navigator.maxTouchPoints`）で決める。幅を変えても切り替わらない（`touch=` で固定可）。撮影は 980px 未満でタッチ端末として開く。
-- トップバー・ステータスバーは固定表示（sticky）にしていない。ボタンやパネルの寸法・フォント・色は目安で、BGA の実物と一致しない。
+- ステータスバーは BGA の想定どおり `id="page-title"` で `position: sticky` にし、トップバー（高さ 50px。これも sticky）の下端に張り付かせている。BGA の実物で `#page-title` が sticky か、下端が何 px かは **未確認**（仕様書 014 §9.3 で作者が Studio で確かめる）。ボタンやパネルの寸法・フォント・色は目安で、BGA の実物と一致しない。
+- BGA のツールチップ（`addTooltip`）は模さない。文を要素の `data-pv-tooltip` に控えるだけで、画面には出ない（`title` 属性は使わない。014 §3）。
 - パネルの中身は `Game.js` が入れた要素だけ（BGA のアバター、時計、スコア欄などは無い）。
 - 翻訳（`_()`）は原文をそのまま返す。ログ、通知、手番の進行、サーバー側の処理は無い。`gamedatas.gamestate` は fixture から作る。
 - 画像・ライブラリは手元の `src/img/` と CDN の最新（1.x）を使う。
