@@ -117,7 +117,7 @@ const bga = {
         button.id = options.id;
       }
       if (options.tooltip !== undefined) {
-        button.title = options.tooltip;
+        button.dataset.pvTooltip = options.tooltip; // BGA の実物のツールチップは模さない。title は使わない（014 §3）
       }
       if (options.disabled === true) {
         button.disabled = true;
@@ -149,9 +149,13 @@ const bga = {
   },
   gameui: {
     bgaAnimationsActive: () => animations,
-    // 実際のツールチップは BGA の部品。プレビューでは title で代用する
+    // 実際のツールチップは BGA の部品。プレビューでは模さず、文を data 属性に控えるだけ（title は使わない。014 §3）
     addTooltip(/** @type {string} */ id, /** @type {string} */ help) {
-      document.getElementById(id)?.setAttribute('title', help);
+      const element = document.getElementById(id);
+      if (element === null) {
+        throw new Error(`addTooltip: id=${id} の要素がありません`);
+      }
+      element.dataset.pvTooltip = help;
     },
   },
 };

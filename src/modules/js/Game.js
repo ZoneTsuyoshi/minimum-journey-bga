@@ -1399,7 +1399,7 @@ function escapeHtml(text) {
  */
 function termHtml(key, withLabel = true) {
     const label = escapeHtml(termLabels()[key] ?? key);
-    const icon = `<span class="mj-icon mj-icon-${TEXT_ICONS[key] ?? key}" role="img" aria-label="${label}" title="${label}"></span>`;
+    const icon = `<span class="mj-icon mj-icon-${TEXT_ICONS[key] ?? key}" role="img" aria-label="${label}"></span>`;
     return withLabel ? `<span class="mj-term">${icon}${label}</span>` : icon;
 }
 
@@ -1575,6 +1575,17 @@ function fmt(text, values) {
 
 /** 終了時のデッキ一覧のカード ID を、盤面のカードと重ならないようにするずらし幅 */
 const FINAL_DECK_ID_OFFSET = 1000000;
+
+// 拡大表示の寸法（014 §2.2。px）
+const ZOOM_MAX_WIDTH = 360; // 画像の幅の上限（縦並び）
+const ZOOM_MIN_STACK_WIDTH = 220; // これ未満になるなら横並びにする
+const ZOOM_TEXT_WIDTH = 280; // 縦並びの英文の幅の基準
+const ZOOM_SIDE_IMAGE_WIDTH = 300; // 横並びの画像の幅の上限
+const ZOOM_SIDE_TEXT_WIDTH = 320; // 横並びの英文の幅の上限
+const ZOOM_SIDE_TEXT_MIN_WIDTH = 240; // 横並びの英文の幅の下限
+const ZOOM_MIN_WIDTH = 200; // カードの横に出すとき、空きに合わせて縮めてよい下限の幅
+const ZOOM_GAP = 8; // 画面の端・ホバーしたカードとの間隔
+const ZOOM_CARD_RATIO = 699 / 500; // 拡大画像の高さ / 幅
 /** 山札一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
 const DRAW_PILE_ID_OFFSET = 2000000;
 
@@ -1625,6 +1636,12 @@ export class Game {
         /** @type {ReturnType<typeof setTimeout> | null} */
         this.zoomTimer = null;
         this.zoomOpen = false;
+        /** @type {'mouse' | 'touch'} 開いている拡大表示の種類（開くときの pointerType で決める） */
+        this.zoomPointer = 'mouse';
+        /** 長押しで開いた指が、まだ離れていない */
+        this.zoomHeld = false;
+        /** 長押しの指を離した直後の click を 1 回消費する */
+        this.zoomSwallowClick = false;
         /** @type {{ id: number, cardNo: number, art: number }[] | null} 自分の山札の一覧（オプション 102。カード番号順。無効・観戦者は null） */
         this.myDrawPile = null;
         /** @type {HTMLElement | null} */
@@ -2051,6 +2068,10 @@ export class Game {
         // 数値はパネルだけに出す（013 §4）
         const panel = this.bga.playerPanels.getElement(playerId);
         panel.insertAdjacentHTML('beforeend', `<div class="mj-panel">${this.statsHtml(playerId)}</div>`);
+        // 数値の説明は BGA のツールチップで出す（title は使わない。014 §3）。要素は setup で 1 度だけ作る
+        for (const node of panel.querySelectorAll('.mj-stat[id]')) {
+            this.bga.gameui.addTooltip(node.id, /** @type {HTMLElement} */ (node).dataset.mjTip ?? '', '');
+        }
 
         this.describe(el('mj-facedown'), _('Face-down cards drawn when stopping: not counted, not revealed'));
         this.describe(el('mj-charm'), _('Charm'), false);
@@ -2120,9 +2141,12 @@ export class Game {
                     <h3 class="mj-player-name${isDimColor(name) ? ' mj-name-dim' : ''}">${name}</h3>
                     <span class="mj-label">${_('Final deck')} <span class="mj-final-deck-count">(${cards.length})</span></span>
                 </div>
-                ${this.tieSummaryHtml(summary)}
+                ${this.tieSummaryHtml(playerId, summary)}
                 <div id="mj-final-deck-${playerId}" class="mj-final-deck"></div>
             </section>`);
+        if (summary !== undefined) {
+            this.bga.gameui.addTooltip(`mj-tie-summary-${playerId}`, _('Tie-breakers, in order: Unknown Region, then fewer Laniakea, Virgo, Milky Way, Solar System cards'), '');
+        }
         const stock = new BgaCards.LineStock(this.cardsManager, document.getElementById(`mj-final-deck-${playerId}`), { gap: '4px', wrap: 'wrap' });
         stock.addCards(cards.map((c) => this.toCard({ ...c, id: FINAL_DECK_ID_OFFSET + int(c.id) })));
     }
@@ -2130,16 +2154,17 @@ export class Game {
     /**
      * 同点処理の内訳（未確認帯域の獲得と、デッキの各シンボルの枚数。001 §9-3 の優先順）。地球は同点処理に使わないので薄く表示する。
      *
+     * @param {number} playerId
      * @param {{ unknown: boolean, laniakea: number, virgo: number, milkyWay: number, solar: number, earth: number } | undefined} summary
      * @returns {string}
      */
-    tieSummaryHtml(summary) {
+    tieSummaryHtml(playerId, summary) {
         if (summary === undefined) {
             return '';
         }
         const item = (/** @type {string} */ key, /** @type {string} */ value, unused = false) =>
             `<span class="mj-tie-item${unused ? ' mj-tie-unused' : ''}">${termHtml(key, false)}<b>${value}</b></span>`;
-        return `<div class="mj-tie-summary" title="${escapeHtml(_('Tie-breakers, in order: Unknown Region, then fewer Laniakea, Virgo, Milky Way, Solar System cards'))}">`
+        return `<div id="mj-tie-summary-${playerId}" class="mj-tie-summary">`
             + item('unknown', summary.unknown ? '✓' : '–')
             + item('laniakea', String(summary.laniakea))
             + item('virgo', String(summary.virgo))
@@ -2256,7 +2281,7 @@ export class Game {
      */
     statsHtml(playerId) {
         const stat = (/** @type {string} */ key, /** @type {string} */ title, /** @type {string} */ inner, hidden = false) =>
-            `<span class="mj-stat" data-mj-pid="${playerId}" data-mj-stat="${key}" title="${title}"${hidden ? ' hidden' : ''}>${inner}</span>`;
+            `<span id="mj-stat-${playerId}-${key}" class="mj-stat" data-mj-pid="${playerId}" data-mj-stat="${key}" data-mj-tip="${escapeHtml(title)}"${hidden ? ' hidden' : ''}>${inner}</span>`;
         const icon = (/** @type {string} */ name, /** @type {string} */ label) =>
             `<span class="mj-icon mj-icon-${name}" role="img" aria-label="${label}"></span>`;
         // 小さなカード形のアイコン（準備枚数）
@@ -2374,7 +2399,7 @@ export class Game {
         div.querySelector('.mj-lock')?.remove();
         if (locked) {
             const text = _('Locked by Laser Sight: other players cannot acquire this card');
-            div.insertAdjacentHTML('beforeend', `<span class="mj-lock" title="${text}" aria-label="${text}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg></span>`);
+            div.insertAdjacentHTML('beforeend', `<span class="mj-lock" role="img" aria-label="${text}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg></span>`);
         }
     }
 
@@ -2390,7 +2415,8 @@ export class Game {
             div.dataset.mjKey = spriteKey(card.cardNo, card.art);
             // 英語名を代替テキストにする（009 §6、§11）
             const info = this.cardInfo[card.cardNo];
-            div.setAttribute('aria-label', info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : info.name);
+            div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : info.name)
+                + (card.sideways === true ? `, ${_('Sideways: power and effects are ignored')}` : ''));
             div.setAttribute('role', 'img');
         }
         // 準備場の重なり順: 後からめくったカードほど前（上）
@@ -2399,7 +2425,7 @@ export class Game {
         div.classList.toggle('mj-attached', card.attachedTo !== undefined && card.attachedTo !== null);
         div.classList.toggle('mj-has-attached', card.hasAttached === true);
         if (card.sideways === true) {
-            div.insertAdjacentHTML('beforeend', `<span class="mj-sideways-mark" title="${_('Sideways: power and effects are ignored')}"></span>`);
+            div.insertAdjacentHTML('beforeend', `<span class="mj-sideways-mark" aria-hidden="true"></span>`);
         }
     }
 
@@ -2499,7 +2525,7 @@ export class Game {
                 this.lastPointerType = event.pointerType;
                 const cardEl = cardOf(event.target);
                 if (event.pointerType !== 'mouse' && cardEl !== null) {
-                    this.scheduleZoom(cardEl, 500); // 長押し
+                    this.scheduleZoom(cardEl, 500, true); // 長押し。指が離れるまでが「長押し中」
                 }
             });
             for (const type of ['pointerup', 'pointercancel', 'pointermove']) {
@@ -2510,22 +2536,60 @@ export class Game {
                 });
             }
         }
-        // タッチ: 選択できないカードはタップでも開く。開いている間は、どこをタップしても閉じる
+        // タッチ: 選択できないカードはタップでも開く。開いている間は、どこをタップしても閉じる（下の要素には通さない。014 §2.3）
         // 選べるカードの拡大は、拡大をタップするとそのカードを選ぶ
         document.addEventListener('click', (event) => {
+            if (this.zoomSwallowClick) {
+                // 長押しで拡大を開いた指を離したときの click は、閉じずに消費する
+                this.zoomSwallowClick = false;
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
             if (this.zoomOpen) {
                 const target = this.zoomCard;
                 const onZoom = event.target instanceof Element && event.target.closest('#mj-zoom') !== null;
                 this.hideZoom();
-                if (onZoom && target !== null && target.isConnected && target.classList.contains('mj-selectable')) {
-                    event.stopPropagation();
+                if (this.lastPointerType === 'mouse') {
+                    return; // マウスのクリックは、盤面の操作としてそのまま通す
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (onZoom && target !== null && target.isConnected && this.isSelectableCard(target)) {
                     target.click();
                 }
                 return;
             }
             const cardEl = cardOf(event.target);
-            if (this.lastPointerType !== 'mouse' && cardEl !== null && !cardEl.classList.contains('mj-selectable')) {
+            if (this.lastPointerType !== 'mouse' && cardEl !== null && !this.isSelectableCard(cardEl)) {
                 this.showZoom(cardEl);
+            }
+        }, true);
+        // 長押しの指がまだ離れていないことの印。離れた直後の click を 1 回だけ消費する
+        document.addEventListener('pointerdown', () => {
+            this.zoomSwallowClick = false;
+        }, true);
+        for (const type of ['pointerup', 'pointercancel']) {
+            document.addEventListener(type, () => {
+                if (this.zoomHeld) {
+                    this.zoomHeld = false;
+                    this.zoomSwallowClick = true;
+                }
+            }, true);
+        }
+        // 開いている間にスクロール・回転・リサイズしたら閉じる（拡大表示は fixed でカードから離れてしまう）。拡大表示の中のスクロールは除く
+        document.addEventListener('scroll', (event) => {
+            if (this.zoomOpen && !(event.target instanceof Element && event.target.closest('#mj-zoom') !== null)) {
+                this.hideZoom();
+            }
+        }, true);
+        for (const type of ['resize', 'orientationchange']) {
+            window.addEventListener(type, () => this.hideZoom());
+        }
+        // タッチの長押しでブラウザのメニュー・文字選択を出さない（マウスの右クリックは妨げない）
+        document.addEventListener('contextmenu', (event) => {
+            if (this.lastPointerType !== 'mouse' && cardOf(event.target) !== null) {
+                event.preventDefault();
             }
         }, true);
 
@@ -2549,10 +2613,14 @@ export class Game {
     /**
      * @param {HTMLElement} cardEl
      * @param {number} delay ミリ秒
+     * @param {boolean} [held] 長押し（開いた時点で指がまだ離れていない）
      */
-    scheduleZoom(cardEl, delay) {
+    scheduleZoom(cardEl, delay, held = false) {
         this.cancelZoomTimer();
-        this.zoomTimer = setTimeout(() => this.showZoom(cardEl), delay);
+        this.zoomTimer = setTimeout(() => {
+            this.showZoom(cardEl);
+            this.zoomHeld = held && this.zoomOpen;
+        }, delay);
     }
 
     cancelZoomTimer() {
@@ -2560,6 +2628,37 @@ export class Game {
             clearTimeout(this.zoomTimer);
             this.zoomTimer = null;
         }
+    }
+
+    /**
+     * 選べるカードか。bga-cards は選べる状態のクラスをカード本体でなく面（.bga-cards_card-side）に付けるので、子孫も見る（014 §2.3）。
+     *
+     * @param {HTMLElement} cardEl
+     * @returns {boolean}
+     */
+    isSelectableCard(cardEl) {
+        const selector = '.mj-selectable, .mj-selected';
+        return cardEl.matches(selector) || cardEl.querySelector(selector) !== null;
+    }
+
+    /**
+     * 拡大表示に足す、カードの状態の説明（014 §3）。
+     *
+     * @param {HTMLElement} cardEl
+     * @returns {string} HTML
+     */
+    zoomStateHtml(cardEl) {
+        const lines = [];
+        if (cardEl.classList.contains('mj-locked')) {
+            lines.push(_('Locked by Laser Sight: other players cannot acquire this card'));
+        }
+        if (cardEl.classList.contains('mj-sideways')) {
+            lines.push(_('Sideways: power and effects are ignored'));
+        }
+        if (cardEl.classList.contains('mj-has-attached')) {
+            lines.push(_('The attached card is placed beside this card: its power, effects and symbols are added to this card'));
+        }
+        return lines.map((line) => `<p class="mj-tip-effect mj-tip-state">${escapeHtml(line)}</p>`).join('');
     }
 
     /**
@@ -2585,29 +2684,128 @@ export class Game {
         image.style.setProperty('--mj-rows', String(sheet.rows));
         image.style.setProperty('--mj-col', String(pos.col));
         image.style.setProperty('--mj-row', String(pos.row));
-        const selectable = cardEl.classList.contains('mj-selectable');
+        const touch = this.lastPointerType !== 'mouse';
+        const selectable = this.isSelectableCard(cardEl);
         this.zoomCard = selectable ? cardEl : null;
+        this.zoomPointer = touch ? 'touch' : 'mouse';
         text.innerHTML = this.getCardTooltipHtml(int(key.slice(0, 2)))
-            + (selectable ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
+            + this.zoomStateHtml(cardEl)
+            + (selectable && touch ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
 
         // 上部のステータスバー（[Explore] などのボタン）を隠さない
         const bar = document.getElementById('page-title');
         const barBottom = bar === null ? 0 : Math.max(0, bar.getBoundingClientRect().bottom);
-        const minTop = Math.max(8, barBottom + 8);
+        const minTop = Math.max(ZOOM_GAP, barBottom + ZOOM_GAP);
         // 見えている範囲（window.innerHeight）から、拡大表示の高さの上限を決める。
         // CSS の 100vh は iOS でツールバーを引いた高さより大きく、下が画面外に切れるため使わない
         const viewWidth = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
-        const available = Math.max(0, window.innerHeight - minTop - 8);
+        const available = Math.max(0, window.innerHeight - minTop - ZOOM_GAP);
+        const rect = cardEl.getBoundingClientRect();
+
+        // 測るために画面の外で出す
+        zoom.dataset.mjPointer = this.zoomPointer;
         zoom.style.setProperty('--mj-avail', `${available}px`);
+        zoom.style.visibility = 'hidden';
+        zoom.style.left = '-9999px';
+        zoom.style.top = '0px';
         zoom.hidden = false;
         zoom.setAttribute('aria-hidden', 'false');
-        const rect = cardEl.getBoundingClientRect();
-        const zoomRect = zoom.getBoundingClientRect();
-        const left = Math.min(Math.max(8, rect.left + rect.width / 2 - zoomRect.width / 2), viewWidth - zoomRect.width - 8);
-        const top = Math.min(Math.max(minTop, rect.top + rect.height / 2 - zoomRect.height / 2), Math.max(minTop, window.innerHeight - zoomRect.height - 8));
+
+        // 横の位置: マウスはホバーしたカードの右（足りなければ左）。入らなければ空きの広い側で幅を縮める
+        let size = this.layoutZoom(zoom, image, text, viewWidth - ZOOM_GAP * 2, available, viewWidth);
+        /** @type {'right' | 'left' | 'center' | 'above' | 'below'} */
+        let place = 'center';
+        if (!touch) {
+            const spaceRight = viewWidth - ZOOM_GAP - (rect.right + ZOOM_GAP);
+            const spaceLeft = rect.left - ZOOM_GAP - ZOOM_GAP;
+            if (size.width <= spaceRight) {
+                place = 'right';
+            } else if (size.width <= spaceLeft) {
+                place = 'left';
+            } else if (Math.max(spaceRight, spaceLeft) >= ZOOM_MIN_WIDTH) {
+                place = spaceRight >= spaceLeft ? 'right' : 'left';
+                size = this.layoutZoom(zoom, image, text, Math.max(spaceRight, spaceLeft), available, viewWidth);
+            } else {
+                place = rect.top - minTop >= window.innerHeight - ZOOM_GAP - rect.bottom ? 'above' : 'below';
+            }
+        }
+        let left = Math.min(Math.max(ZOOM_GAP, rect.left + rect.width / 2 - size.width / 2), viewWidth - size.width - ZOOM_GAP);
+        if (place === 'right') {
+            left = rect.right + ZOOM_GAP;
+        } else if (place === 'left') {
+            left = rect.left - ZOOM_GAP - size.width;
+        }
+        let top = rect.top + rect.height / 2 - size.height / 2;
+        if (place === 'above') {
+            top = rect.top - ZOOM_GAP - size.height;
+        } else if (place === 'below') {
+            top = rect.bottom + ZOOM_GAP;
+        }
+        top = Math.min(Math.max(minTop, top), Math.max(minTop, window.innerHeight - size.height - ZOOM_GAP));
         zoom.style.left = `${left}px`;
         zoom.style.top = `${top}px`;
+        zoom.style.visibility = '';
         this.zoomOpen = true;
+    }
+
+    /**
+     * 拡大表示の寸法を決める（014 §2.2）。英文の高さを測って、縦並び（画像の下に英文）か横並び（画像の右に英文）を選ぶ。
+     * 画面の外に置いた状態で呼ぶ。
+     *
+     * @param {HTMLElement} zoom
+     * @param {HTMLElement} image
+     * @param {HTMLElement} text
+     * @param {number} maxWidth 拡大表示の幅の上限
+     * @param {number} available 使える高さ
+     * @param {number} viewWidth
+     * @returns {{ width: number, height: number }}
+     */
+    layoutZoom(zoom, image, text, maxWidth, available, viewWidth) {
+        zoom.style.maxHeight = 'none';
+        text.classList.remove('mj-zoom-text-scroll');
+        /** @param {number} width 英文の欄の幅 */
+        const measure = (width) => {
+            text.style.width = `${width}px`;
+            return text.offsetHeight;
+        };
+        /** @param {'stack' | 'side'} layout @param {number} zw 画像の幅 @param {number} tw 英文の欄の幅 */
+        const apply = (layout, zw, tw) => {
+            zoom.dataset.mjZoomLayout = layout;
+            zoom.style.setProperty('--mj-zw', `${zw}px`);
+            zoom.style.width = `${layout === 'stack' ? Math.max(zw, tw) : zw + tw}px`;
+            return measure(tw);
+        };
+
+        // 縦並び: 画像の幅は、英文の高さを引いた残りの高さから決める。英文の幅は画像の幅で変わるので、数回やり直す
+        let zw = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth);
+        let tw = Math.min(maxWidth, Math.max(zw, Math.min(ZOOM_TEXT_WIDTH, viewWidth * 0.94)));
+        let textHeight = apply('stack', zw, tw);
+        for (let i = 0; i < 3; i++) {
+            const next = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth, (available - textHeight) / ZOOM_CARD_RATIO);
+            if (Math.abs(next - zw) < 1) {
+                break;
+            }
+            zw = next;
+            tw = Math.min(maxWidth, Math.max(zw, Math.min(ZOOM_TEXT_WIDTH, viewWidth * 0.94)));
+            textHeight = apply('stack', zw, tw);
+        }
+        if (zw >= ZOOM_MIN_STACK_WIDTH && zw * ZOOM_CARD_RATIO + textHeight <= available + 1) {
+            zoom.style.maxHeight = '';
+            return { width: Math.max(zw, tw), height: zw * ZOOM_CARD_RATIO + textHeight };
+        }
+
+        // 横並び: 画像の左に画像、右に英文
+        zw = Math.max(140, Math.min(ZOOM_SIDE_IMAGE_WIDTH, available / ZOOM_CARD_RATIO, maxWidth - ZOOM_SIDE_TEXT_MIN_WIDTH));
+        tw = Math.max(ZOOM_SIDE_TEXT_MIN_WIDTH, Math.min(ZOOM_SIDE_TEXT_WIDTH, viewWidth - ZOOM_GAP * 2 - zw, maxWidth - zw));
+        textHeight = apply('side', zw, tw);
+        const imageHeight = zw * ZOOM_CARD_RATIO;
+        if (textHeight > available) {
+            // それでも入らない: 英文の欄だけ縦にスクロールできるようにする（タッチ）
+            text.classList.add('mj-zoom-text-scroll');
+            textHeight = available;
+        }
+        zoom.style.maxHeight = '';
+        return { width: zw + tw, height: Math.max(imageHeight, textHeight) };
     }
 
     hideZoom() {
@@ -2618,6 +2816,7 @@ export class Game {
             zoom.setAttribute('aria-hidden', 'true');
         }
         this.zoomOpen = false;
+        this.zoomHeld = false;
         this.zoomCard = null;
     }
 
