@@ -1,69 +1,101 @@
-// スプライトの並び順の規則（仕様書 009 第 4.1・4.2・4.5 節）。build-sprites.mjs と check-sprites.mjs が共用する純関数。
-// 副作用（ファイル読み書き）は持たない。
+// スプライトの並び順の規則（仕様書 019 §3）。build-sprites.mjs・import-revised-faces.mjs・check-sprites.mjs が共用する純関数と定数。
+// 副作用（ファイル読み書き）は持たない。Game.js の SHEETS と同じ値を持ち、check-sprites.mjs が突き合わせる。
+//
+// セルの番号（face index）は 019 §3.2 の固定の並びで、**追記だけ**にする（一度出したら動かさない）。
+// 印刷の ID が付け替わっても face index は動かない（typeId から決まる。019 §3.3）。
 
-/** start シートの並び（4 列×5 行。左上から右へ行ごとに詰める） */
-export const START_KEYS = [
-  '01_1', '01_2', '01_3', '01_4',
-  '02_1', '02_2', '02_3', '02_4',
-  '02_5', '02_6', '02_7', '02_8',
-  '03_1', '03_2', '03_3', '03_4',
-  '56', '57', '58', 'rev',
+/** 面の数（STANDARD の 79 面 + 裏面）。ABYSS は 80 から追記する（5C。019 §3.8） */
+export const FACE_COUNT = 80;
+/** 裏面の face index */
+export const FACE_BACK = 27;
+
+/**
+ * typeId（018 の登録簿）→ face index の割り当て。絵柄違い（国旗・乗組員・初期探査船）は連続したセルで、先頭と枚数を持つ。
+ * `key` は scripts/card-registry.json の key と一致しなければならない（取り込みが検査する）。
+ * @type {{ typeId: number, key: string, first: number, count: number }[]}
+ */
+export const FACE_RANGES = [
+  { typeId: 1, key: 'flag', first: 0, count: 6 },
+  { typeId: 2, key: 'crew', first: 6, count: 12 },
+  { typeId: 3, key: 'starter_ship', first: 18, count: 6 },
+  { typeId: 56, key: 'unknown', first: 24, count: 1 },
+  { typeId: 57, key: 'safe_voyage_charm', first: 25, count: 1 },
+  { typeId: 58, key: 'ward_charm', first: 26, count: 1 },
+  // 28〜79: 漂流カード 52 枚。登録簿の typeId 4〜55 の順（印刷の ID の順ではない）
+  ...Array.from({ length: 52 }, (_, i) => ({ typeId: i + 4, key: '', first: 28 + i, count: 1 })),
 ];
 
-/** 漂流カード 004〜055 のキー（2 桁ゼロ埋め） */
-export const DRIFT_KEYS = Array.from({ length: 52 }, (_, i) => String(i + 4).padStart(2, '0'));
+/** 絵柄違いの枚数（国旗 6・乗組員 12・初期探査船 6）。typeId → 枚数 */
+export const ART_COUNTS = new Map(FACE_RANGES.filter((r) => r.count > 1).map((r) => [r.typeId, r.count]));
 
-/** スプライトキー 72 個（原本のファイル名から拡張子を除いたもの）。出力順もこの順 */
-export const CARD_KEYS = [...START_KEYS, ...DRIFT_KEYS];
+/** セルの寸法（019 §3.4） */
+export const CELLS = {
+  base: { w: 300, h: 419 },
+  zoom: { w: 400, h: 559 },
+};
 
-/** 解像度ごとのセル寸法とシート定義（シートの寸法は cols/rows とセルから決まる） */
-export const TIERS = {
+/**
+ * シートの分け方（019 §3.4）。`set` は取り込みの単位（standard。5C で abyss を足す）。
+ * 各シートは face index の連続した範囲 [first, first + count) を、cols 列で左上から行ごとに詰める。
+ */
+export const SHEET_PLAN = {
   base: {
-    cell: { w: 300, h: 419 },
-    sheets: {
-      start: { file: 'cards_start.webp', cols: 4, rows: 5 },
-      drift: { file: 'cards_drift.webp', cols: 13, rows: 4 },
-    },
+    cell: CELLS.base,
+    sheets: [
+      { name: 'start', set: 'standard', file: 'cards_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+      { name: 'drift_a', set: 'standard', file: 'cards_drift_a.webp', first: 28, count: 26, cols: 13, rows: 2 },
+      { name: 'drift_b', set: 'standard', file: 'cards_drift_b.webp', first: 54, count: 26, cols: 13, rows: 2 },
+    ],
   },
   zoom: {
-    cell: { w: 500, h: 699 },
-    sheets: {
-      start: { file: 'cards_zoom_start.webp', cols: 4, rows: 5 },
-      drift_a: { file: 'cards_zoom_drift_a.webp', cols: 6, rows: 5 },
-      drift_b: { file: 'cards_zoom_drift_b.webp', cols: 6, rows: 4 },
-    },
+    cell: CELLS.zoom,
+    sheets: [
+      { name: 'start', set: 'standard', file: 'cards_zoom_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+      { name: 'drift_a', set: 'standard', file: 'cards_zoom_drift_a.webp', first: 28, count: 26, cols: 6, rows: 5 },
+      { name: 'drift_b', set: 'standard', file: 'cards_zoom_drift_b.webp', first: 54, count: 26, cols: 6, rows: 5 },
+    ],
   },
 };
 
 /** シートの寸法（px） */
 export function sheetSize(tier, sheet) {
-  const t = TIERS[tier];
-  const s = t.sheets[sheet];
-  return { w: s.cols * t.cell.w, h: s.rows * t.cell.h };
+  const cell = SHEET_PLAN[tier].cell;
+  return { w: sheet.cols * cell.w, h: sheet.rows * cell.h };
 }
 
 /**
- * スプライトキー → 指定解像度でのシート・列・行。
- * @param {string} key スプライトキー（'01_1'、'04'、'rev' など）
+ * face index → 指定解像度でのシート・列・行。範囲外は例外（JS 側は裏面にする）。
+ * @param {number} faceIndex
  * @param {'base'|'zoom'} tier
- * @returns {{sheet: string, col: number, row: number}}
+ * @returns {{sheet: string, file: string, col: number, row: number}}
  */
-export function cardPosition(key, tier) {
-  const i = START_KEYS.indexOf(key);
-  if (i >= 0) return { sheet: 'start', col: i % 4, row: Math.floor(i / 4) };
-  if (!/^\d{2}$/.test(key)) throw new Error(`未知のスプライトキー: ${key}`);
-  const n = Number(key) - 4;
-  if (!Number.isInteger(n) || n < 0 || n >= 52) throw new Error(`未知のスプライトキー: ${key}`);
-  if (tier === 'base') return { sheet: 'drift', col: n % 13, row: Math.floor(n / 13) };
-  if (tier === 'zoom') {
-    if (n < 30) return { sheet: 'drift_a', col: n % 6, row: Math.floor(n / 6) };
-    const m = n - 30;
-    return { sheet: 'drift_b', col: m % 6, row: Math.floor(m / 6) };
+export function faceCell(faceIndex, tier) {
+  const plan = SHEET_PLAN[tier];
+  if (plan === undefined) throw new Error(`未知の解像度: ${tier}`);
+  if (!Number.isInteger(faceIndex)) throw new Error(`face index が整数ではありません: ${faceIndex}`);
+  for (const sheet of plan.sheets) {
+    if (faceIndex >= sheet.first && faceIndex < sheet.first + sheet.count) {
+      const n = faceIndex - sheet.first;
+      return { sheet: sheet.name, file: sheet.file, col: n % sheet.cols, row: Math.floor(n / sheet.cols) };
+    }
   }
-  throw new Error(`未知の解像度: ${tier}`);
+  throw new Error(`未知の face index: ${faceIndex}`);
 }
 
-// ---- アイコン（第 4.5 節） ----
+/**
+ * typeId と絵柄（1 始まり。絵柄のないカードは 0 か 1）→ face index。未知の typeId は null。
+ * @param {number} typeId
+ * @param {number} [art]
+ * @returns {number | null}
+ */
+export function faceIndexOf(typeId, art = 1) {
+  const range = FACE_RANGES.find((r) => r.typeId === typeId);
+  if (range === undefined) return null;
+  const offset = Math.min(Math.max(art, 1), range.count) - 1;
+  return range.first + offset;
+}
+
+// ---- 旧いアイコンのシート（初版の `data/icons/*.svg` から。パネルの記号・用語の札が使う。I-26 で mj-ti に切り替わるまで残す） ----
 
 export const ICON_FILE = 'icons.webp';
 /** SVG の viewBox の 1 単位 = 5 px（sharp の density 360 = 5 倍） */
@@ -111,6 +143,50 @@ export function iconCells() {
   ICON_LABELS.forEach(([name, src], i) => {
     const c = ICON_LABEL_CELL;
     out[name] = { src, kind: 'label', x: (i % c.cols) * c.w, y: baseY + Math.floor(i / c.cols) * c.h, w: c.w, h: c.h };
+  });
+  return out;
+}
+
+// ---- 文中アイコンのシート（019 §3.7。revision の build/textless/inline/*.svg 39 個） ----
+
+export const INLINE_ICON_FILE = 'icons_inline.webp';
+/** セル 64×64、8 列×5 行（512×320。40 セル）。可逆の WebP */
+export const INLINE_ICON_CELL = 64;
+export const INLINE_ICON_COLS = 8;
+export const INLINE_ICON_ROWS = 5;
+export const INLINE_ICON_SHEET = { w: INLINE_ICON_COLS * INLINE_ICON_CELL, h: INLINE_ICON_ROWS * INLINE_ICON_CELL };
+
+/**
+ * 文中アイコンの名前（icon_tokens.csv の en 列。SVG のファイル名）。並びがそのままセルの順序で、**追記だけ**にする。
+ * 取り込みは inline/ の SVG の集合がこの一覧と一致することを検査する（足りない・余るは失敗）。
+ */
+export const INLINE_ICON_NAMES = [
+  'Abyss', 'Amulet', 'Common', 'Cost', 'CostChange', 'Crew', 'Cube', 'Dice',
+  'Docked', 'Earth', 'ExploreStart', 'Exploring', 'Fame', 'FameChange', 'Flag', 'FogToken',
+  'Forbidden', 'Gold', 'Individual', 'Laniakea', 'LockToken', 'MilkyWay', 'OnAppraise', 'OnBanish',
+  'OnDock', 'OnDraw', 'OnGain', 'OnReturn', 'Power', 'PowerChange', 'ReturnDock', 'Sanctuary',
+  'Ship', 'Solar', 'Taboo', 'TesseraToken', 'Unknown', 'Virgo', 'Weight',
+];
+
+/** STANDARD の効果文に必ず要るトークン（019 §5.4）。取り込みが inline/ にあることを検査する */
+export const INLINE_ICONS_REQUIRED = [
+  'Power', 'Cost', 'Fame', 'Earth', 'Solar', 'MilkyWay', 'Virgo', 'Laniakea', 'Unknown', 'Amulet',
+  'Flag', 'Crew', 'OnDraw', 'PowerChange', 'FameChange', 'Exploring', 'ExploreStart',
+];
+
+/** CSS のクラス名に使う名前（PowerChange → power-change） */
+export function inlineIconClass(name) {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+}
+
+/** 文中アイコンのセル（名前 → {col, row, x, y}） */
+export function inlineIconCells() {
+  /** @type {Record<string, {col: number, row: number, x: number, y: number}>} */
+  const out = {};
+  INLINE_ICON_NAMES.forEach((name, i) => {
+    const col = i % INLINE_ICON_COLS;
+    const row = Math.floor(i / INLINE_ICON_COLS);
+    out[name] = { col, row, x: col * INLINE_ICON_CELL, y: row * INLINE_ICON_CELL };
   });
   return out;
 }

@@ -85,6 +85,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | T-022 | ABYSS の UI（予定） | `specs/022-*.md` | T-019, T-021 | 未着手 |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
 | I-22b | 改訂版のカードデータの取り込み（`scripts/import-revised-cards.mjs`、生成された `CardDefinitions`・`CardTexts`・`CardKey`、発動条件と優先度を持つデータの形、`check:cards` の作り直し。エンジンの挙動は変えない） | 018 §3・§4・§12-2 | I-22a | 完了（#87。統合用のブランチ `feat/revised-5a` に入れる） |
+| I-25 | 改訂版のスプライトの取り込み（`scripts/import-revised-faces.mjs`、80 セルのスプライトをコミット、`FaceCells.php` と `cardInfo.face`、`check:sprites` の作り直し。文字の重ねは I-26） | 019 §2・§3 | I-22a、文字なしの画像 | 完了（#88。統合用のブランチ `feat/revised-5a` に入れる） |
 | I-23〜I-28 | 5A の実装（カード定義と ID の移行／優先度エンジン／効果の差分／スプライト生成／カード面の文字／英語の用語／テストと `check:cards`・チュートリアル台本の見直し）。ID は予定 | 015 §6.3 | T-018, T-019 | 未着手 |
 
 ## ユーザー側の準備事項

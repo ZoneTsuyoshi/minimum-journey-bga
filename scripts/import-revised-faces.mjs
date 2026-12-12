@@ -1,0 +1,536 @@
+// 改訂版（revision リポジトリ）の文字なしのカード画像・文中アイコンを検査して取り込み、スプライトを作る（仕様書 019 §2.2・§3。I-25）。
+//
+//   node scripts/import-revised-faces.mjs --source <revision のチェックアウト> [--textless <フォルダ>] [--set standard] [--check]
+//
+// 入力: <source>/build/textless/{standard/*.png, layout.json, inline/*.svg}（--textless で差し替え可）、
+//       <source>/build/png/back/drift.png（裏面）、<source>/build/png/en/standard/*.png（文字入り。文字が残っていないことの検査の比較相手）、
+//       <source>/data/card_renumber.csv・data/en/cards.csv、<source>/build/fonts/。ほかに scripts/card-registry.json（018 の登録簿）。
+// 出力: src/img/cards_*.webp・icons_inline.webp、scripts/data/sprite-manifest.json・revised-source.json、src/modules/php/Material/FaceCells.php。
+// --check は検査だけを行い、何も書かない。--set abyss は 5C（未実装。019 §3.8）。
+// `data/` には何も足さない。revision のリポジトリには書き込まない（読むだけ）。
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { parseCsvObjects } from './lib/csv.mjs';
+import {
+  FACE_BACK, FACE_COUNT, FACE_RANGES, INLINE_ICON_NAMES, INLINE_ICONS_REQUIRED, INLINE_ICON_COLS, INLINE_ICON_ROWS, INLINE_ICON_CELL, INLINE_ICON_FILE,
+  faceCell,
+} from './lib/sprite-layout.mjs';
+import { buildFaceSprites, buildInlineIcons, DEFAULT_QUALITY } from './build-sprites.mjs';
+import { checkSprites, DEFAULT_MANIFEST } from './check-sprites.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// ---- 定数（019 §1.2・§2.2） ----
+
+const IMAGE = { w: 756, h: 1056 };
+/** 語の 10 種（019 §1.2。表記は layout.json の `s` を正とする） */
+const WORD_KINDS = new Set(['FIRST', 'LAST', 'MIN', 'MAX', 'R≧2', 'ONLY', 'WAIT', 'MUST', 'COPY', 'ANY']);
+/** 文字入りの画像との差とみなす画素の差（RGBA の各チャンネルの最大。圧縮のゆれは 0 なので小さくてよい） */
+const DIFF_THRESHOLD = 8;
+/** 文字の領域の外側に許す余白（px。字の輪郭の滲み・イタリックのはみ出し）と、所属名の縁（halo）の余白 */
+const REGION_PAD = 6;
+const AFF_PAD = 14;
+/** 領域の中で、文字が消えた（文字入りとの差がある）とみなす最小の画素数 */
+const MIN_REMOVED_PIXELS = { name: 100, text1: 100, text2: 100, flavor: 100, aff: 50, word: 20 };
+/** 文字の領域の輝度の標準偏差が、全面の中央値の何倍＋定数まで許されるか（文字が残っていると大きくなる） */
+const STD_FACTOR = 1.05;
+const STD_SLACK = 1;
+/** 取り込みに使う書体（019 §2.1 の R4。ファイル名の末尾） */
+const REQUIRED_FONTS = ['BarlowSemiCondensed-Medium.ttf', 'BarlowSemiCondensed-ExtraBold.ttf', 'Spectral-SemiBoldItalic.ttf', 'ChakraPetch-Bold.ttf', 'Tektur[wdth,wght].ttf'];
+
+// ---- 引数 ----
+
+function parseArgs(argv) {
+  const opts = {
+    source: process.env.REVISION_DIR, textless: undefined, set: 'standard', check: false,
+    registry: path.join(root, 'scripts/card-registry.json'),
+    out: path.join(root, 'src/img'),
+    manifest: DEFAULT_MANIFEST,
+    sourceJson: path.join(root, 'scripts/data/revised-source.json'),
+    cellsOut: path.join(root, 'src/modules/php/Material/FaceCells.php'),
+    sourceCommit: undefined, date: undefined, quality: DEFAULT_QUALITY, finalCheck: true,
+  };
+  const value = (/** @type {number} */ i) => {
+    if (argv[i + 1] === undefined) throw new Error(`${argv[i]} に値がありません`);
+    return argv[i + 1];
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--source') opts.source = value(i++);
+    else if (a === '--textless') opts.textless = path.resolve(value(i++));
+    else if (a === '--set') opts.set = value(i++);
+    else if (a === '--check') opts.check = true;
+    else if (a === '--registry') opts.registry = path.resolve(value(i++));
+    else if (a === '--out') opts.out = path.resolve(value(i++));
+    else if (a === '--manifest') opts.manifest = path.resolve(value(i++));
+    else if (a === '--source-json') opts.sourceJson = path.resolve(value(i++));
+    else if (a === '--cells-out') opts.cellsOut = path.resolve(value(i++));
+    else if (a === '--source-commit') opts.sourceCommit = value(i++);
+    else if (a === '--date') opts.date = value(i++);
+    else if (a === '--quality') opts.quality = Number(value(i++));
+    else if (a === '--no-final-check') opts.finalCheck = false; // テスト用: 出力先が src/img でないときの check-sprites を省く
+    else throw new Error(`不明なオプション: ${a}`);
+  }
+  return opts;
+}
+
+const sha = (/** @type {Buffer} */ buffer) => createHash('sha256').update(buffer).digest('hex');
+const list = (/** @type {string} */ dir, /** @type {string} */ ext) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(ext)).sort() : []);
+
+// ---- 領域（layout.json） ----
+
+/** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
+
+/** 文字の領域の一覧 [種類, 矩形]。語は字数と大きさから見積もった箱（中心 ± ）。 */
+function textRegions(/** @type {any} */ card) {
+  /** @type {[string, Rect][]} */
+  const regions = [];
+  for (const k of ['name', 'text1', 'text2', 'flavor']) {
+    if (card[k] !== undefined) regions.push([k, { x: card[k].x - REGION_PAD, y: card[k].y - REGION_PAD, w: card[k].w + 2 * REGION_PAD, h: card[k].h + 2 * REGION_PAD }]);
+  }
+  for (const a of card.aff_names ?? []) {
+    regions.push(['aff', { x: a.x - AFF_PAD, y: a.y - AFF_PAD, w: a.w + 2 * AFF_PAD, h: a.h + 2 * AFF_PAD }]);
+  }
+  for (const w of card.words ?? []) {
+    const hw = (w.size_px * [...w.s].length * 0.9) / 2 + AFF_PAD;
+    const hh = w.size_px * 0.8 + AFF_PAD;
+    regions.push(['word', { x: w.center_x - hw, y: w.mid_y - hh, w: 2 * hw, h: 2 * hh }]);
+  }
+  return regions;
+}
+
+const inside = (/** @type {number} */ x, /** @type {number} */ y, /** @type {Rect} */ r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+/** 文字入りとの差の画素を、領域の内側・外側に分けて数える。領域の内側は種類ごと */
+function diffCounts(/** @type {Buffer} */ a, /** @type {Buffer} */ b, /** @type {[string, Rect][]} */ regions) {
+  /** @type {Record<string, number>} */
+  const insideCount = {};
+  let outside = 0;
+  let first = null;
+  for (let y = 0; y < IMAGE.h; y++) {
+    for (let x = 0; x < IMAGE.w; x++) {
+      const i = (y * IMAGE.w + x) * 4;
+      let d = 0;
+      for (let k = 0; k < 4; k++) d = Math.max(d, Math.abs(a[i + k] - b[i + k]));
+      if (d <= DIFF_THRESHOLD) continue;
+      const hit = regions.find(([, r]) => inside(x, y, r));
+      if (hit === undefined) {
+        outside++;
+        first ??= [x, y];
+      } else {
+        insideCount[hit[0]] = (insideCount[hit[0]] ?? 0) + 1;
+      }
+    }
+  }
+  return { insideCount, outside, first };
+}
+
+function lumaStd(/** @type {Buffer} */ buf, /** @type {Rect} */ r) {
+  let n = 0;
+  let s = 0;
+  let s2 = 0;
+  for (let y = Math.floor(r.y); y < Math.ceil(r.y + r.h); y++) {
+    for (let x = Math.floor(r.x); x < Math.ceil(r.x + r.w); x++) {
+      const i = (y * IMAGE.w + x) * 4;
+      const l = 0.299 * buf[i] + 0.587 * buf[i + 1] + 0.114 * buf[i + 2];
+      n++;
+      s += l;
+      s2 += l * l;
+    }
+  }
+  const mean = s / n;
+  return Math.sqrt(Math.max(0, s2 / n - mean * mean));
+}
+
+const median = (/** @type {number[]} */ xs) => {
+  const sorted = [...xs].sort((p, q) => p - q);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+
+// ---- 検査と取り込み ----
+
+/**
+ * @param {ReturnType<typeof parseArgs>} opts
+ */
+async function run(opts) {
+  if (opts.source === undefined || opts.source === '') {
+    console.error('使い方: node scripts/import-revised-faces.mjs --source <revision のチェックアウト> [--textless <フォルダ>] [--check]');
+    process.exit(2);
+  }
+  if (opts.set !== 'standard') {
+    console.error(`--set ${opts.set} は未対応です（ABYSS は 5C。019 §3.8）`);
+    process.exit(2);
+  }
+  const source = path.resolve(opts.source);
+  const textless = opts.textless ?? path.join(source, 'build/textless');
+  const errors = [];
+  /** @param {string} message */
+  const fail = (message) => errors.push(message);
+  const need = (/** @type {string} */ file) => {
+    if (!existsSync(file)) {
+      console.error(`入力が見つかりません: ${file}`);
+      process.exit(2);
+    }
+    return file;
+  };
+
+  // revision のコミット（git の外のテスト用には --source-commit で渡す）
+  let commit = opts.sourceCommit;
+  if (commit === undefined) {
+    try {
+      commit = execFileSync('git', ['-C', source, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    } catch {
+      console.error(`revision のコミットを読めません（git -C ${source} rev-parse HEAD）。git の外のときは --source-commit を渡してください`);
+      process.exit(2);
+    }
+  }
+  if (!/^[0-9a-f]{40}$/.test(commit)) fail(`revision のコミットが 40 桁の 16 進数ではありません: ${commit}`);
+
+  const registry = JSON.parse(readFileSync(need(opts.registry), 'utf8'));
+  /** @type {Map<number, { typeId: number, key: string, lastId: string }>} */
+  const byType = new Map(registry.cards.map((/** @type {any} */ c) => [c.typeId, c]));
+  const layout = JSON.parse(readFileSync(need(path.join(textless, 'layout.json')), 'utf8'));
+  const renumberRows = parseCsvObjects(readFileSync(need(path.join(source, 'data/card_renumber.csv')), 'utf8'));
+
+  // ---- 期待する面の一覧（face index の順。typeId → 印刷の ID → ファイル名） ----
+  /** @type {{ face: number, typeId: number, art: number, id: string, file: string }[]} */
+  const faces = [];
+  for (const range of FACE_RANGES) {
+    const entry = byType.get(range.typeId);
+    if (entry === undefined) {
+      fail(`登録簿に typeId ${range.typeId} がありません`);
+      continue;
+    }
+    if (range.key !== '' && entry.key !== range.key) fail(`登録簿の typeId ${range.typeId} の key が ${entry.key}（sprite-layout は ${range.key}）です`);
+    if (!/^\d{3}$/.test(entry.lastId)) fail(`登録簿の typeId ${range.typeId} の lastId が 3 桁の数字ではありません: ${entry.lastId}`);
+    for (let n = 0; n < range.count; n++) {
+      const art = n + 1;
+      // 絵柄違いは `101-1`（国旗・初期探査船）・`102-01`（乗組員。2 桁）。ほかは `<ID>`
+      const id = range.count === 1 ? entry.lastId : `${entry.lastId}-${entry.key === 'crew' ? String(art).padStart(2, '0') : art}`;
+      faces.push({ face: range.first + n, typeId: range.typeId, art, id, file: path.join(textless, 'standard', `${id}.png`) });
+    }
+  }
+  faces.sort((p, q) => p.face - q.face);
+  if (faces.length !== FACE_COUNT - 1 || faces.some((f, i) => f.face !== (i < FACE_BACK ? i : i + 1))) fail('面の一覧が face index の並びになりません（FACE_RANGES を確かめてください）');
+
+  // ---- ID の対応（card_renumber.csv。019 §3.3） ----
+  const renumberById = new Map(renumberRows.map((r) => [r.id, r.v1]));
+  for (const [typeId, entry] of byType) {
+    const v1 = renumberById.get(entry.lastId);
+    if (v1 === undefined) fail(`card_renumber.csv に印刷の ID ${entry.lastId}（typeId ${typeId} ${entry.key}）がありません。先に import:cards を実行してください（登録簿の lastId の更新）`);
+    else if (v1 !== '' && Number(v1) !== typeId) fail(`印刷の ID ${entry.lastId} は card_renumber.csv で v1 ${v1}（typeId ${Number(v1)}）ですが、登録簿は typeId ${typeId} です`);
+  }
+  const lastIds = new Map();
+  for (const entry of byType.values()) lastIds.set(entry.lastId, (lastIds.get(entry.lastId) ?? 0) + 1);
+  for (const [id, n] of lastIds) if (n > 1) fail(`印刷の ID ${id} が登録簿で複数の typeId に当たります`);
+
+  // ---- 枚数・ファイル名 ----
+  const wantNames = faces.map((f) => `${f.id}.png`).sort();
+  const gotNames = list(need(path.join(textless, 'standard')), '.png');
+  const missing = wantNames.filter((n) => !gotNames.includes(n));
+  const extra = gotNames.filter((n) => !wantNames.includes(n));
+  if (gotNames.length !== FACE_COUNT - 1) fail(`standard/ の PNG が ${gotNames.length} 枚です（想定 ${FACE_COUNT - 1}）`);
+  if (missing.length > 0 || extra.length > 0) fail(`standard/ のファイル名が登録簿と一致しません。欠け: [${missing}] 余り: [${extra}]`);
+  const backFile = need(path.join(source, 'build/png/back/drift.png'));
+
+  // ---- layout.json の領域 ----
+  const cards = layout.cards ?? {};
+  const layoutKeys = Object.keys(cards).filter((k) => cards[k].part === 'standard').sort();
+  const layoutMissing = wantNames.map((n) => n.slice(0, -4)).filter((k) => !layoutKeys.includes(k));
+  const layoutExtra = layoutKeys.filter((k) => !wantNames.includes(`${k}.png`));
+  if (layoutMissing.length > 0 || layoutExtra.length > 0) fail(`layout.json の cards（standard）のキーが PNG と一致しません。欠け: [${layoutMissing}] 余り: [${layoutExtra}]`);
+  if (existsSync(path.join(textless, 'abyss'))) {
+    const abyssKeys = Object.keys(cards).filter((k) => cards[k].part === 'abyss').sort();
+    const abyssFiles = list(path.join(textless, 'abyss'), '.png').map((f) => f.slice(0, -4));
+    if (JSON.stringify(abyssKeys) !== JSON.stringify(abyssFiles)) console.warn('警告: layout.json の abyss のキーと abyss/ の PNG が一致しません（5C で扱う）');
+  }
+  // 共通の値（019 §1.2・§4.3）: 全カードで同じこと
+  /** @type {Record<string, any>} */
+  const common = { name: null, text1: null, text2: null, flavor: null, aff: null };
+  /** @type {Record<string, { color: string, halo: string }>} */
+  const affColors = {};
+  const rectOf = (/** @type {any} */ r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, mid_y: r.mid_y, align: r.align });
+  for (const [key, card] of Object.entries(cards)) {
+    for (const k of ['name', 'text1', 'text2', 'flavor']) {
+      if (card[k] === undefined) {
+        if (k === 'name' || k === 'flavor') fail(`layout.json ${key}: ${k} がありません`);
+        continue;
+      }
+      const r = rectOf(card[k]);
+      if (r.x < 0 || r.y < 0 || r.x + r.w > IMAGE.w || r.y + r.h > IMAGE.h) fail(`layout.json ${key}: ${k} の矩形が画像の外に出ています`);
+      if (common[k] === null) common[k] = r;
+      else if (JSON.stringify(common[k]) !== JSON.stringify(r)) fail(`layout.json ${key}: ${k} の矩形が他のカードと違います（共通の値のはずです）`);
+    }
+    if (card.text1 !== undefined && card.text2 !== undefined && card.text1.y + card.text1.h > card.text2.y) fail(`layout.json ${key}: 効果文の 2 段が重なっています`);
+    if (card.text2 !== undefined && card.text1 === undefined) fail(`layout.json ${key}: text2 だけがあります`);
+    for (const a of card.aff_names ?? []) {
+      const r = { x: a.x, y: a.y, w: a.w, h: a.h, baseline_y: a.baseline_y, size_px: a.size_px, letter_spacing_px: a.letter_spacing_px, halo_px: a.halo_px };
+      if (a.x < 0 || a.y < 0 || a.x + a.w > IMAGE.w || a.y + a.h > IMAGE.h) fail(`layout.json ${key}: 所属名の矩形が画像の外に出ています`);
+      if (common.aff === null) common.aff = r;
+      else if (JSON.stringify(common.aff) !== JSON.stringify(r)) fail(`layout.json ${key}: 所属名の位置・大きさが他のカードと違います（共通の値のはずです）`);
+      const prev = affColors[a.s];
+      if (prev === undefined) affColors[a.s] = { color: a.color, halo: a.halo_color };
+      else if (prev.color !== a.color || prev.halo !== a.halo_color) fail(`layout.json ${key}: 所属 ${a.s} の色が他のカードと違います`);
+    }
+    for (const w of card.words ?? []) {
+      if (!WORD_KINDS.has(w.s)) fail(`layout.json ${key}: 語 ${JSON.stringify(w.s)} は想定の 10 種に入っていません`);
+      if (!(w.size_px > 0) || w.center_x < 0 || w.center_x > IMAGE.w || w.mid_y < 0 || w.mid_y > IMAGE.h) fail(`layout.json ${key}: 語の位置・大きさが画像の外です`);
+    }
+    if ((card.words ?? []).length > 1) fail(`layout.json ${key}: 語が 2 つ以上あります（1 枚に 1 つの想定）`);
+  }
+  const noAff = layoutKeys.filter((k) => cards[k].aff_names === undefined || cards[k].aff_names.length === 0);
+  if (noAff.length !== 1 || noAff[0] !== '151') fail(`所属名の無いカードが [${noAff}] です（想定は 151 だけ）`);
+  if (Object.keys(affColors).length > 8) fail(`所属名の色の組が ${Object.keys(affColors).length} 組です（想定は 8 組以下）`);
+
+  // ---- 書体・文中アイコン ----
+  const fontDir = path.join(source, 'build/fonts');
+  const fonts = existsSync(fontDir) ? readdirSync(fontDir) : [];
+  for (const f of REQUIRED_FONTS) if (!fonts.some((n) => n.endsWith(f))) fail(`書体がありません: build/fonts/*${f}`);
+  const inlineDir = path.join(textless, 'inline');
+  const svgNames = list(need(inlineDir), '.svg').map((f) => f.slice(0, -4));
+  const iconMissing = INLINE_ICON_NAMES.filter((n) => !svgNames.includes(n));
+  const iconExtra = svgNames.filter((n) => !INLINE_ICON_NAMES.includes(n));
+  if (iconMissing.length > 0 || iconExtra.length > 0) {
+    fail(`inline/ の SVG が sprite-layout の INLINE_ICON_NAMES と一致しません。欠け: [${iconMissing}] 余り（INLINE_ICON_NAMES に追記してください）: [${iconExtra}]`);
+  }
+  for (const n of INLINE_ICONS_REQUIRED) if (!svgNames.includes(n)) fail(`STANDARD に要る文中アイコンがありません: ${n}`);
+  const enCards = parseCsvObjects(readFileSync(need(path.join(source, 'data/en/cards.csv')), 'utf8'));
+  const usedTokens = new Set();
+  for (const row of enCards) for (const col of ['e1', 'e2']) for (const m of (row[col] ?? '').matchAll(/\[(\w+)\]/g)) usedTokens.add(m[1]);
+  for (const t of usedTokens) if (!svgNames.includes(t)) fail(`効果文のトークン [${t}] の SVG が inline/ にありません`);
+  const svgBuffers = new Map();
+  for (const name of svgNames) {
+    const buf = readFileSync(path.join(inlineDir, `${name}.svg`));
+    const svg = buf.toString('utf8');
+    if (!/viewBox\s*=\s*["']0 0 100 100["']/.test(svg)) fail(`inline/${name}.svg の viewBox が 0 0 100 100 ではありません`);
+    if (/<text/i.test(svg)) console.warn(`警告: inline/${name}.svg は <text> を含みます（字の描画が実行する環境のフォントに依る。生成物を別の環境で作り直すと変わりうる）`);
+    for (const bad of [/<script/i, /<image/i, /(?:href|src)\s*=\s*["'](?!#)/i, /url\(\s*["']?(?!#)/i]) {
+      if (bad.test(svg)) fail(`inline/${name}.svg に使用できない要素・外部参照があります: ${bad}`);
+    }
+    svgBuffers.set(name, buf);
+  }
+
+  // ---- 寸法・形式 ----
+  const imageFiles = [...faces.map((f) => ({ label: `${f.id}.png`, file: f.file })), { label: 'back/drift.png', file: backFile }];
+  for (const { label, file } of imageFiles) {
+    if (!existsSync(file)) continue; // 欠けは上で報告済み
+    const meta = await sharp(file).metadata();
+    if (meta.width !== IMAGE.w || meta.height !== IMAGE.h) fail(`${label} の寸法が ${meta.width}x${meta.height} です（想定 ${IMAGE.w}x${IMAGE.h}）`);
+    if (meta.format !== 'png' || meta.channels !== 4 || !meta.hasAlpha) fail(`${label} が RGBA の PNG ではありません（${meta.format}・${meta.channels} チャンネル）`);
+  }
+
+  // ---- 文字が残っていないこと（019 §2.2） ----
+  /** @type {Record<string, number[]>} */
+  const stds = { name: [], text1: [], text2: [], flavor: [] };
+  /** @type {Map<string, Record<string, number>>} */
+  const cardStd = new Map();
+  /** @type {Record<string, number>} */
+  const minRemoved = {};
+  let maxOutside = 0;
+  if (errors.length === 0) {
+    for (const f of faces) {
+      const enFile = path.join(source, 'build/png/en/standard', `${f.id}.png`);
+      if (!existsSync(enFile)) {
+        fail(`文字入りの画像がありません（文字が残っていないことの検査の比較相手）: build/png/en/standard/${f.id}.png`);
+        continue;
+      }
+      const a = await sharp(f.file).raw().toBuffer();
+      const b = await sharp(enFile).raw().toBuffer();
+      if (a.length !== b.length) {
+        fail(`${f.id}.png と文字入りの画像の寸法が違います`);
+        continue;
+      }
+      const card = cards[f.id];
+      const regions = textRegions(card);
+      const { insideCount, outside, first } = diffCounts(a, b, regions);
+      maxOutside = Math.max(maxOutside, outside);
+      if (outside > 0) fail(`${f.id}.png: 文字の領域の外に、文字入りの画像との差が ${outside} 画素あります（最初は (${first}）。絵や枠が文字なし以外の変更をされています）`);
+      for (const [kind] of regions) {
+        const n = insideCount[kind] ?? 0;
+        // 同じ種類の領域が複数あるときは合計で見る
+        minRemoved[kind] = Math.min(minRemoved[kind] ?? Infinity, n);
+        if (n < MIN_REMOVED_PIXELS[/** @type {keyof typeof MIN_REMOVED_PIXELS} */ (kind)]) {
+          fail(`${f.id}.png: ${kind} の領域で文字入りとの差が ${n} 画素しかありません（文字が消えていない疑い）`);
+        }
+      }
+      const std = {};
+      for (const k of Object.keys(stds)) {
+        if (card[k] === undefined) continue;
+        const s = lumaStd(a, card[k]);
+        stds[k].push(s);
+        std[k] = s;
+      }
+      cardStd.set(f.id, std);
+    }
+    for (const [id, std] of cardStd) {
+      for (const [k, s] of Object.entries(std)) {
+        const limit = median(stds[k]) * STD_FACTOR + STD_SLACK;
+        if (s > limit) fail(`${id}.png: ${k} の領域の輝度のばらつき ${s.toFixed(1)} が中央値 ${median(stds[k]).toFixed(1)} を超えています（文字が残っている疑い）`);
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    console.error(`import-revised-faces: 検査に失敗しました（${errors.length} 件）`);
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+  }
+  console.log(`import-revised-faces: 検査 OK（面 ${faces.length} + 裏面 1、文中アイコン ${svgNames.length}、revision ${commit.slice(0, 7)}）`);
+  console.log(`  文字の領域の外の差: 最大 ${maxOutside} 画素。領域の中で文字が消えた画素の最小: ${Object.entries(minRemoved).map(([k, v]) => `${k} ${v}`).join('、')}`);
+  console.log(`  領域の輝度のばらつき（中央値）: ${Object.entries(stds).map(([k, v]) => `${k} ${median(v).toFixed(1)}`).join('、')}`);
+  if (opts.check) {
+    console.log('import-revised-faces: --check のため、何も書きません');
+    return;
+  }
+
+  // ---- 出力 ----
+  /** @type {Map<number, string>} */
+  const faceFiles = new Map(faces.map((f) => [f.face, f.file]));
+  faceFiles.set(FACE_BACK, backFile);
+  const tiers = await buildFaceSprites(faceFiles, opts.out, opts.quality);
+  /** @type {Map<string, string>} */
+  const svgFiles = new Map(svgNames.map((n) => [n, path.join(inlineDir, `${n}.svg`)]));
+  await buildInlineIcons(svgFiles, opts.out);
+
+  // マニフェスト（決定的。日付は入れない）
+  /** @type {Record<string, any>} */
+  const manifestFaces = {};
+  for (let face = 0; face < FACE_COUNT; face++) {
+    manifestFaces[face] = {};
+    for (const tier of ['base', 'zoom']) {
+      const { sheet, col, row } = faceCell(face, tier);
+      manifestFaces[face][tier] = { sheet, col, row };
+    }
+  }
+  const items = {};
+  INLINE_ICON_NAMES.forEach((name, i) => {
+    items[name] = { col: i % INLINE_ICON_COLS, row: Math.floor(i / INLINE_ICON_COLS) };
+  });
+  const manifest = {
+    version: 2,
+    source: { count: FACE_COUNT },
+    options: { quality: opts.quality },
+    tiers,
+    faces: manifestFaces,
+    inlineIcons: { file: INLINE_ICON_FILE, cell: INLINE_ICON_CELL, cols: INLINE_ICON_COLS, rows: INLINE_ICON_ROWS, items },
+  };
+  mkdirSync(path.dirname(opts.manifest), { recursive: true });
+  writeFileSync(opts.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
+
+  // 取り込みの記録。ハッシュを先、ファイル名を後にした 1 行の文字列にする（gitleaks の誤検知を避ける）
+  const hashLine = (/** @type {string} */ file, /** @type {string} */ name) => `${sha(readFileSync(file))}  ${name}`;
+  const record = {
+    version: 1,
+    source: { commit, importedAt: opts.date ?? new Date().toISOString().slice(0, 10) },
+    sets: {
+      standard: {
+        faces: [...faces.map((f) => hashLine(f.file, `standard/${f.id}.png`)), hashLine(backFile, 'back/drift.png')],
+        layout: [hashLine(path.join(textless, 'layout.json'), 'layout.json')],
+        inline: svgNames.map((n) => hashLine(path.join(inlineDir, `${n}.svg`), `inline/${n}.svg`)),
+        layoutCommon: { ...common, affColors },
+      },
+    },
+  };
+  // 入力が同じなら、前回の取り込みの日付を保つ（再実行で同じ出力になる）
+  if (existsSync(opts.sourceJson) && opts.date === undefined) {
+    try {
+      const prev = JSON.parse(readFileSync(opts.sourceJson, 'utf8'));
+      const same = JSON.stringify({ ...prev, source: { ...prev.source, importedAt: '' } }) === JSON.stringify({ ...record, source: { ...record.source, importedAt: '' } });
+      if (same) record.source.importedAt = prev.source.importedAt;
+    } catch { /* 読めなければ今日の日付 */ }
+  }
+  mkdirSync(path.dirname(opts.sourceJson), { recursive: true });
+  writeFileSync(opts.sourceJson, `${JSON.stringify(record, null, 2)}\n`);
+
+  // FaceCells.php
+  /** @type {Map<number, { text: string, row: number, x: number, y: number, size: number }[]>} */
+  const words = new Map();
+  for (const f of faces) {
+    const w = cards[f.id].words ?? [];
+    if (w.length > 0) words.set(f.typeId, w.map((/** @type {any} */ x) => ({ text: x.s, row: x.row, x: x.center_x, y: x.mid_y, size: x.size_px })));
+  }
+  writeFileSync(opts.cellsOut, faceCellsPhp(commit, words));
+
+  if (opts.finalCheck) {
+    const ok = await checkSprites({ out: opts.out, manifest: opts.manifest });
+    if (!ok) process.exit(1);
+  }
+}
+
+const phpString = (/** @type {string} */ s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+const phpFloat = (/** @type {number} */ n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+/** Material/FaceCells.php の中身（typeId → face と語。019 §3.3・§4.9） */
+function faceCellsPhp(/** @type {string} */ commit, /** @type {Map<number, { text: string, row: number, x: number, y: number, size: number }[]>} */ words) {
+  const lines = [];
+  for (const r of FACE_RANGES) lines.push(`        ${r.typeId} => ${r.first},`);
+  const wordLines = [];
+  for (const [typeId, ws] of [...words].sort((p, q) => p[0] - q[0])) {
+    const items = ws.map((w) => `['text' => ${phpString(w.text)}, 'row' => ${w.row}, 'x' => ${phpFloat(w.x)}, 'y' => ${phpFloat(w.y)}, 'size' => ${phpFloat(w.size)}]`);
+    wordLines.push(`        ${typeId} => [${items.join(', ')}],`);
+  }
+  return `<?php
+
+declare(strict_types=1);
+
+// phpcs:disable Generic.Files.LineLength
+// 生成物。手で編集しない。\`node scripts/import-revised-faces.mjs --source <revision のチェックアウト>\` で作る（019 §3.3）。
+// 取り込んだ revision のコミット: ${commit}（scripts/data/revised-source.json に面ごとの SHA-256 がある）
+
+namespace Bga\\Games\\MinimumJourney\\Material;
+
+/**
+ * カードの絵（スプライトのセル。face index）と、画像に重ねる語の値（019 §3.3・§4.9）。
+ * セルの番号は 019 §3.2 の固定の並びで、追記だけにする。印刷の ID が付け替わっても動かない。
+ */
+final class FaceCells
+{
+    /** 裏面の face index */
+    public const BACK = ${FACE_BACK};
+
+    /** @var array<int, int> typeId => 絵柄 1 の face index（国旗・乗組員・初期探査船は絵柄の数だけ連続したセル） */
+    private const FACES = [
+${lines.join('\n')}
+    ];
+
+    /** @var array<int, list<array{text: string, row: int, x: float, y: float, size: float}>> typeId => 語（効果アイコンの式の中の字。中心 x・y と大きさは設計寸法 756×1056 の px） */
+    private const WORDS = [
+${wordLines.join('\n')}
+    ];
+
+    /**
+     * typeId の絵柄 1 の face index。絵柄違いは \`face + (art - 1)\`。未知の typeId は null。
+     */
+    public static function face(int $typeId): ?int
+    {
+        return self::FACES[$typeId] ?? null;
+    }
+
+    /**
+     * @return list<array{text: string, row: int, x: float, y: float, size: float}> 語（無いカードは空）
+     */
+    public static function words(int $typeId): array
+    {
+        return self::WORDS[$typeId] ?? [];
+    }
+}
+`;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(`import-revised-faces: ${e.message}`);
+    process.exit(2);
+  }
+  run(opts).catch((e) => {
+    console.error(`import-revised-faces: ${e.message}`);
+    process.exit(1);
+  });
+}

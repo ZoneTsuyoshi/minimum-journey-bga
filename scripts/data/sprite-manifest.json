@@ -1,0 +1,1207 @@
+{
+  "version": 2,
+  "source": {
+    "count": 80
+  },
+  "options": {
+    "quality": 80
+  },
+  "tiers": {
+    "base": {
+      "cell": {
+        "w": 300,
+        "h": 419
+      },
+      "sheets": {
+        "start": {
+          "file": "cards_start.webp",
+          "w": 1800,
+          "h": 2095,
+          "cols": 6,
+          "rows": 5,
+          "first": 0,
+          "count": 28
+        },
+        "drift_a": {
+          "file": "cards_drift_a.webp",
+          "w": 3900,
+          "h": 838,
+          "cols": 13,
+          "rows": 2,
+          "first": 28,
+          "count": 26
+        },
+        "drift_b": {
+          "file": "cards_drift_b.webp",
+          "w": 3900,
+          "h": 838,
+          "cols": 13,
+          "rows": 2,
+          "first": 54,
+          "count": 26
+        }
+      }
+    },
+    "zoom": {
+      "cell": {
+        "w": 400,
+        "h": 559
+      },
+      "sheets": {
+        "start": {
+          "file": "cards_zoom_start.webp",
+          "w": 2400,
+          "h": 2795,
+          "cols": 6,
+          "rows": 5,
+          "first": 0,
+          "count": 28
+        },
+        "drift_a": {
+          "file": "cards_zoom_drift_a.webp",
+          "w": 2400,
+          "h": 2795,
+          "cols": 6,
+          "rows": 5,
+          "first": 28,
+          "count": 26
+        },
+        "drift_b": {
+          "file": "cards_zoom_drift_b.webp",
+          "w": 2400,
+          "h": 2795,
+          "cols": 6,
+          "rows": 5,
+          "first": 54,
+          "count": 26
+        }
+      }
+    }
+  },
+  "faces": {
+    "0": {
+      "base": {
+        "sheet": "start",
+        "col": 0,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 0,
+        "row": 0
+      }
+    },
+    "1": {
+      "base": {
+        "sheet": "start",
+        "col": 1,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 1,
+        "row": 0
+      }
+    },
+    "2": {
+      "base": {
+        "sheet": "start",
+        "col": 2,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 2,
+        "row": 0
+      }
+    },
+    "3": {
+      "base": {
+        "sheet": "start",
+        "col": 3,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 3,
+        "row": 0
+      }
+    },
+    "4": {
+      "base": {
+        "sheet": "start",
+        "col": 4,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 4,
+        "row": 0
+      }
+    },
+    "5": {
+      "base": {
+        "sheet": "start",
+        "col": 5,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 5,
+        "row": 0
+      }
+    },
+    "6": {
+      "base": {
+        "sheet": "start",
+        "col": 0,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 0,
+        "row": 1
+      }
+    },
+    "7": {
+      "base": {
+        "sheet": "start",
+        "col": 1,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 1,
+        "row": 1
+      }
+    },
+    "8": {
+      "base": {
+        "sheet": "start",
+        "col": 2,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 2,
+        "row": 1
+      }
+    },
+    "9": {
+      "base": {
+        "sheet": "start",
+        "col": 3,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 3,
+        "row": 1
+      }
+    },
+    "10": {
+      "base": {
+        "sheet": "start",
+        "col": 4,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 4,
+        "row": 1
+      }
+    },
+    "11": {
+      "base": {
+        "sheet": "start",
+        "col": 5,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 5,
+        "row": 1
+      }
+    },
+    "12": {
+      "base": {
+        "sheet": "start",
+        "col": 0,
+        "row": 2
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 0,
+        "row": 2
+      }
+    },
+    "13": {
+      "base": {
+        "sheet": "start",
+        "col": 1,
+        "row": 2
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 1,
+        "row": 2
+      }
+    },
+    "14": {
+      "base": {
+        "sheet": "start",
+        "col": 2,
+        "row": 2
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 2,
+        "row": 2
+      }
+    },
+    "15": {
+      "base": {
+        "sheet": "start",
+        "col": 3,
+        "row": 2
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 3,
+        "row": 2
+      }
+    },
+    "16": {
+      "base": {
+        "sheet": "start",
+        "col": 4,
+        "row": 2
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 4,
+        "row": 2
+      }
+    },
+    "17": {
+      "base": {
+        "sheet": "start",
+        "col": 5,
+        "row": 2
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 5,
+        "row": 2
+      }
+    },
+    "18": {
+      "base": {
+        "sheet": "start",
+        "col": 0,
+        "row": 3
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 0,
+        "row": 3
+      }
+    },
+    "19": {
+      "base": {
+        "sheet": "start",
+        "col": 1,
+        "row": 3
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 1,
+        "row": 3
+      }
+    },
+    "20": {
+      "base": {
+        "sheet": "start",
+        "col": 2,
+        "row": 3
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 2,
+        "row": 3
+      }
+    },
+    "21": {
+      "base": {
+        "sheet": "start",
+        "col": 3,
+        "row": 3
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 3,
+        "row": 3
+      }
+    },
+    "22": {
+      "base": {
+        "sheet": "start",
+        "col": 4,
+        "row": 3
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 4,
+        "row": 3
+      }
+    },
+    "23": {
+      "base": {
+        "sheet": "start",
+        "col": 5,
+        "row": 3
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 5,
+        "row": 3
+      }
+    },
+    "24": {
+      "base": {
+        "sheet": "start",
+        "col": 0,
+        "row": 4
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 0,
+        "row": 4
+      }
+    },
+    "25": {
+      "base": {
+        "sheet": "start",
+        "col": 1,
+        "row": 4
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 1,
+        "row": 4
+      }
+    },
+    "26": {
+      "base": {
+        "sheet": "start",
+        "col": 2,
+        "row": 4
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 2,
+        "row": 4
+      }
+    },
+    "27": {
+      "base": {
+        "sheet": "start",
+        "col": 3,
+        "row": 4
+      },
+      "zoom": {
+        "sheet": "start",
+        "col": 3,
+        "row": 4
+      }
+    },
+    "28": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 0,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 0,
+        "row": 0
+      }
+    },
+    "29": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 1,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 1,
+        "row": 0
+      }
+    },
+    "30": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 2,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 2,
+        "row": 0
+      }
+    },
+    "31": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 3,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 3,
+        "row": 0
+      }
+    },
+    "32": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 4,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 4,
+        "row": 0
+      }
+    },
+    "33": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 5,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 5,
+        "row": 0
+      }
+    },
+    "34": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 6,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 0,
+        "row": 1
+      }
+    },
+    "35": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 7,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 1,
+        "row": 1
+      }
+    },
+    "36": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 8,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 2,
+        "row": 1
+      }
+    },
+    "37": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 9,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 3,
+        "row": 1
+      }
+    },
+    "38": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 10,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 4,
+        "row": 1
+      }
+    },
+    "39": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 11,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 5,
+        "row": 1
+      }
+    },
+    "40": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 12,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 0,
+        "row": 2
+      }
+    },
+    "41": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 0,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 1,
+        "row": 2
+      }
+    },
+    "42": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 1,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 2,
+        "row": 2
+      }
+    },
+    "43": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 2,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 3,
+        "row": 2
+      }
+    },
+    "44": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 3,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 4,
+        "row": 2
+      }
+    },
+    "45": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 4,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 5,
+        "row": 2
+      }
+    },
+    "46": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 5,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 0,
+        "row": 3
+      }
+    },
+    "47": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 6,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 1,
+        "row": 3
+      }
+    },
+    "48": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 7,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 2,
+        "row": 3
+      }
+    },
+    "49": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 8,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 3,
+        "row": 3
+      }
+    },
+    "50": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 9,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 4,
+        "row": 3
+      }
+    },
+    "51": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 10,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 5,
+        "row": 3
+      }
+    },
+    "52": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 11,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 0,
+        "row": 4
+      }
+    },
+    "53": {
+      "base": {
+        "sheet": "drift_a",
+        "col": 12,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_a",
+        "col": 1,
+        "row": 4
+      }
+    },
+    "54": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 0,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 0,
+        "row": 0
+      }
+    },
+    "55": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 1,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 1,
+        "row": 0
+      }
+    },
+    "56": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 2,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 2,
+        "row": 0
+      }
+    },
+    "57": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 3,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 3,
+        "row": 0
+      }
+    },
+    "58": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 4,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 4,
+        "row": 0
+      }
+    },
+    "59": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 5,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 5,
+        "row": 0
+      }
+    },
+    "60": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 6,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 0,
+        "row": 1
+      }
+    },
+    "61": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 7,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 1,
+        "row": 1
+      }
+    },
+    "62": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 8,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 2,
+        "row": 1
+      }
+    },
+    "63": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 9,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 3,
+        "row": 1
+      }
+    },
+    "64": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 10,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 4,
+        "row": 1
+      }
+    },
+    "65": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 11,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 5,
+        "row": 1
+      }
+    },
+    "66": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 12,
+        "row": 0
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 0,
+        "row": 2
+      }
+    },
+    "67": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 0,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 1,
+        "row": 2
+      }
+    },
+    "68": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 1,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 2,
+        "row": 2
+      }
+    },
+    "69": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 2,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 3,
+        "row": 2
+      }
+    },
+    "70": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 3,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 4,
+        "row": 2
+      }
+    },
+    "71": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 4,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 5,
+        "row": 2
+      }
+    },
+    "72": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 5,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 0,
+        "row": 3
+      }
+    },
+    "73": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 6,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 1,
+        "row": 3
+      }
+    },
+    "74": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 7,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 2,
+        "row": 3
+      }
+    },
+    "75": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 8,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 3,
+        "row": 3
+      }
+    },
+    "76": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 9,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 4,
+        "row": 3
+      }
+    },
+    "77": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 10,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 5,
+        "row": 3
+      }
+    },
+    "78": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 11,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 0,
+        "row": 4
+      }
+    },
+    "79": {
+      "base": {
+        "sheet": "drift_b",
+        "col": 12,
+        "row": 1
+      },
+      "zoom": {
+        "sheet": "drift_b",
+        "col": 1,
+        "row": 4
+      }
+    }
+  },
+  "inlineIcons": {
+    "file": "icons_inline.webp",
+    "cell": 64,
+    "cols": 8,
+    "rows": 5,
+    "items": {
+      "Abyss": {
+        "col": 0,
+        "row": 0
+      },
+      "Amulet": {
+        "col": 1,
+        "row": 0
+      },
+      "Common": {
+        "col": 2,
+        "row": 0
+      },
+      "Cost": {
+        "col": 3,
+        "row": 0
+      },
+      "CostChange": {
+        "col": 4,
+        "row": 0
+      },
+      "Crew": {
+        "col": 5,
+        "row": 0
+      },
+      "Cube": {
+        "col": 6,
+        "row": 0
+      },
+      "Dice": {
+        "col": 7,
+        "row": 0
+      },
+      "Docked": {
+        "col": 0,
+        "row": 1
+      },
+      "Earth": {
+        "col": 1,
+        "row": 1
+      },
+      "ExploreStart": {
+        "col": 2,
+        "row": 1
+      },
+      "Exploring": {
+        "col": 3,
+        "row": 1
+      },
+      "Fame": {
+        "col": 4,
+        "row": 1
+      },
+      "FameChange": {
+        "col": 5,
+        "row": 1
+      },
+      "Flag": {
+        "col": 6,
+        "row": 1
+      },
+      "FogToken": {
+        "col": 7,
+        "row": 1
+      },
+      "Forbidden": {
+        "col": 0,
+        "row": 2
+      },
+      "Gold": {
+        "col": 1,
+        "row": 2
+      },
+      "Individual": {
+        "col": 2,
+        "row": 2
+      },
+      "Laniakea": {
+        "col": 3,
+        "row": 2
+      },
+      "LockToken": {
+        "col": 4,
+        "row": 2
+      },
+      "MilkyWay": {
+        "col": 5,
+        "row": 2
+      },
+      "OnAppraise": {
+        "col": 6,
+        "row": 2
+      },
+      "OnBanish": {
+        "col": 7,
+        "row": 2
+      },
+      "OnDock": {
+        "col": 0,
+        "row": 3
+      },
+      "OnDraw": {
+        "col": 1,
+        "row": 3
+      },
+      "OnGain": {
+        "col": 2,
+        "row": 3
+      },
+      "OnReturn": {
+        "col": 3,
+        "row": 3
+      },
+      "Power": {
+        "col": 4,
+        "row": 3
+      },
+      "PowerChange": {
+        "col": 5,
+        "row": 3
+      },
+      "ReturnDock": {
+        "col": 6,
+        "row": 3
+      },
+      "Sanctuary": {
+        "col": 7,
+        "row": 3
+      },
+      "Ship": {
+        "col": 0,
+        "row": 4
+      },
+      "Solar": {
+        "col": 1,
+        "row": 4
+      },
+      "Taboo": {
+        "col": 2,
+        "row": 4
+      },
+      "TesseraToken": {
+        "col": 3,
+        "row": 4
+      },
+      "Unknown": {
+        "col": 4,
+        "row": 4
+      },
+      "Virgo": {
+        "col": 5,
+        "row": 4
+      },
+      "Weight": {
+        "col": 6,
+        "row": 4
+      }
+    }
+  }
+}

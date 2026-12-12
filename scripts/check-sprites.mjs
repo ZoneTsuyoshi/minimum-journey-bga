@@ -1,21 +1,33 @@
-// スプライト生成物・背景画像の検査（仕様書 009 第 5.4 節、013 第 7 節）。生成はしない。
+// スプライト生成物・背景画像の検査（仕様書 009 第 5.4 節、013 第 7 節、019 §3.6）。生成はしない。
 // 使い方: npm run check:sprites [-- --out <dir>] [--manifest <path>]
+//
+// コミットされたスプライト（src/img/*.webp）と scripts/data/ の生成物だけで通る（revision が無い CI でも動く）。
+// revision の画像が要る検査（文字が残っていないこと・寸法・ID の対応）は import-revised-faces.mjs が取り込みの時に行う。
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
-  CARD_KEYS, TIERS, ICON_FILE, ICON_SHEET, cardPosition, sheetSize, iconCells,
+  SHEET_PLAN, FACE_COUNT, FACE_BACK, FACE_RANGES, ICON_FILE, ICON_SHEET, INLINE_ICON_FILE, INLINE_ICON_SHEET,
+  INLINE_ICON_NAMES, INLINE_ICON_COLS, INLINE_ICON_ROWS, INLINE_ICON_CELL, CELLS,
+  faceCell, sheetSize, inlineIconCells,
 } from './lib/sprite-layout.mjs';
+import { CSS_FILE, extractIconCss, generateIconCss } from './gen-icon-css.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MAX_FILE_BYTES = 2_000_000; // 1 ファイル 2 MB（A1。004 §2.9）
-const MAX_TOTAL_BYTES = 15_000_000; // 総量 15 MB
-const WARN_TOTAL_BYTES = 6_000_000; // 目標 6 MB
-const MAX_DIM = 4096;
+export const DEFAULT_MANIFEST = path.join(ROOT, 'scripts/data/sprite-manifest.json');
+const SOURCE_JSON = path.join(ROOT, 'scripts/data/revised-source.json');
+const FACE_CELLS_PHP = path.join(ROOT, 'src/modules/php/Material/FaceCells.php');
+const GAME_JS = path.join(ROOT, 'src/modules/js/Game.js');
+const MAX_FILE_BYTES = 2_000_000; // 1 ファイル 2 MB（自分たちで決めた基準。004 §2.9。GameArt の目安は 2 MB）
+const MAX_TOTAL_BYTES = 15_000_000; // 総量 15 MB（009 §1.1 の Checklist）
+const WARN_TOTAL_BYTES = 10_000_000; // 5A の目標 10 MB（019 §3.5。5C を足した後は 14 MB に直す）
+const MAX_DIM = 4096; // GameArt: モバイルで動かなくなる
 const BACKGROUND_FILE = 'background.webp';
 const WARN_BACKGROUND_BYTES = 300_000; // 背景は毎回読み込むので 300 KB 以下が目安
-const WARN_FILE_COUNT = 10; // img/README「fewer than 10 files」。Typically なので警告（009 §4.6）
+const WARN_FILE_COUNT = 12; // GameArt の「12 個」の目安（019 §3.5）
+const ALLOWED_SUBDIRS = ['abyss']; // 019 §3.8: 5C の ABYSS のシートの置き場（先読みされない）
 const NAME_RE = /^[A-Za-z0-9_]+\.webp$/;
 const IMAGE_EXT_RE = /\.(webp|png|jpe?g|gif|svg)$/i;
 
@@ -35,16 +47,36 @@ async function listFiles(dir, base = dir) {
   return out.sort();
 }
 
-export async function checkSprites({ out, manifest }) {
+/** Game.js の `const <name> = <式>;` の式を評価して返す（式は定数の連なりだけ）。無ければ null */
+function readJsConst(source, name) {
+  const m = new RegExp(`^const ${name} = ([\\s\\S]*?);(?:[ \\t]*//[^\\n]*)?\\n`, 'm').exec(source);
+  if (m === null) return null;
+  return vm.runInNewContext(`(${m[1]})`);
+}
+
+/** セルの中の格子点（5×5）の不透明度。used の不透明度が 0 でないことと、未使用セルが透明なことの検査に使う */
+function cellOpaque(raw, info, col, row, cw, ch) {
+  const stride = info.width * info.channels;
+  let opaque = 0;
+  for (let gy = 1; gy <= 5; gy++) {
+    for (let gx = 1; gx <= 5; gx++) {
+      const x = col * cw + Math.floor((cw * gx) / 6);
+      const y = row * ch + Math.floor((ch * gy) / 6);
+      if (raw[y * stride + x * info.channels + 3] > 0) opaque++;
+    }
+  }
+  return opaque;
+}
+
+export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out: path.join(ROOT, 'src/img') }) {
   const errors = [];
   const warnings = [];
   const rows = [];
 
-  // 期待するファイル（第 4.1 節の 5 枚と icons.webp、background.webp）
+  // 期待するファイル（カードのシート 6 枚、icons.webp、icons_inline.webp、background.webp）
   const expected = [];
-  for (const t of Object.values(TIERS)) for (const s of Object.values(t.sheets)) expected.push(s.file);
-  expected.push(ICON_FILE);
-  expected.push(BACKGROUND_FILE);
+  for (const t of Object.values(SHEET_PLAN)) for (const s of t.sheets) expected.push(s.file);
+  expected.push(ICON_FILE, INLINE_ICON_FILE, BACKGROUND_FILE);
 
   let m = null;
   try {
@@ -56,17 +88,16 @@ export async function checkSprites({ out, manifest }) {
   // ファイルの存在・余計な画像・ファイル名
   const present = await listFiles(out);
   for (const f of expected) if (!present.includes(f)) errors.push(`ファイルがありません: ${f}`);
-  const generatedLike = (f) => /^cards_[^/]*\.webp$/.test(f) || f === ICON_FILE || f === BACKGROUND_FILE || /(^|\/)cards_/.test(f);
+  const generatedLike = (f) => /(^|\/)cards_[^/]*\.webp$/.test(f) || f === ICON_FILE || f === INLINE_ICON_FILE || f === BACKGROUND_FILE;
   for (const f of present) {
-    if (expected.includes(f)) continue;
-    if (!IMAGE_EXT_RE.test(f)) continue;
+    if (expected.includes(f) || !IMAGE_EXT_RE.test(f)) continue;
+    if (f.startsWith('abyss/')) continue; // 5C が足す（019 §3.8）
     if (generatedLike(f)) errors.push(`余計な生成物があります: ${f}`);
     else warnings.push(`想定外の画像があります（手書き画像なら問題なし）: ${f}`);
   }
   for (const f of present) {
-    if (!IMAGE_EXT_RE.test(f)) continue;
+    if (!IMAGE_EXT_RE.test(f) || f.startsWith('abyss/')) continue;
     const ok = !f.includes('/') && NAME_RE.test(f);
-    // 手書き画像は他形式（png 等）もありうるので、生成物の命名規則だけをエラーにする
     if (!ok && generatedLike(f)) errors.push(`ファイル名が規則に合いません: ${f}`);
   }
 
@@ -92,74 +123,159 @@ export async function checkSprites({ out, manifest }) {
   }
   if (total > MAX_TOTAL_BYTES) errors.push(`総量 ${total} バイトが上限 ${MAX_TOTAL_BYTES} を超えています`);
   else if (total > WARN_TOTAL_BYTES) warnings.push(`総量 ${total} バイトが目標 ${WARN_TOTAL_BYTES} を超えています`);
-  // img/README: サブディレクトリ禁止（エラー）、ファイル数はおおむね 10 個未満（警告）
-  for (const f of present) if (f.includes('/')) errors.push(`img/ にサブディレクトリは使えません（BGA の制約）: ${f}`);
-  if (present.length >= WARN_FILE_COUNT) warnings.push(`img/ に ${present.length} 個のファイルがあります（BGA の目安は 10 個未満）`);
+  // サブディレクトリは abyss/ だけ許す（019 §3.8）。ファイル数は GameArt の目安（直下のファイルだけ数える）
+  for (const f of present) {
+    if (f.includes('/') && !ALLOWED_SUBDIRS.includes(f.split('/')[0])) errors.push(`img/ にサブディレクトリは使えません（abyss/ だけ可）: ${f}`);
+  }
+  const topLevel = present.filter((f) => !f.includes('/') && IMAGE_EXT_RE.test(f));
+  if (topLevel.length > WARN_FILE_COUNT) warnings.push(`img/ 直下に ${topLevel.length} 個のファイルがあります（GameArt の目安は ${WARN_FILE_COUNT} 個）`);
+
+  const dims = new Map(rows.map((r) => [r.f, r]));
+
+  // シートの実寸と、各セルが空でないこと（used は不透明、未使用は透明）
+  for (const [tierName, tier] of Object.entries(SHEET_PLAN)) {
+    for (const sheet of tier.sheets) {
+      const size = sheetSize(tierName, sheet);
+      const d = dims.get(sheet.file);
+      if (d === undefined) continue;
+      if (d.w !== size.w || d.h !== size.h) {
+        errors.push(`${sheet.file}: 実寸 ${d.w}x${d.h} が規則 ${size.w}x${size.h} と一致しません`);
+        continue;
+      }
+      const { data, info } = await sharp(path.join(out, sheet.file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (let n = 0; n < sheet.cols * sheet.rows; n++) {
+        const col = n % sheet.cols;
+        const row = Math.floor(n / sheet.cols);
+        const opaque = cellOpaque(data, info, col, row, tier.cell.w, tier.cell.h);
+        if (n < sheet.count && opaque < 20) errors.push(`${sheet.file}: face ${sheet.first + n}（${col},${row}）のセルがほぼ空です`);
+        if (n >= sheet.count && opaque > 0) errors.push(`${sheet.file}: 未使用のセル（${col},${row}）が透明ではありません`);
+      }
+    }
+  }
+  const iconDim = dims.get(ICON_FILE);
+  if (iconDim && (iconDim.w !== ICON_SHEET.w || iconDim.h !== ICON_SHEET.h)) errors.push(`${ICON_FILE}: 実寸 ${iconDim.w}x${iconDim.h} が規則 ${ICON_SHEET.w}x${ICON_SHEET.h} と一致しません`);
+  const inlineDim = dims.get(INLINE_ICON_FILE);
+  if (inlineDim && (inlineDim.w !== INLINE_ICON_SHEET.w || inlineDim.h !== INLINE_ICON_SHEET.h)) {
+    errors.push(`${INLINE_ICON_FILE}: 実寸 ${inlineDim.w}x${inlineDim.h} が規則 ${INLINE_ICON_SHEET.w}x${INLINE_ICON_SHEET.h} と一致しません`);
+  }
+  if (inlineDim) {
+    const { data, info } = await sharp(path.join(out, INLINE_ICON_FILE)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const cells = inlineIconCells();
+    for (const [name, c] of Object.entries(cells)) {
+      if (cellOpaque(data, info, c.col, c.row, INLINE_ICON_CELL, INLINE_ICON_CELL) < 3) errors.push(`${INLINE_ICON_FILE}: ${name} のセルがほぼ空です`);
+    }
+    for (let n = INLINE_ICON_NAMES.length; n < INLINE_ICON_COLS * INLINE_ICON_ROWS; n++) {
+      if (cellOpaque(data, info, n % INLINE_ICON_COLS, Math.floor(n / INLINE_ICON_COLS), INLINE_ICON_CELL, INLINE_ICON_CELL) > 0) errors.push(`${INLINE_ICON_FILE}: 未使用のセル ${n} が透明ではありません`);
+    }
+  }
+
+  // 規則そのものの整合（面の数・重複・範囲）
+  const seen = new Set();
+  for (let face = 0; face < FACE_COUNT; face++) {
+    for (const tierName of Object.keys(SHEET_PLAN)) {
+      const pos = faceCell(face, tierName);
+      const sheet = SHEET_PLAN[tierName].sheets.find((s) => s.name === pos.sheet);
+      if (!sheet || pos.col < 0 || pos.col >= sheet.cols || pos.row < 0 || pos.row >= sheet.rows) errors.push(`face ${face}（${tierName}）がシートの範囲外です`);
+      const id = `${tierName}/${pos.sheet}/${pos.col}/${pos.row}`;
+      if (seen.has(id)) errors.push(`セルが重複しています: ${id}（face ${face}）`);
+      seen.add(id);
+    }
+  }
+  const covered = SHEET_PLAN.base.sheets.reduce((n, s) => n + s.count, 0);
+  if (covered !== FACE_COUNT || SHEET_PLAN.zoom.sheets.reduce((n, s) => n + s.count, 0) !== FACE_COUNT) errors.push(`シートの収録数の合計が FACE_COUNT（${FACE_COUNT}）と一致しません`);
+  const rangeCount = FACE_RANGES.reduce((n, r) => n + r.count, 0) + 1; // + 裏面
+  if (rangeCount !== FACE_COUNT) errors.push(`FACE_RANGES の面の数（裏面を含め ${rangeCount}）が FACE_COUNT（${FACE_COUNT}）と一致しません`);
 
   // マニフェストの整合
   if (m) {
-    const dims = new Map(rows.map((r) => [r.f, r]));
-    if (m.version !== 1) errors.push(`manifest.version が 1 ではありません: ${m.version}`);
-    if (m.source?.count !== 72) errors.push(`manifest.source.count が 72 ではありません: ${m.source?.count}`);
-    for (const [tierName, tier] of Object.entries(TIERS)) {
+    if (m.version !== 2) errors.push(`manifest.version が 2 ではありません: ${m.version}`);
+    if (m.source?.count !== FACE_COUNT) errors.push(`manifest.source.count が ${FACE_COUNT} ではありません: ${m.source?.count}`);
+    for (const [tierName, tier] of Object.entries(SHEET_PLAN)) {
       const mt = m.tiers?.[tierName];
       if (!mt) { errors.push(`manifest.tiers.${tierName} がありません`); continue; }
       if (mt.cell?.w !== tier.cell.w || mt.cell?.h !== tier.cell.h) errors.push(`tiers.${tierName}.cell が規則と違います`);
-      for (const [sheetName, sheet] of Object.entries(tier.sheets)) {
-        const ms = mt.sheets?.[sheetName];
-        if (!ms) { errors.push(`tiers.${tierName}.sheets.${sheetName} がありません`); continue; }
-        const size = sheetSize(tierName, sheetName);
-        if (ms.file !== sheet.file || ms.cols !== sheet.cols || ms.rows !== sheet.rows || ms.w !== size.w || ms.h !== size.h) {
-          errors.push(`tiers.${tierName}.sheets.${sheetName} が規則と違います`);
-        }
-        const d = dims.get(sheet.file);
-        if (d && (d.w !== ms.w || d.h !== ms.h)) {
-          errors.push(`${sheet.file}: 実寸 ${d.w}x${d.h} がマニフェスト ${ms.w}x${ms.h} と一致しません`);
+      for (const sheet of tier.sheets) {
+        const ms = mt.sheets?.[sheet.name];
+        if (!ms) { errors.push(`tiers.${tierName}.sheets.${sheet.name} がありません`); continue; }
+        const size = sheetSize(tierName, sheet);
+        if (ms.file !== sheet.file || ms.cols !== sheet.cols || ms.rows !== sheet.rows || ms.first !== sheet.first || ms.count !== sheet.count || ms.w !== size.w || ms.h !== size.h) {
+          errors.push(`tiers.${tierName}.sheets.${sheet.name} が規則と違います`);
         }
       }
     }
-    const mkeys = Object.keys(m.cards ?? {});
-    // 注: JSON.parse は整数形のキー（'56' など）を先頭に並べ替えるので、順序ではなく集合で比べる
-    const keySet = new Set(mkeys);
-    if (mkeys.length !== 72 || CARD_KEYS.some((k) => !keySet.has(k))) {
-      errors.push('manifest.cards のキー（72 個）が規則と一致しません');
-    }
-    const seen = new Set();
-    for (const key of CARD_KEYS) {
-      for (const tierName of Object.keys(TIERS)) {
-        const exp = cardPosition(key, tierName);
-        const got = m.cards?.[key]?.[tierName];
+    const fkeys = Object.keys(m.faces ?? {});
+    if (fkeys.length !== FACE_COUNT) errors.push(`manifest.faces のキーが ${FACE_COUNT} 個ではありません: ${fkeys.length}`);
+    for (let face = 0; face < FACE_COUNT; face++) {
+      for (const tierName of Object.keys(SHEET_PLAN)) {
+        const exp = faceCell(face, tierName);
+        const got = m.faces?.[face]?.[tierName];
         if (!got || got.sheet !== exp.sheet || got.col !== exp.col || got.row !== exp.row) {
-          errors.push(`manifest.cards.${key}.${tierName} が並び順の規則（sprite-layout）と一致しません`);
-          continue;
+          errors.push(`manifest.faces.${face}.${tierName} が並び順の規則（sprite-layout）と一致しません`);
         }
-        const sheet = TIERS[tierName].sheets[got.sheet];
-        if (!sheet || got.col < 0 || got.col >= sheet.cols || got.row < 0 || got.row >= sheet.rows) {
-          errors.push(`manifest.cards.${key}.${tierName} がシートの範囲外です`);
-        }
-        const id = `${tierName}/${got.sheet}/${got.col}/${got.row}`;
-        if (seen.has(id)) errors.push(`セルが重複しています: ${id}（${key}）`);
-        seen.add(id);
       }
     }
-    // アイコン
-    const mi = m.icons;
-    const cells = iconCells();
-    if (!mi) errors.push('manifest.icons がありません');
+    const mi = m.inlineIcons;
+    if (!mi) errors.push('manifest.inlineIcons がありません');
     else {
-      if (mi.file !== ICON_FILE || mi.w !== ICON_SHEET.w || mi.h !== ICON_SHEET.h) errors.push('manifest.icons のファイル・寸法が規則と違います');
-      const d = dims.get(ICON_FILE);
-      if (d && (d.w !== mi.w || d.h !== mi.h)) errors.push(`${ICON_FILE}: 実寸 ${d.w}x${d.h} がマニフェストと一致しません`);
+      if (mi.file !== INLINE_ICON_FILE || mi.cell !== INLINE_ICON_CELL || mi.cols !== INLINE_ICON_COLS || mi.rows !== INLINE_ICON_ROWS) errors.push('manifest.inlineIcons が規則と違います');
       const names = Object.keys(mi.items ?? {});
-      if (names.length !== 18 || names.some((n, i) => n !== Object.keys(cells)[i])) errors.push('manifest.icons.items のキー（数・順序）が規則と一致しません');
-      for (const [name, c] of Object.entries(cells)) {
-        const it = mi.items?.[name];
-        if (!it) continue;
-        if (it.cell.x !== c.x || it.cell.y !== c.y || it.cell.w !== c.w || it.cell.h !== c.h) errors.push(`icons.${name}.cell が規則と違います`);
-        const im = it.image;
-        if (im.x < c.x || im.y < c.y || im.x + im.w > c.x + c.w || im.y + im.h > c.y + c.h) errors.push(`icons.${name} の画像がセルからはみ出しています`);
-      }
+      if (names.length !== INLINE_ICON_NAMES.length || names.some((n, i) => n !== INLINE_ICON_NAMES[i])) errors.push('manifest.inlineIcons.items のキー（数・順序）が規則と一致しません');
     }
+  }
+
+  // Game.js の定数との一致（009 の案 M1 を face index に変えた形。019 §3.6）
+  try {
+    const js = await readFile(GAME_JS, 'utf8');
+    const sheets = readJsConst(js, 'SHEETS');
+    const back = readJsConst(js, 'FACE_BACK');
+    const ratio = readJsConst(js, 'ZOOM_CARD_RATIO');
+    if (back !== FACE_BACK) errors.push(`Game.js の FACE_BACK（${back}）が sprite-layout（${FACE_BACK}）と違います`);
+    for (const [tierName, tier] of Object.entries(SHEET_PLAN)) {
+      const js1 = sheets?.[tierName];
+      if (!js1) { errors.push(`Game.js の SHEETS.${tierName} がありません`); continue; }
+      if (js1.cell?.w !== tier.cell.w || js1.cell?.h !== tier.cell.h) errors.push(`Game.js の SHEETS.${tierName}.cell が sprite-layout と違います`);
+      const want = tier.sheets.map((s) => ({ file: s.file, first: s.first, count: s.count, cols: s.cols, rows: s.rows }));
+      if (JSON.stringify(js1.sheets) !== JSON.stringify(want)) errors.push(`Game.js の SHEETS.${tierName}.sheets が sprite-layout の SHEET_PLAN と違います`);
+    }
+    if (ratio !== CELLS.zoom.h / CELLS.zoom.w) errors.push(`Game.js の ZOOM_CARD_RATIO（${ratio}）が zoom のセル ${CELLS.zoom.h}/${CELLS.zoom.w} と違います`);
+  } catch (e) {
+    errors.push(`Game.js を検査できません: ${e.message}`);
+  }
+
+  // CSS: カードの縦横比（base・zoom のセル）と、文中アイコンの生成部分
+  try {
+    const css = await readFile(CSS_FILE, 'utf8');
+    if (!css.includes(`${CELLS.base.h} / ${CELLS.base.w}`)) errors.push(`minimumjourney.css に base のセルの縦横比（${CELLS.base.h} / ${CELLS.base.w}）がありません`);
+    if (!css.includes(`${CELLS.zoom.h} / ${CELLS.zoom.w}`)) errors.push(`minimumjourney.css に zoom のセルの縦横比（${CELLS.zoom.h} / ${CELLS.zoom.w}）がありません`);
+    if (/\b699 \/ 500\b/.test(css)) errors.push('minimumjourney.css に旧い zoom の縦横比（699 / 500）が残っています');
+    const block = extractIconCss(css);
+    if (block === null) errors.push('minimumjourney.css に文中アイコンの生成部分（mj-ti:begin〜end）がありません');
+    else if (block !== generateIconCss()) errors.push('minimumjourney.css の文中アイコンの部分が生成結果と違います（node scripts/gen-icon-css.mjs --write で直す）');
+  } catch (e) {
+    errors.push(`minimumjourney.css を検査できません: ${e.message}`);
+  }
+
+  // 取り込みの記録（revised-source.json）と FaceCells.php
+  try {
+    const src = JSON.parse(await readFile(SOURCE_JSON, 'utf8'));
+    if (!/^[0-9a-f]{40}$/.test(src.source?.commit ?? '')) errors.push('revised-source.json の source.commit が 40 桁の 16 進数ではありません');
+    const sets = src.sets?.standard;
+    if (!sets) errors.push('revised-source.json に sets.standard がありません');
+    else if (sets.faces?.length !== FACE_COUNT) errors.push(`revised-source.json の sets.standard.faces が ${FACE_COUNT} 件ではありません: ${sets.faces?.length}`);
+  } catch (e) {
+    errors.push(`revised-source.json を読めません: ${e.message}`);
+  }
+  try {
+    const php = await readFile(FACE_CELLS_PHP, 'utf8');
+    const block = /private const FACES = \[([\s\S]*?)\];/.exec(php)?.[1] ?? '';
+    const got = new Map([...block.matchAll(/(\d+) => (\d+),/g)].map((x) => [Number(x[1]), Number(x[2])]));
+    if (got.size !== FACE_RANGES.length) errors.push(`FaceCells.php の FACES が ${FACE_RANGES.length} 件ではありません: ${got.size}`);
+    for (const r of FACE_RANGES) {
+      if (got.get(r.typeId) !== r.first) errors.push(`FaceCells.php の typeId ${r.typeId} の face（${got.get(r.typeId)}）が sprite-layout（${r.first}）と違います`);
+    }
+    if (!new RegExp(`const BACK = ${FACE_BACK};`).test(php)) errors.push(`FaceCells.php の BACK が ${FACE_BACK} ではありません`);
+  } catch (e) {
+    errors.push(`FaceCells.php を読めません: ${e.message}`);
   }
 
   for (const r of rows) console.log(`  ${r.f}  ${r.w}x${r.h}  ${r.size} バイト`);
@@ -175,7 +291,7 @@ export async function checkSprites({ out, manifest }) {
 }
 
 function parseArgs(argv) {
-  const opts = { out: path.join(ROOT, 'src/img'), manifest: path.join(ROOT, 'build/sprites/manifest.json') };
+  const opts = { out: path.join(ROOT, 'src/img'), manifest: DEFAULT_MANIFEST };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--out') opts.out = path.resolve(argv[++i]);
     else if (argv[i] === '--manifest') opts.manifest = path.resolve(argv[++i]);

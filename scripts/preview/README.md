@@ -5,7 +5,7 @@ BGA Studio に上げなくても、実際のクライアント（`src/modules/js
 ## 前提
 
 - `npm ci` 済みであること。
-- `npm run build:sprites` でカード画像のスプライト（`src/img/`）を生成済みであること（コミットしない）。
+- スプライト（`src/img/*.webp`）はコミットされている（仕様書 019 §2.3 の A1）。作り直すときは revision のチェックアウトから `npm run import:faces -- --source <revision のチェックアウト>`（カード・文中アイコン）、`npm run build:sprites`（初版のアイコン・背景。`data/` から）を実行する。
 - ネットワークに接続できること。bga-cards と bga-animations を BGA の CDN（`x.boardgamearena.net`）から読み込む。
 - スクリーンショットには Google Chrome が必要。場所は環境変数 `CHROME_PATH`（既定 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`）。ブラウザのダウンロードはしない。
 
@@ -35,7 +35,7 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 ## 固定データ
 
-`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（`CardInfoView::build` の出力。英語のまま）で、各 fixture が `cardInfo` を持たないときに使う。カード定義を変えたら作り直す（`CardInfoView::build(static fn(string $s): string => $s)` を `json_encode` して書き出す。`tests/bootstrap.php` を読み込めば Docker の PHP で実行できる）。
+`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（`CardInfoView::build` の出力。英語のまま。`face`（スプライトのセルの番号）・`words` を含む）で、各 fixture が `cardInfo` を持たないときに使う。カード定義を変えたら作り直す（`CardInfoView::build(static fn(string $s): string => $s)` を `json_encode` して書き出す。`tests/bootstrap.php` を読み込めば Docker の PHP で実行できる）。
 
 | 名前 | 内容 |
 | --- | --- |
