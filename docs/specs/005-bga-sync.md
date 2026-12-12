@@ -277,6 +277,8 @@ on:
 
 #### 5.3 job と step の順序
 
+> 2026-12-12 の追記（I-29b）: 改訂版の段階 5A からは、スプライトと背景は `src/img/` に**コミットする形**に変わった。CD は生成せず `npm run check:sprites` だけを行う。経緯と置き換えは第 14.3 節。以下は導入時（`main` の CD。5A の最後のマージまで有効）の記述。
+
 1. `lint`（再利用ワークフロー）
 2. `sync`（`needs: lint`、`environment: bga-studio`）:
    1. `actions/checkout`（SHA 固定、`persist-credentials: false`）
@@ -604,6 +606,8 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 
 #### T-009（スプライト生成）
 
+> 2026-12-12 の追記（I-29b）: 5A からは、スプライトと背景は `.gitignore` から外してコミットし、CD は `check:sprites` だけを行う（第 14.3 節、019 §2.3）。以下は導入時の申し送りで、`main` の CD は 5A の最後のマージまで生成のままである。
+
 - 接続点: 同期ワークフローが、`npm ci` の後・転送の前に、**1 つのコマンド**（例: `npm run build:sprites`）で `data/cards/` → `src/img/cards_*` を生成できること。終了コードで成否が分かること。
 - 決定的な生成（同じ原本から同じバイト列。画像ライブラリのバージョン固定、メタデータ出力の抑制）にして、将来の差分転送に備える。
 - 生成物は `.gitignore`。ファイル名を変更した場合は、旧名を `scripts/bga-sync/remote-delete.txt` に追加し、第 8 節の画像削除の操作を行う。
@@ -650,7 +654,7 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 | --- | --- | --- |
 | (i) 14.2 と (iii) 14.4 | I-29a | `bga-sync.yml` の `if` と Summary の step、`lint.yml` の `pull_request.branches`。**先に `main` に入れ**、その後に `main` を統合用のブランチへ取り込む（14.1 の【未確認】のため） |
 | (ii) 14.3 のスプライトのコミットと `.gitignore` の変更 | I-25（#88） | 統合用のブランチに入った |
-| (ii) 14.3 のワークフローの変更（`Build sprites` を `check:sprites` だけにする、`paths` の変更） | I-29b | 統合用のブランチ側で行う。`main` にはスプライトがまだコミットされていないので、`main` の版は 5A の最後のマージまで `build:sprites` のままにする（やめると `main` の同期が壊れる） |
+| (ii) 14.3 のワークフローの変更（`Build sprites` を `check:sprites` だけにする、`paths` の変更）。あわせて `lint.yml` の `node` job に `check:cards`・`check:sprites`・`test:scripts` を足し、`remote-delete.txt` に 5A で不要になるファイルを足し、古くなった文書（003・004・009・005 §5.3・§11）に注記する | I-29b | 統合用のブランチ側で行う。`main` にはスプライトがまだコミットされていないので、`main` の版は 5A の最後のマージまで `build:sprites` のままにする（やめると `main` の同期が壊れる） |
 
 作者の回答（018 N-14、2026-12-12。引用は作者の言葉）:「今の状態使わない、本番への反映は自動」。意味は次のとおり。
 
@@ -706,12 +710,16 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 
 受け入れ条件:
 
-- [ ] `main` で `workflow_dispatch`（`mode: test`）が従来どおり動く（回帰がない）。
-- [ ] `feat/revised-5a` で `workflow_dispatch`（`mode: dry-run`）が動き、Summary に「ブランチ `feat/revised-5a`・コミット SHA」と、本番にも出る旨の警告が出る。
-- [ ] 許可リストにないブランチで `workflow_dispatch` を実行すると、`sync` job がスキップされる。
-- [ ] `push` では `main` 以外で `sync` が動かない（`feat/revised-5a` への push で起動しない）。
-- [ ] dispatch で、どのブランチの版のワークフローのファイルが実行されるかを確かめ、結果を PR に書く（14.1 の【未確認】）。
-- [ ] `bga-sync.yml` の変更が `main` と `feat/revised-5a` の両方に入っている。
+実行して確かめた結果（メインエージェント、2026-12-12）:
+
+- [x] `main` で `workflow_dispatch`（`mode: test`）が従来どおり動く（回帰がない）。成功（run 48981799661）。
+- [x] `feat/revised-5a` で `workflow_dispatch`（`mode: dry-run`）が動き、Summary に「ブランチ `feat/revised-5a`・コミット SHA」と、本番にも出る旨の警告が出る。成功（run 48981971325。ログに「ブランチ feat/revised-5a・コミット 34f5699…・モード dry-run」と、本番にも出る旨の警告）。
+- [x] 許可リストにないブランチで `workflow_dispatch` を実行すると、`sync` job がスキップされる。確認（`main` から作った一時的なブランチで実行。run 48981805106。`Sync` がスキップ）。
+- [x] `push` では `main` 以外で `sync` が動かない（`feat/revised-5a` への push で起動しない）。確認（`feat/revised-5a` への push では同期のワークフローが起動していない）。
+- [ ] dispatch で、どのブランチの版のワークフローのファイルが実行されるかを確かめ、結果を PR に書く（14.1 の【未確認】）。**まだ確かめていない**。上の確認では 2 つのブランチのファイルが同じ内容で区別できなかった。I-29b で 2 つの版が違うものになる（`feat/revised-5a` だけ `Check sprites`）ので、5A のマージ後の dry-run のログで確かめる。
+- [x] `bga-sync.yml` の変更が `main` と `feat/revised-5a` の両方に入っている。確認（#89 を `main` に入れ、`main` を統合用のブランチに取り込んだ）。
+
+運用上の注意: 同時に複数の手動実行を起動すると、`concurrency` の決まりで、待機中の 1 件が後から来た 1 件に置き換えられて取り消される（2026-12-12 に発生）。**手動実行は 1 件ずつ起動する**（前の実行の終了を待つ）。
 
 #### 14.3 (ii) スプライトをコミットする形への変更（019 §2.3 の A1。実装は I-25）
 
@@ -728,10 +736,12 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 
 受け入れ条件:
 
-- [ ] CD（`mode: sync`・`dry-run`）が `build:sprites` を呼ばず、`check:sprites` が通れば転送に進む。
-- [ ] `data/cards/**`・`data/icons/**` だけの変更では同期が起動しない。
-- [ ] コミットしたスプライトが `src/img/` に入り、`git status` にスプライトが未追跡で残らない。
-- [ ] 第 5.3 節・第 11 節の記述が更新されている（または本節への参照が付いている）。
+- [x] CD（`mode: sync`・`dry-run`）が `build:sprites` を呼ばず、`check:sprites` が通れば転送に進む（`bga-sync.yml` の `Check sprites` step。I-29b。実行での確認は 5A のマージ後の dry-run）。
+- [x] `data/cards/**`・`data/icons/**`（と `data/banner/**`）だけの変更では同期が起動しない（`on.push.paths` から外した。I-29b）。
+- [x] コミットしたスプライトが `src/img/` に入り、`git status` にスプライトが未追跡で残らない（I-25）。
+- [x] 第 5.3 節・第 11 節の記述に本節への参照が付いている（I-29b）。
+
+実装メモ（I-29b）: `paths` には、検査のスクリプト `scripts/check-sprites.mjs` も足した（変わったら検査し直すため。`scripts/lib/**` はスプライトの配置の定義なので元から残る）。`scripts/bga-sync/remote-delete.txt` には、5A で `src/` から消えた PHP ファイル 4 つと、使わなくなった `img/cards_drift.webp`（`main` の CD が置いていた。5A は `cards_drift_a.webp`・`cards_drift_b.webp`）を足した。
 
 #### 14.4 (iii) `lint.yml` を統合ブランチ向けの PR でも走らせる（018 §12-3 の (3)）
 
