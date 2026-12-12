@@ -1,7 +1,7 @@
 // 盤面の数字のチップ・準備場の積み・探査列の向き・除外場を、プレビューで機械的に確かめる（019 §10.2）。実行: npm run preview:check（check-faces.mjs の後に走る）
 // Chrome の場所は環境変数 CHROME_PATH。CI には入れない。引数: --shots（検査中の画面を scripts/preview/out/check/ に保存）
 import { chromium } from 'playwright-core';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
@@ -337,6 +337,37 @@ for (const size of SIZES) {
     check(label, 'ページのエラーが無い', errors.length === 0, errors.join(' / '));
     await context.close();
   }
+}
+
+// ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
+// カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
+const OLD_TERMS = /Unknown Region|When Drawn|When Acquired|Exploration (Power|power|Cost|cost|output|Output|pile|field|turn|order)|from the game|Prepared cards|(?<!Voyage |Ward )\bCharm\b|\b[Ee]xclude|\b[Aa]cquir(e|es|ed)\b|[Ss]ideways|prep area|explore output|draw pile/;
+const fixtureNames = (await readdir(path.join(here, 'fixtures'))).filter((name) => name.endsWith('.json') && name !== 'card-info.json').map((name) => name.replace('.json', ''));
+for (const fixture of fixtureNames) {
+  const label = `1280x800 ${fixture}`;
+  const { page, context, errors } = await openPage('1280x800', fixture);
+  const texts = await page.evaluate(() => [
+    document.body.innerText,
+    ...[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label') ?? ''),
+    ...[...document.querySelectorAll('[data-mj-tip]')].map((el) => el.getAttribute('data-mj-tip') ?? ''),
+  ]);
+  const old = texts.map((text) => OLD_TERMS.exec(text)?.[0]).filter((word) => word !== undefined);
+  check(label, '画面の文字に古い用語が無い', old.length === 0, [...new Set(old)].join(', '));
+  check(label, 'ページのエラーが無い（用語）', errors.length === 0, errors.join(' / '));
+  await context.close();
+}
+// ソースの文言（Game.js の _()・PHP の clienttranslate()・統計・オプション）。コメントや識別子は見ない
+const sourceFiles = [
+  'src/modules/js/Game.js', 'src/stats.jsonc', 'src/gameoptions.jsonc', 'src/gameinfos.jsonc',
+  ...(await readdir(path.join(here, '../../src/modules/php/States'))).map((name) => `src/modules/php/States/${name}`),
+  ...(await readdir(path.join(here, '../../src/modules/php/Flow'))).map((name) => `src/modules/php/Flow/${name}`),
+];
+for (const file of sourceFiles) {
+  const text = await readFile(path.join(here, '../..', file), 'utf8');
+  const strings = [...text.matchAll(/(?:\b_|clienttranslate)\((['"])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]);
+  const names = file.endsWith('.jsonc') ? [...text.matchAll(/"(?:name|tmdisplay|tie_breaker_description)": "([^"]*)"/g)].map((m) => m[1]) : [];
+  const old = [...strings, ...names].filter((value) => OLD_TERMS.test(value));
+  check(file, 'ソースの文言に古い用語が無い', old.length === 0, old.join(' / '));
 }
 
 await browser.close();

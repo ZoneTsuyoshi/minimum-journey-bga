@@ -296,8 +296,8 @@ final class DrawEffects
     public function cardDrawn(int $playerId, Card $card, string $reason, string $sourceName): Notification
     {
         $message = $reason === 'pod'
-            ? clienttranslate('${player_name} prepares ${card_name} after returning the drawn card')
-            : clienttranslate('${player_name} prepares ${card_name} (${source_name})');
+            ? clienttranslate('${player_name} preps ${card_name} after returning the drawn card')
+            : clienttranslate('${player_name} preps ${card_name} (${source_name})');
         return new Notification(null, 'cardDrawn', $message, [
             'player_id' => $playerId,
             'player_name' => ($this->playerName)($playerId),

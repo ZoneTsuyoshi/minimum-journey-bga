@@ -27,8 +27,8 @@ class PrepChoiceLate extends GameState
             $game,
             id: StateId::PREP_CHOICE_LATE,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} must choose: draw or stop'),
-            descriptionMyTurn: clienttranslate('${you} must choose: draw or stop'),
+            description: clienttranslate('${actplayer} must choose: Draw or Stop'),
+            descriptionMyTurn: clienttranslate('${you} must choose: Draw or Stop'),
             transitions: [
                 'chosen' => StateId::PREP_REVEAL,
             ],

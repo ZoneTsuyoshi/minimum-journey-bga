@@ -23,8 +23,8 @@ class ExploreOnExploreChoice extends GameState
             $game,
             id: StateId::EXPLORE_ON_EXPLORE_CHOICE,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} may use on-explore effects'),
-            descriptionMyTurn: clienttranslate('${you} may use on-explore effects'),
+            description: clienttranslate('${actplayer} may use Exploring effects'),
+            descriptionMyTurn: clienttranslate('${you} may use Exploring effects'),
             transitions: [
                 'again' => StateId::EXPLORE_ON_EXPLORE_CHOICE,
                 'done' => StateId::EXPLORE_CHOOSE,

@@ -3,35 +3,35 @@
     // テーブル統計 10〜19、プレイヤー統計 20〜39
     "table": {
         "rounds_played": { "id": 10, "name": "Number of rounds", "type": "int" },
-        "prep_steps": { "id": 11, "name": "Number of Draw/Stop selections", "type": "int" },
-        "solo_draw_rounds": { "id": 12, "name": "Selections where only one player drew", "type": "int" },
-        "all_stop_rounds": { "id": 13, "name": "Selections where everyone stopped", "type": "int" },
+        "prep_steps": { "id": 11, "name": "Number of Draw/Stop choices", "type": "int" },
+        "solo_draw_rounds": { "id": 12, "name": "Choices where only one player drew", "type": "int" },
+        "all_stop_rounds": { "id": 13, "name": "Choices where everyone stopped", "type": "int" },
         "end_reason": { "id": 14, "name": "Game end condition", "type": "int" }
     },
 
     "player": {
-        "cards_acquired": { "id": 20, "name": "Cards acquired", "type": "int" },
+        "cards_acquired": { "id": 20, "name": "Cards gained", "type": "int" },
         "draw_count": { "id": 21, "name": "Times chose Draw", "type": "int" },
         "stop_count": { "id": 22, "name": "Times chose Stop", "type": "int" },
         "forced_choice_count": { "id": 23, "name": "Times forced to Draw or Stop", "type": "int" },
         "solo_draw_count": { "id": 24, "name": "Times drew alone (halved)", "type": "int" },
-        "cards_removed": { "id": 25, "name": "Own cards removed from the game", "type": "int" },
-        "max_output": { "id": 26, "name": "Highest exploration output", "type": "int" },
-        "average_output": { "id": 27, "name": "Average exploration output", "type": "float" },
+        "cards_removed": { "id": 25, "name": "Own cards banished", "type": "int" },
+        "max_output": { "id": 26, "name": "Highest Output", "type": "int" },
+        "average_output": { "id": 27, "name": "Average Output", "type": "float" },
         "pass_count": { "id": 28, "name": "Times passed", "type": "int" },
-        "first_turn_count": { "id": 29, "name": "Times first in exploration order", "type": "int" },
-        "charm_rounds": { "id": 30, "name": "Rounds holding the charm", "type": "int" },
-        "unknown_acquired": { "id": 31, "name": "Acquired the Unknown Region", "type": "bool" },
-        "deck_size_final": { "id": 32, "name": "Final deck size", "type": "int" },
-        "deck_earth": { "id": 33, "name": "Deck cards with Earth", "type": "int" },
-        "deck_solar_system": { "id": 34, "name": "Deck cards with Solar System", "type": "int" },
-        "deck_milky_way": { "id": 35, "name": "Deck cards with Milky Way", "type": "int" },
-        "deck_virgo": { "id": 36, "name": "Deck cards with Virgo Cluster", "type": "int" },
-        "deck_laniakea": { "id": 37, "name": "Deck cards with Laniakea", "type": "int" }
+        "first_turn_count": { "id": 29, "name": "Times going first in turn order", "type": "int" },
+        "charm_rounds": { "id": 30, "name": "Rounds holding the Amulet", "type": "int" },
+        "unknown_acquired": { "id": 31, "name": "Gained Unknown", "type": "bool" },
+        "deck_size_final": { "id": 32, "name": "Final number of cards", "type": "int" },
+        "deck_earth": { "id": 33, "name": "Cards with Earth", "type": "int" },
+        "deck_solar_system": { "id": 34, "name": "Cards with Solar System", "type": "int" },
+        "deck_milky_way": { "id": 35, "name": "Cards with Milky Way", "type": "int" },
+        "deck_virgo": { "id": 36, "name": "Cards with Virgo Cluster", "type": "int" },
+        "deck_laniakea": { "id": 37, "name": "Cards with Laniakea", "type": "int" }
     },
 
     // end_reason の表示名（値 0 は終了条件が成立しなかった場合）
     "value_labels": {
-        "14": ["-", "The Unknown Region was acquired", "The 8-cost pile ran out"]
+        "14": ["-", "Unknown was gained", "The Cost 8 supply pile ran out"]
     }
 }

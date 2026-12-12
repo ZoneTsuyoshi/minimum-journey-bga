@@ -22,6 +22,7 @@
     "check:cards": "node scripts/check-card-definitions.mjs",
     "import:cards": "node scripts/import-revised-cards.mjs",
     "import:faces": "node scripts/import-revised-faces.mjs",
+    "export:translations": "node scripts/export-translation-list.mjs",
     "gen:icon-css": "node scripts/gen-icon-css.mjs --write",
     "test:scripts": "node --test scripts/import-revised-cards.test.mjs scripts/import-revised-faces.test.mjs",
     "test:integration": "sh tests/run-integration.sh"

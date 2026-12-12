@@ -285,7 +285,7 @@ final class AcquirePhase
         $notifications = [new Notification(
             null,
             'cardAcquired',
-            clienttranslate('${player_name} acquires ${card_name} for free'),
+            clienttranslate('${player_name} gains ${card_name} for free'),
             [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),
