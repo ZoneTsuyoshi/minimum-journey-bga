@@ -8,12 +8,11 @@ use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
-use Bga\Games\MinimumJourney\Material\EffectKind;
 
 /**
- * 探査出力の計算（011 §6、001 §6-1）のうち DB を読む部分。
- * 準備場の表向きのカード（横向きを含む。裏向きは別置き場にあるので含まれない）→ 探査力変動（PowerMod）→
- * 合計 → お守りの探査力 → 半減 → 下限 0。
+ * 探査出力の計算（018 §6、001 §6-1）のうち DB を読む部分。
+ * 準備場の表向きのカード（横向きを含む。裏向きは別置き場にあるので含まれない）→ 探査力変動（PowerMod。お守りの探査力変動を含む）→
+ * 合計 → 半減 → 下限 0。
  */
 final class ExploreOutputCalculator
 {
@@ -26,7 +25,7 @@ final class ExploreOutputCalculator
     }
 
     /**
-     * 準備場の探査力の合計（探査力変動を反映。お守りと半減の前）。
+     * 準備場の探査力の合計（探査力変動とお守りの探査力変動を反映。半減の前）。
      */
     public function total(int $playerId): int
     {
@@ -36,21 +35,21 @@ final class ExploreOutputCalculator
             $attached = $this->cards->attachedTo($card)[0] ?? null;
             $inputs[] = new PrepCardInput($card->cardNo, $definition->power ?? 0, $card->sideways, $attached?->cardNo);
         }
-        return array_sum(PowerMod::apply(
+        return PowerMod::apply(
             $inputs,
             $this->globals->roundNo(),
-            $this->holdsCharm($playerId),
+            $this->heldCharmCardNo($playerId),
             $this->leftNeighborPrepCount($playerId),
-        ));
+        )->total();
     }
 
     /**
-     * お守りを保持しているか（面は問わない。041）。
+     * 保持しているお守りのカード番号（面で変わる。保持していなければ null。144・157 が使う）。
      */
-    private function holdsCharm(int $playerId): bool
+    private function heldCharmCardNo(int $playerId): ?int
     {
         $charm = $this->cards->list(Zone::Charm)[0] ?? null;
-        return $charm !== null && $charm->locationArg === $playerId;
+        return $charm !== null && $charm->locationArg === $playerId ? $charm->cardNo : null;
     }
 
     /**
@@ -72,35 +71,11 @@ final class ExploreOutputCalculator
     }
 
     /**
-     * お守りの探査力（所持者だけに加算される）。
-     */
-    public function charmPower(int $playerId): int
-    {
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
-        if ($charm === null || $charm->locationArg !== $playerId) {
-            return 0;
-        }
-        $definition = CardDefinitions::get(sprintf('%03d', $charm->cardNo));
-        if ($definition === null) {
-            return 0;
-        }
-        $fromRound = null;
-        $bonus = 0;
-        foreach ($definition->effects as $effect) {
-            if ($effect->kind === EffectKind::PowerSelfBonus && ($effect->params['rule'] ?? '') === 'ROUND_AT_LEAST') {
-                $fromRound = (int) $effect->params['round'];
-                $bonus = (int) $effect->params['amount'];
-            }
-        }
-        return ExploreOutput::charmPower($definition->power, $this->globals->roundNo(), $fromRound, $bonus);
-    }
-
-    /**
-     * 準備中の現在の探査出力（お守りを含み、半減は含めない。009 §8.3）。
+     * 準備中の現在の探査出力（お守りの探査力変動を含み、半減は含めない。009 §8.3）。
      */
     public function outputNow(int $playerId): int
     {
-        return ExploreOutput::now($this->total($playerId), $this->charmPower($playerId));
+        return ExploreOutput::now($this->total($playerId));
     }
 
     /**
@@ -108,6 +83,6 @@ final class ExploreOutputCalculator
      */
     public function decided(int $playerId, bool $halved): int
     {
-        return ExploreOutput::decided($this->total($playerId), $this->charmPower($playerId), $halved);
+        return ExploreOutput::decided($this->total($playerId), $halved);
     }
 }

@@ -7,11 +7,10 @@ namespace Bga\Games\MinimumJourney\Flow;
 use Bga\Games\MinimumJourney\Material\DrawLevel;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\PowerModStage;
 use Bga\Games\MinimumJourney\Material\Trigger;
 
 /**
- * 新しい形のカード定義（発動条件と優先度。018 §4）を、いまのエンジン（010・011 の段階）が使う段に写す薄い層。
+ * 新しい形のカード定義（発動条件と優先度。018 §4）を、いまのドロー時のエンジン（010 の段階）が使う段に写す薄い層。
  * 対応は 018 §4-5 の表。優先度エンジン（I-23）が入ったら、この層ごと不要になる。
  */
 final class LegacyStages
@@ -39,23 +38,6 @@ final class LegacyStages
             },
             2 => $effect->kind === EffectKind::CopyDrawEffect ? DrawLevel::Copy : DrawLevel::P5Sim,
             default => DrawLevel::P6,
-        };
-    }
-
-    /**
-     * 探査力変動の処理段階（011 §4）。探査力変動でなければ null。
-     */
-    public static function powerModStage(EffectDefinition $effect): ?PowerModStage
-    {
-        if ($effect->trigger !== Trigger::PowerChange) {
-            return null;
-        }
-        return match ($effect->kind) {
-            EffectKind::PowerRewrite => PowerModStage::Rewrite,
-            EffectKind::PowerNegate => PowerModStage::Negate,
-            EffectKind::PowerSelfBonus => PowerModStage::Own,
-            EffectKind::PowerReference => PowerModStage::Reference,
-            default => null,
         };
     }
 }
