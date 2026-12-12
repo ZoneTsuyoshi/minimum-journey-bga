@@ -303,6 +303,8 @@ on:
 
 #### 5.5 PR ブランチからの手動同期【提案】
 
+> 2026-12-12 の追記: 改訂版 5A の統合ブランチについては、第 14 節が例外として手動同期を許す（実装後はそちらが優先）。以下は導入時の記録。
+
 - 動作確認のために PR ブランチを Studio へ同期したい場面はある（Studio でしか確認できないため。003 §7）。ただし**同一のプロジェクトフォルダへの上書き**であり、後勝ちになる。`main` の同期との競合、PR 同士の競合が起きる。
 - 初期導入では**許可しない**。`environment: bga-studio` を `main` 限定にすることで技術的に防ぐ（`workflow_dispatch` を PR ブランチで実行しても環境のブランチ制限で拒否される）。
 - 必要になったら、別の環境 `bga-studio-preview`（必須レビュアーに作者を設定。同じ Secrets を登録）を作り、`workflow_dispatch` で `ref` を指定できるようにする。その場合の約束: 一度に 1 ブランチだけ。作業が終わったら `main` を再同期して元に戻す。Job Summary に「ブランチ `<name>` を同期しました。main に戻すには main を再同期」と表示。
@@ -637,6 +639,119 @@ changed="$(git diff --name-only "$BEFORE" "$AFTER" -- src/)"
 
 - 2026-10-14: PR #15 のマージ時の push で同期ワークフローが起動し、Secrets / Variables が登録済みだったため、接続テストを経ずに初めての本番同期（`sync`）が実行された。この時点で `src/` には生成画像しか無く、転送されたのはスプライト 6 ファイルのみ（当時の出力先の都合で `img/zoom/` のサブフォルダが作られた）。CI からの接続・認証・転送が成功することを確認できた。`img/zoom/` は BGA の `img/README`（サブディレクトリ禁止）に反するため、メインエージェントが手元の鍵で SFTP から削除した（3 ファイルとフォルダ）。以後、拡大用スプライトは `img/` 直下に出力する（009）。
 - 教訓: Secrets / Variables の登録後は、同期対象のパスに触れる PR をマージするたびに本番同期が走る。段階導入（第 10 節）の「接続テスト → dry-run → 本番」の順を守るには、登録を `test` / `dry-run` の確認後に行うか、マージ前に `workflow_dispatch` で確認する。
+
+### 14. 改訂版（段階 5A）の統合ブランチに伴う追記（2026-12-12）
+
+改訂版への移行の段階 5A は、統合用のブランチ `feat/revised-5a` に PR で積み、最後に 1 回だけ `main` へ入れる（018 §12-3 の案 A。作者が N-14 に回答し、案 A で進めると決めた）。そのために、この仕様書の次の 3 点を足す。既存の記述（特に第 5.5 節の「初期導入では許可しない」）は、(i) が実装されるまでの記録として残し、(i) の実装後は**この節が優先**する。実装は別のタスク（`docs/tasks.md` の I-29。(ii) は I-25）。
+
+作者の回答（018 N-14、2026-12-12。引用は作者の言葉）:「今の状態使わない、本番への反映は自動」。意味は次のとおり。
+
+- 移行の間、Studio と本番（Alpha のテーブル）の**いまの状態に頼る作業はない**。
+- Studio に同期した内容は、**本番（Alpha のテーブル）にも自動で反映される**。したがって、統合用のブランチを確認のために Studio に同期すると、その途中の内容も本番に出る。いまの状態を使う人はいないので許容する。**5A がそろうまで、Public Alpha の再申請はしない**。
+
+#### 14.1 公式ドキュメントで確かめた点【確認】と確かめられなかった点【未確認】（調査日 2026-12-12）
+
+出典は GitHub Docs（WebFetch で本文を要約して取得した確認。2026-10-13 の調査と同じ限界がある）。
+
+| 点 | 結果 | 出典 |
+| --- | --- | --- |
+| `workflow_dispatch` を既定以外のブランチで実行できるか | **できる**。UI の Branch の選択、`gh workflow run --ref`、REST API の `ref` で指定する。【確認】 | <https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow> |
+| そのときの `github.ref` と `GITHUB_SHA` | `GITHUB_REF` は「dispatch を受けたブランチかタグ」、`GITHUB_SHA` は「その `GITHUB_REF` の最後のコミット」。【確認】したがって `github.ref == 'refs/heads/feat/revised-5a'` のようになる | <https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows> |
+| `workflow_dispatch` の前提 | このトリガーは**ワークフローのファイルが既定ブランチにあるときだけ**イベントを受ける。【確認】`bga-sync.yml` は `main` にあるので満たす。**(i) の変更は先に `main` に入れる必要がある**（統合ブランチだけにあると、UI にもイベントにも現れない可能性がある） | 同上 |
+| dispatch で、どのブランチの版のワークフローのファイルが実行されるか | **【未確認】**。上の 2 ページはこの点を書いていない。実装時に確かめる（(i) の受け入れ条件）。確かめるまでは、(i) の変更を `main` と統合ブランチの**両方**に入れて、どちらの版でも同じ動きになるようにする | — |
+| `pull_request` の `branches` の対象 | **PR の宛先（base）のブランチ**に対するフィルター。glob（`*`・`**`）が使える。【確認】 | <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax>（`on.pull_request.branches`） |
+| `pull_request` で、どのコミットの版のワークフローのファイルが使われるか | **【未確認】**（上のページは書いていない。`GITHUB_REF` が `refs/pull/N/merge` になることは【確認】）。このため (iii) の `lint.yml` の変更は、**先に `main` に入れる**（`main` 上の版に `feat/revised-5a` が入っていれば、どちらの読み方でも動く） | events-that-trigger-workflows |
+| Secrets をブランチで制限できるか | リポジトリの Secrets は、ブランチによる制限が書かれていない（制限するのは Environments の機能で、この仕様書は使わない。未確定事項 No.3）。fork の PR と Dependabot には渡されない。【確認】したがって **Secrets の保護は `if` の条件（ブランチの限定）で行う** | <https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions> |
+| 再利用ワークフロー（`uses:`）に Secrets が渡るか | 自動では渡らない（`secrets:` で明示するか `secrets: inherit`）。【確認】`bga-sync.yml` の `lint` job は渡していないので、lint の `static`（PHPStan・tsc）は同期ワークフローの中ではスキップになる。これは今も同じで、変えない | 同上、<https://docs.github.com/en/actions/reference/workflows-and-actions/reusable-workflows> |
+| 呼ばれた側の `vars` が、呼び出し元のリポジトリの値か | **【未確認】**（同上のページは書いていない）。いまの動作から変えない | — |
+
+#### 14.2 (i) 選んだブランチを手動で Studio に同期する
+
+目的: `workflow_dispatch` のときだけ、`main` 以外のブランチ（統合ブランチ `feat/revised-5a`）を Studio に同期できるようにする。統合ブランチを Studio の実機で確かめるため（018 §12-3 の (4)）。
+
+変える所と変えない所（`.github/workflows/bga-sync.yml` の現在の構造に対して）:
+
+| 箇所 | 変更 |
+| --- | --- |
+| `on.push`（`branches: [main]`、`paths`） | **変えない**。自動同期は `main` への push だけ（(ii) の `paths` の変更を除く） |
+| `on.workflow_dispatch.inputs.mode` | **変えない**（`test` / `dry-run` / `sync`。既定 `test`）。選ぶブランチは `inputs` ではなく、GitHub の Branch の選択（`--ref`）で指定する |
+| `lint` job（`uses: ./.github/workflows/lint.yml`） | **変えない**。同期するブランチの版の lint が前提として走る |
+| `sync` job の `if: github.ref == 'refs/heads/main'` | **変える**。次の条件にする【提案】: `github.ref == 'refs/heads/main' \|\| (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/revised-5a')`。`push` のときは `main` だけ。許可するブランチは**この 2 つの完全一致**（パターンにしない。Secrets を使える範囲を狭く保つため。5A の後は `feat/revised-5a` の行を消す） |
+| `concurrency`（`group: bga-studio-sync`、`cancel-in-progress: false`） | **変えない**。ブランチが違っても同じ Studio のプロジェクトフォルダに書くので、同じ group で直列にする |
+| `env.MODE`、`Check configuration`（Secrets 未登録のときのスキップ） | **変えない**。未登録ならブランチにかかわらずスキップして成功終了する |
+| `Checkout` | 既定のまま（dispatch されたブランチを取得する）。`ref:` は足さない |
+| Job Summary と `::notice` | **足す**。どのブランチ・どのコミットを同期したか（`github.ref_name`、`github.sha`）を、`Check configuration` の前の step でログと Summary に出す。`main` 以外のときは「Studio は `<branch>` の内容になります。本番（Alpha）にも自動で出ます。`main` に戻すには `main` を同期してください」と警告する |
+| `sync.sh` | **変えない**（ブランチを知らない。転送の方式・削除なしの方針は同じ） |
+| 戻し方 | `main` に対して `workflow_dispatch`（`mode: sync`）を実行する。`main` の最新が Studio に戻る |
+
+安全のための条件:
+
+- push による自動同期は `main` だけ（`on.push.branches` を変えない）。ブランチを選べるのは手動のときだけ。
+- 許可するブランチは完全一致の 2 つだけ。PR のブランチ（`pull_request`）や fork からは同期しない（第 5.4 節の「同期ワークフローは PR で起動させない」を維持する）。
+- どのブランチを同期したかを、ログと Job Summary に必ず出す。
+
+注意（Job Summary と PR・運用の文書にも書く）:
+
+- Studio のプロジェクトフォルダは 1 つしかないので、**後から同期した方が勝つ**。統合ブランチを同期している間に `main` の `src/` が変わる PR がマージされると、`push` の自動同期が走り、Studio は `main` の内容に**上書き**される。確認の最中は、`main` に `src/` を変える PR をマージしない（5A に関係しない `src/` の変更も、確認が終わるまで待つ）。上書きに気づいたら、統合ブランチをもう一度同期する。
+- Studio に同期した内容は**本番（Alpha のテーブル）にも自動で出る**（作者の回答。N-14）。統合ブランチの途中の状態が本番に出るが、いまの状態を使う人はいないので許容する。そのため 5A がそろうまで再申請はしない。
+- `dbmodel.sql` やカード定義の変更を含むブランチを同期すると、Studio 上の進行中のテーブルは壊れうる（018 §3-7。引き継がない方針）。
+
+受け入れ条件:
+
+- [ ] `main` で `workflow_dispatch`（`mode: test`）が従来どおり動く（回帰がない）。
+- [ ] `feat/revised-5a` で `workflow_dispatch`（`mode: dry-run`）が動き、Summary に「ブランチ `feat/revised-5a`・コミット SHA」と、本番にも出る旨の警告が出る。
+- [ ] 許可リストにないブランチで `workflow_dispatch` を実行すると、`sync` job がスキップされる。
+- [ ] `push` では `main` 以外で `sync` が動かない（`feat/revised-5a` への push で起動しない）。
+- [ ] dispatch で、どのブランチの版のワークフローのファイルが実行されるかを確かめ、結果を PR に書く（14.1 の【未確認】）。
+- [ ] `bga-sync.yml` の変更が `main` と `feat/revised-5a` の両方に入っている。
+
+#### 14.3 (ii) スプライトをコミットする形への変更（019 §2.3 の A1。実装は I-25）
+
+019 の決定（2026-12-12）: スプライトのもとになる改訂版の画像は `data/` に置かない。作者の手元の revision から取り込み、**スプライトをリポジトリにコミットする**。これに合わせて、この仕様書の第 5.3 節（生成を CD で行う）・第 11 節（T-009 への申し送りの「生成物は `.gitignore`」）を次のとおり置き換える（実装後）。
+
+| 箇所 | 変更 |
+| --- | --- |
+| `bga-sync.yml` の `Build sprites` step | `npm run build:sprites` をやめ、**`npm run check:sprites` だけ**にする。スプライトの生成は作者の Mac（019 §2.2 の `import-revised-faces.mjs`）で、PR の直前の区切りのときだけ行う。`Setup Node` と `npm ci` は残す（検査に要る）。`mode: test` では従来どおり飛ばす |
+| `on.push.paths` | `data/cards/**` と `data/icons/**` を**外す**（入力の原本は `data/` に無い、または同期の契機でなくなるため）。残す: `src/**`、`scripts/build-sprites.mjs`、`scripts/lib/**`、`scripts/bga-sync/**`、`package.json`、`package-lock.json`、`.github/workflows/bga-sync.yml`。`data/banner/**` の扱いは下の【提案】 |
+| `.gitignore` | `/src/img/cards_*.webp` と `/src/img/icons.webp` を**外す**（コミットする）。`/src/img/background.webp` の扱いは下の【提案】 |
+| 画像の上限（第 5.3 節の 4。1 枚 2 MB、総量 15 MB、4096×4096 px） | 検査は `check:sprites` と lint（第 3 段階）で、コミットされたスプライトに対して行う。総量の警告の閾値は 019 §3.5 |
+
+【提案】`background.webp`: いまの `build:sprites` は `data/banner/thumbnail_banner.png` から `background.webp` も生成する【実測】。019 はこの扱いを書いていない。**案: スプライトと同じくコミットする**（`.gitignore` から外し、`data/banner/**` を `paths` から外す。入力は `data/banner/` に残る）。理由: CD でスプライトの生成だけをやめると、背景だけのために `build:sprites` が残り、「CD は検査だけ」の整理が崩れる。サイズは小さい（容量は実装時に実測）。代案: 背景だけ CD で生成し続ける。
+
+受け入れ条件:
+
+- [ ] CD（`mode: sync`・`dry-run`）が `build:sprites` を呼ばず、`check:sprites` が通れば転送に進む。
+- [ ] `data/cards/**`・`data/icons/**` だけの変更では同期が起動しない。
+- [ ] コミットしたスプライトが `src/img/` に入り、`git status` にスプライトが未追跡で残らない。
+- [ ] 第 5.3 節・第 11 節の記述が更新されている（または本節への参照が付いている）。
+
+#### 14.4 (iii) `lint.yml` を統合ブランチ向けの PR でも走らせる（018 §12-3 の (3)）
+
+統合ブランチ（`feat/revised-5a`）へ積む PR の宛先は `feat/revised-5a` なので、`lint.yml` の `on.pull_request.branches: [main]` のままでは lint が走らない。`branches` に何を足すかの案:
+
+| 案 | 内容 | 評価 |
+| --- | --- | --- |
+| **L-1（暫定案）** `feat/revised-5a` だけを足す | `branches: [main, feat/revised-5a]` | 範囲が最小。5A の後に 1 行消せば元に戻る。Secrets を使う `static` job が走る PR の宛先を、決めた 2 つに限る |
+| L-2 パターン（`feat/**`） | `branches: [main, 'feat/**']` | 今後の統合ブランチにも使える。ただし宛先がほかの `feat/*` の PR でも走る。いまは統合ブランチが 1 つだけなので過剰 |
+
+`push.branches` は変えない（統合ブランチへの push では走らない。PR の lint で足りる）。`workflow_dispatch` は既にある。lint は PR のたびに `main` と同じ内容が走り、`Lint gate` が必須チェックの代わりになる。
+
+PHPUnit は CI に入っていない【実測】（`lint.yml` の job は Markdown・Secrets・PHP の `composer lint`・JS/CSS/JSONC・静的解析で、`npm run test:integration` は Docker が要るので手元で実行する）。統合ブランチでのテストの確かめ方【提案】: **実装者（サブエージェント）とメインエージェントが、PR ごとに `npm run test:integration`（と PHPUnit の単体テスト）を実行し、結果（通った数・失敗の数・失敗の理由）を PR の説明に書く**。途中の PR で PHPUnit が赤い期間（018 §12-3。I-22b〜I-23）は、赤の範囲と理由を説明に書く。統合ブランチから `main` への最後の PR の前に、全てのテストが通ることを確かめる。CI への PHPUnit の組み込みは、このタスクの範囲外（別の提案）。
+
+受け入れ条件:
+
+- [ ] `feat/revised-5a` 宛ての PR で lint（`Lint gate`）が走り、結果が PR に出る。
+- [ ] `main` 宛ての PR の lint は従来どおり走る。
+- [ ] `lint.yml` の変更が先に `main` に入っている（14.1 の【未確認】のため）。
+- [ ] 統合ブランチ宛ての PR の説明に、`npm run test:integration` の結果が書かれている。
+
+#### 14.5 未確定事項（この節の追加分）
+
+| No. | 質問 | 暫定案と理由 | 回答 |
+| --- | --- | --- | --- |
+| 11 | 統合ブランチ宛ての PR で lint を走らせる `branches` は、`feat/revised-5a` だけか、パターン（`feat/**`）か | **L-1（`feat/revised-5a` だけ）**。理由: 統合ブランチは 1 つだけで、範囲が最小（14.4） | |
+| 12 | `background.webp`（バナーから生成）を、スプライトと一緒にコミットしてよいか | **コミットする**。理由: CD を「検査だけ」に揃えられる（14.3） | |
+| 13 | `workflow_dispatch` で同期を許すブランチを `main` と `feat/revised-5a` の完全一致の 2 つに限ってよいか（任意のブランチを許さない） | **2 つに限る**。理由: Secrets を使える範囲を狭く保つ。5A の後に 1 行消す（14.2） | |
 
 ## エッジケース
 
