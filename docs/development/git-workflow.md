@@ -50,11 +50,11 @@ git worktree add .worktrees/<slug> -b <type>/<slug> origin/main
   git worktree add .worktrees/<slug> -b <type>/<slug> origin/feat/revised-5a
   ```
 
-- **PR**: base を `feat/revised-5a` にする（`gh pr create --base feat/revised-5a ...`）。統合用のブランチへは **squash merge**。lint は `feat/revised-5a` 宛ての PR でも走る（仕様書 005 §14.4）。PHPUnit は CI にないので、実装者とメインエージェントが `npm run test:integration` を実行し、結果を PR の説明に書く。途中の PR でテストが赤い期間があるときは、赤の範囲と理由を書く。
+- **PR**: base を `feat/revised-5a` にする（`gh pr create --base feat/revised-5a ...`）。統合用のブランチへは **squash merge**。lint は `feat/revised-5a` 宛ての PR でも走る（仕様書 005 §14.4。`lint.yml` の `pull_request.branches` に足した。I-29a）。PHPUnit は CI にないので、実装者とメインエージェントが `npm run test:integration` を実行し、結果を PR の説明に書く。途中の PR でテストが赤い期間があるときは、赤の範囲と理由を書く。
 - **`main` の取り込み**: メインエージェントが定期的に `main` を統合用のブランチへ取り込む（長命のブランチの衝突を小さく保つため。取り込みの PR か merge で、履歴を壊す操作はしない）。5A に関係しない `src/` の変更を `main` に入れたときは、すぐ取り込む。
-- **`main` へ入れる**: 5A がそろったら、統合用のブランチから `main` へ **1 本の PR** で入れる。【提案】このときは個々のタスクの履歴を残すため、**squash せず merge commit** にする（理由: 統合用のブランチの上の squash 済みコミットが、タスクごとの履歴になっている。もう一度 squash すると、その履歴が消える）。作者が squash を望むなら変える。入れた後に、統合用のブランチ（ローカル・リモート）を削除する。
+- **`main` へ入れる**: 5A がそろったら、統合用のブランチから `main` へ **1 本の PR** で入れる。このときは個々のタスクの履歴を残すため、**squash せず merge commit** にする（理由: 統合用のブランチの上の squash 済みコミットが、タスクごとの履歴になっている。もう一度 squash すると、その履歴が消える）。指摘なし（2026-12-12）。暫定案で進める。入れた後に、統合用のブランチ（ローカル・リモート）を削除する。
 - **5A に関係しない変更**（文書、緊急の修正）: 今までどおり `main` 向け。
-- **Studio での途中の確認**: `workflow_dispatch` で `feat/revised-5a` を同期する（仕様書 005 §14.2。実装は I-29。実装前は使えない）。同期した内容は本番（Alpha のテーブル）にも自動で出る。同期している間に `main` の `src/` が変わると Studio が上書きされるので、確認中は `main` に `src/` を変える PR をマージしない。5A がそろうまで Public Alpha の再申請はしない。
+- **Studio での途中の確認**: `workflow_dispatch` で `feat/revised-5a` を同期する（仕様書 005 §14.2。`bga-sync.yml` の `sync` job の条件に足した。I-29a。実行時に、どのブランチ・コミットを同期したかが Summary に出る。`main` に戻すには、`main` で `workflow_dispatch`（`mode: sync`）を実行する）。同期した内容は本番（Alpha のテーブル）にも自動で出る。同期している間に `main` の `src/` が変わると Studio が上書きされるので、確認中は `main` に `src/` を変える PR をマージしない。5A がそろうまで Public Alpha の再申請はしない。
 
 ## コミット
 
