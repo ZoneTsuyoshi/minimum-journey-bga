@@ -46,6 +46,14 @@ git fetch --prune && git pull --ff-only origin main
 - サブエージェントの報告は鵜呑みにせず、メインエージェントが差分を確認してから PR を作成する。
 - 互いに独立したタスクは、別々のワークツリーで並列に委託してよい。
 
+### 統合用のブランチ（改訂版の段階 5A）
+
+改訂版の段階 5A（I-22b〜I-28）は、統合用のブランチ `feat/revised-5a` に PR で積み、最後に 1 回で `main` に入れる（仕様書 018 §12-3 の案 A）。詳細は [docs/development/git-workflow.md](docs/development/git-workflow.md) の「統合用のブランチ（段階 5A）」。
+
+- I-22b〜I-28 のタスクは、ワークツリーを `origin/feat/revised-5a` から作り、PR の base を `feat/revised-5a` にする（squash merge）。
+- 5A に関係しない変更（文書、緊急の修正）は今までどおり `main` 向け。
+- 統合用のブランチを Studio で確認するときは、`workflow_dispatch` でそのブランチを同期する（仕様書 005 §14。実装後）。Studio の内容は本番（Alpha）にも自動で出る。
+
 ## ドキュメント
 
 - 開発用ドキュメントはすべて `docs/` で管理する。索引は [docs/README.md](docs/README.md)。
@@ -92,7 +100,7 @@ git fetch --prune && git pull --ff-only origin main
 
 ## CI/CD
 
-方針は [docs/development/cicd.md](docs/development/cicd.md)。lint（CI）は導入済み。BGA Studio への同期（CD）は仕様書 [005](docs/specs/005-bga-sync.md) に基づいて段階的に導入中（第 1 段階は接続テストのみ）。
+方針は [docs/development/cicd.md](docs/development/cicd.md)。lint（CI）と BGA Studio への同期（CD。仕様書 [005](docs/specs/005-bga-sync.md)）は導入済み（`main` への push で同期、手動実行は `test` / `dry-run` / `sync`）。
 
 - CI: PR ごとに lint（PHP / JS / CSS / Markdown など）を実行し、通らない PR はマージしない。
 - CD: `main` へのマージをトリガーに `src/` を BGA Studio へ SFTP で自動同期する。

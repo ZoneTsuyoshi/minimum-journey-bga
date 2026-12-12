@@ -1,6 +1,6 @@
 # CI/CD の方針
 
-> ステータス: **lint は導入済み、BGA Studio への同期は導入中**。lint は [../specs/004-ci-lint.md](../specs/004-ci-lint.md)、同期は [../specs/005-bga-sync.md](../specs/005-bga-sync.md) に基づきます。同期は段階導入で、第 1 段階（接続テスト）のワークフローを追加した状態です。このドキュメントは方針を示し、具体的な設計は各仕様書を正とします。
+> ステータス: **lint・BGA Studio への同期ともに導入済み**（同期は #15・#16、`main` への push で自動。手動実行は `test` / `dry-run` / `sync`）。lint は [../specs/004-ci-lint.md](../specs/004-ci-lint.md)、同期は [../specs/005-bga-sync.md](../specs/005-bga-sync.md) に基づきます。このドキュメントは方針を示し、具体的な設計は各仕様書を正とします。
 
 ## 全体像
 
@@ -35,13 +35,14 @@ BGA Studio はゲームのソースを SFTP で受け取ります。`main` へ�
 - 同期対象は **`src/` のみ**。`docs/`、`data/`、CI 設定などは転送しない。
 - 認証情報（秘密鍵・ユーザー名）は GitHub Secrets、ホスト・ポート・パス・known_hosts は Variables で管理し、リポジトリには置かない。
 - 手動実行（`workflow_dispatch`）もできるようにする。
+- **改訂版の段階 5A の間**（[git-workflow.md](git-workflow.md) の「統合用のブランチ（段階 5A）」）: 統合用のブランチ `feat/revised-5a` 宛ての PR でも lint を走らせ、`workflow_dispatch` ではそのブランチも Studio に同期できるようにする（[005 第 14 節](../specs/005-bga-sync.md)。実装は I-29）。自動同期（`push`）は `main` だけのまま。Studio に同期した内容は本番（Alpha のテーブル）にも自動で出る。スプライトは作者の手元で生成してコミットし、CD は検査（`check:sprites`）だけにする（[019 §2.3](../specs/019-revised-card-faces-ui.md)。実装は I-25）。
 
 仕様書で確定させる事項:
 
 - BGA Studio の SFTP 接続情報（ホスト・ポート・認証方式）と GitHub Actions からの接続可否
 - Secrets の名前と登録手順
 - 転送方式（差分転送 / ミラーリング、BGA 側にしかないファイルの扱い）
-- 同期の単位（`main` のみか、動作確認用に PR ブランチからも手動同期できるようにするか）
+- 同期の単位（`main` のみか、動作確認用に PR ブランチからも手動同期できるようにするか。→ 005 第 14 節で、段階 5A の間だけ統合用のブランチを手動で同期できるようにする）
 - 同期後に BGA Studio 側で必要な操作（DB スキーマや状態定義を変更した場合の再読み込みなど）
 - 失敗時の通知とリトライ
 
