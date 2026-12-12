@@ -12,7 +12,6 @@ use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\DrawLevel;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\ExploringStage;
-use Bga\Games\MinimumJourney\Material\PowerModStage;
 use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Material\Trigger;
 use PHPUnit\Framework\TestCase;
@@ -167,29 +166,15 @@ final class CardDefinitionsTest extends TestCase
             self::assertNotNull($definition);
             self::assertSame($level, LegacyStages::drawLevel($definition->effects[0]), $id);
         }
-        $stages = [
-            CardKey::OreMixer->value => PowerModStage::Rewrite, CardKey::GravityInverter->value => PowerModStage::Rewrite,
-            CardKey::NuclearBooster->value => PowerModStage::Negate, CardKey::GambleCharger->value => PowerModStage::Own,
-            CardKey::Microsatellite->value => PowerModStage::Own, CardKey::UnbreakableMirror->value => PowerModStage::Reference,
-        ];
-        foreach ($stages as $id => $stage) {
-            $definition = CardDefinitions::getById($id);
-            self::assertNotNull($definition);
-            self::assertSame($stage, LegacyStages::powerModStage($definition->effects[0]), $id);
-        }
         self::assertNull(LegacyStages::drawLevel(self::of(CardKey::TornMap)->effects[0]));
-        self::assertNull(LegacyStages::powerModStage(self::of(CardKey::TornMap)->effects[0]));
     }
 
-    public function testEveryDrawEffectHasALegacyLevelAndEveryPowerChangeAStage(): void
+    public function testEveryDrawEffectHasALegacyLevel(): void
     {
         foreach (CardDefinitions::all() as $definition) {
             foreach ($definition->effects as $e) {
                 if ($e->trigger === Trigger::Draw) {
                     self::assertNotNull(LegacyStages::drawLevel($e), $definition->id);
-                }
-                if ($e->trigger === Trigger::PowerChange) {
-                    self::assertNotNull(LegacyStages::powerModStage($e), $definition->id);
                 }
             }
         }

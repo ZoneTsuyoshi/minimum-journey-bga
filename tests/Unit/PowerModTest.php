@@ -7,212 +7,362 @@ namespace MinimumJourneyTests\Unit;
 use Bga\Games\MinimumJourney\Flow\ExploreOutput;
 use Bga\Games\MinimumJourney\Flow\PowerMod;
 use Bga\Games\MinimumJourney\Flow\PrepCardInput;
-use PHPUnit\Framework\Attributes\DataProvider;
+use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use PHPUnit\Framework\TestCase;
 
 /**
- * 探査力変動の段階エンジン（011 §6）。011 §6-2 の検証例 E1〜E12 と、008 の探査力変動カードのテストケース（TC-NNN-k）。
+ * 探査力変動の計算（018 §6）。優先度 5→1 の順、Q348・Q394・Q482・Q409 などの裁定、上限、お守り、横向き。
+ *
+ * 各カードの探査力・名声（改訂版）: 国旗 0/3・乗組員 1/2・初期探査船 2/1・ロボットアーム 2/0・コロニーキャンプ 2/0・愛国ロボット 2/1・
+ * 中継カメラ 2/2・ギャンブルチャージャー 0/1・鉱石ミキサー 2/4・小型衛星 2/2・こだわりの操縦桿 2/2・核熱ブースター 4/3・
+ * 割れない鏡 1/3・人力発電機 2/1・太陽光発電設備 2/1・先駆者の道標 3/3・祓串 3/3・アップグレードパッチ 3/2・
+ * ナレッジデータベース 0/3・アップグレードパーツ 1/1・何かの部品 2/3・重力反転装置 3/3・ゼウスマテリアル 4/3・Unknown 10/10。
  */
 final class PowerModTest extends TestCase
 {
-    // 改訂版の名声（鉱石ミキサー 2→4・愛国ロボット 2→1・ナレッジデータベース 4→3・何かの部品 4→3）に合わせて、書き換えの期待値を更新している。
-    /** 横向きを表すマーカー（カード番号に足す）。 */
-    private const SIDE = 1000;
+    private static function c(CardKey $key): PrepCardInput
+    {
+        return PrepCardInput::of($key->typeId());
+    }
+
+    private static function side(CardKey $key): PrepCardInput
+    {
+        return PrepCardInput::of($key->typeId(), true);
+    }
 
     /**
-     * @param list<int|array{int, int}> $spec カード番号。横向きは番号 + SIDE。046 は [46, 付加カード番号]
-     * @return list<PrepCardInput>
+     * 何かの部品（146）に付加カード（横に置いたカード）を付ける。
      */
-    private static function prep(array $spec): array
+    private static function attach(CardKey $attached): PrepCardInput
     {
-        $cards = [];
-        foreach ($spec as $item) {
-            if (is_array($item)) {
-                $cards[] = PrepCardInput::of($item[0], false, $item[1]);
-            } elseif ($item >= self::SIDE) {
-                $cards[] = PrepCardInput::of($item - self::SIDE, true);
-            } else {
-                $cards[] = PrepCardInput::of($item);
+        return PrepCardInput::of(CardKey::MysteryPart->typeId(), false, $attached->typeId());
+    }
+
+    /**
+     * @param list<PrepCardInput> $cards
+     * @return list<int>
+     */
+    private static function powers(array $cards, int $round = 2, ?CardKey $charm = null, ?int $left = null): array
+    {
+        return PowerMod::apply($cards, $round, $charm?->typeId(), $left)->powers;
+    }
+
+    /**
+     * @param list<PrepCardInput> $cards
+     */
+    private static function total(array $cards, int $round = 2, ?CardKey $charm = null, ?int $left = null): int
+    {
+        return PowerMod::apply($cards, $round, $charm?->typeId(), $left)->total();
+    }
+
+    // ---- 優先度 4: 書き換え（121・147）と優先度 3: 無効化（133）
+
+    public function testQ348OreMixerStopsTheNextNuclearBooster(): void
+    {
+        // 鉱石ミキサー（4）が直後の核熱ブースター（3）の探査力変動を発動させない: 核熱ブースターは名声 3、鉱石ミキサーは 2 のまま
+        self::assertSame([2, 3], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::NuclearBooster)]));
+    }
+
+    public function testNuclearBoosterZeroesThePreviousCardWhenNotStopped(): void
+    {
+        self::assertSame([0, 4], self::powers([self::c(CardKey::Crew), self::c(CardKey::NuclearBooster)]));
+        // 先頭なら直前が無いので何も起きない
+        self::assertSame([4], self::powers([self::c(CardKey::NuclearBooster)]));
+    }
+
+    public function testQ394OreMixerCannotStopTheGravityInverter(): void
+    {
+        // 重力反転装置は鉱石ミキサーの上位互換（R6）なので、同じ優先度でも止められない。探査力変動を持つカードは書き換えない
+        self::assertSame([2, 3], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::GravityInverter)]));
+        self::assertSame([3, 2], self::powers([self::c(CardKey::GravityInverter), self::c(CardKey::OreMixer)]));
+    }
+
+    public function testOreMixerStillStopsAnotherCardWhenTheGravityInverterIsElsewhere(): void
+    {
+        // 上位互換で守られるのは重力反転装置自身だけ。鉱石ミキサーの直後が別のカードなら、その探査力変動は止まる
+        self::assertSame([2, 3, 3], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::NuclearBooster), self::c(CardKey::GravityInverter)]), '核熱ブースターは名声 3 に止められ、重力反転装置は探査力変動を持つカードに触れない');
+    }
+
+    public function testOreMixerRewritesTheNextCardToItsFameUnlessItHasFameChange(): void
+    {
+        self::assertSame([2, 3], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::Flag)]), '国旗は名声 3 になる');
+        // Q129: 人力発電機は名声変動を持つので書き換えない（探査力変動も発動する）
+        self::assertSame([2, 2], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::PedalGenerator)]));
+    }
+
+    public function testRewriteCanLowerThePower(): void
+    {
+        // Q347: 名声の方が低いときは下がる（初期探査船 2 → 名声 1）
+        self::assertSame([2, 1], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::StarterShip)]));
+    }
+
+    public function testGravityInverterRewritesEveryCardWithoutPowerChangeOrFameChange(): void
+    {
+        // 探査力変動を持たない国旗・乗組員は名声に。探査力変動を持つカード（鉱石ミキサー・人力発電機）は書き換えない
+        self::assertSame(
+            [3, 3, 2, 2, 3],
+            self::powers([
+                self::c(CardKey::GravityInverter),
+                self::c(CardKey::Flag),
+                self::c(CardKey::Crew),
+                self::c(CardKey::OreMixer),
+                self::c(CardKey::NuclearBooster),
+            ]),
+            '国旗 3・乗組員 2、鉱石ミキサーは 2 のまま。核熱ブースターは探査力変動を持つので書き換えず 3 に止められる（鉱石ミキサーの直後）',
+        );
+    }
+
+    public function testQ482AttachedCardWithPowerChangeIsNotRewrittenByTheGravityInverter(): void
+    {
+        // 何かの部品の横が人力発電機: 何かの部品は探査力変動を持つカードになるので、重力反転装置は効かない（Q482）
+        // 何かの部品 2 + 人力発電機 2 + 地球 1 枚（乗組員）= 5
+        self::assertSame([3, 2, 5], self::powers([self::c(CardKey::GravityInverter), self::c(CardKey::Crew), self::attach(CardKey::PedalGenerator)]));
+        // 横のカードが効果を持たなければ、2 枚の名声（3 + 1）が探査力になる
+        self::assertSame([3, 4], self::powers([self::c(CardKey::GravityInverter), self::attach(CardKey::StarterShip)]));
+    }
+
+    public function testQ410OreMixerRewritesTheMysteryPartWithItsAttachedFame(): void
+    {
+        // 何かの部品（名声 3）と横の初期探査船（名声 1）は一体のカードで、名声 3 + 1 = 4 が探査力になる
+        self::assertSame([2, 4], self::powers([self::c(CardKey::OreMixer), self::attach(CardKey::StarterShip)]));
+    }
+
+    public function testQ410AttachedGravityInverterDoesNotFireWhenTheOreMixerStopsIt(): void
+    {
+        // 上位互換で守られるのは、直後のカード自身が重力反転装置のときだけ。横の重力反転装置は何かの部品に加わった効果なので止められ、
+        // 何かの部品は 2 枚の名声の合計 3 + 3 = 6 になる。147 の効果は発動しないので、乗組員は書き換わらない
+        self::assertSame([2, 6], self::powers([self::c(CardKey::OreMixer), self::attach(CardKey::GravityInverter)]));
+        self::assertSame([2, 6, 1], self::powers([self::c(CardKey::OreMixer), self::attach(CardKey::GravityInverter), self::c(CardKey::Crew)]));
+    }
+
+    public function testQ394GravityInverterFiresAfterTheOreMixer(): void
+    {
+        self::assertSame([2, 3, 2], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::GravityInverter), self::c(CardKey::Crew)]));
+        self::assertSame([3, 2, 2], self::powers([self::c(CardKey::GravityInverter), self::c(CardKey::OreMixer), self::c(CardKey::Crew)]), '147 が左でも同じ');
+    }
+
+    public function testOnlyTheOreMixerStopsPowerChange(): void
+    {
+        $stoppers = [];
+        foreach (CardDefinitions::all() as $definition) {
+            foreach ($definition->effects as $effect) {
+                if ($effect->stopsPowerChange()) {
+                    $stoppers[] = $definition->id;
+                }
             }
         }
-        return $cards;
+        self::assertSame([CardKey::OreMixer->value], $stoppers);
     }
 
-    /**
-     * @param list<int|array{int, int}> $spec
-     */
-    private static function total(array $spec, bool $holdsCharm = false, ?int $left = null, int $round = 2): int
+    public function testQ430AttachedNuclearBoosterActsAtTheMysteryPartPosition(): void
     {
-        return array_sum(PowerMod::apply(self::prep($spec), $round, $holdsCharm, $left));
+        // 横の核熱ブースターの効果は何かの部品の位置で働く: 直前の乗組員が 0 になる。何かの部品は 2 + 4
+        self::assertSame([0, 6], self::powers([self::c(CardKey::Crew), self::attach(CardKey::NuclearBooster)]));
     }
 
-    /**
-     * 011 §6-2 の検証例（お守り・半減の前の合計）。
-     *
-     * @return iterable<string, array{list<int|array{int, int}>, int}>
-     */
-    public static function spec011(): iterable
+    public function testQ425NegatedMirrorDoesNotAddThePreviousPower(): void
     {
-        yield 'E1 048 right of 030' => [[29, 30, 48], 6];
-        yield "E1' 048 left of 030" => [[48, 29, 30], 6];
-        yield 'E2 019 and 030' => [[19, 29, 30], 6];
-        yield 'E3 019 and 048' => [[19, 29, 48], 9];
-        yield 'E4a 031 after rewritten' => [[19, 18, 31], 5];
-        yield 'E4b 031 after 030' => [[3, 30, 31], 9];
-        yield 'E4c 031 with 048' => [[29, 31, 48], 8];
-        yield 'E4d 031 negated by 030' => [[31, 30], 4];
-        yield 'E5 030 first' => [[30, 2], 5];
-        yield 'E6a 019 skips fame mod' => [[19, 32, 2], 6];
-        yield 'E6b 048 skips fame mod' => [[48, 45, 44, 2], 12];
-        yield 'E6c 030 hits fame mod' => [[19, 32, 30], 6];
-        yield 'E7a 046 with 018' => [[2, [46, 18]], 5];
-        yield 'E7b 046 with 018 and 048' => [[2, [46, 18], 48], 9];
-        yield 'E7c 046 with 018 and 030' => [[2, [46, 18], 30], 5];
-        yield 'E8a sideways counts (044)' => [[2, 44, 29 + self::SIDE], 4];
-        yield 'E8b sideways 030 is ignored' => [[2, 29, 30 + self::SIDE], 5];
-        yield 'E10 self changes only' => [[2, 17, 1, 16], 10];
-        yield 'E11 030 right after 019 (provisional)' => [[19, 30], 3];
-        yield 'E12 030 right after 048 (provisional)' => [[48, 30], 3];
+        // 核熱ブースター（3）が直前の割れない鏡（1）を 0 にし、鏡の探査力変動は発動しない
+        self::assertSame([0, 4], self::powers([self::c(CardKey::UnbreakableMirror), self::c(CardKey::NuclearBooster)]));
     }
 
-    /**
-     * @param list<int|array{int, int}> $spec
-     */
-    #[DataProvider('spec011')]
-    public function testSpec011Examples(array $spec, int $expected): void
+    public function testQ409AdditionAfterTheNuclearBoosterStillCounts(): void
     {
-        self::assertSame($expected, self::total($spec));
+        // 核熱ブースターが国旗を 0 にした後の、優先度 2 のお守り（157）の +1 は足す
+        self::assertSame(5, self::total([self::c(CardKey::Flag), self::c(CardKey::NuclearBooster)], 2, CardKey::SafeVoyageCharm));
+        self::assertSame(4, self::total([self::c(CardKey::Flag), self::c(CardKey::NuclearBooster)], 1, CardKey::SafeVoyageCharm));
     }
 
-    public function testE8HalvedOutputsWithTheCharm(): void
+    public function testOwnBonusIsLostWhenTheCardIsStopped(): void
     {
-        // E8a: 合計 4 + お守り 1 = 5、半減して 2
-        self::assertSame(2, ExploreOutput::decided(self::total([2, 44, 29 + self::SIDE]), 1, true));
-        // E8b: 合計 5 + お守り 1 = 6、半減して 3
-        self::assertSame(3, ExploreOutput::decided(self::total([2, 29, 30 + self::SIDE]), 1, true));
+        // 鉱石ミキサーに止められたギャンブルチャージャー（探査力 0・名声 1）は +N が付かない
+        self::assertSame([2, 1], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::GambleCharger)]));
+        // 核熱ブースターに 0 にされた愛国ロボットは +3 が付かない（国旗があっても）
+        self::assertSame([0, 0, 4], self::powers([self::c(CardKey::Flag), self::c(CardKey::PatriotRobot), self::c(CardKey::NuclearBooster)]));
     }
 
-    public function testE9CharmAddedBeforeHalving(): void
+    public function testSameCardsOfThePriorityAreOrderedToMaximizeTheOutput(): void
     {
-        $total = self::total([3, 4]);
-        self::assertSame(4, ExploreOutput::decided($total, ExploreOutput::charmPower(0, 1, 2, 1), false), '1 ラウンド目');
-        self::assertSame(5, ExploreOutput::decided($total, ExploreOutput::charmPower(0, 2, 2, 1), false), '2 ラウンド目');
-        $halvedTotal = self::total([3, 4 + self::SIDE]);
-        self::assertSame(1, ExploreOutput::decided($halvedTotal, ExploreOutput::charmPower(0, 1, 2, 1), true));
-        self::assertSame(1, ExploreOutput::decided($halvedTotal, ExploreOutput::charmPower(0, 2, 2, 1), true));
+        // 鉱石ミキサーが 2 枚と乗組員: 先の鉱石ミキサーを先に処理すると、後の鉱石ミキサーが止まって乗組員は 1 のまま（合計 7）。
+        // 後の鉱石ミキサーを先に処理すると乗組員は名声の 2 になり、その後で先の鉱石ミキサーが後ろの鉱石ミキサーを名声 4 にする（合計 8）。
+        // 探査出力が最大になる後の順が選ばれる（止める効果どうしの順は裁定がなく、暫定で最大になる順。016 No.11）
+        self::assertSame([2, 4, 2], self::powers([self::c(CardKey::OreMixer), self::c(CardKey::OreMixer), self::c(CardKey::Crew)]));
     }
 
-    public function testE8SidewaysCardsHaveZeroPower(): void
+    // ---- 優先度 2: 足し引きと上限
+
+    public function testGambleChargerIsCappedAtFive(): void
     {
-        self::assertSame([1, 3, 0], PowerMod::apply(self::prep([2, 44, 29 + self::SIDE]), 2));
-        self::assertSame([1, 4, 0], PowerMod::apply(self::prep([2, 29, 30 + self::SIDE]), 2));
+        // N 枚目の N（横向きを含む並びの位置）。上限 5
+        self::assertSame([1], self::powers([self::c(CardKey::GambleCharger)]));
+        self::assertSame(5, self::powers(array_merge(array_fill(0, 4, self::c(CardKey::Flag)), [self::c(CardKey::GambleCharger)]))[4]);
+        self::assertSame(5, self::powers(array_merge(array_fill(0, 6, self::c(CardKey::Flag)), [self::c(CardKey::GambleCharger)]))[6], '7 枚目でも 5 で止まる');
     }
 
-    public function testE11AndE12PerCardPowers(): void
+    public function testQ128GambleChargerNextToTheMysteryPartCountsAtThePartPosition(): void
     {
-        // E11: 030 は 019 の書き換えで名声 3、019 は 030 に 0 にされる
-        self::assertSame([0, 3], PowerMod::apply(self::prep([19, 30]), 2));
-        self::assertSame([0, 3], PowerMod::apply(self::prep([48, 30]), 2));
+        // 何かの部品（2 枚目）の横のギャンブルチャージャー: 何かの部品の位置で数えて +2。何かの部品の探査力 2 + 0 + 2
+        self::assertSame([1, 4], self::powers([self::c(CardKey::Crew), self::attach(CardKey::GambleCharger)]));
+    }
+
+    public function testKnowledgeDatabaseCountsEveryPreparedCardUpToFive(): void
+    {
+        self::assertSame([1, 1, 3], self::powers([self::c(CardKey::Crew), self::c(CardKey::Crew), self::c(CardKey::KnowledgeDatabase)]));
+        $six = array_merge(array_fill(0, 5, self::c(CardKey::Crew)), [self::c(CardKey::KnowledgeDatabase)]);
+        self::assertSame(5, self::powers($six)[5], '6 枚でも 5 で止まる（探査力の印刷値は 0）');
+        // 横向きも枚数に数える
+        self::assertSame([1, 3, 0], self::powers([self::c(CardKey::Crew), self::c(CardKey::KnowledgeDatabase), self::side(CardKey::ZeusMaterial)]));
+    }
+
+    public function testPedalGeneratorCountsEarthCardsUpToThree(): void
+    {
+        $earth = [self::c(CardKey::Flag), self::c(CardKey::Crew), self::c(CardKey::StarterShip), self::c(CardKey::ZeusMaterial)];
+        self::assertSame(5, self::powers([...$earth, self::c(CardKey::PedalGenerator)])[4], '地球 4 枚でも +3（2 + 3）');
+        self::assertSame(3, self::powers([self::c(CardKey::Flag), self::c(CardKey::PedalGenerator)])[1], '地球 1 枚は +1（2 + 1）');
+    }
+
+    public function testSolarArrayCountsSolarSystemCardsUpToTwo(): void
+    {
+        $solar = [self::c(CardKey::RobotArm), self::c(CardKey::ColonyCamp), self::c(CardKey::ZeusMaterial)];
+        self::assertSame(4, self::powers([...$solar, self::c(CardKey::SolarArray)])[3], '太陽系 3 枚でも +2（2 + 2）');
+        self::assertSame(3, self::powers([self::c(CardKey::RobotArm), self::c(CardKey::SolarArray)])[1]);
+    }
+
+    public function testUpgradePartsCountKindsUpToThree(): void
+    {
+        // ゼウスマテリアルは 5 種を持つので、上限 3（探査力 1 + 3）
+        self::assertSame([4, 4], self::powers([self::c(CardKey::ZeusMaterial), self::c(CardKey::UpgradeParts)]));
+        // Q805: 未確認帯域は数えない。アップグレードパーツ自身の乙女座銀河団の 1 種だけ
+        self::assertSame([10, 2], self::powers([self::c(CardKey::Unknown), self::c(CardKey::UpgradeParts)]));
+    }
+
+    public function testSidewaysCardsAreNotCountedForSymbolsAndKinds(): void
+    {
+        // 横向きの国旗は所属を数えない（人力発電機は +0）、愛国ロボットは国旗を見つけない
+        self::assertSame([2, 0], self::powers([self::c(CardKey::PedalGenerator), self::side(CardKey::Flag)]));
+        self::assertSame([2, 0], self::powers([self::c(CardKey::PatriotRobot), self::side(CardKey::Flag)]));
+    }
+
+    public function testSidewaysCardsHaveZeroPowerAndNoEffect(): void
+    {
+        self::assertSame([1, 0], self::powers([self::c(CardKey::Crew), self::side(CardKey::NuclearBooster)]), '横向きの核熱ブースターは直前を 0 にしない');
+        self::assertSame(1, self::total([self::c(CardKey::Crew), self::side(CardKey::OreMixer)]));
+    }
+
+    public function testPatriotRobotAndRelayCamera(): void
+    {
+        self::assertSame([0, 5], self::powers([self::c(CardKey::Flag), self::c(CardKey::PatriotRobot)]));
+        self::assertSame([5, 0], self::powers([self::c(CardKey::PatriotRobot), self::c(CardKey::Flag)]), '国旗が後でも準備場にあれば +3');
+        self::assertSame([1, 4], self::powers([self::c(CardKey::Crew), self::c(CardKey::RelayCamera)]));
+        self::assertSame([2], self::powers([self::c(CardKey::RelayCamera)]));
+    }
+
+    public function testFirstPreparedBonusUsesTheCurrentOrder(): void
+    {
+        // 143・126 の「1 枚目」は現在の並びの先頭（N-13）
+        self::assertSame([4], self::powers([self::c(CardKey::PioneersBeacon)]));
+        self::assertSame([1, 3], self::powers([self::c(CardKey::Crew), self::c(CardKey::PioneersBeacon)]));
+        self::assertSame([3], self::powers([self::c(CardKey::TrustyJoystick)]), '直前が無いとき +1');
+        self::assertSame([2, 2], self::powers([self::c(CardKey::RobotArm), self::c(CardKey::TrustyJoystick)]), '直前が太陽系なら加算しない');
+    }
+
+    public function testUpgradePatchLooksAtThePreviousCard(): void
+    {
+        self::assertSame([2, 4], self::powers([self::c(CardKey::RobotArm), self::c(CardKey::UpgradePatch)]));
+        self::assertSame([0, 3], self::powers([self::c(CardKey::Flag), self::c(CardKey::UpgradePatch)]));
+        self::assertSame([3], self::powers([self::c(CardKey::UpgradePatch)]));
+    }
+
+    public function testPurificationWandNeedsTheCharm(): void
+    {
+        self::assertSame([4], self::powers([self::c(CardKey::PurificationWand)], 1, CardKey::WardCharm));
+        self::assertSame([4], self::powers([self::c(CardKey::PurificationWand)], 1, CardKey::SafeVoyageCharm));
+        self::assertSame([3], self::powers([self::c(CardKey::PurificationWand)]));
+    }
+
+    public function testAttachedCardAddsItsPowerSymbolsAndEffects(): void
+    {
+        // 何かの部品（2）+ 中継カメラ（2）。乗組員が前にあるので中継カメラの +2: 6
+        self::assertSame([1, 6], self::powers([self::c(CardKey::Crew), self::attach(CardKey::RelayCamera)]));
+        // 付加カードの所属（コロニーキャンプの太陽系）を、直後のこだわりの操縦桿が見る
+        self::assertSame([4, 2], self::powers([self::attach(CardKey::ColonyCamp), self::c(CardKey::TrustyJoystick)]));
+    }
+
+    // ---- 優先度 1: 参照（119）・準備枚数の比較（125）
+
+    public function testUnbreakableMirrorHasNoFirstCardBonusAndIsCappedAtFour(): void
+    {
+        self::assertSame([1], self::powers([self::c(CardKey::UnbreakableMirror)]), '1 枚目は +0');
+        self::assertSame([4, 5], self::powers([self::c(CardKey::ZeusMaterial), self::c(CardKey::UnbreakableMirror)]), '直前が 4 なら +4');
+        self::assertSame([10, 5], self::powers([self::c(CardKey::Unknown), self::c(CardKey::UnbreakableMirror)]), '直前が 10 でも +4');
+        self::assertSame([2, 3], self::powers([self::c(CardKey::RobotArm), self::c(CardKey::UnbreakableMirror)]));
+    }
+
+    public function testUnbreakableMirrorReadsThePreviousPowerAfterItsPowerChange(): void
+    {
+        // ギャンブルチャージャー（2 枚目で +2）の探査力変動を含む
+        self::assertSame([1, 2, 3], self::powers([self::c(CardKey::Crew), self::c(CardKey::GambleCharger), self::c(CardKey::UnbreakableMirror)]));
+        // 鏡どうし: 左の鏡の結果を右の鏡が見る
+        self::assertSame([1, 2], self::powers([self::c(CardKey::UnbreakableMirror), self::c(CardKey::UnbreakableMirror)]));
+    }
+
+    public function testUnbreakableMirrorReadsTheMicrosatelliteBonus(): void
+    {
+        // 同じ優先度 1 の足し算（小型衛星 +1）を先に済ませてから、鏡が読む
+        self::assertSame([3, 4], self::powers([self::c(CardKey::Microsatellite), self::c(CardKey::UnbreakableMirror)], 2, null, 5));
+    }
+
+    public function testMicrosatelliteComparesWithTheLeftNeighbor(): void
+    {
+        $cards = [self::c(CardKey::Crew), self::c(CardKey::StarterShip), self::c(CardKey::Microsatellite)];
+        self::assertSame(5, self::total($cards, 2, null, 2), '3 <= 2 は偽');
+        self::assertSame(6, self::total($cards, 2, null, 3), '3 <= 3');
+        self::assertSame(5, self::total($cards, 2, null, null), '左隣が不明なら加算しない');
+        // 横向きも枚数に数える: 3 枚（うち 1 枚が横向き）で左隣 2 枚なら偽
+        $withSideways = [self::c(CardKey::Crew), self::c(CardKey::Microsatellite), self::side(CardKey::StarterShip)];
+        self::assertSame(4, self::total($withSideways, 2, null, 3), '3 <= 3');
+        self::assertSame(3, self::total($withSideways, 2, null, 2), '3 <= 2 は偽');
+    }
+
+    // ---- お守り（157）: 合計に足してから半減する
+
+    public function testSafeVoyageCharmAddsOneFromTheSecondRound(): void
+    {
+        $cards = [self::c(CardKey::Crew), self::c(CardKey::StarterShip), self::c(CardKey::Crew)];
+        self::assertSame(4, self::total($cards, 1, CardKey::SafeVoyageCharm), '1 ラウンド目は +0');
+        self::assertSame(5, self::total($cards, 2, CardKey::SafeVoyageCharm), '2 ラウンド目は +1');
+        self::assertSame(5, self::total($cards, 7, CardKey::SafeVoyageCharm));
+        self::assertSame(4, self::total($cards, 2, CardKey::WardCharm), '厄除けのお守りは探査力変動を持たない');
+        self::assertSame(4, self::total($cards, 2, null), '持ち主でなければ足さない');
+        self::assertSame(1, self::total([], 2, CardKey::SafeVoyageCharm), '準備場が空でもお守りの +1 は残る');
+        self::assertSame(1, PowerMod::apply([], 2, CardKey::SafeVoyageCharm->typeId())->extra);
+    }
+
+    public function testCharmIsAddedBeforeHalving(): void
+    {
+        // Q408: 合計 4 + お守り 1 = 5 を半減して 2（半減の後に足すと 3 になる）
+        $cards = [self::c(CardKey::Crew), self::c(CardKey::StarterShip), self::c(CardKey::Crew)];
+        self::assertSame(2, ExploreOutput::decided(self::total($cards, 2, CardKey::SafeVoyageCharm), true));
+        self::assertSame(5, ExploreOutput::now(self::total($cards, 2, CardKey::SafeVoyageCharm)), '準備中は半減を含めない');
+        self::assertSame(2, ExploreOutput::decided(self::total($cards, 1, CardKey::SafeVoyageCharm), true), '1 ラウンド目: 4 を半減');
+    }
+
+    public function testCharmDoesNotAddToAnyCard(): void
+    {
+        self::assertSame([1, 2, 1], self::powers([self::c(CardKey::Crew), self::c(CardKey::StarterShip), self::c(CardKey::Crew)], 2, CardKey::SafeVoyageCharm));
     }
 
     public function testRoundIsNotUsedByTheCardsThemselves(): void
     {
-        self::assertSame(self::total([16, 1], false, null, 1), self::total([16, 1], false, null, 5));
-    }
-
-    /**
-     * 008 のテストケース（探査力変動を持つカード）。[準備場, 期待する合計]
-     *
-     * @return iterable<string, array{list<int|array{int, int}>, int}>
-     */
-    public static function cardCases(): iterable
-    {
-        yield 'TC-016-1' => [[1, 16, 3], 7];
-        yield 'TC-016-2' => [[3, 16], 4];
-        yield 'TC-016-3' => [[16, 1], 5];
-        yield 'TC-017-1' => [[2, 17], 5];
-        yield 'TC-017-2' => [[17, 2], 3];
-        yield 'TC-017-3' => [[3, 1, 17], 4];
-        yield 'TC-018-1' => [[1, 2, 18], 4];
-        yield 'TC-018-2' => [[18], 1];
-        yield 'TC-018-3' => [[[46, 1], 18], 4];
-        yield 'TC-019-1' => [[19, 29], 4];
-        yield 'TC-019-2' => [[19, 32], 4];
-        yield 'TC-019-3' => [[3, 19], 4];
-        yield 'TC-019-4' => [[19, 16, 1], 3];
-        yield 'TC-019-5' => [[19, 29, 48], 9];
-        yield 'TC-023-1' => [[1, 23], 3];
-        yield 'TC-023-2' => [[4, 23], 4];
-        yield 'TC-023-3' => [[23], 3];
-        yield 'TC-023-4' => [[51, 23], 6];
-        yield 'TC-030-1' => [[29, 30], 4];
-        yield 'TC-030-2' => [[29, 30, 48], 6];
-        yield 'TC-030-3' => [[19, 29, 30], 6];
-        yield 'TC-030-4' => [[30, 2], 5];
-        yield 'TC-030-5' => [[29, 30 + self::SIDE], 4];
-        yield 'TC-031-1' => [[31], 2];
-        yield 'TC-031-2' => [[3, 31], 5];
-        yield 'TC-031-3' => [[19, 18, 31], 5];
-        yield 'TC-031-4' => [[31, 30], 4];
-        yield 'TC-032-1' => [[1, 2, 32], 5];
-        yield 'TC-033-1' => [[4, 5, 33], 8];
-        yield 'TC-040-3' => [[40], 4];
-        yield 'TC-040-4' => [[3, 40], 5];
-        yield 'TC-042-1 solar before' => [[4, 42], 6];
-        yield 'TC-042-1 earth before' => [[1, 42], 3];
-        yield 'TC-042-1 first' => [[42], 3];
-        yield 'TC-044-1' => [[44], 1];
-        yield 'TC-044-2' => [[2, 3, 44], 6];
-        yield 'TC-045-1' => [[45, 51], 10];
-        yield 'TC-045-2' => [[1, 4, 45], 6];
-        yield 'TC-048-1' => [[29, 48], 5];
-        yield 'TC-048-2' => [[32, 1, 48], 9];
-        yield 'TC-048-3' => [[29, 30, 48], 6];
-        yield 'TC-048-4' => [[19, 29, 48], 9];
-    }
-
-    /**
-     * @param list<int|array{int, int}> $spec
-     */
-    #[DataProvider('cardCases')]
-    public function testCardCases(array $spec, int $expected): void
-    {
-        self::assertSame($expected, self::total($spec));
-    }
-
-    public function testTc022LeftNeighborCount(): void
-    {
-        self::assertSame(4, self::total([2, 22], false, 3), 'TC-022-1: 2 <= 3');
-        self::assertSame(5, self::total([2, 3, 22], false, 2), 'TC-022-2: 3 <= 2 は偽');
-        self::assertSame(6, self::total([2, 3, 22], false, 3), 'TC-022-3: 3 <= 3');
-        self::assertSame(5, self::total([2, 3, 22], false, null), '左隣が不明なら加算しない');
-    }
-
-    public function testTc041HoldsCharm(): void
-    {
-        self::assertSame(4, self::total([41], true));
-        self::assertSame(3, self::total([41], false));
-    }
-
-    public function testTc044CountsSidewaysButNotTheAttachedCard(): void
-    {
-        self::assertSame(6, self::total([2, 3, 44]), 'TC-044-2');
-        // TC-044-3: [002, 046（付加カードあり）, 044] は枚数 3
-        $powers = PowerMod::apply(self::prep([2, [46, 18], 44]), 2);
-        self::assertSame(3, $powers[2]);
-    }
-
-    public function testAttachedCardAddsItsPowerAndSymbols(): void
-    {
-        // 046（2 / 4）+ 018（0 / 1）: 018 の効果は 046 の位置で数える（k = 2）
-        self::assertSame([1, 4], PowerMod::apply(self::prep([2, [46, 18]]), 2));
-        // 付加カード 004（探査力 2、[太陽系]）: 046 は 2 + 2、直後の 023 は [太陽系] を受けた 046 を見て加算しない
-        $powers = PowerMod::apply(self::prep([[46, 4], 23]), 2);
-        self::assertSame([4, 2], $powers);
+        self::assertSame(self::total([self::c(CardKey::TrustyJoystick), self::c(CardKey::Flag)], 1), self::total([self::c(CardKey::TrustyJoystick), self::c(CardKey::Flag)], 5));
     }
 
     public function testNothingToCompute(): void
     {
-        self::assertSame([], PowerMod::apply([], 1));
+        $result = PowerMod::apply([], 1);
+        self::assertSame([], $result->powers);
+        self::assertSame(0, $result->total());
+        self::assertFalse($result->orderLimitExceeded);
     }
 }

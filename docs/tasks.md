@@ -88,7 +88,10 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-29 | 統合ブランチ向けの CI・CD の実装（`bga-sync.yml` の手動同期でブランチを選べる変更、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。スプライトをコミットする形への変更は I-25） | 005 §14.2・§14.4 | T-023 の承認 | 未着手 |
 | I-22b | 改訂版のカードデータの取り込み（`scripts/import-revised-cards.mjs`、生成された `CardDefinitions`・`CardTexts`・`CardKey`、発動条件と優先度を持つデータの形、`check:cards` の作り直し。エンジンの挙動は変えない） | 018 §3・§4・§12-2 | I-22a | 完了（#87。統合用のブランチ `feat/revised-5a` に入れる） |
 | I-25 | 改訂版のスプライトの取り込み（`scripts/import-revised-faces.mjs`、80 セルのスプライトをコミット、`FaceCells.php` と `cardInfo.face`、`check:sprites` の作り直し。文字の重ねは I-26） | 019 §2・§3 | I-22a、文字なしの画像 | 完了（#88。統合用のブランチ `feat/revised-5a` に入れる） |
-| I-23・I-24・I-26〜I-28 | 5A の実装の残り（優先度エンジン／効果の差分／カード面の文字／英語の用語／テストと `check:cards`・チュートリアル台本の見直し） | 015 §6.3、018、019 | T-018, T-019 | 未着手（統合ブランチ `feat/revised-5a` に PR で積む。ワークツリーは `origin/feat/revised-5a` から） |
+| I-23c | 探査力変動の計算を優先度の順に置き換える（`Flow/PowerMod`・`Flow/EffectOrder`、上限、お守りの探査力変動、`PowerModStage` の削除） | 018 §6 | I-22b | 完了（#90。統合用のブランチ `feat/revised-5a`） |
+| I-23b | ドロー時の解決エンジンを優先度の順に置き換える（`Flow/DrawResolver`・`Flow/PriorityOrder`、状態 30〜35、`DrawLevel` の削除） | 018 §5 | I-22b | 実装中 |
+| I-23a | 準備フェイズ（ビッグバンの種の後は準備終了のまま）、探査開始時の入口、探査列のスロット番号の向きと 113 の足し方 | 018 §8-1〜§8-3 | I-23b | 未着手 |
+| I-24・I-26〜I-28 | 5A の実装の残り（効果の差分／カード面の文字／英語の用語／テストと `check:cards`・チュートリアル台本の見直し） | 015 §6.3、018、019 | T-018, T-019 | 未着手（統合ブランチ `feat/revised-5a` に PR で積む。ワークツリーは `origin/feat/revised-5a` から） |
 
 ## ユーザー側の準備事項
 
