@@ -1,5 +1,5 @@
 // BGA の API を模して Game.js をブラウザで表示するプレビュー（実行方法は README.md）。
-// URL の引数: fixture（固定データの名前）、theme（light / dark）、spectator=1、animations=1、touch=0/1
+// URL の引数: fixture（固定データの名前）、theme（light / dark）、spectator=1、animations=1、touch=0/1、lang=pseudo（擬似言語。019 §10.2）
 
 /** この幅（px）未満をモバイル表示にする。BGA の実際の境目は未確認なのでここで仮置きしている */
 const MOBILE_MAX_WIDTH = 980;
@@ -12,6 +12,17 @@ const animations = params.get('animations') === '1';
 
 const root = document.documentElement;
 root.dataset.theme = theme;
+
+/**
+ * 擬似言語（ストレステスト）: 英文の各語の末尾に同じ字を足して、長さを 1.4 倍にする。[Token]・${変数}・HTML タグは変えない。
+ * 実際の BGA には無い（プレビューだけ）。
+ * @param {string} text
+ */
+const pseudo = (text) => text.replace(/\[\w+\]|\$\{\w+\}|<[^>]*>|[A-Za-z]+/g, (m) => (/^[A-Za-z]+$/.test(m) ? m + m.slice(-1).repeat(Math.ceil(m.length * 1.4) - m.length) : m));
+const isPseudo = params.get('lang') === 'pseudo';
+if (isPseudo) {
+  root.lang = 'en-x-pseudo';
+}
 
 /** @param {unknown} error */
 function showError(error) {
@@ -42,7 +53,7 @@ window.addEventListener('resize', updateBodyClasses);
 
 // ---- グローバル（BGA が提供するもの）----
 Object.assign(window, {
-  _: (/** @type {string} */ text) => text,
+  _: (/** @type {string} */ text) => (isPseudo ? pseudo(text) : text),
   importEsmLib: (/** @type {string} */ name, /** @type {string} */ version) =>
     import(/* @vite-ignore */ `https://x.boardgamearena.net/data/game-libs/${name}/${version}/dist/${name}.esm.js`),
 });
@@ -173,6 +184,16 @@ async function main() {
   const gamedatas = fixture.gamedatas;
   if (gamedatas.cardInfo === undefined) {
     gamedatas.cardInfo = await (await fetch('/scripts/preview/fixtures/card-info.json')).json();
+  }
+  if (isPseudo) {
+    // サーバーが翻訳して渡す文字列（名前・効果文・フレーバー）も擬似言語にする
+    for (const info of Object.values(/** @type {Record<string, any>} */ (gamedatas.cardInfo))) {
+      info.name = pseudo(info.name);
+      info.flavor = Array.isArray(info.flavor) ? info.flavor.map(pseudo) : info.flavor === null ? null : pseudo(info.flavor);
+      for (const effect of info.effects) {
+        effect.text = pseudo(effect.text);
+      }
+    }
   }
   const state = meta.state;
   if (state !== null) {

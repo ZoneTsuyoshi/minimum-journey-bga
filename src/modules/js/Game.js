@@ -1335,22 +1335,91 @@ const TEXT_ICONS = /** @type {Record<string, string>} */ ({
     virgo: 'virgo', laniakea: 'laniakea', unknown: 'unknown', charm: 'charm', flag: 'flag', crew: 'crew',
 });
 
-/** サーバーのシンボル ID（Symbol enum）→ テキストのキー */
-const SYMBOL_KEYS = /** @type {Record<string, string>} */ ({
-    EARTH: 'earth', SOLAR_SYSTEM: 'solar', MILKY_WAY: 'milky', VIRGO_CLUSTER: 'virgo',
-    LANIAKEA: 'laniakea', UNKNOWN: 'unknown', AMULET: 'charm',
+/**
+ * 効果文のトークン（revision の英語の `[Power]` の形。019 §5.4）→ 用語（termLabels のキー）か発動条件（triggerLabels のキー）。
+ * 文中アイコンは icons_inline.webp の `.mj-ti-<トークンをケバブケースにした名前>`（scripts/lib/sprite-layout.mjs の INLINE_ICON_NAMES）。
+ * 表に無いトークンは文字のまま残す（preview:check が「未登録のトークン」として失敗にする）。
+ */
+const FACE_TOKENS = /** @type {Record<string, { term?: string, trigger?: string }>} */ ({
+    Power: { term: 'power' }, Cost: { term: 'cost' }, Fame: { term: 'fame' },
+    Earth: { term: 'earth' }, Solar: { term: 'solar' }, MilkyWay: { term: 'milky' }, Virgo: { term: 'virgo' },
+    Laniakea: { term: 'laniakea' }, Unknown: { term: 'unknown' }, Amulet: { term: 'charm' },
+    Flag: { term: 'flag' }, Crew: { term: 'crew' },
+    OnDraw: { trigger: 'draw' }, PowerChange: { trigger: 'power-change' }, FameChange: { trigger: 'fame-change' },
+    Exploring: { trigger: 'exploring' }, ExploreStart: { trigger: 'explore-start' },
 });
 
-/** 効果文のトークン（revision の英語の `[Power]` の形。019 §5.4）→ TEXT_ICONS のキー */
-const TEXT_TOKENS = /** @type {Record<string, string>} */ ({
-    Power: 'power', Fame: 'fame', Cost: 'cost', Earth: 'earth', Solar: 'solar', MilkyWay: 'milky',
-    Virgo: 'virgo', Laniakea: 'laniakea', Unknown: 'unknown', Amulet: 'charm', Flag: 'flag', Crew: 'crew',
+/** 発動条件（カード定義の trigger）→ 凡例の行に出す文中アイコンの名前（INLINE_ICON_NAMES） */
+const FACE_TRIGGER_ICONS = /** @type {Record<string, string>} */ ({
+    draw: 'OnDraw', 'power-change': 'PowerChange', 'fame-change': 'FameChange', gain: 'OnGain', exploring: 'Exploring', 'explore-start': 'ExploreStart',
 });
 
-/** 効果文の発動条件のトークン → 発動条件（triggerLabels のキー） */
-const TRIGGER_TOKENS = /** @type {Record<string, string>} */ ({
-    OnDraw: 'draw', PowerChange: 'power-change', FameChange: 'fame-change', OnGain: 'gain', Exploring: 'exploring', ExploreStart: 'explore-start',
-});
+/**
+ * カード面の文字の層の位置と書式（019 §4.3・§4.9）。設計寸法 756×1056 の px。
+ * scripts/data/revised-source.json の layoutCommon（revision の layout.json の、全カード共通の値）と同じ内容にする（check-sprites.mjs が突き合わせる）。
+ * font は印刷の組み方で、画面では Barlow Semi Condensed の 1 ファミリーで組む（019 U-19）。
+ */
+const FACE_LAYOUT = {
+    name: { x: 225.6, y: 35.4, w: 432, h: 58.8, mid_y: 64.8, align: 'center' },
+    text1: { x: 360, y: 654.6, w: 343.2, h: 136.5, mid_y: 722.9, align: 'left' },
+    text2: { x: 360, y: 824.7, w: 343.2, h: 136.5, mid_y: 892.9, align: 'left' },
+    flavor: { x: 39.6, y: 989.4, w: 513.6, h: 37.8, mid_y: 1008, align: 'left' },
+    aff: {
+        x: 172.8,
+        y: 561.8,
+        w: 366.6,
+        h: 18.6,
+        baseline_y: 580.5,
+        size_px: 25.2,
+        letter_spacing_px: 1.68,
+        halo_px: 5.4,
+    },
+    affColors: {
+        'SOLAR SYSTEM': { color: '#120E18', halo: '#EE5739' },
+        'MILKY WAY': { color: '#120E18', halo: '#EFC02B' },
+        'VIRGO CLUSTER': { color: '#120E18', halo: '#1EC789' },
+        LANIAKEA: { color: '#120E18', halo: '#9777FB' },
+        UNKNOWN: { color: '#DBD5C9', halo: '#2D2C34' },
+        AMULET: { color: '#120E18', halo: '#EDECE8' },
+        EARTH: { color: '#120E18', halo: '#3AA5F1' },
+        ABYSS: { color: '#120E18', halo: '#CD864B' },
+    },
+    styles: {
+        name: { font: 'Barlow Semi Condensed', weight: 800, color: '#1A1C22', size_px: 48.69, min_px: 33.87 },
+        text: {
+            font: 'Barlow Semi Condensed',
+            weight: 500,
+            color: '#1A1C22',
+            size_px: 33.87,
+            line_height_em: 1.17,
+            padding_y_px: 3.6,
+        },
+        inline_icon: { size_em: 1.1, gap_em: 0.08, center_above_baseline_em: 0.34 },
+        flavor: { font: 'Spectral', weight: 600, style: 'italic', color: '#F0ECDF', size_px: 25.4, min_px: 21.17 },
+        aff: { font: 'Chakra Petch', weight: 700 },
+        word: { font: 'Tektur', weight: 800, color: '#F0ECDF' },
+    },
+};
+
+/** 文字の層の設計寸法（文字なしの画像の寸法。scripts/lib/sprite-layout.mjs の FACE_DESIGN と同じ） */
+const FACE_DESIGN = { w: 756, h: 1056 };
+
+/** 画面上の字の大きさの下限（px。019 §6.1・U-12）。これを下回る層は作らず、全文を拡大表示の下の欄に出す */
+const FACE_TEXT_MIN = { name: 10, fx: 10, flavor: 9, aff: 9, word: 9 };
+
+/** 盤面のカードに文字の層を作るか（019 U-08 の (a)。切り替えは、この定数と、盤面の面のサイズを renderFaceText に渡す呼び出しを足すこと） */
+const BOARD_TEXT = false;
+
+/** 枠に収めるための縮め方の段階（019 §4.5。大きい方から試す。値は既定の大きさに掛ける倍率） */
+const FACE_FIT_STEPS = {
+    name: [1, 0.88, 0.78, 0.7],
+    fx: [1, 0.92, 0.84, 0.76],
+    flavor: [1, 0.88, 0.78],
+    aff: [1, 0.85, 0.7],
+};
+
+/** カード面の文字の書体（BGA は src/fonts/ のファイル名から family を作る。019 §4.4）。字が無い言語はブラウザの代替で組む */
+const FACE_FONT_CHECKS = ['500 16px "barlow semi condensed"', 'bold 16px "barlow semi condensed"'];
 
 /**
  * 用語の翻訳（呼ぶたびに _() を通す。翻訳の読み込み後に使うため関数にしている）。
@@ -1412,30 +1481,153 @@ function termHtml(key, withLabel = true) {
     return withLabel ? `<span class="mj-term">${icon}${label}</span>` : icon;
 }
 
-/**
- * 発動条件のラベル（効果の先頭と、文中の [OnDraw] などに使う）。
- *
- * @param {string} trigger カード定義の trigger
- * @returns {string} HTML（未知の trigger は空）
- */
-function triggerHtml(trigger) {
-    const t = triggerLabels()[trigger];
-    return t === undefined ? '' : `<span class="mj-timing mj-timing-${t.css}">${escapeHtml(t.label)}</span>`;
+/** トークン名 → CSS のクラス名（PowerChange → power-change。sprite-layout.mjs の inlineIconClass と同じ） */
+function faceTokenClass(/** @type {string} */ token) {
+    return token.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 }
 
 /**
- * 効果テキストを HTML にする。[Power] などのトークンをアイコン付きの用語・発動条件のラベルに置き換える（他の文字は全て無害化する）。
+ * トークンの読み上げ用の名前（用語・発動条件の翻訳）。
+ *
+ * @param {string} token FACE_TOKENS のキー
+ * @returns {string}
+ */
+function faceTokenLabel(token) {
+    const entry = FACE_TOKENS[token];
+    if (entry.term !== undefined) {
+        return termLabels()[entry.term] ?? token;
+    }
+    return triggerLabels()[entry.trigger ?? '']?.label ?? token;
+}
+
+/**
+ * 文中アイコン（icons_inline.webp の 1 つ）。アクセシブルな名前を付ける。
+ *
+ * @param {string} token INLINE_ICON_NAMES の名前
+ * @param {string} label
+ * @returns {string} HTML
+ */
+function faceIconHtml(token, label) {
+    return `<span class="mj-ti mj-ti-${faceTokenClass(token)}" data-mj-token="${token}" role="img" aria-label="${escapeHtml(label)}"></span>`;
+}
+
+/**
+ * 効果文を HTML にする（019 §4.6）。翻訳の**後**に、[Power] などのトークンを文中アイコンに差し替える（他の文字は全て無害化する）。
+ * トークンとその前後の記号（"[Power])." など）は、アイコンだけが行末に残らないよう折り返さない。空白と「/」の後ろでは折り返せる。
  *
  * @param {string} text
  * @returns {string}
  */
 function effectTextHtml(text) {
-    return escapeHtml(text).replace(/\[(\w+)\]/g, (whole, token) => {
-        if (token in TEXT_TOKENS) {
-            return termHtml(TEXT_TOKENS[token]);
+    return escapeHtml(text).replace(/([!-.0-~]*\[\w+\][!-.0-~]*)|\//g, (whole, cluster) => {
+        if (cluster === undefined) {
+            return '/<wbr>';
         }
-        return token in TRIGGER_TOKENS ? triggerHtml(TRIGGER_TOKENS[token]) : whole;
+        const inner = cluster.replace(/\[(\w+)\]/g, (/** @type {string} */ token, /** @type {string} */ name) => (
+            Object.hasOwn(FACE_TOKENS, name) ? faceIconHtml(name, faceTokenLabel(name)) : token
+        ));
+        return `<span class="mj-w">${inner}</span>`;
     });
+}
+
+/**
+ * 効果文を読み上げ用の文字にする。トークンは用語の語に置き換える（019 §4.8）。
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function plainEffectText(text) {
+    return text.replace(/\[(\w+)\]/g, (whole, name) => (Object.hasOwn(FACE_TOKENS, name) ? faceTokenLabel(name) : whole));
+}
+
+/**
+ * 文字の層の所属名（シンボル ID → 翻訳した英名と、FACE_LAYOUT.affColors のキー）。カードには全部大文字で出す。
+ *
+ * @returns {Record<string, { label: string, color: string }>}
+ */
+function faceAffLabels() {
+    return {
+        EARTH: { label: _('Earth'), color: 'EARTH' },
+        SOLAR_SYSTEM: { label: _('Solar System'), color: 'SOLAR SYSTEM' },
+        MILKY_WAY: { label: _('Milky Way'), color: 'MILKY WAY' },
+        VIRGO_CLUSTER: { label: _('Virgo Cluster'), color: 'VIRGO CLUSTER' },
+        LANIAKEA: { label: _('Laniakea'), color: 'LANIAKEA' },
+        UNKNOWN: { label: _('Unknown'), color: 'UNKNOWN' },
+        AMULET: { label: _('Amulet'), color: 'AMULET' },
+    };
+}
+
+/**
+ * 効果アイコンの式の中の語（019 §4.9。cardInfo.words の text → 翻訳した語）。`R≧2` の記号は訳さない。
+ *
+ * @returns {Record<string, string>}
+ */
+function faceWordLabels() {
+    return {
+        FIRST: _('FIRST'), LAST: _('LAST'), MIN: _('MIN'), 'R≧2': _('R≧2'), ONLY: _('ONLY'), WAIT: _('WAIT'), MUST: _('MUST'), COPY: _('COPY'),
+    };
+}
+
+/**
+ * 文字の層の 1 つ分の要素を作る（設計寸法 756×1056 の px。019 §4.3）。位置・書式は FACE_LAYOUT。
+ * 1 行の層（名前・フレーバー・所属名・語）は、大文字の高さの中心を指定の高さに置く（Barlow は大文字の中心が行の箱の中心より 0.05em 下）。
+ *
+ * @param {'name' | 'fx1' | 'fx2' | 'flavor' | 'aff' | 'word'} kind
+ * @param {{ text?: string, html?: string, color?: string, affColor?: string, size?: number, x?: number, y?: number }} content
+ *   text: 文字、html: 効果文の HTML、size: 語の大きさ、x・y: 語の中心、affColor: affColors のキー
+ * @param {number} f 縮める倍率（FACE_FIT_STEPS）
+ * @param {number} [lines] 効果文を切るときの行数（clipped のとき）
+ * @param {string} [lang]
+ * @returns {HTMLElement}
+ */
+function faceLayerEl(kind, content, f, lines, lang) {
+    const L = FACE_LAYOUT;
+    const el = document.createElement('div');
+    el.className = `mj-ft mj-ft-${kind}`;
+    if (lang !== undefined && lang !== '') {
+        el.lang = lang;
+    }
+    const set = (/** @type {Record<string, string>} */ style) => Object.assign(el.style, style);
+    const px = (/** @type {number} */ n) => `${Number(n.toFixed(2))}px`;
+    if (kind === 'name' || kind === 'flavor') {
+        const rect = kind === 'name' ? L.name : L.flavor;
+        const style = kind === 'name' ? L.styles.name : L.styles.flavor;
+        set({ left: px(rect.x), top: px(rect.mid_y - rect.h / 2), width: px(rect.w), height: px(rect.h), fontSize: px(style.size_px * f), color: style.color });
+    } else if (kind === 'fx1' || kind === 'fx2') {
+        const rect = kind === 'fx1' ? L.text1 : L.text2;
+        set({
+            left: px(rect.x), top: px(rect.mid_y - rect.h / 2), width: px(rect.w), height: px(rect.h), fontSize: px(L.styles.text.size_px * f),
+            color: L.styles.text.color, paddingTop: px(L.styles.text.padding_y_px), paddingBottom: px(L.styles.text.padding_y_px),
+        });
+    } else if (kind === 'aff') {
+        // 縁（halo）が箱の外にはみ出すので、箱を縁の太さぶん広げて、字は元の位置に置く。大文字の中心 = ベースライン − 0.35em
+        const pad = Math.ceil(L.aff.halo_px);
+        const size = L.aff.size_px * f;
+        const colors = L.affColors[/** @type {keyof typeof L.affColors} */ (content.affColor ?? 'EARTH')] ?? L.affColors.EARTH;
+        const mid = L.aff.baseline_y - 0.35 * size;
+        set({
+            left: px(L.aff.x - pad), top: px(mid - L.aff.h / 2 - pad), width: px(L.aff.w + pad * 2), height: px(L.aff.h + pad * 2),
+            fontSize: px(size), color: colors.color, letterSpacing: px(L.aff.letter_spacing_px * f), paddingLeft: px(pad), paddingRight: px(pad),
+        });
+        el.style.setProperty('--mj-halo', colors.halo);
+        el.style.setProperty('--mj-halo-w', px(L.aff.halo_px));
+    } else {
+        set({ left: px(content.x ?? 0), top: px(content.y ?? 0), fontSize: px(content.size ?? 0), color: L.styles.word.color });
+    }
+    if (kind === 'fx1' || kind === 'fx2') {
+        const p = document.createElement('p');
+        p.innerHTML = content.html ?? '';
+        if (lines !== undefined) {
+            p.classList.add('mj-ft-clamp');
+            p.style.setProperty('--mj-lines', String(lines));
+        }
+        el.appendChild(p);
+    } else {
+        const span = document.createElement('span');
+        span.textContent = content.text ?? '';
+        el.appendChild(span);
+    }
+    return el;
 }
 
 /** 通知で受ける値を整数にそろえる（PHP から文字列で来ることがある。009 §10） */
@@ -1576,12 +1768,8 @@ function fmt(text, values) {
 const FINAL_DECK_ID_OFFSET = 1000000;
 
 // 拡大表示の寸法（014 §2.2。px）
-const ZOOM_MAX_WIDTH = 360; // 画像の幅の上限（縦並び）
-const ZOOM_MIN_STACK_WIDTH = 220; // これ未満になるなら横並びにする
-const ZOOM_TEXT_WIDTH = 280; // 縦並びの英文の幅の基準
-const ZOOM_SIDE_IMAGE_WIDTH = 300; // 横並びの画像の幅の上限
-const ZOOM_SIDE_TEXT_WIDTH = 320; // 横並びの英文の幅の上限
-const ZOOM_SIDE_TEXT_MIN_WIDTH = 240; // 横並びの英文の幅の下限
+const ZOOM_MAX_WIDTH = 360; // 画像の幅の上限
+const ZOOM_MIN_IMAGE_WIDTH = 140; // 低い画面で下の欄が高いとき、画像を縮めてよい下限（それでも入らなければ下の欄をスクロールさせる）
 const ZOOM_MIN_WIDTH = 200; // カードの横に出すとき、空きに合わせて縮めてよい下限の幅
 const ZOOM_GAP = 8; // 画面の端・ホバーしたカードとの間隔
 const ZOOM_CARD_RATIO = 559 / 400; // 拡大画像の高さ / 幅
@@ -1629,6 +1817,10 @@ export class Game {
         this.zoomReady = {};
         /** @type {Record<number, any>} カード番号 => ツールチップ用の内容（サーバーの CardInfoView） */
         this.cardInfo = {};
+        /** @type {Map<string, Record<string, { f: number, clipped: boolean, lines?: number }>>} 文字の層が枠に収まる縮め方の測定結果（019 §4.2・§4.5。設計寸法で測るので表示の幅に依らない） */
+        this.faceFit = new Map();
+        /** @type {HTMLElement | null} 収まりを測る画面外の入れ物 */
+        this.faceStageEl = null;
         this.lastPointerType = 'mouse';
         /** @type {HTMLElement | null} 拡大中のカード（選べるカードなら、拡大をタップして選べる） */
         this.zoomCard = null;
@@ -1702,6 +1894,14 @@ export class Game {
         this.cardInfo = gamedatas.cardInfo ?? {};
         // 拡大用のシートは使うまで読み込まない（009 §3.3）
         this.bga.images.dontPreloadImages(SHEETS.zoom.sheets.map((s) => s.file));
+        // カード面の書体（src/fonts/）を先に読み込む。読み込みが終わったら、収まりの測定結果を捨てて測り直す（019 §4.4）
+        const fonts = document.fonts;
+        if (fonts !== undefined) {
+            Promise.all(FACE_FONT_CHECKS.map((font) => fonts.load(font)))
+                .catch(() => {})
+                .then(() => fonts.ready)
+                .then(() => this.faceFit.clear(), () => {});
+        }
 
         const animationManager = new BgaAnimations.Manager({
             animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
@@ -1751,7 +1951,7 @@ export class Game {
                 </div>
                 <div id="mj-final" class="mj-final"></div>
             </div>
-            <div id="mj-zoom" class="mj-zoom" hidden aria-hidden="true">
+            <div id="mj-zoom" class="mj-zoom" hidden aria-hidden="true" role="dialog">
                 <div id="mj-zoom-img" class="mj-zoom-img"></div>
                 <div id="mj-zoom-text" class="mj-zoom-text"></div>
             </div>
@@ -2415,7 +2615,7 @@ export class Game {
             div.dataset.mjFace = String(this.faceIndexOf(card));
             // 英語名を代替テキストにする（009 §6、§11）
             const info = this.cardInfo[card.cardNo];
-            div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : info.name)
+            div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : this.cardAriaLabel(info))
                 + (card.sideways === true ? `, ${_('Sideways: power and effects are ignored')}` : ''));
             div.setAttribute('role', 'img');
         }
@@ -2480,33 +2680,233 @@ export class Game {
     // ---- 拡大表示（009 §9.5） ---------------------------------------------
 
     /**
-     * 英語の効果テキストなどのツールチップの中身（009 §6）。拡大画像の横（下）に出す。
-     * 英語名・日本語名・コスト・探査力・名声・シンボル・効果タイミング・英語の効果テキスト。
+     * 盤面のカードの読み上げ用の名前: 「カード名。効果の文（アイコンは用語にした文字）」。長いときは先頭 200 文字まで（019 §4.8）。
      *
-     * @param {number} cardNo
+     * @param {any} info cardInfo の 1 件
+     * @returns {string}
+     */
+    cardAriaLabel(info) {
+        const effects = info.effects.map((/** @type {{ text: string }} */ effect) => plainEffectText(effect.text)).join(' ');
+        const label = effects === '' ? info.name : `${info.name}. ${effects}`;
+        return label.length > 200 ? `${label.slice(0, 200)}…` : label;
+    }
+
+    // ---- カード面の文字の層（019 §4・§6.1） ------------------------------------
+
+    /**
+     * 文字の層に使う、カードの文字（翻訳済み）。フレーバーは初期カードだけ絵柄ごと。所属名は、シンボルが 1 つのカードだけ（151 は 5 つで無し）。
+     *
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art 絵柄番号（1 から。無いカードは 0）
+     * @returns {{ name: string, effects: string[], flavor: string, aff: { text: string, color: string } | null, words: { text: string, x: number, y: number, size: number }[] }}
+     */
+    faceTexts(info, art) {
+        const flavor = Array.isArray(info.flavor) ? info.flavor[Math.max(0, art - 1)] : info.flavor;
+        const aff = info.symbols.length === 1 ? faceAffLabels()[info.symbols[0]] : undefined;
+        const wordLabels = faceWordLabels();
+        return {
+            name: String(info.name),
+            effects: info.effects.map((/** @type {{ text: string }} */ effect) => effect.text),
+            flavor: typeof flavor === 'string' ? flavor : '',
+            aff: aff === undefined ? null : { text: aff.label, color: aff.color },
+            // Barlow には ≧ ≦ の字が無いので、見た目の近い ≥ ≤ で出す
+            words: (info.words ?? []).map((/** @type {{ text: string, x: number, y: number, size: number }} */ w) => ({
+                text: (wordLabels[w.text] ?? w.text).replace('≧', '≥').replace('≦', '≤'), x: w.x, y: w.y, size: w.size,
+            })),
+        };
+    }
+
+    /** 書体の読み込み状態（収まりのキャッシュのキーの一部。読み込みの前後で字幅が変わる） */
+    faceFontState() {
+        try {
+            return FACE_FONT_CHECKS.map((font) => (document.fonts.check(font) ? '1' : '0')).join('');
+        } catch {
+            return 'x';
+        }
+    }
+
+    /** 収まりを測る画面外の入れ物（`s = 1` の設計寸法。019 §4.5） */
+    faceStage() {
+        if (this.faceStageEl === null || !this.faceStageEl.isConnected) {
+            const stage = document.createElement('div');
+            stage.className = 'mj-ftl mj-ftl-stage';
+            stage.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(stage);
+            this.faceStageEl = stage;
+        }
+        return this.faceStageEl;
+    }
+
+    /**
+     * 文字の層が枠に収まる縮め方 `{ f, clipped }` を、層ごとに測る（019 §4.5）。結果は「カード・絵柄・言語・書体の状態」ごとに 1 回だけ測ってキャッシュする。
+     * 縮める段階を大きい方から試し、枠に収まる最初の段階で止める。最小でも収まらないときは、その段階で `clipped`（効果文は切る行数 `lines` も返す）。
+     *
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art
+     * @returns {Record<string, { f: number, clipped: boolean, lines?: number }>} name・fx1・fx2・flavor・aff のうち、あるものだけ
+     */
+    fitFaceText(info, art) {
+        const lang = document.documentElement.lang;
+        const key = `${info.cardNo}|${art}|${lang}|${this.faceFontState()}`;
+        const cached = this.faceFit.get(key);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const texts = this.faceTexts(info, art);
+        const stage = this.faceStage();
+        const L = FACE_LAYOUT;
+        const pad = L.styles.text.padding_y_px;
+        /** @type {Record<string, { f: number, clipped: boolean, lines?: number }>} */
+        const result = {};
+        /**
+         * @param {'name' | 'fx1' | 'fx2' | 'flavor' | 'aff'} kind
+         * @param {{ text?: string, html?: string, affColor?: string }} content
+         * @param {number[]} steps
+         */
+        const measure = (kind, content, steps) => {
+            const isFx = kind === 'fx1' || kind === 'fx2';
+            const rect = kind === 'fx2' ? L.text2 : L.text1;
+            for (const f of steps) {
+                const el = faceLayerEl(kind, content, f, undefined, lang);
+                stage.appendChild(el);
+                const inner = /** @type {HTMLElement} */ (el.firstElementChild);
+                const fits = isFx ? inner.offsetHeight <= rect.h - pad * 2 + 0.5 : inner.scrollWidth <= inner.clientWidth + 0.5;
+                el.remove();
+                if (fits) {
+                    result[kind] = { f, clipped: false };
+                    return;
+                }
+            }
+            const f = steps[steps.length - 1];
+            result[kind] = { f, clipped: true };
+            if (isFx) {
+                const lineHeight = L.styles.text.size_px * f * L.styles.text.line_height_em;
+                result[kind].lines = Math.max(1, Math.floor((rect.h - pad * 2) / lineHeight));
+            }
+        };
+        measure('name', { text: texts.name }, FACE_FIT_STEPS.name);
+        texts.effects.slice(0, 2).forEach((text, i) => measure(i === 0 ? 'fx1' : 'fx2', { html: effectTextHtml(text) }, FACE_FIT_STEPS.fx));
+        if (texts.flavor !== '') {
+            measure('flavor', { text: texts.flavor }, FACE_FIT_STEPS.flavor);
+        }
+        if (texts.aff !== null) {
+            measure('aff', { text: texts.aff.text, affColor: texts.aff.color }, FACE_FIT_STEPS.aff);
+        }
+        this.faceFit.set(key, result);
+        return result;
+    }
+
+    /**
+     * カードの面に、翻訳できる文字の層を重ねる（019 §4.7・§6.1）。面の幅から決まる規則で、画面上の字の大きさが下限（FACE_TEXT_MIN）以上の層だけ作る。
+     * 作らない層・切れた層は戻り値の omitted・clipped に入り、全文は拡大表示の下の欄に出す（§7.2）。層が 1 つも無いときは要素を作らない。
+     * 結果は面の属性 `data-mj-fit`・`data-mj-layers`・`data-mj-omitted`・`data-mj-clipped` にも残す（preview:check が読む）。
+     *
+     * @param {HTMLElement} faceEl 面（拡大表示では #mj-zoom-img。position: relative・overflow: hidden）
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art 絵柄番号
+     * @param {number} width 面の幅（px）。`--mj-s` = 幅 ÷ 756
+     * @param {boolean} [board] 盤面のカードか。BOARD_TEXT が偽なら何も作らない
+     * @returns {{ layers: string[], omitted: string[], clipped: string[] }}
+     */
+    renderFaceText(faceEl, info, art, width, board = false) {
+        faceEl.querySelector(':scope > .mj-ftl')?.remove();
+        for (const name of ['mjFit', 'mjLayers', 'mjOmitted', 'mjClipped']) {
+            delete faceEl.dataset[name];
+        }
+        /** @type {{ layers: string[], omitted: string[], clipped: string[] }} */
+        const result = { layers: [], omitted: [], clipped: [] };
+        if (board && !BOARD_TEXT) {
+            return result;
+        }
+        const s = width / FACE_DESIGN.w;
+        const fit = this.fitFaceText(info, art);
+        const texts = this.faceTexts(info, art);
+        const L = FACE_LAYOUT;
+        const lang = document.documentElement.lang;
+        /** @type {{ kind: 'name' | 'fx1' | 'fx2' | 'flavor' | 'aff' | 'word', key: string, size: number, min: number, content: { text?: string, html?: string, affColor?: string, size?: number, x?: number, y?: number } }[]} */
+        const specs = [{ kind: 'name', key: 'name', size: L.styles.name.size_px, min: FACE_TEXT_MIN.name, content: { text: texts.name } }];
+        texts.effects.forEach((text, i) => {
+            if (i < 2) {
+                specs.push({ kind: i === 0 ? 'fx1' : 'fx2', key: i === 0 ? 'fx1' : 'fx2', size: L.styles.text.size_px, min: FACE_TEXT_MIN.fx, content: { html: effectTextHtml(text) } });
+            } else {
+                result.omitted.push(`fx${i + 1}`); // 効果の段は 2 つまで（STANDARD に 3 つ以上のカードは無い）。全文は下の欄に出す
+            }
+        });
+        if (texts.flavor !== '') {
+            specs.push({ kind: 'flavor', key: 'flavor', size: L.styles.flavor.size_px, min: FACE_TEXT_MIN.flavor, content: { text: texts.flavor } });
+        }
+        if (texts.aff !== null) {
+            specs.push({ kind: 'aff', key: 'aff', size: L.aff.size_px, min: FACE_TEXT_MIN.aff, content: { text: texts.aff.text, affColor: texts.aff.color } });
+        }
+        texts.words.forEach((word, i) => {
+            specs.push({ kind: 'word', key: `word${i + 1}`, size: word.size, min: FACE_TEXT_MIN.word, content: { text: word.text, x: word.x, y: word.y, size: word.size } });
+        });
+
+        const layer = document.createElement('div');
+        layer.className = 'mj-ftl';
+        if (lang !== '') {
+            layer.lang = lang;
+        }
+        const fits = [];
+        for (const spec of specs) {
+            const measured = fit[spec.key];
+            const f = measured?.f ?? 1;
+            if (spec.size * f * s < spec.min - 1e-6) {
+                result.omitted.push(spec.key);
+                continue;
+            }
+            layer.appendChild(faceLayerEl(spec.kind, spec.content, f, measured?.clipped === true ? measured.lines : undefined, lang));
+            result.layers.push(spec.key);
+            fits.push(`${spec.key}=${f}`);
+            if (measured?.clipped === true) {
+                result.clipped.push(spec.key);
+            }
+        }
+        if (result.layers.length > 0) {
+            faceEl.style.setProperty('--mj-s', String(Number(s.toFixed(5))));
+            faceEl.appendChild(layer);
+            faceEl.dataset.mjFit = fits.join(',');
+            faceEl.dataset.mjLayers = result.layers.join(' ');
+        }
+        faceEl.dataset.mjOmitted = result.omitted.join(' ');
+        faceEl.dataset.mjClipped = result.clipped.join(' ');
+        return result;
+    }
+
+    /**
+     * 拡大表示の下の欄（019 §7.2）。凡例の行（発動条件のアイコンと名前・優先度。常に）、状態の説明、「Tap the card to select it」、
+     * 文字の層にしなかった（または切れた）文字の全文。名前・数字・所属のアイコンの行は出さない（画像にある）。
+     *
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art
+     * @param {{ omitted: string[], clipped: string[] }} faces 文字の層の結果
+     * @param {HTMLElement} cardEl
+     * @param {boolean} tapHint
      * @returns {string} HTML
      */
-    getCardTooltipHtml(cardNo) {
-        const info = this.cardInfo[cardNo];
-        if (info === undefined) {
-            return '';
+    zoomExtraHtml(info, art, faces, cardEl, tapHint) {
+        const texts = this.faceTexts(info, art);
+        const need = new Set([...faces.omitted, ...faces.clipped]);
+        const full = [];
+        if (need.has('name')) {
+            full.push(`<p class="mj-tip-full mj-tip-full-name">${escapeHtml(texts.name)}</p>`);
         }
-        const stat = (/** @type {string} */ key, /** @type {number} */ value) => `<span class="mj-tip-stat">${termHtml(key, false)}<b>${value}</b></span>`;
-        const stats = [
-            info.cost === null ? '' : stat('cost', info.cost),
-            stat('power', info.power),
-            stat('fame', info.fame),
-        ].join('');
-        const symbols = info.symbols.map((/** @type {string} */ id) => termHtml(SYMBOL_KEYS[id] ?? 'earth')).join('');
-        const effects = info.effects.map((/** @type {{ trigger: string, priority: number, text: string }} */ effect) => (
-            `<p class="mj-tip-effect">${triggerHtml(effect.trigger)} ${effectTextHtml(effect.text)}</p>`
-        )).join('');
-        return `
-            <div class="mj-tip-head"><b>${escapeHtml(info.name)}</b><span class="mj-tip-ja" lang="ja">${escapeHtml(info.nameJa)}</span></div>
-            <div class="mj-tip-stats">${stats}</div>
-            <div class="mj-tip-symbols">${symbols}</div>
-            ${effects === '' ? `<p class="mj-tip-effect mj-tip-none">${escapeHtml(_('No effect'))}</p>` : effects}
-        `;
+        texts.effects.forEach((text, i) => {
+            if (need.has(`fx${i + 1}`)) {
+                full.push(`<p class="mj-tip-effect mj-tip-full">${effectTextHtml(text)}</p>`);
+            }
+        });
+        if (need.has('flavor') && texts.flavor !== '') {
+            full.push(`<p class="mj-tip-effect mj-tip-full mj-tip-full-flavor">${escapeHtml(texts.flavor)}</p>`);
+        }
+        const labels = triggerLabels();
+        const legend = info.effects.map((/** @type {{ trigger: string, priority: number }} */ effect) => {
+            const label = labels[effect.trigger]?.label ?? effect.trigger;
+            const icon = FACE_TRIGGER_ICONS[effect.trigger] === undefined ? '' : `${faceIconHtml(FACE_TRIGGER_ICONS[effect.trigger], label)} `;
+            return `<p class="mj-tip-effect mj-tip-legend">${icon}<span>${escapeHtml(label)} · ${escapeHtml(fmt(_('Priority ${n}'), { n: effect.priority }))}</span></p>`;
+        });
+        return full.join('') + legend.join('') + this.zoomStateHtml(cardEl)
+            + (tapHint ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
     }
 
     setupZoom() {
@@ -2695,9 +3095,19 @@ export class Game {
         const selectable = this.isSelectableCard(cardEl);
         this.zoomCard = selectable ? cardEl : null;
         this.zoomPointer = touch ? 'touch' : 'mouse';
-        text.innerHTML = this.getCardTooltipHtml(int(key))
-            + this.zoomStateHtml(cardEl)
-            + (selectable && touch ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
+        const info = this.cardInfo[int(key)];
+        const art = info === undefined || typeof info.face !== 'number' ? 0 : Math.max(1, face - info.face + 1);
+        zoom.setAttribute('aria-label', info === undefined ? _('Card') : String(info.name));
+        /** 文字の層と下の欄を、画像の幅 zw で作る（layoutZoom が幅を決めながら呼ぶ） */
+        const render = (/** @type {number} */ zw) => {
+            if (info === undefined) {
+                image.querySelector(':scope > .mj-ftl')?.remove();
+                text.innerHTML = '';
+                return;
+            }
+            const faces = this.renderFaceText(image, info, art, zw);
+            text.innerHTML = this.zoomExtraHtml(info, art, faces, cardEl, selectable && touch);
+        };
 
         // 上部のステータスバー（[Explore] などのボタン）を隠さない
         const bar = document.getElementById('page-title');
@@ -2719,7 +3129,7 @@ export class Game {
         zoom.setAttribute('aria-hidden', 'false');
 
         // 横の位置: マウスはホバーしたカードの右（足りなければ左）。入らなければ空きの広い側で幅を縮める
-        let size = this.layoutZoom(zoom, image, text, viewWidth - ZOOM_GAP * 2, available, viewWidth);
+        let size = this.layoutZoom(zoom, image, text, viewWidth - ZOOM_GAP * 2, available, viewWidth, render);
         /** @type {'right' | 'left' | 'center' | 'above' | 'below'} */
         let place = 'center';
         if (!touch) {
@@ -2731,7 +3141,7 @@ export class Game {
                 place = 'left';
             } else if (Math.max(spaceRight, spaceLeft) >= ZOOM_MIN_WIDTH) {
                 place = spaceRight >= spaceLeft ? 'right' : 'left';
-                size = this.layoutZoom(zoom, image, text, Math.max(spaceRight, spaceLeft), available, viewWidth);
+                size = this.layoutZoom(zoom, image, text, Math.max(spaceRight, spaceLeft), available, viewWidth, render);
             } else {
                 place = rect.top - minTop >= window.innerHeight - ZOOM_GAP - rect.bottom ? 'above' : 'below';
             }
@@ -2756,63 +3166,57 @@ export class Game {
     }
 
     /**
-     * 拡大表示の寸法を決める（014 §2.2）。英文の高さを測って、縦並び（画像の下に英文）か横並び（画像の右に英文）を選ぶ。
+     * 拡大表示の寸法を決める（019 §7.1。014 §2.2 の置き換え）。縦並び（画像の下に欄）だけ。画像の幅 zw を先に決める:
+     * zw = min(360, 画面の幅 × 0.9, (使える高さ − 下の欄の高さ) / 1.3975)。下の欄は画像と同じ幅で、zw で出る文字の層が変わると高さも変わるので、数回やり直す。
      * 画面の外に置いた状態で呼ぶ。
      *
      * @param {HTMLElement} zoom
      * @param {HTMLElement} image
-     * @param {HTMLElement} text
+     * @param {HTMLElement} text 下の欄
      * @param {number} maxWidth 拡大表示の幅の上限
      * @param {number} available 使える高さ
      * @param {number} viewWidth
+     * @param {(zw: number) => void} render 文字の層と下の欄の中身を、画像の幅 zw で作る
      * @returns {{ width: number, height: number }}
      */
-    layoutZoom(zoom, image, text, maxWidth, available, viewWidth) {
+    layoutZoom(zoom, image, text, maxWidth, available, viewWidth, render) {
         zoom.style.maxHeight = 'none';
         text.classList.remove('mj-zoom-text-scroll');
-        /** @param {number} width 英文の欄の幅 */
-        const measure = (width) => {
+        text.style.maxHeight = '';
+        const cap = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth);
+        /** @param {number} width 画像の幅 */
+        const apply = (width) => {
+            zoom.style.setProperty('--mj-zw', `${width}px`);
+            zoom.style.width = `${width}px`;
             text.style.width = `${width}px`;
+            render(width);
             return text.offsetHeight;
         };
-        /** @param {'stack' | 'side'} layout @param {number} zw 画像の幅 @param {number} tw 英文の欄の幅 */
-        const apply = (layout, zw, tw) => {
-            zoom.dataset.mjZoomLayout = layout;
-            zoom.style.setProperty('--mj-zw', `${zw}px`);
-            zoom.style.width = `${layout === 'stack' ? Math.max(zw, tw) : zw + tw}px`;
-            return measure(tw);
-        };
-
-        // 縦並び: 画像の幅は、英文の高さを引いた残りの高さから決める。英文の幅は画像の幅で変わるので、数回やり直す
-        let zw = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth);
-        let tw = Math.min(maxWidth, Math.max(zw, Math.min(ZOOM_TEXT_WIDTH, viewWidth * 0.94)));
-        let textHeight = apply('stack', zw, tw);
-        for (let i = 0; i < 3; i++) {
-            const next = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth, (available - textHeight) / ZOOM_CARD_RATIO);
+        let zw = cap;
+        let textHeight = apply(zw);
+        for (let i = 0; i < 4; i++) {
+            const next = Math.min(cap, Math.max(ZOOM_MIN_IMAGE_WIDTH, (available - textHeight) / ZOOM_CARD_RATIO));
             if (Math.abs(next - zw) < 1) {
                 break;
             }
             zw = next;
-            tw = Math.min(maxWidth, Math.max(zw, Math.min(ZOOM_TEXT_WIDTH, viewWidth * 0.94)));
-            textHeight = apply('stack', zw, tw);
+            textHeight = apply(zw);
         }
-        if (zw >= ZOOM_MIN_STACK_WIDTH && zw * ZOOM_CARD_RATIO + textHeight <= available + 1) {
-            zoom.style.maxHeight = '';
-            return { width: Math.max(zw, tw), height: zw * ZOOM_CARD_RATIO + textHeight };
+        if (zw * ZOOM_CARD_RATIO + textHeight > available + 1) {
+            // 下の欄が高く、やり直しでは収束しなかった（文字の層が省かれて欄が伸びたなど）。画像を縮めて、もう一度測る
+            zw = Math.min(cap, Math.max(ZOOM_MIN_IMAGE_WIDTH, Math.min(zw, (available - textHeight) / ZOOM_CARD_RATIO)));
+            textHeight = apply(zw);
         }
-
-        // 横並び: 画像の左に画像、右に英文
-        zw = Math.max(140, Math.min(ZOOM_SIDE_IMAGE_WIDTH, available / ZOOM_CARD_RATIO, maxWidth - ZOOM_SIDE_TEXT_MIN_WIDTH));
-        tw = Math.max(ZOOM_SIDE_TEXT_MIN_WIDTH, Math.min(ZOOM_SIDE_TEXT_WIDTH, viewWidth - ZOOM_GAP * 2 - zw, maxWidth - zw));
-        textHeight = apply('side', zw, tw);
         const imageHeight = zw * ZOOM_CARD_RATIO;
-        if (textHeight > available) {
-            // それでも入らない: 英文の欄だけ縦にスクロールできるようにする（タッチ）
+        if (imageHeight + textHeight > available + 1) {
+            // 低い画面: 下の欄だけ縦にスクロールできるようにする（タッチ）。マウスは欄を小さくして収める（CSS）
+            const room = Math.max(0, available - imageHeight);
             text.classList.add('mj-zoom-text-scroll');
-            textHeight = available;
+            text.style.maxHeight = `${room}px`;
+            textHeight = room;
         }
         zoom.style.maxHeight = '';
-        return { width: zw + tw, height: Math.max(imageHeight, textHeight) };
+        return { width: zw, height: imageHeight + textHeight };
     }
 
     hideZoom() {

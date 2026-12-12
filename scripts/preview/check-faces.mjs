@@ -1,0 +1,267 @@
+// カード面の文字の層・拡大表示の下の欄を、全カード × 言語（英語・擬似言語）で機械的に確かめる（019 §10.2）。実行: npm run preview:check（check-zoom.mjs の後に走る）
+// Chrome の場所は環境変数 CHROME_PATH。CI には入れない。引数: --shots（拡大表示を scripts/preview/out/check/ に保存）
+import { chromium } from 'playwright-core';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer } from './serve.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const saveShots = process.argv.includes('--shots');
+const WIDTHS = [100, 150, 223, 268, 360];
+/** 拡大表示を開く画面（高さで画像の幅が約 360・300・250 になる） */
+const VIEWPORTS = ['1280x800', '1280x560', '1280x480'];
+/** 019 §4.5・§6.1 の値（Game.js の定数とは別に、検査側で持つ） */
+const MIN = { name: 10, fx: 10, flavor: 9, aff: 9, word: 9 };
+const BASE = { name: 48.69, fx: 33.87, flavor: 25.4, aff: 25.2 };
+const STEPS = { name: [1, 0.88, 0.78, 0.7], fx: [1, 0.92, 0.84, 0.76], flavor: [1, 0.88, 0.78], aff: [1, 0.85, 0.7] };
+
+const { server, url } = await startServer(0);
+const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+const shotDir = path.join(here, 'out', 'check');
+if (saveShots) await mkdir(shotDir, { recursive: true });
+
+/** @type {{ item: string, label: string, message: string }[]} */
+const failures = [];
+/** @type {Map<string, number>} */
+const passed = new Map();
+const check = (/** @type {string} */ label, /** @type {string} */ item, /** @type {boolean} */ ok, /** @type {string} */ message) => {
+  if (ok) passed.set(item, (passed.get(item) ?? 0) + 1);
+  else failures.push({ item, label, message });
+};
+
+/** ページ側: 全カード × 絵柄を列挙し、検査する。失敗は [項目, 内容] の配列で返す */
+async function pageChecks(/** @type {import('playwright-core').Page} */ page, /** @type {{ widths: number[], min: any, base: any, steps: any }} */ cfg) {
+  return page.evaluate((c) => {
+    const game = /** @type {any} */ (window).__mjGame;
+    /** @type {[string, string][]} */
+    const bad = [];
+    /** @type {Record<string, number>} */
+    const stat = { cards: 0, fx: 0, fxShrunk: 0, clipped: 0, omittedChecks: 0 };
+    const cases = [];
+    for (const info of Object.values(game.cardInfo)) {
+      const arts = Array.isArray(info.flavor) ? info.flavor.map((_, i) => i + 1) : [1];
+      for (const art of arts) cases.push({ info, art });
+    }
+    const norm = (/** @type {string} */ t) => t.replace(/\s+/g, ' ').trim();
+    const scratch = (/** @type {number} */ w) => {
+      const el = document.createElement('div');
+      el.className = 'mj-face';
+      el.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${w * 1056 / 756}px;overflow:hidden`;
+      document.body.appendChild(el);
+      return el;
+    };
+    for (const { info, art } of cases) {
+      stat.cards++;
+      const label = `${info.printedId} ${info.name} 絵柄${art}`;
+      const fit = game.fitFaceText(info, art);
+      for (const [k, v] of Object.entries(fit)) {
+        const kind = k.startsWith('fx') ? 'fx' : k;
+        if (!c.steps[kind].includes(v.f)) bad.push(['縮め方の範囲', `${label} ${k} f=${v.f}`]);
+        if (kind === 'fx') {
+          stat.fx++;
+          if (v.f < 1) stat.fxShrunk++;
+        }
+        if (v.clipped) stat.clipped++;
+      }
+      // 規則どおりに省かれる（面の幅ごと）
+      for (const w of c.widths) {
+        const el = scratch(w);
+        const r = game.renderFaceText(el, info, art, w);
+        const s = w / 756;
+        const expectLayers = (/** @type {string} */ k) => {
+          const kind = k.startsWith('fx') ? 'fx' : k.startsWith('word') ? 'word' : k;
+          const f = fit[k]?.f ?? 1;
+          const size = kind === 'word' ? info.words[Number(k.slice(4)) - 1].size : c.base[kind];
+          return size * f * s >= c.min[kind] - 1e-6;
+        };
+        const all = ['name', ...info.effects.slice(0, 2).map((_, i) => `fx${i + 1}`), ...(info.flavor === null || info.flavor === '' ? [] : ['flavor']),
+          ...(info.symbols.length === 1 ? ['aff'] : []), ...info.words.map((_, i) => `word${i + 1}`)];
+        const want = all.filter(expectLayers);
+        if (JSON.stringify(want) !== JSON.stringify(r.layers)) bad.push(['規則どおりに省かれる', `${label} 幅${w}: 期待 [${want}] 実際 [${r.layers}]`]);
+        stat.omittedChecks++;
+        if (w <= 120 && el.querySelector('.mj-ftl') !== null) bad.push(['盤面の幅に層が無い', `${label} 幅${w}`]);
+        el.remove();
+      }
+      // 盤面のカード（board = true）には層を作らない
+      const bel = scratch(120);
+      game.renderFaceText(bel, info, art, 120, true);
+      if (bel.querySelector('.mj-ftl') !== null) bad.push(['盤面のカードに文字の層が無い', label]);
+      bel.remove();
+      // 設計寸法（s = 1）で、層が指定の領域に収まり、2 つの効果段が重ならない
+      const el = scratch(756);
+      game.renderFaceText(el, info, art, 756);
+      const box = (/** @type {Element} */ e) => {
+        const a = e.getBoundingClientRect();
+        const o = el.getBoundingClientRect();
+        return { x: a.left - o.left, y: a.top - o.top, r: a.right - o.left, b: a.bottom - o.top };
+      };
+      const region = { name: [225.6, 35.4, 432, 58.8], fx1: [360, 654.6, 343.2, 136.5], fx2: [360, 824.7, 343.2, 136.5], flavor: [39.6, 989.4, 513.6, 37.8] };
+      for (const [k, [x, y, w, h]] of Object.entries(region)) {
+        const layer = el.querySelector(`.mj-ft-${k}`);
+        if (layer === null) continue;
+        const inner = /** @type {Element} */ (layer.firstElementChild);
+        const b = box(k.startsWith('fx') ? inner : layer);
+        if (b.x < x - 1 || b.y < y - 1 || b.r > x + w + 1 || b.b > y + h + 1) bad.push(['文字が領域に収まる', `${label} ${k} 箱 ${JSON.stringify(b)}`]);
+      }
+      const p1 = el.querySelector('.mj-ft-fx1 > p');
+      const p2 = el.querySelector('.mj-ft-fx2 > p');
+      if (p1 !== null && p2 !== null && box(p1).b > box(p2).y) bad.push(['2 つの効果段が重ならない', label]);
+      for (const t of el.querySelectorAll('.mj-ft-fx1, .mj-ft-fx2')) {
+        const m = norm(t.textContent ?? '').match(/\[\w+\]/);
+        if (m !== null) bad.push(['未登録のトークン', `${label} ${m[0]}`]);
+      }
+      el.remove();
+    }
+    return { bad, stat };
+  }, cfg);
+}
+
+/** ページ側: 実際の拡大表示を開いて、全文が出ること・二重に出さないことを検査する */
+async function zoomChecks(/** @type {import('playwright-core').Page} */ page) {
+  return page.evaluate(async () => {
+    const game = /** @type {any} */ (window).__mjGame;
+    /** @type {[string, string][]} */
+    const bad = [];
+    const widths = new Set();
+    const normalize = (/** @type {Element} */ el) => {
+      const copy = /** @type {Element} */ (el.cloneNode(true));
+      for (const icon of copy.querySelectorAll('.mj-ti')) icon.replaceWith(`[${icon.getAttribute('data-mj-token')}]`);
+      return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+    };
+    const norm = (/** @type {string} */ t) => t.replace(/\s+/g, ' ').trim();
+    const zoom = /** @type {HTMLElement} */ (document.getElementById('mj-zoom'));
+    for (const info of Object.values(game.cardInfo)) {
+      const arts = Array.isArray(info.flavor) ? info.flavor.map((_, i) => i + 1) : [1];
+      for (const art of arts) {
+        const label = `${info.printedId} ${info.name} 絵柄${art}`;
+        document.getElementById('pv-chk-card')?.remove();
+        const card = document.createElement('div');
+        card.id = 'pv-chk-card';
+        card.className = 'mj-card';
+        card.dataset.mjKey = String(info.cardNo);
+        card.dataset.mjFace = String(info.face + art - 1);
+        card.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:14px;opacity:0;pointer-events:none';
+        document.body.appendChild(card);
+        game.lastPointerType = 'touch';
+        game.showZoom(card);
+        widths.add(Math.round(zoom.getBoundingClientRect().width / 10) * 10);
+        const img = /** @type {HTMLElement} */ (document.getElementById('mj-zoom-img'));
+        const text = /** @type {HTMLElement} */ (document.getElementById('mj-zoom-text'));
+        const lower = normalize(text);
+        const clipped = (img.dataset.mjClipped ?? '').split(' ').filter(Boolean);
+        const layers = (img.dataset.mjLayers ?? '').split(' ').filter(Boolean);
+        /** @type {[string, string, Element | null][]} */
+        const parts = [['name', String(info.name), img.querySelector('.mj-ft-name')]];
+        info.effects.forEach((/** @type {{ text: string }} */ e, /** @type {number} */ i) => parts.push([`fx${i + 1}`, e.text, img.querySelector(`.mj-ft-fx${i + 1}`)]));
+        const flavor = Array.isArray(info.flavor) ? info.flavor[art - 1] : info.flavor;
+        if (flavor) parts.push(['flavor', flavor, img.querySelector('.mj-ft-flavor')]);
+        for (const [key, full, layerEl] of parts) {
+          const inLayer = layers.includes(key) && layerEl !== null;
+          const layerText = inLayer ? normalize(layerEl) : '';
+          const isClipped = clipped.includes(key);
+          const inLower = lower.includes(norm(full));
+          // 全文: 切れていない層に全文があるか、下の欄に全文がある
+          if (!((inLayer && !isClipped && layerText === norm(full)) || inLower)) bad.push(['全文が拡大表示で出る', `${label} ${key}: 「${full}」`]);
+          // 二重に出さない
+          if (inLayer && !isClipped && inLower) bad.push(['二重に出さない', `${label} ${key} が層と下の欄の両方にある`]);
+        }
+        if (info.effects.length > 0 && text.querySelectorAll('.mj-tip-legend').length !== info.effects.length) bad.push(['凡例の行が常に出る', label]);
+        if (zoom.getAttribute('role') !== 'dialog' || zoom.getAttribute('aria-label') !== info.name) bad.push(['拡大表示の role・aria-label', label]);
+        if (/Priority/.test(lower) && /(^| )Exploration cost|Fame \d/.test(lower)) bad.push(['名前・数字の行を出さない', label]);
+        if (getComputedStyle(img.querySelector('.mj-ftl') ?? img).pointerEvents !== 'none' && img.querySelector('.mj-ftl') !== null) bad.push(['層が pointer-events: none', label]);
+        game.hideZoom();
+      }
+    }
+    return { bad, widths: [...widths] };
+  });
+}
+
+for (const lang of ['en', 'pseudo']) {
+  const label = `lang=${lang}`;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: false, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  /** @type {string[]} */
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const open = async (/** @type {string} */ size) => {
+    const [w, h] = size.split('x').map(Number);
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture: '4p-explore', touch: '0', ...(lang === 'pseudo' ? { lang } : {}) })}`);
+    await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
+    const err = await page.evaluate(() => document.documentElement.dataset.error);
+    if (err !== undefined) throw new Error(`${label} ${size}: ${err}`);
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.evaluate(() => document.fonts.ready);
+  };
+
+  await open('1280x800');
+  const fontsLoaded = await page.evaluate(() => document.fonts.check('500 16px "barlow semi condensed"') && document.fonts.check('bold 16px "barlow semi condensed"'));
+  check(label, '書体（barlow semi condensed）が読み込まれる', fontsLoaded, 'document.fonts.check が偽');
+  const { bad, stat } = await pageChecks(page, { widths: WIDTHS, min: MIN, base: BASE, steps: STEPS });
+  for (const [item, message] of bad) {
+    // 擬似言語では「枠に収まる」は求めず、省かれても全文が下の欄に出ることを見る（zoomChecks）。ここでの失敗は構造の失敗だけ
+    check(label, item, false, message);
+  }
+  for (const item of ['縮め方の範囲', '規則どおりに省かれる', '文字が領域に収まる', '2 つの効果段が重ならない', '未登録のトークン', '盤面のカードに文字の層が無い']) {
+    if (!bad.some(([i]) => i === item)) check(label, item, true, '');
+  }
+  console.log(`${label}: 検査したカード × 絵柄 ${stat.cards}、効果文の層 ${stat.fx} のうち縮めた ${stat.fxShrunk}、切れた層 ${stat.clipped}`);
+  if (lang === 'en') {
+    check(label, '英語は切れない（枠に収まる）', stat.clipped === 0, `${stat.clipped} 個の層が最小の段階でも収まりません`);
+    check(label, '英語の効果文は縮めないものが多数', stat.fxShrunk <= stat.fx * 0.2, `縮めた ${stat.fxShrunk} / ${stat.fx}`);
+  } else {
+    check(label, '擬似言語では縮める段階が働く', stat.fxShrunk > 0 || stat.clipped > 0, '縮めも切りもしていません（擬似言語が効いていない）');
+  }
+
+  const seen = new Set();
+  for (const size of VIEWPORTS) {
+    await open(size);
+    const { bad: zbad, widths } = await zoomChecks(page);
+    widths.forEach((w) => seen.add(w));
+    for (const [item, message] of zbad) check(`${label} ${size}`, item, false, message);
+    for (const item of ['全文が拡大表示で出る', '二重に出さない', '凡例の行が常に出る']) if (!zbad.some(([i]) => i === item)) check(`${label} ${size}`, item, true, '');
+    if (saveShots && size === '1280x480') {
+      await page.evaluate(() => {
+        const game = /** @type {any} */ (window).__mjGame;
+        const info = game.cardInfo[8];
+        const card = document.createElement('div');
+        card.className = 'mj-card';
+        card.dataset.mjKey = '8';
+        card.dataset.mjFace = String(info.face);
+        card.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:14px;opacity:0';
+        document.body.appendChild(card);
+        game.showZoom(card);
+      });
+      await page.locator('#mj-zoom').screenshot({ path: path.join(shotDir, `faces-${lang}-${size}.png`) });
+    }
+  }
+  console.log(`${label}: 拡大表示の画像の幅（約 px）: ${[...seen].sort((a, b) => a - b).join(', ')}`);
+  check(label, 'ページのエラーが無い', errors.length === 0, errors.join(' / '));
+  await context.close();
+}
+
+// 盤面のカードに文字の層が無い（実際の画面。幅ごと）
+for (const size of ['360x780', '768x1024', '1280x800', '1920x1080', '2560x1440']) {
+  const [w, h] = size.split('x').map(Number);
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 980 });
+  const page = await context.newPage();
+  await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture: '4p-prep-late' })}`);
+  await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
+  const n = await page.evaluate(() => document.querySelectorAll('#mj-board .mj-ftl').length);
+  check(`${size} 4p-prep-late`, '盤面のカードに文字の層が無い', n === 0, `.mj-ftl が ${n} 個`);
+  const aria = await page.evaluate(() => [...document.querySelectorAll('#mj-board .mj-card[data-mj-key]')].filter((c) => (c.getAttribute('aria-label') ?? '').includes('. ')).length);
+  check(`${size} 4p-prep-late`, '盤面のカードの aria-label に効果の文が入る', aria > 0, '「カード名. 効果の文」の形のカードが無い');
+  await context.close();
+}
+
+await browser.close();
+server.close();
+console.log('合格した項目（数）:');
+for (const [item, n] of passed) console.log(`  ${item}: ${n}`);
+if (failures.length > 0) {
+  console.error(`\n失敗した項目: ${failures.length} 件`);
+  for (const f of failures.slice(0, 80)) console.error(`  [${f.item}] ${f.label}: ${f.message}`);
+  process.exit(1);
+}

@@ -16,6 +16,9 @@ const SPRITE_FILES = new Set([
   ICON_FILE, INLINE_ICON_FILE, 'background.webp',
 ]);
 
+/** src/fonts/ にコミットしてよい書体（019 §4.4。scripts/subset-fonts.mjs が作る woff2 と、OFL のライセンス文） */
+const FONT_FILES = new Set(['barlow-semi-condensed.woff2', 'barlow-semi-condensed-bold.woff2', 'barlow-semi-condensed.txt']);
+
 const errors = [];
 const fail = (file, message) => errors.push(`${file}: ${message}`);
 
@@ -73,6 +76,10 @@ for (const file of files) {
     } else if ((/^cards_/.test(rel) || /^icons.*\.webp$/.test(rel) || rel === 'background.webp') && !SPRITE_FILES.has(rel)) {
       fail(file, 'スプライトの一覧（scripts/lib/sprite-layout.mjs）に無い生成物です（旧い版の残りなど）');
     }
+  }
+  // 3b. 書体（BGA の fonts ディレクトリ。一覧にあるファイルだけ。サブセット化していない TTF などを置かせない）
+  if (file.startsWith('src/fonts/') && !FONT_FILES.has(file.slice('src/fonts/'.length))) {
+    fail(file, 'src/fonts/ に置けるのは scripts/subset-fonts.mjs が作る woff2 とライセンス文だけです（check-repo.mjs の FONT_FILES）');
   }
   if (!safeName.test(file)) {
     fail(file, 'ファイル名に空白・括弧・非 ASCII 文字などは使えません（使える文字: A-Z a-z 0-9 _ . -）');

@@ -147,6 +147,9 @@ export function iconCells() {
   return out;
 }
 
+/** 文字なしの画像の寸法 = 文字の層の設計寸法（019 §4.2。Game.js の FACE_DESIGN と同じ） */
+export const FACE_DESIGN = { w: 756, h: 1056 };
+
 // ---- 文中アイコンのシート（019 §3.7。revision の build/textless/inline/*.svg 39 個） ----
 
 export const INLINE_ICON_FILE = 'icons_inline.webp';

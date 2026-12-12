@@ -6,13 +6,15 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
   SHEET_PLAN, FACE_COUNT, FACE_BACK, FACE_RANGES, ICON_FILE, ICON_SHEET, INLINE_ICON_FILE, INLINE_ICON_SHEET,
   INLINE_ICON_NAMES, INLINE_ICON_COLS, INLINE_ICON_ROWS, INLINE_ICON_CELL, CELLS,
-  faceCell, sheetSize, inlineIconCells,
+  faceCell, sheetSize, inlineIconCells, FACE_DESIGN,
 } from './lib/sprite-layout.mjs';
+import { checkFonts } from './subset-fonts.mjs';
 import { CSS_FILE, extractIconCss, generateIconCss } from './gen-icon-css.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,7 +53,7 @@ async function listFiles(dir, base = dir) {
 function readJsConst(source, name) {
   const m = new RegExp(`^const ${name} = ([\\s\\S]*?);(?:[ \\t]*//[^\\n]*)?\\n`, 'm').exec(source);
   if (m === null) return null;
-  return vm.runInNewContext(`(${m[1]})`);
+  return JSON.parse(JSON.stringify(vm.runInNewContext(`(${m[1]})`))); // 別の realm のオブジェクトを、比較できる普通のオブジェクトにする
 }
 
 /** セルの中の格子点（5×5）の不透明度。used の不透明度が 0 でないことと、未使用セルが透明なことの検査に使う */
@@ -237,6 +239,22 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
       const want = tier.sheets.map((s) => ({ file: s.file, first: s.first, count: s.count, cols: s.cols, rows: s.rows }));
       if (JSON.stringify(js1.sheets) !== JSON.stringify(want)) errors.push(`Game.js の SHEETS.${tierName}.sheets が sprite-layout の SHEET_PLAN と違います`);
     }
+    // 文字の層（019 §4.3・§4.9）: 位置・書式・設計寸法・トークン表
+    const layout = readJsConst(js, 'FACE_LAYOUT');
+    const design = readJsConst(js, 'FACE_DESIGN');
+    if (!isDeepStrictEqual(design, FACE_DESIGN)) errors.push('Game.js の FACE_DESIGN が sprite-layout の FACE_DESIGN と違います');
+    try {
+      const common = JSON.parse(await readFile(SOURCE_JSON, 'utf8')).sets?.standard?.layoutCommon;
+      if (!isDeepStrictEqual(layout, common)) errors.push('Game.js の FACE_LAYOUT が revised-source.json の layoutCommon（layout.json の共通の値）と違います（import:faces で取り込み直し、Game.js を合わせてください）');
+    } catch (e) {
+      errors.push(`layoutCommon を読めません: ${e.message}`);
+    }
+    const tokens = readJsConst(js, 'FACE_TOKENS') ?? {};
+    const triggerIcons = readJsConst(js, 'FACE_TRIGGER_ICONS') ?? {};
+    for (const t of Object.keys(tokens)) if (!INLINE_ICON_NAMES.includes(t)) errors.push(`Game.js の FACE_TOKENS の ${t} が文中アイコンの一覧（INLINE_ICON_NAMES）にありません`);
+    for (const t of Object.values(triggerIcons)) if (!INLINE_ICON_NAMES.includes(t)) errors.push(`Game.js の FACE_TRIGGER_ICONS の ${t} が INLINE_ICON_NAMES にありません`);
+    const texts = await readFile(path.join(ROOT, 'src/modules/php/Material/CardTexts.php'), 'utf8');
+    for (const tm of texts.matchAll(/\[([A-Za-z]+)\]/g)) if (!(tm[1] in tokens)) errors.push(`CardTexts.php のトークン [${tm[1]}] が Game.js の FACE_TOKENS にありません`);
     if (ratio !== CELLS.zoom.h / CELLS.zoom.w) errors.push(`Game.js の ZOOM_CARD_RATIO（${ratio}）が zoom のセル ${CELLS.zoom.h}/${CELLS.zoom.w} と違います`);
   } catch (e) {
     errors.push(`Game.js を検査できません: ${e.message}`);
@@ -277,6 +295,8 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   } catch (e) {
     errors.push(`FaceCells.php を読めません: ${e.message}`);
   }
+
+  for (const e of checkFonts()) errors.push(e);
 
   for (const r of rows) console.log(`  ${r.f}  ${r.w}x${r.h}  ${r.size} バイト`);
   console.log(`  合計 ${total} バイト`);

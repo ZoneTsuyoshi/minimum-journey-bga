@@ -9,7 +9,7 @@ import { startServer } from './serve.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-// 先頭の 1280x480 は、横並び（014 §2.2 の段階 3）の検査用の低い画面
+// 先頭の 1280x480 は、低い画面の検査用（下の欄がスクロールになる）
 const MOUSE_SIZES = ['1280x480', '1280x800', '1366x768', '1440x900', '1920x1080'];
 const TOUCH_SIZES = ['390x844', '768x1024'];
 // 準備場の横スクロールの検査に使う幅（shoot.mjs の SIZES と同じ）
