@@ -1259,7 +1259,7 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  * @property {boolean} [sideways] 横向き（1 人だけドローしたカード）
  * @property {number | null} [attachedTo] 付加カードのとき、本体（カード番号 46）の ID
  * @property {boolean} [hasAttached] 付加カードを持つ本体か
- * @property {number} [slot] 探査場の列のスロット番号
+ * @property {number} [slot] 探査場の列のスロット番号。0 が探査山札からいちばん遠い端（ROW_SLOT0_EDGE）
  */
 
 /**
@@ -1780,6 +1780,14 @@ const ZOOM_GAP = 8; // 画面の端・ホバーしたカードとの間隔
 const ZOOM_CARD_RATIO = 559 / 400; // 拡大画像の高さ / 幅
 /** 山札一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
 const DRAW_PILE_ID_OFFSET = 2000000;
+/** 除外場の積みの天辺・一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
+const VOID_TOP_ID_OFFSET = 3000000;
+const VOID_LIST_ID_OFFSET = 4000000;
+/**
+ * 探査列のスロット 0 が画面のどちらの端か（019 §9.2・U-16）。'far' = 探査山札から遠い端（山札が左なら右端。改訂版）、'near' = 探査山札に近い端（初版）。
+ * 切り替えは #mj-board の data-mj-row0 と CSS（.mj-row-slots の向き）で効く。
+ */
+const ROW_SLOT0_EDGE = 'far';
 
 export class Game {
     /**
@@ -1814,6 +1822,14 @@ export class Game {
         this.rowQuota = {};
         /** @type {any} */
         this.unknownStock = null;
+        /** @type {Map<number, { power: number, fame: number }>} 準備場のカードの現在の探査力・名声（rigCards。効果の適用後。数字のチップに出す） */
+        this.rigValues = new Map();
+        /** @type {Map<number, number[]>} プレイヤー ID => rigValues に控えたカード ID */
+        this.rigIdsByPlayer = new Map();
+        /** @type {{ id: number, cardNo: number, art: number, by: number }[]} 除外場のカード（除外した順） */
+        this.voidCards = [];
+        /** @type {HTMLElement | null} */
+        this.voidModal = null;
         /** @type {any} */
         this.cardsManager = null;
         /** @type {Record<number, number>} */
@@ -1965,6 +1981,10 @@ export class Game {
         // 拡大表示は body 直下へ移す。ゲーム領域の祖先に transform や zoom があると、position: fixed の基準がずれて端が切れる
         document.body.appendChild(/** @type {HTMLElement} */ (document.getElementById('mj-zoom')));
 
+        document.getElementById('mj-board')?.setAttribute('data-mj-row0', ROW_SLOT0_EDGE);
+        for (const [pid, data] of Object.entries(gamedatas.players ?? {})) {
+            this.storeRigCards(int(pid), /** @type {any} */ (data)?.rigCards);
+        }
         this.setupExplore(gamedatas, playerOrder.length);
         this.setupLayout();
         for (const playerId of ordered) {
@@ -1980,6 +2000,9 @@ export class Game {
         }
         this.chosen = new Set((gamedatas.gamestate?.args?.chosen ?? []).map(int));
         this.refreshAllStats();
+        for (const playerId of ordered) {
+            this.refreshChips(playerId);
+        }
         if (Array.isArray(gamedatas.myDrawPile) && !isSpectator) {
             this.myDrawPile = gamedatas.myDrawPile;
             this.setupDrawPileViewer(me);
@@ -2129,8 +2152,14 @@ export class Game {
                 <div id="mj-row-${cost}" class="mj-row-slots"></div>
             </div>`).join('');
         root.innerHTML = `
-            <div class="mj-unknown-wrap">
-                <div id="mj-unknown" class="mj-unknown"></div>
+            <div class="mj-top-row">
+                <div class="mj-unknown-wrap">
+                    <div id="mj-unknown" class="mj-unknown"></div>
+                </div>
+                <div id="mj-void-wrap" class="mj-void-wrap" hidden>
+                    <div id="mj-void-top" class="mj-void-top"></div>
+                    <button type="button" id="mj-void-open" class="mj-void-open"><span class="mj-void-title">${_('The void')}</span> <span id="mj-void-count" class="mj-count mj-void-count"></span></button>
+                </div>
             </div>
             ${rowsHtml}`;
         this.describe(document.getElementById('mj-unknown'), `${_('Unknown Region')}: ${_('Exploration cost')} 10`, false);
@@ -2166,6 +2195,97 @@ export class Game {
             }
         }
         this.updatePileMarks();
+        this.voidCards = (gamedatas.void ?? []).map((/** @type {{ id: number, cardNo: number, art: number, by?: number }} */ c) => ({ ...this.toCard(c), by: int(c.by ?? 0) }));
+        this.setupVoid();
+    }
+
+    // ---- 除外場（019 §9.3） --------------------------------------------------
+
+    /** 除外場の一覧（山札の一覧と同じ部品）を作り、開閉の操作をつなぐ。1 枚以上あるときだけ画面に出る */
+    setupVoid() {
+        document.body.insertAdjacentHTML('beforeend', `
+            <div id="mj-void-modal" class="mj-pile-modal" hidden>
+                <div class="mj-pile-dialog mj-scope" role="dialog" aria-modal="true" aria-label="${_('The void')}">
+                    <div class="mj-pile-dialog-head">
+                        <span class="mj-label">${_('The void')} <span id="mj-void-modal-count"></span></span>
+                        <button type="button" id="mj-void-close" class="mj-pile-close" aria-label="${_('Close')}">×</button>
+                    </div>
+                    <p class="mj-pile-note">${_('Cards removed from the game, in the order they were removed.')}</p>
+                    <div id="mj-void-modal-cards" class="mj-void-list"></div>
+                </div>
+            </div>`);
+        const modal = /** @type {HTMLElement} */ (document.getElementById('mj-void-modal'));
+        this.voidModal = modal;
+        document.getElementById('mj-void-open')?.addEventListener('click', () => this.toggleVoid(true));
+        document.getElementById('mj-void-close')?.addEventListener('click', () => this.toggleVoid(false));
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                this.toggleVoid(false);
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.hidden) {
+                this.toggleVoid(false);
+            }
+        });
+        this.renderVoid();
+    }
+
+    /** @param {boolean} open */
+    toggleVoid(open) {
+        if (this.voidModal === null) {
+            return;
+        }
+        this.voidModal.hidden = !open;
+        if (open) {
+            this.hideZoom();
+            this.renderVoid();
+        }
+    }
+
+    /** 除外場の積み（いちばん上のカード・枚数）と、開いていれば一覧を、this.voidCards に合わせて描き直す */
+    renderVoid() {
+        const wrap = document.getElementById('mj-void-wrap');
+        const top = document.getElementById('mj-void-top');
+        if (wrap === null || top === null) {
+            return;
+        }
+        const cards = this.voidCards;
+        wrap.hidden = cards.length === 0; // 0 枚の枠は出さない（013 §5.2）
+        top.replaceChildren();
+        const last = cards[cards.length - 1];
+        if (last !== undefined) {
+            new BgaCards.LineStock(this.cardsManager, top, { gap: '0' }).addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id });
+        }
+        const count = document.getElementById('mj-void-count');
+        if (count !== null) {
+            count.textContent = String(cards.length);
+        }
+        const button = document.getElementById('mj-void-open');
+        button?.setAttribute('aria-label', `${_('The void')} (${cards.length})`);
+        const modalCount = document.getElementById('mj-void-modal-count');
+        if (modalCount !== null) {
+            modalCount.textContent = `(${cards.length})`;
+        }
+        if (this.voidModal === null || this.voidModal.hidden) {
+            return;
+        }
+        const list = /** @type {HTMLElement} */ (document.getElementById('mj-void-modal-cards'));
+        list.replaceChildren();
+        for (const card of cards) {
+            const item = document.createElement('div');
+            item.className = 'mj-void-item';
+            const holder = document.createElement('div');
+            item.appendChild(holder);
+            list.appendChild(item);
+            new BgaCards.LineStock(this.cardsManager, holder, { gap: '0' }).addCard({ ...card, id: VOID_LIST_ID_OFFSET + card.id });
+            if (card.by > 0) {
+                const by = document.createElement('span');
+                by.className = 'mj-void-by';
+                by.textContent = fmt(_('Removed by ${name}'), { name: this.plainName(card.by) });
+                item.appendChild(by);
+            }
+        }
     }
 
     /**
@@ -2627,6 +2747,7 @@ export class Game {
         }
         // 準備場の重なり順: 後からめくったカードほど前（上）
         div.style.zIndex = card.stack === undefined ? '' : String(card.stack);
+        this.renderChips(div, card, 0);
         div.classList.toggle('mj-sideways', card.sideways === true);
         div.classList.toggle('mj-attached', card.attachedTo !== undefined && card.attachedTo !== null);
         div.classList.toggle('mj-has-attached', card.hasAttached === true);
@@ -2681,6 +2802,87 @@ export class Game {
         const index = found.stock.getCards().findIndex((/** @type {MjCard} */ c) => c.id === cardId);
         await found.stock.removeCard(found.card);
         await found.stock.addCard(next, { index });
+    }
+
+    // ---- 数字のチップ（019 §6.2・§9.1） ----------------------------------------
+
+    /**
+     * 準備場のカードの現在の値（rigCards。効果の適用後）を控える。
+     *
+     * @param {number} playerId
+     * @param {{ id: number, power: number, fame: number }[] | undefined} rigCards そのプレイヤーの準備場の全カード。前に控えたカードで、もう載っていないもの（獲得・山札へ戻った）は捨てる
+     */
+    storeRigCards(playerId, rigCards) {
+        if (!Array.isArray(rigCards)) {
+            return;
+        }
+        for (const id of this.rigIdsByPlayer.get(playerId) ?? []) {
+            this.rigValues.delete(id);
+        }
+        this.rigIdsByPlayer.set(playerId, rigCards.map((entry) => int(entry.id)));
+        for (const entry of rigCards) {
+            this.rigValues.set(int(entry.id), { power: int(entry.power), fame: int(entry.fame) });
+        }
+    }
+
+    /**
+     * 盤面の表向きのカードに、探査力・名声のチップ（HTML）を付ける／更新する。画像の数字は盤面の幅（55〜120 px）では 2〜4 px で読めないため。
+     * 値は、準備場のカードなら rigCards（効果の適用後）、それ以外は cardInfo の印字の値。準備場の値が印字と違うときは data-changed を付ける。
+     * 付加カード・横向き・裏向きには付けない（付加カードの名声は本体の値に含まれる。横向きは回転した絵の数字の位置と合わない）。
+     *
+     * @param {HTMLElement} div
+     * @param {MjCard} card
+     * @param {number} attachedFame 本体に付いている付加カードの印字の名声（本体の名声の比較用）
+     */
+    renderChips(div, card, attachedFame) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        const wanted = info !== undefined && typeof info.power === 'number' && card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
+        if (!wanted) {
+            div.querySelectorAll(':scope > .mj-chip').forEach((chip) => chip.remove());
+            return;
+        }
+        const rig = this.rigValues.get(int(card.id));
+        const values = { power: rig?.power ?? info.power, fame: rig?.fame ?? info.fame };
+        const printed = { power: info.power, fame: info.fame + attachedFame };
+        for (const kind of /** @type {const} */ (['power', 'fame'])) {
+            let chip = div.querySelector(`:scope > .mj-chip-${kind}`);
+            if (chip === null) {
+                chip = document.createElement('span');
+                chip.className = `mj-chip mj-chip-${kind}`;
+                chip.setAttribute('aria-hidden', 'true');
+                div.appendChild(chip);
+            }
+            chip.textContent = String(values[kind]);
+            if (rig !== undefined && values[kind] !== printed[kind]) {
+                /** @type {HTMLElement} */ (chip).dataset.mjChanged = '1';
+            } else {
+                delete (/** @type {HTMLElement} */ (chip)).dataset.mjChanged;
+            }
+        }
+    }
+
+    /**
+     * 準備場のカードのチップを、rigCards の最新の値に合わせる（本体の名声との比較に、付加カードの印字の名声を足す）。
+     *
+     * @param {number} playerId
+     */
+    refreshChips(playerId) {
+        const stock = this.areas[playerId]?.prep;
+        if (stock === undefined) {
+            return;
+        }
+        /** @type {MjCard[]} */
+        const cards = stock.getCards();
+        for (const card of cards) {
+            const div = stock.getCardElement(card);
+            if (div === undefined || div === null) {
+                continue;
+            }
+            const attachedFame = cards
+                .filter((c) => c.attachedTo !== undefined && c.attachedTo !== null && int(c.attachedTo) === int(card.id))
+                .reduce((sum, c) => sum + int(this.cardInfo[c.cardNo]?.fame ?? 0), 0);
+            this.renderChips(div, card, attachedFame);
+        }
     }
 
     // ---- 拡大表示（009 §9.5） ---------------------------------------------
@@ -2917,13 +3119,13 @@ export class Game {
 
     setupZoom() {
         const board = /** @type {HTMLElement} */ (document.getElementById('mj-board'));
-        const modal = this.drawPileModal;
+        const modals = [this.drawPileModal, this.voidModal].filter((m) => m !== null);
         const cardOf = (/** @type {EventTarget | null} */ target) => {
             const found = target instanceof Element ? target.closest('.mj-card') : null;
             return found instanceof HTMLElement && found.dataset.mjKey !== undefined ? found : null;
         };
         // 山札の一覧（body 直下）の中のカードも、盤面と同じ操作で拡大する
-        for (const target of modal === null ? [board] : [board, modal]) {
+        for (const target of [board, ...modals]) {
             target.addEventListener('pointerover', (event) => {
                 this.lastPointerType = event.pointerType;
                 const cardEl = cardOf(event.target);
@@ -3509,6 +3711,7 @@ export class Game {
         this.bumpStats(playerId, { deckCount: -1, prepCount: 1 });
         // 新しいカードは先頭（一番上）へ置く
         await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * 2 }), { index: 0, fromElement: area.deck.getElement() });
+        this.refreshChips(playerId);
     }
 
     /**
@@ -3531,6 +3734,7 @@ export class Game {
         const hostIndex = area.prep.getCards().findIndex((/** @type {MjCard} */ c) => c.id === hostId);
         const lastAttached = area.prep.getCards().reduce((/** @type {number} */ acc, /** @type {MjCard} */ c, /** @type {number} */ i) => (c.attachedTo === hostId ? i : acc), hostIndex);
         await area.prep.addCard(this.toCard(args.card, { attachedTo: hostId, stack: (host?.card.stack ?? 0) + 1 }), { index: lastAttached + 1, fromElement: area.deck.getElement() });
+        this.refreshChips(playerId);
     }
 
     /** ストップしたプレイヤーが山札の上から伏せた 1 枚（中身は誰にも見えない。N7） */
@@ -3546,6 +3750,7 @@ export class Game {
             this.refreshStats(int(args.player_id));
         }
         await this.updateCard(int(args.card_id), { sideways: true });
+        this.refreshChips(int(args.player_id));
     }
 
     /**
@@ -3575,7 +3780,7 @@ export class Game {
     /**
      * ゲームから除外（N20）。除外されたカードは消す。
      *
-     * @param {{ player_id: number, card: any, attached_card?: any, from: string }} args
+     * @param {{ player_id: number, card: any, attached_card?: any, from: string, to?: string }} args
      */
     async notif_cardsRemoved(args) {
         const playerId = int(args.player_id);
@@ -3587,6 +3792,12 @@ export class Game {
             }
         }
         this.trimRowSlots();
+        if (args.to === 'void') {
+            for (const raw of cards) {
+                this.voidCards.push({ ...this.toCard(raw), by: playerId });
+            }
+            this.renderVoid();
+        }
         const delta = /** @type {Record<string, Partial<Record<'deckCount' | 'facedownCount' | 'acquiredCount' | 'prepCount', number>>>} */ ({
             prep: { prepCount: -1 }, deck: { deckCount: -1 }, facedown: { facedownCount: -1 }, acquired: { acquiredCount: -1 },
         });
@@ -3603,7 +3814,8 @@ export class Game {
     }
 
     /**
-     * 帰還フェイズ③の補充の前に、列のカードを左に詰める（作者の指示 2026-11-18）。動くカードだけが届く。
+     * 帰還フェイズ③の補充の前に、列のカードをスロット 0 の側（探査山札から遠い端。ROW_SLOT0_EDGE）へ詰める（作者の指示 2026-11-18、019 §9.2 で向きを反転）。動くカードだけが届く。
+     * 向きは CSS（.mj-row-slots）が決めるので、ここはスロット番号を動かすだけ。
      * SlotStock.addCard は、同じ stock の中のカードを別のスロットへ動かせる（bga-cards 1.x）。
      * アニメーションが無効のとき・リプレイでは bga-cards が即座に置く。
      *
@@ -3745,6 +3957,8 @@ export class Game {
     async notif_countersUpdate(args) {
         for (const [pid, values] of Object.entries(args.players ?? {})) {
             Object.assign(this.gamedatas.players[pid] ?? {}, values); // I-05 由来: gamedatas も最新に保つ
+            this.storeRigCards(int(pid), /** @type {any} */ (values).rigCards);
+            this.refreshChips(int(pid));
             const s = this.stats[int(pid)];
             if (s === undefined) {
                 continue;

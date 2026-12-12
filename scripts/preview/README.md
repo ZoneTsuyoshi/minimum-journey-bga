@@ -46,7 +46,9 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 | `4p-explore` | 4 人、探査フェイズ。自分の手番（`ExploreChoose`）、獲得カード、お守り |
 | `3p-prep-mid` | 3 人、準備の途中（列 3/3/2/2） |
 | `4p-pile8-empty` | 4 人、探査フェイズ。コスト 8 の探査山札が 0 枚（最終ラウンドのバナー） |
-| `4p-row-compact` | 4 人。列に穴がある状態（011 で伸びた列と、中ほどが空いた列）に、`replay` で `rowCompacted`（左詰め）を流す |
+| `4p-row-compact` | 4 人。列に穴がある状態（011 で伸びた列と、中ほどが空いた列）に、`replay` で `rowCompacted`（スロット 0 の側へ詰める）を流す |
+| `4p-prep-long` | 4 人、準備の後半。自分の準備場が 8 枚（`rigCards` つき。効果で値が変わったカードを含む。019 §9.1） |
+| `4p-void` | 4 人、探査フェイズ。除外場に 3 枚（019 §9.3） |
 | `4p-end` | 4 人、ゲーム終了（`finalDecks`・`finalSummaries`） |
 
 ## BGA の画面との違い
@@ -64,3 +66,5 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 - 画像・ライブラリは手元の `src/img/` と CDN の最新（1.x）を使う。
 
 `npm run preview:check` は `check-zoom.mjs` の後に `check-faces.mjs`（文字の層。全カード × 英語・擬似言語。019 §10.2）を走らせる。
+
+`check-board.mjs`（019 §10.2。1280×800 と 360×780）: 盤面の表向きのカードの数字のチップ（11 px 以上の太字・約 16 px・判定を変えない・拡大表示に出さない）、準備場の積みのチップの値が `rigCards` と一致し新しいカードに隠れないこと、探査列のスロット 0 が探査山札から遠い端にあること（`4p-row-compact` の詰めの後も）、除外場（0 枚で出ない・通知で足される・一覧の開閉・除外した順と人の名前・入れ子のスクロールなし）。

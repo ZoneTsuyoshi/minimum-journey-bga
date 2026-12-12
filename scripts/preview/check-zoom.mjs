@@ -15,7 +15,9 @@ const TOUCH_SIZES = ['390x844', '768x1024'];
 // 準備場の横スクロールの検査に使う幅（shoot.mjs の SIZES と同じ）
 const ALL_SIZES = ['360x780', '390x844', '768x1024', '1024x768', '1280x800', '1366x768', '1440x900', '1920x1080', '2560x1440'];
 const MOBILE_MAX_WIDTH = 980;
-const FIXTURES = ['4p-explore', '4p-prep-late'];
+const FIXTURES = ['4p-explore', '4p-prep-late', '4p-prep-long', '4p-void'];
+// 画面の寸法ごとの検査（準備場・title・横はみ出し）に使う fixture
+const SIZE_FIXTURES = ['4p-prep-late', '4p-prep-long', '4p-void'];
 
 const argv = process.argv.slice(2);
 const saveShots = argv.includes('--shots');
@@ -362,11 +364,11 @@ for (const size of TOUCH_SIZES) {
 }
 
 // ---- 画面の寸法ごと: 準備場・ジャンプリンク・title ----
-for (const size of ALL_SIZES) {
+for (const fixture of SIZE_FIXTURES) for (const size of ALL_SIZES) {
   const [width] = size.split('x').map(Number);
   const touch = width < MOBILE_MAX_WIDTH;
-  const label = `${size} 4p-prep-late`;
-  const { page, context } = await openPage(browser, size, touch, '4p-prep-late');
+  const label = `${size} ${fixture}`;
+  const { page, context } = await openPage(browser, size, touch, fixture);
   const r = await page.evaluate(() => ({
     wraps: [...document.querySelectorAll('.mj-prep-wrap')].map((el) => el.scrollWidth - el.clientWidth),
     jump: document.querySelectorAll('.bga-jump-to_controls').length,
