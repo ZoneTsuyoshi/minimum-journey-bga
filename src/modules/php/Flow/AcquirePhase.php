@@ -9,6 +9,7 @@ use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\EffectTiming;
 use Bga\Games\MinimumJourney\Material\Symbol;
@@ -24,10 +25,6 @@ use Bga\Games\MinimumJourney\Setup\GameSetup;
  */
 final class AcquirePhase
 {
-    private const CARD_COLONY_CAMP = 4;
-    private const CARD_DUST_VACUUM = 34;
-    private const CARD_BLACK_HOLE = 55;
-
     /** @var callable(int): string */
     private $playerName;
     private readonly CardRemoval $removal;
@@ -154,7 +151,7 @@ final class AcquirePhase
      */
     public function excludePrepRequired(int $playerId, int $cardId): ExploreStepResult
     {
-        $this->assertCurrent($playerId, self::CARD_COLONY_CAMP);
+        $this->assertCurrent($playerId, CardKey::ColonyCamp);
         $card = $this->pickPrep($playerId, $cardId);
         $notifications = [$this->removal->remove($playerId, $card, 'Colony Camp'), $this->prepCount($playerId)];
         $this->dropCurrent();
@@ -252,7 +249,7 @@ final class AcquirePhase
      */
     public function freeAcquire(int $playerId, string $type, int $ref): ExploreStepResult
     {
-        $this->assertCurrent($playerId, self::CARD_DUST_VACUUM);
+        $this->assertCurrent($playerId, CardKey::DustVacuum);
         $candidates = $this->freeCandidates($playerId);
         $slot = null;
         $cost = 0;
@@ -369,7 +366,7 @@ final class AcquirePhase
     public function deckViewFor(int $playerId): array
     {
         $current = $this->current();
-        if ($current === null || $current['player_id'] !== $playerId || $this->cards->get($current['card_id'])->cardNo !== self::CARD_BLACK_HOLE) {
+        if ($current === null || $current['player_id'] !== $playerId || !$this->cards->get($current['card_id'])->is(CardKey::BlackHoleGenerator)) {
             return [];
         }
         $view = [];
@@ -389,7 +386,7 @@ final class AcquirePhase
      */
     public function excludeDeck(int $playerId, array $cardIds): ExploreStepResult
     {
-        $this->assertCurrent($playerId, self::CARD_BLACK_HOLE);
+        $this->assertCurrent($playerId, CardKey::BlackHoleGenerator);
         $cardIds = array_values(array_unique($cardIds));
         if (count($cardIds) > 2) {
             throw new ExploreRuleViolation(ExploreRuleViolation::NOT_A_TARGET);
@@ -428,10 +425,10 @@ final class AcquirePhase
      *
      * @throws ExploreRuleViolation
      */
-    private function assertCurrent(int $playerId, int $cardNo): void
+    private function assertCurrent(int $playerId, CardKey $key): void
     {
         $current = $this->current();
-        if ($current === null || $current['player_id'] !== $playerId || $this->cards->get($current['card_id'])->cardNo !== $cardNo) {
+        if ($current === null || $current['player_id'] !== $playerId || !$this->cards->get($current['card_id'])->is($key)) {
             throw new ExploreRuleViolation(ExploreRuleViolation::NOT_YOUR_TURN);
         }
     }

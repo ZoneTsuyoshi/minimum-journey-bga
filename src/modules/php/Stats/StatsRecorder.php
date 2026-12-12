@@ -6,6 +6,7 @@ namespace Bga\Games\MinimumJourney\Stats;
 
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Flow\Notification;
+use Bga\Games\MinimumJourney\Material\CardKey;
 
 /**
  * 統計の更新規則（007 §12）。BGA に依存しない。通知の内容から更新を導き、StatStore に書く。
@@ -64,7 +65,7 @@ final class StatsRecorder
                     break;
                 case 'cardAcquired':
                     $this->store->playerInc('cards_acquired', $playerId, 1);
-                    if ((int) ($n->args['card_no'] ?? 0) === 56) {
+                    if (CardKey::Unknown->matches((int) ($n->args['card_no'] ?? 0))) {
                         $this->store->playerSet('unknown_acquired', $playerId, true);
                     }
                     break;

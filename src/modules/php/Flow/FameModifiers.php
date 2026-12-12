@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Flow;
 
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\Symbol;
 
 /**
@@ -30,19 +31,19 @@ final class FameModifiers
         $has = array_flip($deckCardNos);
         $total = 0;
 
-        if (isset($has[32])) {
+        if (isset($has[CardKey::PedalGenerator->typeId()])) {
             $total += self::countWith($deckCardNos, Symbol::Earth);
         }
-        if (isset($has[33])) {
+        if (isset($has[CardKey::SolarArray->typeId()])) {
             $total += self::countWith($deckCardNos, Symbol::SolarSystem);
         }
-        if (isset($has[41]) && $isCharmHolder) {
+        if (isset($has[CardKey::PurificationWand->typeId()]) && $isCharmHolder) {
             $total += 1;
         }
-        if (isset($has[42])) {
+        if (isset($has[CardKey::UpgradePatch->typeId()])) {
             $total += min(self::countWith($deckCardNos, Symbol::SolarSystem), self::countWith($deckCardNos, Symbol::MilkyWay));
         }
-        if (isset($has[45])) {
+        if (isset($has[CardKey::UpgradeParts->typeId()])) {
             $kinds = 0;
             foreach (self::KINDS as $symbol) {
                 if (self::countWith($deckCardNos, $symbol) > 0) {
@@ -51,7 +52,7 @@ final class FameModifiers
             }
             $total += $kinds;
         }
-        if (isset($has[47]) && isset($has[56])) {
+        if (isset($has[CardKey::MapToGlory->typeId()]) && isset($has[CardKey::Unknown->typeId()])) {
             $total += 3;
         }
 

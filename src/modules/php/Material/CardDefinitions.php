@@ -125,16 +125,17 @@ final class CardDefinitions
         int $fame,
         array $effects = [],
         int $count = 1,
+        ?string $subtype = null,
     ): CardDefinition {
-        $n = (int) $no;
+        // 区分は番号の範囲でなく、種別（初期カード）とシンボル（未確認帯域・お守り）で決める（018 §3-5）
         $category = match (true) {
-            $n <= 3 => CardCategory::Starter,
-            $n <= 55 => CardCategory::Drift,
-            $n === 56 => CardCategory::UnknownBand,
-            default => CardCategory::CharmCard,
+            $subtype !== null => CardCategory::Starter,
+            $symbols === [Symbol::Unknown] => CardCategory::UnknownBand,
+            $symbols === [Symbol::Amulet] => CardCategory::CharmCard,
+            default => CardCategory::Drift,
         };
         // 絵柄の数: 001・002・003 は枚数と同じ（4・8・4）、それ以外は 1
-        return new CardDefinition($no, $id, $nameEn, $nameJa, $category, $symbols, $cost, $power, $fame, $count, $count, $effects);
+        return new CardDefinition($no, $id, $nameEn, $nameJa, $category, $symbols, $cost, $power, $fame, $count, $count, $effects, $subtype);
     }
 
     /**
@@ -158,9 +159,9 @@ final class CardDefinitions
 
         $cards = [
             // 初期カード
-            self::card('001', 'flag', 'Flag', '国旗', $earth, 0, 0, 3, [], 4),
-            self::card('002', 'crew', 'Crew', '乗組員', $earth, 0, 1, 2, [], 8),
-            self::card('003', 'starter_ship', 'Starter Ship', '初期探査船', $earth, 0, 2, 1, [], 4),
+            self::card('001', 'flag', 'Flag', '国旗', $earth, 0, 0, 3, [], 4, 'flag'),
+            self::card('002', 'crew', 'Crew', '乗組員', $earth, 0, 1, 2, [], 8, 'crew'),
+            self::card('003', 'starter_ship', 'Starter Ship', '初期探査船', $earth, 0, 2, 1, [], 4, 'ship'),
 
             // 探査コスト 2（太陽系）
             self::card('004', 'colony_camp', 'Colony Camp', 'コロニーキャンプ', $solar, 2, 2, 0, [
@@ -201,10 +202,10 @@ final class CardDefinitions
                 new EffectDefinition($during, EffectKind::CostModifier, ['amount' => -2, 'scope' => 'EXPLORE_FIELD', 'condition' => 'MIN_OUTPUT']),
             ]),
             self::card('016', 'patriot_robot', 'Patriot Robot', '愛国ロボット', $solar, 2, 2, 2, [
-                new EffectDefinition($pmod, EffectKind::PowerSelfBonus, ['rule' => 'HAS_CARD_IN_PREP', 'card_no' => '001', 'amount' => 3], powerModStage: $own, powerModTarget: PowerModTarget::Own),
+                new EffectDefinition($pmod, EffectKind::PowerSelfBonus, ['rule' => 'HAS_CARD_IN_PREP', 'subtype' => 'flag', 'amount' => 3], powerModStage: $own, powerModTarget: PowerModTarget::Own),
             ]),
             self::card('017', 'relay_camera', 'Relay Camera', '中継カメラ', $solar, 2, 2, 2, [
-                new EffectDefinition($pmod, EffectKind::PowerSelfBonus, ['rule' => 'HAS_CARD_BEFORE', 'card_no' => '002', 'amount' => 2], powerModStage: $own, powerModTarget: PowerModTarget::Own),
+                new EffectDefinition($pmod, EffectKind::PowerSelfBonus, ['rule' => 'HAS_CARD_BEFORE', 'subtype' => 'crew', 'amount' => 2], powerModStage: $own, powerModTarget: PowerModTarget::Own),
             ]),
             self::card('018', 'gamble_charger', 'Gamble Charger', 'ギャンブルチャージャー', $solar, 2, 0, 1, [
                 new EffectDefinition($pmod, EffectKind::PowerSelfBonus, ['rule' => 'INDEX_IN_PREP'], powerModStage: $own, powerModTarget: PowerModTarget::Own),
@@ -212,7 +213,7 @@ final class CardDefinitions
 
             // 探査コスト 4（天の川銀河）
             self::card('019', 'ore_mixer', 'Ore Mixer', '鉱石ミキサー', $milky, 4, 2, 2, [
-                new EffectDefinition($pmod, EffectKind::PowerRewrite, powerModStage: PowerModStage::Rewrite, powerModTarget: PowerModTarget::Next, fameModExempt: true, absorbedBy: '048'),
+                new EffectDefinition($pmod, EffectKind::PowerRewrite, powerModStage: PowerModStage::Rewrite, powerModTarget: PowerModTarget::Next, fameModExempt: true, absorbedBy: CardKey::GravityInverter),
             ]),
             self::card('020', 'solar_system_exploration_manual', 'Solar System Exploration Manual', '太陽系探査マニュアル', $milky, 4, 2, 3, [
                 new EffectDefinition($draw, EffectKind::DeckSearchToTop, ['symbol' => 'SOLAR_SYSTEM'], optional: true, drawLevel: DrawLevel::P5Sim, choice: ['state' => 35, 'action' => 'actPickFromDeck']),
@@ -307,7 +308,7 @@ final class CardDefinitions
             ]),
             self::card('047', 'map_to_glory', 'Map to Glory', '栄光への地図', $lani, 8, 3, 2, [
                 new EffectDefinition($during, EffectKind::CostModifier, ['amount' => -2, 'scope' => 'EXPLORE_FIELD', 'symbol_filter' => ['UNKNOWN']]),
-                new EffectDefinition($fmod, EffectKind::FameBonus, ['rule' => 'HAS_CARD', 'card_no' => '056', 'amount' => 3], readsDeck: true),
+                new EffectDefinition($fmod, EffectKind::FameBonus, ['rule' => 'HAS_CARD', 'card' => CardKey::Unknown->value, 'amount' => 3], readsDeck: true),
             ]),
             self::card('048', 'gravity_inverter', 'Gravity Inverter', '重力反転装置', $lani, 8, 3, 3, [
                 new EffectDefinition($pmod, EffectKind::PowerRewrite, powerModStage: PowerModStage::Rewrite, powerModTarget: PowerModTarget::All, fameModExempt: true),
@@ -342,10 +343,10 @@ final class CardDefinitions
             self::card('056', 'unknown', 'Unknown', 'Unknown', [Symbol::Unknown], 10, 10, 10),
 
             // お守り（探査コストなし）
-            self::card('057', 'safe_passage_charm', 'Safe Passage Charm', '航路安全のお守り', [Symbol::Charm], null, 1, 1, [
+            self::card('057', 'safe_passage_charm', 'Safe Passage Charm', '航路安全のお守り', [Symbol::Amulet], null, 1, 1, [
                 new EffectDefinition($pmod, EffectKind::CharmPower, ['zero_on_round' => 1], powerModStage: $own, powerModTarget: PowerModTarget::Own),
             ]),
-            self::card('058', 'misfortune_warding_charm', 'Misfortune-Warding Charm', '厄除けのお守り', [Symbol::Charm], null, 0, 1, [
+            self::card('058', 'misfortune_warding_charm', 'Misfortune-Warding Charm', '厄除けのお守り', [Symbol::Amulet], null, 0, 1, [
                 new EffectDefinition($acq, EffectKind::AcquireExcludePrep, ['min' => 0, 'max' => 1], optional: true, choice: ['state' => 51, 'action' => 'actExcludePrepCard']),
             ]),
         ];

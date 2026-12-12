@@ -8,6 +8,7 @@ use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\PrepChoice;
 use Bga\Games\MinimumJourney\Data\Zone;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use MinimumJourneyTests\Support\DatabaseTestCase;
 
 /**
@@ -177,7 +178,7 @@ final class CardRepositoryTest extends DatabaseTestCase
 
     public function testHideIdsUpdatesAttachedReference(): void
     {
-        $host = $this->cards->create(CardRepository::ATTACH_HOST_CARD_NO, 0, Zone::Prep, self::P1, 1);
+        $host = $this->cards->create(CardKey::MysteryPart->typeId(), 0, Zone::Prep, self::P1, 1);
         $attached = $this->cards->create(12, 0, Zone::Attached, $host->id, 1);
 
         $map = $this->cards->hideIds([$host, $attached]);
@@ -194,7 +195,7 @@ final class CardRepositoryTest extends DatabaseTestCase
 
     public function testMovingHost046MovesAttachedCard(): void
     {
-        $host = $this->cards->create(CardRepository::ATTACH_HOST_CARD_NO, 0, Zone::Prep, self::P1, 1);
+        $host = $this->cards->create(CardKey::MysteryPart->typeId(), 0, Zone::Prep, self::P1, 1);
         $attached = $this->cards->create(12, 0, Zone::Prep, self::P1, 2);
         $this->cards->attach($host, $attached);
         self::assertSame(Zone::Attached, $this->cards->get($attached->id)->zone);
@@ -210,7 +211,7 @@ final class CardRepositoryTest extends DatabaseTestCase
 
     public function testRemoveFromGameMovesAttachedToo(): void
     {
-        $host = $this->cards->create(CardRepository::ATTACH_HOST_CARD_NO, 0, Zone::Prep, self::P1, 1);
+        $host = $this->cards->create(CardKey::MysteryPart->typeId(), 0, Zone::Prep, self::P1, 1);
         $attached = $this->cards->create(12, 0, Zone::Attached, $host->id, 1);
 
         $this->cards->removeFromGame([$host]);
@@ -231,7 +232,7 @@ final class CardRepositoryTest extends DatabaseTestCase
     public function testReturnToDeckWith046ReassignsIdsIncludingAttached(): void
     {
         $this->makeDeck(self::P1, 2);
-        $host = $this->cards->create(CardRepository::ATTACH_HOST_CARD_NO, 0, Zone::Prep, self::P1, 1);
+        $host = $this->cards->create(CardKey::MysteryPart->typeId(), 0, Zone::Prep, self::P1, 1);
         $attached = $this->cards->create(12, 0, Zone::Attached, $host->id, 1);
         $plain = $this->cards->create(5, 0, Zone::Prep, self::P1, 2);
 
@@ -247,7 +248,7 @@ final class CardRepositoryTest extends DatabaseTestCase
 
     public function testDetachMovesCardOut(): void
     {
-        $host = $this->cards->create(CardRepository::ATTACH_HOST_CARD_NO, 0, Zone::Prep, self::P1, 1);
+        $host = $this->cards->create(CardKey::MysteryPart->typeId(), 0, Zone::Prep, self::P1, 1);
         $attached = $this->cards->create(12, 0, Zone::Attached, $host->id, 1);
 
         $this->cards->detach($attached, Zone::Acquired, self::P1);
@@ -282,7 +283,7 @@ final class CardRepositoryTest extends DatabaseTestCase
     {
         $this->cards->create(9, 0, Zone::Deck, self::P1, 0);
         $this->cards->create(5, 0, Zone::Deck, self::P1, 1);
-        $host = $this->cards->create(CardRepository::ATTACH_HOST_CARD_NO, 0, Zone::Prep, self::P1, 1);
+        $host = $this->cards->create(CardKey::MysteryPart->typeId(), 0, Zone::Prep, self::P1, 1);
         $this->cards->create(12, 0, Zone::Attached, $host->id, 1);
         $this->cards->create(7, 0, Zone::Acquired, self::P1, 1);
         $this->cards->create(6, 0, Zone::Facedown, self::P1, 1);

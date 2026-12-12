@@ -11,6 +11,7 @@ use Bga\Games\MinimumJourney\Data\PlayerValues;
 use Bga\Games\MinimumJourney\Data\PrepChoice;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 
 /**
  * 準備フェイズ（状態 20〜24。仕様書 006 §2.2・§4、001 §5）の DB を使う部分。
@@ -93,9 +94,9 @@ final class PrepPhase
                 continue;
             }
             $cardNo = match ($reason) {
-                PrepPlan::REASON_MEMORY_ALBUM => 28,
-                PrepPlan::REASON_SAFETY_DEVICE => 29,
-                PrepPlan::REASON_BIG_BANG => 54,
+                PrepPlan::REASON_MEMORY_ALBUM => CardKey::MemoryAlbum->typeId(),
+                PrepPlan::REASON_SAFETY_DEVICE => CardKey::SafetyLock->typeId(),
+                PrepPlan::REASON_BIG_BANG => CardKey::BigBangSeed->typeId(),
                 default => null,
             };
             $message = match ($reason) {

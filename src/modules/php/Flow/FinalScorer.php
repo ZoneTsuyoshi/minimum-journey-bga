@@ -50,7 +50,7 @@ final class FinalScorer
         $sum = 0;
         foreach ($cardNos as $cardNo) {
             $definition = CardDefinitions::get(sprintf('%03d', $cardNo));
-            if ($definition !== null && !$definition->hasSymbol(Symbol::Charm)) {
+            if ($definition !== null && !$definition->hasSymbol(Symbol::Amulet)) {
                 $sum += $definition->fame;
             }
         }

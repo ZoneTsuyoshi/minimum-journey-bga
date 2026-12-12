@@ -63,7 +63,7 @@ final class FinalScorerTest extends TestCase
     public function testCharmCardDoesNotAffectSymbolCounts(): void
     {
         self::assertSame(FinalScorer::symbolCounts([4]), FinalScorer::symbolCounts([4, 57, 58]));
-        self::assertTrue(CardDefinitions::get('057')?->hasSymbol(Symbol::Charm));
+        self::assertTrue(CardDefinitions::get('057')?->hasSymbol(Symbol::Amulet));
     }
 
     public function testAuxEncoding(): void

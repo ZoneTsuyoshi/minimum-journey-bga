@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Flow;
 
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\EffectTiming;
 use Bga\Games\MinimumJourney\Material\PowerModStage;
@@ -225,10 +226,10 @@ final class PowerMod
         switch ($rule) {
             case 'HAS_CARD_IN_PREP':
                 // 付加カードのカード種別は使わない（008 N-4 (a)）ので、先頭（本体）の番号だけを見る
-                return self::anyHost($nodes, (string) $params['card_no']) ? $amount : 0;
+                return self::anyHost($nodes, (string) $params['subtype']) ? $amount : 0;
             case 'HAS_CARD_BEFORE':
                 for ($k = 0; $k < $pos; $k++) {
-                    if ($nodes[$live[$k]]->cardNos[0] === (string) $params['card_no']) {
+                    if (self::subtypeOf($nodes[$live[$k]]) === (string) $params['subtype']) {
                         return $amount;
                     }
                 }
@@ -274,10 +275,10 @@ final class PowerMod
     /**
      * @param list<PowerModNode> $nodes
      */
-    private static function anyHost(array $nodes, string $cardNo): bool
+    private static function anyHost(array $nodes, string $subtype): bool
     {
         foreach ($nodes as $n) {
-            if ($n->cardNos[0] === $cardNo) {
+            if (self::subtypeOf($n) === $subtype) {
                 return true;
             }
         }
@@ -285,15 +286,23 @@ final class PowerMod
     }
 
     /**
-     * 表向き（横向きを除く）のカードに、自身または付加カードとして cardNo があるか。
+     * 本体（付加カードではない）の種別（'flag'・'crew'・'ship'。無ければ null）。
+     */
+    private static function subtypeOf(PowerModNode $node): ?string
+    {
+        return CardDefinitions::get($node->cardNos[0])?->subtype;
+    }
+
+    /**
+     * 表向き（横向きを除く）のカードに、自身または付加カードとして指定のカードがあるか。
      *
      * @param list<PowerModNode> $nodes
      * @param list<int> $live
      */
-    private static function liveHas(array $nodes, array $live, string $cardNo): bool
+    private static function liveHas(array $nodes, array $live, CardKey $key): bool
     {
         foreach ($live as $i) {
-            if (in_array($cardNo, $nodes[$i]->cardNos, true)) {
+            if (in_array($key->cardNo(), $nodes[$i]->cardNos, true)) {
                 return true;
             }
         }

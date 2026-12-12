@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Data;
 
+use Bga\Games\MinimumJourney\Material\CardKey;
+
 /**
  * card テーブルの読み書きを 1 か所に閉じ込めるクラス（仕様書 007 §3.5）。
  * 他のコードは card テーブルを直接読まず、このクラスだけを使う。
@@ -14,9 +16,6 @@ namespace Bga\Games\MinimumJourney\Data;
  */
 final class CardRepository
 {
-    /** 付加カードを付けられる 046 のカード番号 */
-    public const ATTACH_HOST_CARD_NO = 46;
-
     private const COLUMNS = '`card_id`, `card_location`, `card_location_arg`, `card_order`, `card_no`, `card_art`, `card_sideways`';
 
     /** @var callable(int, int): int */
@@ -153,7 +152,7 @@ final class CardRepository
      */
     public function attachedTo(Card $host): array
     {
-        if ($host->cardNo !== self::ATTACH_HOST_CARD_NO) {
+        if (!$host->is(CardKey::MysteryPart)) {
             return [];
         }
         return $this->list(Zone::Attached, $host->id);
