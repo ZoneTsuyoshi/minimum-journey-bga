@@ -16,8 +16,8 @@ use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\DrawLevel;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
 use Bga\Games\MinimumJourney\Material\Symbol;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
@@ -159,7 +159,7 @@ final class DrawResolver
             if ($entry->level === null) {
                 continue;
             }
-            if (self::definitionEffect($entry->cardNo)->immuneToSuppression) {
+            if (self::definitionEffect($entry->cardNo)->isImmuneToSuppression()) {
                 if ($entry->status === ResolveEntry::STATUS_PENDING) {
                     $this->entries->setStatus($entry->id, ResolveEntry::STATUS_VALID); // 054 は抑止されない（D2）
                 }
@@ -473,7 +473,7 @@ final class DrawResolver
         foreach (GameSetup::EXPLORE_COSTS as $cost) {
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
                 $definition = DrawEffects::definitionOf($card->cardNo);
-                if ($definition === null || $definition->effectsFor(EffectTiming::OnDraw) === []) {
+                if ($definition === null || $definition->effectsFor(Trigger::Draw) === []) {
                     continue;
                 }
                 if ($definition->hasSymbol(Symbol::SolarSystem) || $definition->hasSymbol(Symbol::MilkyWay)) {
@@ -1022,13 +1022,13 @@ final class DrawResolver
      */
     private static function levelOf(int $cardNo): ?int
     {
-        $effect = DrawEffects::definitionOf($cardNo)?->effectsFor(EffectTiming::OnDraw)[0] ?? null;
-        return $effect?->drawLevel?->order();
+        $effect = DrawEffects::definitionOf($cardNo)?->effectsFor(Trigger::Draw)[0] ?? null;
+        return $effect === null ? null : LegacyStages::drawLevel($effect)?->order();
     }
 
     private static function definitionEffect(int $cardNo): EffectDefinition
     {
-        $effect = DrawEffects::definitionOf($cardNo)?->effectsFor(EffectTiming::OnDraw)[0] ?? null;
+        $effect = DrawEffects::definitionOf($cardNo)?->effectsFor(Trigger::Draw)[0] ?? null;
         if ($effect === null) {
             throw new \LogicException("no draw effect for card $cardNo");
         }
@@ -1037,7 +1037,7 @@ final class DrawResolver
 
     private static function isFilter(ResolveEntry $entry): bool
     {
-        $effect = DrawEffects::definitionOf($entry->cardNo)?->effectsFor(EffectTiming::OnDraw)[0] ?? null;
+        $effect = DrawEffects::definitionOf($entry->cardNo)?->effectsFor(Trigger::Draw)[0] ?? null;
         return $effect !== null && $effect->kind === EffectKind::DrawSuppression;
     }
 

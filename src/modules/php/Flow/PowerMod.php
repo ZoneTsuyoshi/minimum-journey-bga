@@ -6,11 +6,12 @@ namespace Bga\Games\MinimumJourney\Flow;
 
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
 use Bga\Games\MinimumJourney\Material\PowerModStage;
 use Bga\Games\MinimumJourney\Material\PowerModTarget;
 use Bga\Games\MinimumJourney\Material\Symbol;
+use Bga\Games\MinimumJourney\Material\Trigger;
 
 /**
  * 探査力変動の段階エンジン（011 §4 案 A、§6-1）。BGA・DB に依存しない純粋な関数。
@@ -85,11 +86,10 @@ final class PowerMod
                 $power += $definition->power;
             }
             foreach ($definition->effects as $effect) {
-                if ($effect->timing === EffectTiming::FameMod) {
+                if ($effect->trigger === Trigger::FameChange) {
                     $hasFameMod = true;
                 }
-                $isPowerMod = $effect->timing === EffectTiming::PowerMod && $effect->powerModStage !== null;
-                if ($isPowerMod && $effect->kind !== EffectKind::CharmPower) {
+                if (LegacyStages::powerModStage($effect) !== null) {
                     $effects[] = $effect;
                 }
             }
@@ -99,7 +99,7 @@ final class PowerMod
 
     /**
      * S1 書き換え: 対象の探査力を名声にし、その探査力変動効果を発動させない。包含される効果（019 ← 048）は処理しない。
-     * 名声変動を持つカードには作用しない（fameModExempt）。
+     * 名声変動を持つカードには作用しない（fameChangeExempt）。
      *
      * @param list<PowerModNode> $nodes
      * @param list<int> $live 横向きを除いた並びのインデックス
@@ -109,19 +109,19 @@ final class PowerMod
         $targets = [];
         foreach ($live as $i) {
             foreach ($nodes[$i]->effects as $effect) {
-                if ($effect->powerModStage !== PowerModStage::Rewrite) {
+                if (LegacyStages::powerModStage($effect) !== PowerModStage::Rewrite) {
                     continue;
                 }
-                if ($effect->absorbedBy !== null && self::liveHas($nodes, $live, $effect->absorbedBy)) {
+                if (self::supersededByLive($nodes, $live, $nodes[$i], $effect)) {
                     continue;
                 }
-                $range = match ($effect->powerModTarget) {
+                $range = match ($effect->target()) {
                     PowerModTarget::All => $live,
                     PowerModTarget::Next => isset($nodes[$i + 1]) && !$nodes[$i + 1]->input->sideways ? [$i + 1] : [],
                     default => [],
                 };
                 foreach ($range as $t) {
-                    if ($effect->fameModExempt && $nodes[$t]->hasFameMod) {
+                    if ($effect->fameChangeExempt && $nodes[$t]->hasFameMod) {
                         continue;
                     }
                     $targets[$t] = true;
@@ -135,7 +135,7 @@ final class PowerMod
     }
 
     /**
-     * S2 無効化: 直前の表向きのカードの探査力を 0 にし、効果を発動させない。S1 の結果は上書きする（ignoresBlock）。
+     * S2 無効化: 直前の表向きのカードの探査力を 0 にし、効果を発動させない。S1 の結果は上書きする。
      *
      * @param list<PowerModNode> $nodes
      * @param list<int> $live
@@ -144,14 +144,14 @@ final class PowerMod
     {
         foreach ($live as $pos => $i) {
             foreach ($nodes[$i]->effects as $effect) {
-                if ($effect->powerModStage !== PowerModStage::Negate || $effect->powerModTarget !== PowerModTarget::Prev) {
+                if (LegacyStages::powerModStage($effect) !== PowerModStage::Negate || $effect->target() !== PowerModTarget::Prev) {
                     continue;
                 }
                 if ($pos === 0) {
                     continue;
                 }
                 $prev = $nodes[$live[$pos - 1]];
-                if ($effect->fameModExempt && $prev->hasFameMod) {
+                if ($effect->fameChangeExempt && $prev->hasFameMod) {
                     continue;
                 }
                 $prev->power = 0;
@@ -174,7 +174,7 @@ final class PowerMod
                 continue;
             }
             foreach ($node->effects as $effect) {
-                if ($effect->powerModStage !== PowerModStage::Own || $effect->kind !== EffectKind::PowerSelfBonus) {
+                if (LegacyStages::powerModStage($effect) !== PowerModStage::Own || $effect->kind !== EffectKind::PowerSelfBonus) {
                     continue;
                 }
                 $prev = $pos > 0 ? $nodes[$live[$pos - 1]] : null;
@@ -197,7 +197,7 @@ final class PowerMod
                 continue;
             }
             foreach ($node->effects as $effect) {
-                if ($effect->powerModStage === PowerModStage::Reference && $effect->kind === EffectKind::PowerReference) {
+                if (LegacyStages::powerModStage($effect) === PowerModStage::Reference && $effect->kind === EffectKind::PowerReference) {
                     $node->power += $pos > 0 ? $nodes[$live[$pos - 1]]->power : 1;
                 }
             }
@@ -294,16 +294,27 @@ final class PowerMod
     }
 
     /**
-     * 表向き（横向きを除く）のカードに、自身または付加カードとして指定のカードがあるか。
+     * この書き換え効果が、準備場の表向きのカードの別の効果の上位互換（supersetOf）に包含されるか（R6。例: 鉱石ミキサーは重力反転装置に包含される）。
      *
      * @param list<PowerModNode> $nodes
      * @param list<int> $live
      */
-    private static function liveHas(array $nodes, array $live, CardKey $key): bool
+    private static function supersededByLive(array $nodes, array $live, PowerModNode $own, EffectDefinition $effect): bool
     {
+        $ownKey = null;
+        foreach ($own->cardNos as $cardNo) {
+            if (in_array($effect, CardDefinitions::get($cardNo)->effects ?? [], true)) {
+                $ownKey = CardKey::tryFromTypeId((int) $cardNo);
+            }
+        }
+        if ($ownKey === null) {
+            return false;
+        }
         foreach ($live as $i) {
-            if (in_array($key->cardNo(), $nodes[$i]->cardNos, true)) {
-                return true;
+            foreach ($nodes[$i]->effects as $other) {
+                if (in_array($ownKey, $other->supersetOf, true)) {
+                    return true;
+                }
             }
         }
         return false;

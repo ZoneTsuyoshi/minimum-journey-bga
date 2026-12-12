@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Material;
 
 /**
- * 効果の種類（008 §1.6）。先頭 16 個が共通ハンドラ、残り 9 個が固有ハンドラ。
+ * 効果の種類（008 §1.6）。共通ハンドラと固有ハンドラ。
  */
 enum EffectKind: string
 {
@@ -21,7 +21,6 @@ enum EffectKind: string
     case PowerRewrite = 'POWER_REWRITE';
     case PowerNegate = 'POWER_NEGATE';
     case PowerReference = 'POWER_REFERENCE';
-    case CharmPower = 'CHARM_POWER';
     case FameBonus = 'FAME_BONUS';
     case AcquireExcludePrep = 'ACQUIRE_EXCLUDE_PREP';
     case MarkTopAfterShuffle = 'MARK_TOP_AFTER_SHUFFLE';

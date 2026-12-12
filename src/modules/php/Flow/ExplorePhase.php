@@ -11,8 +11,9 @@ use Bga\Games\MinimumJourney\Data\PlayerValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
+use Bga\Games\MinimumJourney\Material\ExploringStage;
 use Bga\Games\MinimumJourney\Material\Symbol;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
@@ -199,7 +200,7 @@ final class ExplorePhase
         $prep = $this->cards->list(Zone::Prep, $playerId);
         foreach ($this->activeCards($playerId) as $entry) {
             $definition = CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo));
-            foreach ($definition?->effectsFor(EffectTiming::DuringExplore) ?? [] as $effect) {
+            foreach ($definition?->effectsFor(Trigger::Exploring, ExploringStage::Ongoing) ?? [] as $effect) {
                 $params = $effect->params;
                 if ($effect->kind === EffectKind::CostModifier) {
                     if (!$this->conditionHolds((string) ($params['condition'] ?? ''), $playerId, $entry['host'], $prep)) {
@@ -212,6 +213,13 @@ final class ExplorePhase
                     ];
                 } elseif ($effect->kind === EffectKind::ExploreBan) {
                     $symbols = $params['symbols'] ?? null;
+                    if (isset($params['max_cost'])) {
+                        // 改訂版の「コスト N 以下」の禁止（130）。実効コストでの判定は I-24。それまでは、コスト帯に対応する所属で近似する
+                        $symbols = array_map(
+                            static fn(int $c): string => $c <= 2 ? Symbol::SolarSystem->value : Symbol::MilkyWay->value,
+                            array_values(array_filter(GameSetup::EXPLORE_COSTS, static fn(int $c): bool => $c <= (int) $params['max_cost'])),
+                        );
+                    }
                     $bans[] = [
                         'scope' => (string) $params['scope'],
                         'symbols' => is_array($symbols) ? array_map(static fn(string $s): Symbol => Symbol::from($s), $symbols) : null,
@@ -281,7 +289,7 @@ final class ExplorePhase
         $usable = [];
         foreach ($this->activeCards($playerId) as $entry) {
             $card = $entry['card'];
-            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(EffectTiming::OnExplore)[0] ?? null;
+            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::StartAction)[0] ?? null;
             if ($effect === null || in_array($card->id, $state['used_on_explore'], true)) {
                 continue;
             }
@@ -385,7 +393,7 @@ final class ExplorePhase
         }
         $has012 = false;
         foreach ($this->activeCards($playerId) as $entry) {
-            foreach (CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo))?->effectsFor(EffectTiming::DuringExplore) ?? [] as $effect) {
+            foreach (CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::Ongoing) ?? [] as $effect) {
                 if ($effect->kind === EffectKind::AdditionalExplore) {
                     $has012 = true;
                 }

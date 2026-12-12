@@ -12,7 +12,7 @@ use Bga\Games\MinimumJourney\Material\CardDefinition;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Material\Symbol;
 
 /**
@@ -358,7 +358,7 @@ final class DrawEffects
     public static function effectOf(ResolveEntry $entry): EffectDefinition
     {
         $definition = self::definitionOf($entry->effectNo());
-        $effect = $definition?->effectsFor(EffectTiming::OnDraw)[0] ?? null;
+        $effect = $definition?->effectsFor(Trigger::Draw)[0] ?? null;
         if ($effect === null) {
             throw new \LogicException('no draw effect for card ' . $entry->effectNo());
         }

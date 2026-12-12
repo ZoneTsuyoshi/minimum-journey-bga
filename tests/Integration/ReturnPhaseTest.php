@@ -110,7 +110,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame($c, $moved[0]->args['player_id']);
         self::assertSame($a, $moved[0]->args['from_player_id']);
         self::assertSame($this->charm()->id, $moved[0]->args['card']['id']);
-        self::assertSame(['Safe Passage Charm'], [$moved[0]->args['card_name']]);
+        self::assertSame(['Safe Voyage Charm'], [$moved[0]->args['card_name']]);
     }
 
     public function testTieGoesToTheLaterExplorerAndNoNoteWhenUnchanged(): void

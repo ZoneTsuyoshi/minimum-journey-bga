@@ -17,25 +17,25 @@ final class FameModifiersTest extends TestCase
 
     public function testTcF1TotalOfThirteenCards(): void
     {
-        self::assertSame(28, FinalScorer::baseFame(self::DECK));
+        self::assertSame(33, FinalScorer::baseFame(self::DECK));
         // 032: [地球] 5 枚、033: [太陽系] 2 枚、042: min(2, 4) = 2、045: 5 種、047: 056 があるので 3
         self::assertSame(5 + 2 + 2 + 5 + 3, FameModifiers::total(self::DECK, false));
-        self::assertSame(45, FinalScorer::score(self::DECK, false, false)->fame());
-        self::assertSame(46, FinalScorer::score(self::DECK, true, false)->fame(), 'お守りの所持者は +1');
+        self::assertSame(50, FinalScorer::score(self::DECK, false, false)->fame());
+        self::assertSame(51, FinalScorer::score(self::DECK, true, false)->fame(), 'お守りの所持者は +1');
     }
 
     public function testTcF2ExcludedCardsAreNotCounted(): void
     {
         $deck = array_values(array_diff(self::DECK, [32]));
         // 032 の +5 が消える。[天の川銀河] は 019・033・051 の 3 枚だが、ペア数は min(2, 3) = 2
-        self::assertSame(28, FinalScorer::baseFame($deck));
+        self::assertSame(32, FinalScorer::baseFame($deck));
         self::assertSame(2 + 2 + 5 + 3, FameModifiers::total($deck, false));
-        self::assertSame(40, FinalScorer::score($deck, false, false)->fame());
+        self::assertSame(44, FinalScorer::score($deck, false, false)->fame());
     }
 
     public function testTcF3AttachedCardIsCountedOnceAsASeparateCard(): void
     {
-        self::assertSame(5, FinalScorer::baseFame([46, 18]));
+        self::assertSame(4, FinalScorer::baseFame([46, 18]));
         self::assertSame(0, FameModifiers::total([46, 18], false));
     }
 

@@ -45,14 +45,13 @@ function check(label, item, ok, message, i21 = false) {
   }
 }
 
-// ---- 最長の英文（043 Runaway Transfer Pod）を CardTexts.php から取り出す ----
+// ---- 最長の英文を CardTexts.php（生成物）から取り出す ----
 const php = await readFile(path.join(here, '..', '..', 'src', 'modules', 'php', 'Material', 'CardTexts.php'), 'utf8');
-const block = php.slice(php.indexOf("'043' => ["));
-const match = /'text' => clienttranslate\('((?:[^'\\]|\\.)*)'\)/.exec(block);
-if (match === null) {
-  throw new Error('CardTexts.php から 043 の英文を取り出せません');
+const texts = [...php.matchAll(/'text' => clienttranslate\('((?:[^'\\]|\\.)*)'\)/g)].map((m) => m[1].replace(/\\'/g, "'"));
+if (texts.length === 0) {
+  throw new Error('CardTexts.php から効果文を取り出せません');
 }
-const LONGEST = match[1].replace(/\\'/g, "'");
+const LONGEST = texts.reduce((longest, text) => (text.length > longest.length ? text : longest));
 
 const { server, url } = await startServer(0);
 const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
@@ -85,7 +84,7 @@ async function openPage(b, size, touch, fixture) {
   await page.evaluate((text) => {
     const game = /** @type {any} */ (window).__mjGame;
     for (const info of Object.values(game.cardInfo)) {
-      /** @type {any} */ (info).effects = [{ timings: ['ON_DRAW'], text }];
+      /** @type {any} */ (info).effects = [{ trigger: 'draw', priority: 2, text }];
     }
   }, LONGEST);
   // 下に届いた click を、bubble のリスナーで記録する

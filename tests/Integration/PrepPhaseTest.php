@@ -586,7 +586,7 @@ final class PrepPhaseTest extends DatabaseTestCase
         foreach ($forced as $n) {
             self::assertSame('draw', $n->args['choice']);
             self::assertSame('bigBang', $n->args['reason']);
-            self::assertSame('Seed of the Big Bang', $n->args['card_name']);
+            self::assertSame('Big Bang Seed', $n->args['card_name']);
             self::assertSame('${player_name} must Draw (${card_name})', $n->message);
         }
 

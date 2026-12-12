@@ -26,7 +26,7 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 ## 自動チェック（`npm run preview:check`）
 
-`scripts/preview/check-zoom.mjs`（仕様書 014 §9.2）。`preview:shots` と同じく Chrome（`CHROME_PATH`）と Playwright を使う。全カードの効果文を最長の英文（043 Runaway Transfer Pod。`CardTexts.php` から取り出す）に差し替えて、次を確かめる。失敗した項目の一覧を出して終了コード 1 にする。
+`scripts/preview/check-zoom.mjs`（仕様書 014 §9.2）。`preview:shots` と同じく Chrome（`CHROME_PATH`）と Playwright を使う。全カードの効果文を最長の英文（`CardTexts.php` の効果文のうち最長のもの）に差し替えて、次を確かめる。失敗した項目の一覧を出して終了コード 1 にする。
 
 - マウス（1280×480・1280×800・1366×768・1440×900・1920×1080。fixture `4p-explore`・`4p-prep-late`）: 拡大表示の英文が切れない・画面内・ステータスバー（`#page-title`）の下・ホバーしたカードに重ならない。1280×480 は横並びの検査用の低い画面。
 - タッチ（390×844・768×1024。`4p-explore`）: 長押しで拡大が開き、指を離しても閉じず、「Tap the card to select it」が出て、拡大のタップでそのカードが選ばれる。選べるカードの単発タップは拡大せずに選ぶ。閉じるタップ・外側のタップは下の要素に届かない。
@@ -35,7 +35,7 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 ## 固定データ
 
-`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（名前・コスト・探査力・名声・シンボルのみ。効果文は空）で、各 fixture が `cardInfo` を持たないときに使う。
+`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（`CardInfoView::build` の出力。英語のまま）で、各 fixture が `cardInfo` を持たないときに使う。カード定義を変えたら作り直す（`CardInfoView::build(static fn(string $s): string => $s)` を `json_encode` して書き出す。`tests/bootstrap.php` を読み込めば Docker の PHP で実行できる）。
 
 | 名前 | 内容 |
 | --- | --- |

@@ -11,7 +11,7 @@ use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
@@ -91,7 +91,7 @@ final class AcquirePhase
         while (($entry = $this->current()) !== null) {
             $card = $this->cards->get($entry['card_id']);
             $player = $entry['player_id'];
-            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(EffectTiming::OnAcquire)[0] ?? null;
+            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Gain)[0] ?? null;
             if ($effect === null) {
                 $this->dropCurrent();
                 continue;

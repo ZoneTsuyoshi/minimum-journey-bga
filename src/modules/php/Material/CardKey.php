@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+// 生成物。手で編集しない。`node scripts/import-revised-cards.mjs --source <revision のチェックアウト>` で作る（018 §3-4）。
+// 入力の SHA-256:
+//   cd3d381f7f112b773391042419989b3cd8a4b215834701cd27ad01a8c4e0db43  data/cards_v2.csv
+//   d862fecfc6f81178fe0ed0dc5ed929272008a2a226bf5aae58be97a263af5a62  data/card_renumber.csv
+//   c662e9d162db69531775a85ad826c811a1790b2f4f563d49c691e8de0315feec  data/en/cards.csv
+//   fd51198992e3f798a820b376f8fa2387e17ab3f243530262fe95a2756d878032  data/en/flavor.csv
+//   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
+//   9e3abd6e9b23e759cfc7b403245d88dc41f4788b159ae94d2468b79caf77fecc  card-effects.json
+
 namespace Bga\Games\MinimumJourney\Material;
 
 /**
@@ -9,7 +18,7 @@ namespace Bga\Games\MinimumJourney\Material;
  * コードはカードを数字で直接参照せず、このキーで参照する。
  *
  * `typeId()` は DB の `card_no`・通知の `cardNo` と同じ整数（初版の番号。K-1）で、印刷の ID でも順序でもない。
- * 一覧は登録簿と手で合わせている（I-22b で登録簿から生成する）。食い違いは `npm run check:cards` が検出する。
+ * 一覧は登録簿から生成する。
  */
 enum CardKey: string
 {
@@ -169,7 +178,7 @@ enum CardKey: string
     }
 
     /**
-     * `CardDefinitions` の引き用の 3 桁の文字列（'001'〜'058'）。I-22b で `CardDefinitions` がキーで引けるようになるまでの橋渡し。
+     * `CardDefinitions` の引き用の 3 桁の文字列（typeId を 0 埋めしたもの。'001'〜'058'）。
      */
     public function cardNo(): string
     {

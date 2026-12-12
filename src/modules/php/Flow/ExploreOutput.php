@@ -14,11 +14,11 @@ final class ExploreOutput
     }
 
     /**
-     * お守りの探査力。印字の探査力で、zero_on_round のラウンドだけ 0（航路安全は 1 ラウンド目が 0。001 E21）。
+     * お守りの探査力。印字の探査力（改訂版は 0）に、探査力変動の「$fromRound ラウンド以降なら +$bonus」を足す（157。018 §4-3）。
      */
-    public static function charmPower(int $printedPower, ?int $zeroOnRound, int $round): int
+    public static function charmPower(int $printedPower, int $round, ?int $fromRound = null, int $bonus = 0): int
     {
-        return $zeroOnRound !== null && $round === $zeroOnRound ? 0 : $printedPower;
+        return $printedPower + ($fromRound !== null && $round >= $fromRound ? $bonus : 0);
     }
 
     /**
