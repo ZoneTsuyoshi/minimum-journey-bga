@@ -2,10 +2,19 @@
 // 外部依存なし。git ls-files の出力を検査する。実行: npm run lint:repo
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import {
+  SHEET_PLAN, ICON_FILE, INLINE_ICON_FILE,
+} from '../lib/sprite-layout.mjs';
 
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   .split('\0')
   .filter(Boolean);
+
+/** src/img/ 直下にコミットしてよいスプライト（SHEET_PLAN のシート、アイコン 2 つ、背景） */
+const SPRITE_FILES = new Set([
+  ...Object.values(SHEET_PLAN).flatMap((t) => t.sheets.map((sh) => sh.file)),
+  ICON_FILE, INLINE_ICON_FILE, 'background.webp',
+]);
 
 const errors = [];
 const fail = (file, message) => errors.push(`${file}: ${message}`);
@@ -53,9 +62,17 @@ for (const file of files) {
   for (const dir of devDirs) {
     if (parts.slice(0, -1).includes(dir)) fail(file, `src/ に開発用ディレクトリは置けません（${dir}/）`);
   }
-  // 3. コミット禁止のスプライト生成物
-  if (file.startsWith('src/img/cards_') || file === 'src/img/icons.webp' || file === 'src/img/background.webp') {
-    fail(file, 'スプライト生成物はコミットできません（.gitignore 対象）');
+  // 3. スプライト（019 §2.3 の A1: コミットする）。src/img/ に置けるのは、いまの構成のファイルと 5C 用の abyss/ だけ。
+  //    生成物らしい名前（cards_*・icons*.webp・background.webp）で一覧に無いもの（旧い cards_drift.webp など）と、abyss/ 以外のサブフォルダは弾く
+  if (file.startsWith('src/img/')) {
+    const rel = file.slice('src/img/'.length);
+    if (rel.includes('/')) {
+      if (!(rel.startsWith('abyss/') && /^abyss\/cards_[A-Za-z0-9_]+\.webp$/.test(rel))) {
+        fail(file, 'src/img/ のサブフォルダは abyss/（cards_*.webp）だけです（019 §3.8）');
+      }
+    } else if ((/^cards_/.test(rel) || /^icons.*\.webp$/.test(rel) || rel === 'background.webp') && !SPRITE_FILES.has(rel)) {
+      fail(file, 'スプライトの一覧（scripts/lib/sprite-layout.mjs）に無い生成物です（旧い版の残りなど）');
+    }
   }
   if (!safeName.test(file)) {
     fail(file, 'ファイル名に空白・括弧・非 ASCII 文字などは使えません（使える文字: A-Z a-z 0-9 _ . -）');
