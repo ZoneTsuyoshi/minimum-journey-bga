@@ -9,28 +9,10 @@ use Bga\Games\MinimumJourney\Material\Symbol;
 use PHPUnit\Framework\TestCase;
 
 /**
- * ドロー時効果の解決順の純粋な規則（010 §5・§6.2、008 §1.5）。
+ * ドロー時効果の止める条件の純粋な規則（010 §5・§6.2、008 §1.5）。解決順は PriorityOrderTest。
  */
 final class DrawRulesTest extends TestCase
 {
-    public function testFarthestFirstPutsHolderLast(): void
-    {
-        // 席順 1,2,3,4（時計回り）。所持者 2 からの距離: 2=0、3=1、4=2、1=3 → 大きい順 1,4,3,2（D4）
-        self::assertSame([1, 4, 3, 2], DrawRules::farthestFirst([1, 2, 3, 4], 2));
-        self::assertSame([4, 3, 2, 1], DrawRules::farthestFirst([1, 2, 3, 4], 1));
-    }
-
-    public function testFarthestFirstThreePlayers(): void
-    {
-        // 所持者 3（席順の最後）からの距離: 3=0、1=1、2=2 → 2,1,3
-        self::assertSame([2, 1, 3], DrawRules::farthestFirst([1, 2, 3], 3));
-    }
-
-    public function testFarthestFirstWithoutHolderKeepsSeatOrder(): void
-    {
-        self::assertSame([1, 2, 3], DrawRules::farthestFirst([1, 2, 3], null));
-    }
-
     public function testJammingAllowsOnlyVirgoCards(): void
     {
         $rule = 'ALLOW_SYMBOL:VIRGO_CLUSTER';

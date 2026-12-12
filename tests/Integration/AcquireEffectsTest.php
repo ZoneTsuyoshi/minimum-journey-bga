@@ -324,13 +324,24 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertNotSame(40, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo);
     }
 
+    /** D-16: 138（036）で列の 143（040）を山札に入れ替えても獲得ではない。獲得時の効果は発動せず、帰還後に山札の上へ置く記録も作らない */
     public function testTcA3BeaconSwappedIntoTheDeckInThePrepPhaseIsNotRecorded(): void
     {
         $this->globals->setPhase(GlobalValues::PHASE_PREP);
-        $beacon = $this->mk(40, Zone::Deck, self::A, 0);
-        $this->acquire->enqueue($beacon->id, self::A);
-        self::assertSame('finished', $this->acquire->next()->transition);
+        $resolver = $this->resolver();
+        $this->mk(37, Zone::Deck, self::A, 5); // 山札の上（コスト 6）
+        $this->mk(1, Zone::Deck, self::A, 4);
+        $worm = $this->mk(36, Zone::Prep, self::A, 0);
+        $beacon = $this->mk(40, Zone::Row, 6, 1);
+
+        $resolver->enqueue([self::A => $worm]);
+        self::assertSame('wormhole', $resolver->advance()->transition);
+        $resolver->wormhole(self::A, $beacon->id);
+        self::assertSame('done', $resolver->advance()->transition);
+
+        self::assertFalse($this->acquire->hasPending());
         self::assertSame([], $this->globals->topAfterShuffle());
+        self::assertSame(40, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo, '入れ替えたカードは山札の上に残る');
     }
 
     // ---- 055 ----
@@ -542,19 +553,11 @@ final class AcquireEffectsTest extends DatabaseTestCase
 
     // ---- 036 ----
 
-    public function testTc036SwappedInRowCardTriggersItsAcquireEffectAfterwards(): void
+    /** D-16・Q124: 138 の入れ替えは獲得ではない。列のカードの獲得時の効果（004）は発動せず、山札の上に残る（シャッフルしない） */
+    public function testTc036SwappedInRowCardDoesNotTriggerItsAcquireEffect(): void
     {
         $this->globals->setPhase(GlobalValues::PHASE_PREP);
-        $this->cards->create(57, 0, Zone::Charm, self::A);
-        $resolver = new DrawResolver(
-            $this->cards,
-            $this->players,
-            $this->globals,
-            new ResolveEntryRepository($this->db),
-            new ExploreOutputCalculator($this->cards, $this->globals),
-            static fn(int $id): string => 'P' . $id,
-            fn(): array => [self::A, self::B, self::C],
-        );
+        $resolver = $this->resolver();
         $this->mk(5, Zone::Deck, self::A, 5);
         $this->mk(1, Zone::Deck, self::A, 4);
         $this->mk(1, Zone::Deck, self::A, 3);
@@ -566,15 +569,25 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertSame('wormhole', $step->transition);
         $resolver->wormhole(self::A, $row->id);
 
-        self::assertTrue($this->acquire->hasPending());
-        $next = $this->acquire->next();
-        self::assertSame('exclude', $next->transition, '004 が 044 で解決される');
-        self::assertSame(self::A, $next->playerId);
-        self::assertSame([36], $this->prepNos(self::A));
-        $this->acquire->excludePrepRequired(self::A, $worm->id);
-        self::assertSame('finished', $this->acquire->next()->transition);
-        $inDeck = array_map(static fn(Card $c): int => $c->cardNo, $this->cards->list(Zone::Deck, self::A));
-        self::assertContains(4, $inDeck, '004 は山札に加わったまま');
-        self::assertSame([], $this->globals->topAfterShuffle());
+        self::assertFalse($this->acquire->hasPending(), '獲得時の効果は積まない');
+        self::assertSame('done', $resolver->advance()->transition);
+        self::assertSame([36], $this->prepNos(self::A), '準備場は変わらない');
+        self::assertSame(4, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo, '004 は山札の上に残る');
+        self::assertSame(0, $this->cards->count(Zone::Acquired, self::A));
+        self::assertSame(5, $this->cards->list(Zone::Row, 2)[0]->cardNo);
+    }
+
+    private function resolver(): DrawResolver
+    {
+        $this->cards->create(57, 0, Zone::Charm, self::A);
+        return new DrawResolver(
+            $this->cards,
+            $this->players,
+            $this->globals,
+            new ResolveEntryRepository($this->db),
+            new ExploreOutputCalculator($this->cards, $this->globals),
+            static fn(int $id): string => 'P' . $id,
+            fn(): array => [self::A, self::B, self::C],
+        );
     }
 }

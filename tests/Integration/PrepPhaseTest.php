@@ -432,8 +432,10 @@ final class PrepPhaseTest extends DatabaseTestCase
         $this->start(4);
         [$a, $b, $c, $d] = $this->ids;
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['draw_only'] = [$a];
-        $records['stop_only'] = [$b];
+        $records['restrictions'] = [
+            ['player' => $a, 'mode' => GlobalValues::RESTRICT_DRAW_ONLY, 'priority' => 1, 'seq' => 0],
+            ['player' => $b, 'mode' => GlobalValues::RESTRICT_STOP_ONLY, 'priority' => 1, 'seq' => 1],
+        ];
         $this->globals->setNextChoiceRecords($records);
 
         $begin = $this->phase->begin($this->ids);
@@ -505,7 +507,7 @@ final class PrepPhaseTest extends DatabaseTestCase
         self::assertSame(1, $this->cards->count(Zone::Facedown, $c));
     }
 
-    public function testBigBangCancelsEveryonesPrepFinishedAndForcesTheDraw(): void
+    public function testBigBangForcesTheDrawForFinishedPlayersWhoStayFinished(): void
     {
         $this->start(4);
         [$a, $b, $c, $d] = $this->ids;
@@ -515,7 +517,7 @@ final class PrepPhaseTest extends DatabaseTestCase
         // 054 の記録（I-09 が書く）。d は山札 0 枚
         $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $d");
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $records['late'] = $a;
         $this->globals->setNextChoiceRecords($records);
 
@@ -524,22 +526,62 @@ final class PrepPhaseTest extends DatabaseTestCase
         self::assertSame('skipToLock', $begin->transition);
         self::assertSame([], $this->globals->prepSelectors());
         self::assertNull($this->globals->prepLatePlayer(), '054 があれば 049 の後選びは無視');
-        $cleared = self::named($begin->notifications, 'prepFinishedCleared');
-        self::assertCount(1, $cleared);
-        self::assertSame([$c], $cleared[0]->args['player_ids'], '山札 0 枚の d は含めない');
-        self::assertFalse($this->players->prepFinished($c));
+        self::assertSame([], self::named($begin->notifications, 'prepFinishedCleared'), '準備終了は打ち消さない');
+        self::assertTrue($this->players->prepFinished($c), '準備終了のまま');
         self::assertTrue($this->players->prepFinished($d));
         self::assertSame(1, $this->cards->count(Zone::Facedown, $c), '裏向きカードは別置き場に残る');
         foreach ([$a, $b, $c] as $id) {
             self::assertSame(PrepChoice::Draw, $this->players->prepChoice($id));
         }
+        self::assertNull($this->players->prepChoice($d), '山札 0 枚の準備終了済みの d は何もしない');
 
         self::assertSame('reveal', $this->phase->lock($this->ids)->transition);
         $reveal = $this->phase->reveal($this->ids);
         self::assertSame('resolve', $reveal->transition);
         self::assertCount(1, $this->ids(Zone::Prep, $c));
         self::assertCount(2, $this->ids(Zone::Prep, $a));
-        self::assertSame(1, $this->cards->count(Zone::Facedown, $c), '再びストップしていないので増えない');
+        self::assertSame(1, $this->cards->count(Zone::Facedown, $c), '強制ドローの回は裏向きに引かない');
+        self::assertTrue($this->players->prepFinished($c));
+
+        // その後の準備選択には、準備終了のままの c は戻らない（Q047）
+        $next = $this->phase->begin($this->ids);
+        self::assertSame('needChoice', $next->transition);
+        self::assertSame([$a, $b], $this->globals->prepSelectors());
+        self::assertNull($this->players->prepChoice($c));
+        self::assertSame([], self::named($next->notifications, 'prepForced'));
+    }
+
+    public function testMemoryAlbumRecordForcesAFinishedPlayerToDrawOnlyOnce(): void
+    {
+        $this->start(4);
+        [$a, $b, $c, $d] = $this->ids;
+        $this->runStep([$a => 'draw', $b => 'draw']);
+        self::assertTrue($this->players->prepFinished($c));
+        $records = GlobalValues::emptyNextChoiceRecords();
+        $records['restrictions'][] = ['player' => $c, 'mode' => GlobalValues::RESTRICT_DRAW_ONLY, 'priority' => 1, 'seq' => 0];
+        $records['restrictions'][] = ['player' => $d, 'mode' => GlobalValues::RESTRICT_STOP_ONLY, 'priority' => 1, 'seq' => 1];
+        $this->globals->setNextChoiceRecords($records);
+
+        $begin = $this->phase->begin($this->ids);
+
+        self::assertSame(PrepChoice::Draw, $this->players->prepChoice($c), 'Q048: 準備終了していてもドロー');
+        self::assertNull($this->players->prepChoice($d), '132 は準備終了している人には意味がない');
+        self::assertSame([$a, $b], $this->globals->prepSelectors());
+        $forced = self::named($begin->notifications, 'prepForced');
+        self::assertSame([$c], array_map(static fn(Notification $n): int => $n->args['player_id'], $forced));
+        self::assertSame('memoryAlbum', $forced[0]->args['reason']);
+        self::assertTrue($this->players->prepFinished($c), '準備終了のまま');
+
+        $this->phase->select($a, PrepChoice::Stop);
+        $this->phase->select($b, PrepChoice::Stop);
+        $this->phase->lock($this->ids);
+        $reveal = $this->phase->reveal($this->ids);
+        self::assertSame('soloDraw', $reveal->transition, '1 人だけのドローは準備失敗');
+        self::assertSame(1, $this->cards->count(Zone::Facedown, $a), '選んだストップなので裏向きに引く');
+
+        $next = $this->phase->begin($this->ids);
+        self::assertSame('skipToLock', $next->transition, '記録は 1 回だけ。全員準備終了');
+        self::assertNull($this->players->prepChoice($c));
     }
 
     public function testForcedStopForEmptyDeckIsLoggedOnlyAtTheFirstStep(): void
@@ -576,12 +618,13 @@ final class PrepPhaseTest extends DatabaseTestCase
         $this->runStep([$a => 'draw', $b => 'draw']);
         $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $d");
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $this->globals->setNextChoiceRecords($records);
 
         $begin = $this->phase->begin($this->ids);
         $forced = self::named($begin->notifications, 'prepForced');
         self::assertCount(3, $forced, 'd は準備終了済みで山札 0 枚なので対象外');
+        self::assertSame([], self::named($begin->notifications, 'prepFinishedCleared'));
         self::assertSame([$a, $b, $c], array_map(static fn(Notification $n): int => $n->args['player_id'], $forced));
         foreach ($forced as $n) {
             self::assertSame('draw', $n->args['choice']);
@@ -603,7 +646,7 @@ final class PrepPhaseTest extends DatabaseTestCase
         [$a, $b, $c] = $this->ids;
         $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $c");
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $this->globals->setNextChoiceRecords($records);
 
         $forced = self::named($this->phase->begin($this->ids)->notifications, 'prepForced');
@@ -620,7 +663,7 @@ final class PrepPhaseTest extends DatabaseTestCase
             $this->db->execute("UPDATE `card` SET `card_location` = 'acquired' WHERE `card_location` = 'deck' AND `card_location_arg` = $id");
         }
         $records = GlobalValues::emptyNextChoiceRecords();
-        $records['force_draw'] = true;
+        $records['forceDraw'] = true;
         $this->globals->setNextChoiceRecords($records);
 
         $this->phase->begin($this->ids);

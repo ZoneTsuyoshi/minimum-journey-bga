@@ -143,17 +143,17 @@ final class ExplorePhaseTest extends DatabaseTestCase
     {
         $this->start(3, 1);
         $this->giveCharm($this->ids[0]);
-        self::assertSame(0, $this->calculator->charmPower($this->ids[0]));
         self::assertSame(0, $this->calculator->outputNow($this->ids[0]));
 
+        // 157 の探査力変動（優先度 2。2 ラウンド目以降 +1）は、準備場が空でも持ち主の合計に足す
         $this->globals->setRoundNo(2);
-        self::assertSame(1, $this->calculator->charmPower($this->ids[0]));
-        self::assertSame(0, $this->calculator->charmPower($this->ids[1]), '所持者だけに加算される');
+        self::assertSame(1, $this->calculator->outputNow($this->ids[0]));
+        self::assertSame(0, $this->calculator->outputNow($this->ids[1]), '所持者だけに加算される');
 
-        // 厄除けのお守り（058）は常に 0
+        // 厄除けのお守り（058）は探査力変動を持たない
         $charm = $this->charm();
         $this->db->execute('UPDATE `card` SET `card_no` = 58 WHERE `card_id` = ' . $charm->id);
-        self::assertSame(0, $this->calculator->charmPower($this->ids[0]));
+        self::assertSame(0, $this->calculator->outputNow($this->ids[0]));
     }
 
     #[DataProvider('playerCounts')]
@@ -549,15 +549,16 @@ final class ExplorePhaseTest extends DatabaseTestCase
     {
         $this->start($count, 2);
         [$a] = $this->ids;
-        // 011 E1: 029、030、048 → 048 が全てを名声に書き換え、030 が 029 を 0 にする。合計 6
+        // 029（安全装置）、030（核熱ブースター）、048（重力反転装置）: 優先度 4 の 048 が探査力変動を持たない 029 を名声 2 にし、
+        // 優先度 3 の 030 が直前の 029 を 0 にする。030 は 4、048 は 3 のまま（探査力変動を持つカードは書き換えない）。合計 7
         foreach ([29, 30, 48] as $cardNo) {
             $this->put($a, $cardNo);
         }
-        self::assertSame(6, $this->calculator->outputNow($a));
+        self::assertSame(7, $this->calculator->outputNow($a));
         self::assertSame(3, $this->calculator->decided($a, true), '半減は合計の後');
 
         $this->phase->start($this->ids);
-        self::assertSame(6, $this->players->exploreOutput($a));
+        self::assertSame(7, $this->players->exploreOutput($a));
     }
 
     #[DataProvider('playerCounts')]

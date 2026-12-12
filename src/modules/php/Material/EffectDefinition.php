@@ -46,6 +46,32 @@ final readonly class EffectDefinition
     }
 
     /**
+     * 借りた効果が他の人に作用しうるか（018 §5-4。優先度 2 の同時の組の区切りになる）。5A は観測衛星だけ。
+     */
+    public function interferes(): bool
+    {
+        return $this->kind === EffectKind::CopyDrawEffect;
+    }
+
+    /**
+     * 同じ優先度の自分の効果どうしで、順によって結果が変わりうるか（018 §6-3。探査力の書き換え・無効化・参照）。
+     * 足し引きだけの効果（POWER_SELF_BONUS）は順に依存しない（Q086）。
+     */
+    public function orderSensitive(): bool
+    {
+        return in_array($this->kind, [EffectKind::PowerRewrite, EffectKind::PowerNegate, EffectKind::PowerReference], true);
+    }
+
+    /**
+     * 対象の探査力変動を止める書き換えか（121。優先度 4）。同じ優先度のほかの自分の効果より先に解決する（Q513・Q410。revision の priority.md）。
+     * 147 は探査力変動を持たないカードだけが対象なので、止める効果ではない。
+     */
+    public function stopsPowerChange(): bool
+    {
+        return $this->kind === EffectKind::PowerRewrite && ($this->params['lacksPowerChange'] ?? false) !== true;
+    }
+
+    /**
      * 止める効果に止められないか。優先度 6 のドロー時効果は止められない（R5。ビッグバンの種）。
      */
     public function isImmuneToSuppression(): bool

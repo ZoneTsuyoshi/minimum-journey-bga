@@ -518,7 +518,8 @@ class RowCardChoice {
     /**
      * @param {Game} game
      * @param {Bga} bga
-     * @param {{ title: string, others: string, button: string, action: string }} texts
+     * @param {{ title: string, others: string, button: string, action: string, skip?: { label: string, action: string } }} texts
+     *     skip を渡すと、選ばずに進む（任意の効果の）ボタンを足す
      */
     constructor(game, bga, texts) {
         this.game = game;
@@ -567,12 +568,16 @@ class RowCardChoice {
             },
             { color: 'primary', disabled: cardId === null, tooltip: cardId === null ? _('Select a card first') : undefined },
         );
+        const skip = this.texts.skip;
+        if (skip !== undefined) {
+            this.bga.statusBar.addActionButton(skip.label, () => this.bga.actions.performAction(skip.action, {}), { color: 'secondary' });
+        }
     }
 }
 
 /**
- * 036 簡易ワームホール（状態 33）。表にした山札の上のカードを、列の同じ探査コストのカードと入れ替えるか選ぶ。
- * 入れ替えなくても山札はシャッフルされる。
+ * 138 簡易ワームホール（状態 33）。表にした山札の上のカードを、列の同じ探査コストのカードと入れ替えるか選ぶ。
+ * 入れ替えても山札はシャッフルされず、入れ替えなければ山札の上に戻る。
  */
 class WormholeChoice {
     /**
@@ -630,7 +635,7 @@ class WormholeChoice {
             { color: 'primary', disabled: rowCardId === null, tooltip: rowCardId === null ? _('Select a card first') : undefined },
         );
         this.bga.statusBar.addActionButton(
-            _('Do not swap (shuffle only)'),
+            _('Do not swap'),
             () => this.bga.actions.performAction('actWormhole', { rowCardId: 0 }),
             { color: 'secondary' },
         );
@@ -1853,10 +1858,11 @@ export class Game {
         this.bga.states.register('ExploreChoose', new ExploreChoose(this, bga));
         this.bga.states.register('ReturnPodDecision', new ReturnPodDecision(this, bga));
         this.bga.states.register('CopySourceChoice', new RowCardChoice(this, bga, {
-            title: _('${you} must choose a card to copy'),
-            others: _('${actplayer} must choose a card to copy'),
+            title: _('${you} may choose a card to copy'),
+            others: _('${actplayer} may choose a card to copy'),
             button: _('Copy the selected card'),
             action: 'actChooseCopySource',
+            skip: { label: _('Do not copy'), action: 'actSkipCopy' },
         }));
         this.bga.states.register('WormholeChoice', new WormholeChoice(this, bga));
         this.bga.states.register('LaserSightChoice', new RowCardChoice(this, bga, {
@@ -3489,15 +3495,6 @@ export class Game {
         this.refreshStats(int(args.player_id));
     }
 
-    async notif_prepFinishedCleared(/** @type {{ player_ids: number[] }} */ args) {
-        for (const id of args.player_ids.map(int)) {
-            if (this.stats[id] !== undefined) {
-                this.stats[id].prepFinished = false;
-                this.refreshStats(id);
-            }
-        }
-    }
-
     /**
      * 山札の上から引いたカードを準備場に置く（N6）。
      *
@@ -3661,11 +3658,15 @@ export class Game {
     }
 
     /**
-     * 036 の入れ替え（N17）。列のカードは山札へ、持ち主の山札の上のカードが列へ。
+     * 138 の入れ替え（N17）。列のカードは山札の上へ（シャッフルしない）、持ち主の山札の上のカードが列へ。
+     * 108 が予約した列のカードを入れ替えたときは、予約も終わる。
      *
      * @param {{ cost: number, slot: number, card: any, row_card_id: number }} args
      */
     async notif_wormholeSwapped(args) {
+        if (this.lockedCardId === int(args.row_card_id)) {
+            this.lockedCardId = null;
+        }
         const found = this.locate(int(args.row_card_id));
         if (found !== null) {
             await found.stock.removeCard(found.card, { fadeOut: true });
@@ -3826,6 +3827,8 @@ export class Game {
     async notif_copySourceChosen() {}
 
     async notif_wormholeRevealed() {}
+
+    async notif_wormholeKept() {}
 
     /** 007 が保持した列のカードに印を付ける（N18）。ラウンドの終わりまで */
     async notif_laserSightLocked(/** @type {{ card: any }} */ args) {
