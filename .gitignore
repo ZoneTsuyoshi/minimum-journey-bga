@@ -32,10 +32,7 @@ id_ed25519*
 /tools/bga/_ide_helper.php
 /tools/bga/bga-framework.d.ts
 
-# スプライト生成物（CI とローカルで scripts/build-sprites.mjs が生成する。仕様書 009 §5.5）
-/src/img/cards_*.webp
-/src/img/icons.webp
-/src/img/background.webp
+# スプライト（src/img/*.webp）はコミットする（仕様書 019 §2.3 の A1）。revision の画像から scripts/import-revised-faces.mjs が作る。
 /build/
 
 # ローカルのプレビューのスクリーンショット（scripts/preview/shoot.mjs が生成する）

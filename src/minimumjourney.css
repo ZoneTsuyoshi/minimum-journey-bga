@@ -881,15 +881,15 @@ body::before {
 .mj-zoom-img {
     flex: none;
     width: var(--mj-zw);
-    height: calc(var(--mj-zw) * 699 / 500);
+    height: calc(var(--mj-zw) * 559 / 400);
     border-radius: 4.2%;
     background-repeat: no-repeat;
     background-size:
         calc(var(--mj-zw) * var(--mj-cols))
-        calc(var(--mj-zw) * 699 / 500 * var(--mj-rows));
+        calc(var(--mj-zw) * 559 / 400 * var(--mj-rows));
     background-position:
         calc(var(--mj-zw) * var(--mj-col) * -1)
-        calc(var(--mj-zw) * 699 / 500 * var(--mj-row) * -1);
+        calc(var(--mj-zw) * 559 / 400 * var(--mj-row) * -1);
 }
 
 .mj-zoom-text {
@@ -978,6 +978,63 @@ body::before {
 .mj-timing-power { background: #b45309; }
 .mj-timing-fame { background: #a21caf; }
 .mj-timing-acquire { background: #b91c1c; }
+
+/* mj-ti:begin（生成。node scripts/gen-icon-css.mjs --write。手で編集しない） */
+
+/* 文中アイコン（icons_inline.webp。セル 64×64 を 8 列×5 行。表示は 1.1em。019 §3.7・§4.6） */
+.mj-ti {
+    display: inline-block;
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0 0.08em;
+    background-image: url("img/icons_inline.webp");
+    background-repeat: no-repeat;
+    background-size: 800% 500%;
+    vertical-align: -0.2em;
+}
+
+.mj-ti-abyss { background-position: 0% 0%; }
+.mj-ti-amulet { background-position: 14.2857% 0%; }
+.mj-ti-common { background-position: 28.5714% 0%; }
+.mj-ti-cost { background-position: 42.8571% 0%; }
+.mj-ti-cost-change { background-position: 57.1429% 0%; }
+.mj-ti-crew { background-position: 71.4286% 0%; }
+.mj-ti-cube { background-position: 85.7143% 0%; }
+.mj-ti-dice { background-position: 100% 0%; }
+.mj-ti-docked { background-position: 0% 25%; }
+.mj-ti-earth { background-position: 14.2857% 25%; }
+.mj-ti-explore-start { background-position: 28.5714% 25%; }
+.mj-ti-exploring { background-position: 42.8571% 25%; }
+.mj-ti-fame { background-position: 57.1429% 25%; }
+.mj-ti-fame-change { background-position: 71.4286% 25%; }
+.mj-ti-flag { background-position: 85.7143% 25%; }
+.mj-ti-fog-token { background-position: 100% 25%; }
+.mj-ti-forbidden { background-position: 0% 50%; }
+.mj-ti-gold { background-position: 14.2857% 50%; }
+.mj-ti-individual { background-position: 28.5714% 50%; }
+.mj-ti-laniakea { background-position: 42.8571% 50%; }
+.mj-ti-lock-token { background-position: 57.1429% 50%; }
+.mj-ti-milky-way { background-position: 71.4286% 50%; }
+.mj-ti-on-appraise { background-position: 85.7143% 50%; }
+.mj-ti-on-banish { background-position: 100% 50%; }
+.mj-ti-on-dock { background-position: 0% 75%; }
+.mj-ti-on-draw { background-position: 14.2857% 75%; }
+.mj-ti-on-gain { background-position: 28.5714% 75%; }
+.mj-ti-on-return { background-position: 42.8571% 75%; }
+.mj-ti-power { background-position: 57.1429% 75%; }
+.mj-ti-power-change { background-position: 71.4286% 75%; }
+.mj-ti-return-dock { background-position: 85.7143% 75%; }
+.mj-ti-sanctuary { background-position: 100% 75%; }
+.mj-ti-ship { background-position: 0% 100%; }
+.mj-ti-solar { background-position: 14.2857% 100%; }
+.mj-ti-taboo { background-position: 28.5714% 100%; }
+.mj-ti-tessera-token { background-position: 42.8571% 100%; }
+.mj-ti-unknown { background-position: 57.1429% 100%; }
+.mj-ti-virgo { background-position: 71.4286% 100%; }
+.mj-ti-weight { background-position: 85.7143% 100%; }
+
+/* mj-ti:end */
 
 /* ---- ダークモード（最後に置く）。拡大表示と山札一覧のオーバーレイだけテーマに従う ---- */
 html[data-theme="dark"] .mj-zoom,

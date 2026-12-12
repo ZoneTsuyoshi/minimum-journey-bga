@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "source": {
+    "commit": "11466b1a7cb821a89fafd324d7a4cd39bfd211ca",
+    "importedAt": "2026-12-12"
+  },
+  "sets": {
+    "standard": {
+      "faces": [
+        "8a0538f0918d8cf31e4d3dbdc82daa2113b29f667da4097176db5ae4d01f2e03  standard/101-1.png",
+        "6d2d0b891ae470223551eeb7346a625201d7ae9e1abf29c2dca4c8a3f96ed1b7  standard/101-2.png",
+        "e240ec071f101d26fc90003845f8c0ac15fd9bc672e7120fe9efd0888ba7d934  standard/101-3.png",
+        "8ce89b818952107e7eb815d1b189b9bcd8fea9f470eea3095f5f8567362f2d0b  standard/101-4.png",
+        "62e5ef62a29044dcccfcc033c369172a21f9a2565f5531c7622f9aac6df140ab  standard/101-5.png",
+        "dbfc14b118daf8e72cb1d85a9d5847f61c6c213a65f07a142b3b4ceb80478664  standard/101-6.png",
+        "c640562d54baf194c8d34dbcc64c61669ef5d9fc243b91ebe005e2c5c44cb906  standard/102-01.png",
+        "a8ff5e6baab84e839b360fc93c8bbbd25b1acb7c0916f78e80b8738043f0c2fd  standard/102-02.png",
+        "75602770a16d095b6007eb11e0e80ed0855f709c898ffb1f3bd90a280a9dae9c  standard/102-03.png",
+        "c7cedb059087297adf401d07c1d628391a5824e4c8493f9da2b5cc18c96d75e9  standard/102-04.png",
+        "1b7651f25b72c7eb56408d677fe01a86ecdfdce7ff9e6206f2b8fdbd7ba789bf  standard/102-05.png",
+        "a19f9af72d611721cca23b535f21c1e95e2735ead49858b065e3c3054b83d3a1  standard/102-06.png",
+        "aad6f6ebbc9a10b49814206eeeac9aac4dcbb58c7c8e77cd9938e74b667a2168  standard/102-07.png",
+        "15890be1ab6ae510ee4888972e327064cc7c5e20c68ed148329ed7ed48cd0297  standard/102-08.png",
+        "f82eb22002cd583e6db5b5c4332d58884e048aebd09e6506e348ba3dd158912b  standard/102-09.png",
+        "325d99de3c44be784ff63ec026e8c7ad8da2f675eab8c1080fc802b1834ba8e9  standard/102-10.png",
+        "5e3e53d95773422d9225fb6888c8c82ab0b933253857695020d23cc1a006d11d  standard/102-11.png",
+        "19a9e1d2bf140df90686882c71b18594092f173ef64d9e49aa9ac9554cb87f65  standard/102-12.png",
+        "2eb586ad3aee9c536a0fa3b7d93da974513dc7de34ad3679ad1d113f82884505  standard/103-1.png",
+        "caf6d986c5a86552f1bb1ffceeab257c94aee78deeb3b88cd25fc62ecb6ff6c7  standard/103-2.png",
+        "11edaab5b088889f9d38bc9574dff986c7f305d2194f947e4b34cc76329d9649  standard/103-3.png",
+        "f7e7970b911bb3d009eb499db69108dc00a5d36de9010cb485a395a29c74a170  standard/103-4.png",
+        "a78cdb72eb7d36bf98b526d90f2362a73e5a6bef4f23d9e492946fd0a2b64280  standard/103-5.png",
+        "f53805af8448af848482c09dc0bf4207e2199358a5a4533b67ccc1127ff7a328  standard/103-6.png",
+        "d15b86a295eaeba02a1066bb74471aefdde7f90873f6b2952c856aea33683871  standard/156.png",
+        "f960053ef9dedfcc4671b8a3f157fd41723fdf88ce72eee69b10ee6616c9c634  standard/157.png",
+        "d872387b6ea15efc5d91a5aabb2d667e84c4121b77eb5f4d206e112ecb7f9fed  standard/158.png",
+        "f3108a900cca1a239e159e59f5109aeb6212d9a1e9af89bc47fd9a9a31f3989b  standard/107.png",
+        "7ff78c74f0ee83f564816bc3c522d1ff43c8a6757ab97e1b73d51eb127f46ec0  standard/105.png",
+        "5b7fa744c11e3015004b8db030aae29417107d8fa1fd37eea95d41f4e70fe318  standard/106.png",
+        "775d1404ab690ef57e1d35d32222f62979235fbcd9a5816f61793799949849bd  standard/108.png",
+        "9477fba0591bea85fbc38a421ade622843bc8b3900acbb4f170ee2fe16400e13  standard/111.png",
+        "d02e6734d61a421fecb2812474b16433322e6468b001497eeda81b374f6cd8ee  standard/109.png",
+        "b2914e36a971459ef3bc13296c108d7c8330f039013ea46fb20e15548ceed207  standard/110.png",
+        "790692d15415eb5e52677fc377bc42fd4c49139bdbde2b44af052ff878e0051a  standard/113.png",
+        "53effbdbd3e8fab9a73f4fbfae66f7025c65b18e6334369704f3f3891355de39  standard/114.png",
+        "8f9536da925b49b01ebe544d93a9aeda1270f7907619265b709d8ff1a07d72ca  standard/115.png",
+        "5a31eef6252de534f2f66443e1e0404438e3439991ba7feb3379ff8a103f0985  standard/112.png",
+        "c8d141714f15eddd2681e6073872c159451d40216c1d52fc1f0a865b3842bab6  standard/116.png",
+        "2e831b4ae89624ccbe003e2c1f9e4774405f2cf01d68a25ceca491e365a5b2ac  standard/117.png",
+        "f716383d7f380d5c517f1831ab255a662240b2318cc75ff47494323238a2cefb  standard/118.png",
+        "bfa99f4442a7906e38e6965054ec48c96b87ba993e5b4102834968a6922ea24f  standard/104.png",
+        "dedeae10d9f4c1d9b8eb830ef6e19a223771deeeb79899b14bd6318977fea8e5  standard/121.png",
+        "35e23568555b734ccf0ec8ad90a08ab01a510bec7f47fa7f1c4aef06d1a2ecdc  standard/120.png",
+        "6b464f2763bfde53ec6eeae1f272417668a3ae4feb7f49f89251af97cd31263c  standard/122.png",
+        "309ac7d6b455f3507f52210cbea4e221e354ab4e1b10ad5991d15246a2f226d8  standard/125.png",
+        "380f9065ccfd47b23f3bc6a90ac757db3b64ca156d37b41644d8618a1986cfd8  standard/126.png",
+        "7459f2467fa93f24178f69b17772093c6bfcdb88bd0cbf5f03193e5fa0abcd8d  standard/127.png",
+        "cd97f32307b2b2ce53155ec8b2f75ea0290961e01dd7c6f9d1aa1459dfb12d71  standard/129.png",
+        "db4a5c34f3abfc475ec40bf30713d6fd74c5f813afb43cd6477ee19eadec8978  standard/130.png",
+        "417c063925828ffdb33bfb6480cfff2a8b997a8efac36d0475d7beb1e4fde042  standard/131.png",
+        "059eb3bd9326dd4506a6ead6a508e3156e712017f400c917c0430dd7a968b4dd  standard/128.png",
+        "68e25689b781bd16c8e98158723d79c92b6c5a3428bae159d427684375a9b735  standard/132.png",
+        "4d84abebc796024c5d212b5819f11ca6bba89ddbf34ac81db80f3265012c290c  standard/133.png",
+        "c404f7f653ad0ebedf38fd4fc4c943688684ca84360cb41354310c54700c5853  standard/119.png",
+        "409dfe3ecb275137d40addf19f01ee0626081f9980d71fdb72ffd554f251fee5  standard/123.png",
+        "e7e0d920517a20b3f1281065b9f92a1038c301edfc21c9ab96dcf6daba89d5d3  standard/124.png",
+        "7d653aab3354480fe050981f0461099dad994dec8c6d3805f79530709032d075  standard/136.png",
+        "845a733e956d59cb1ab418d7de316b8a1adddc76e647fa8dff376a7bebd86872  standard/137.png",
+        "efed1ad9ba92e508478925363c1cd800e58b47d55e1c07507ea6190c902d08a2  standard/138.png",
+        "19227a0c27f9dd034e6c9a11b365732ffa5202e2a0fc624cf53c2fd5bcab833f  standard/139.png",
+        "47f7e1586878917aaf4a3b8d935fe862a3ea929b90cefb21ba0f3e15491ea18e  standard/141.png",
+        "2b12c9f16fc531f13bf1263cb2efdc817babd8b25c209304bcb4bc389579de1a  standard/140.png",
+        "fce9a8952ed31276be725ca5ea0b8b5d05e94e38d226bea31484fcfb8e003897  standard/143.png",
+        "e9df3fcc6cb124ab32044d8157259139e86bf24c39ed5c90ebe4b7af606b0dc0  standard/144.png",
+        "4b637a9f9bdfd14ebb0963bd474cf0a6ec90051213f3460796fa7bde8262a44e  standard/142.png",
+        "937bfdb61f71dd7afb183e180cdbce300cb559a17ebbc342098f47800fc03e0f  standard/145.png",
+        "547c2d3db26da7753e3de1ed26191b0b31f0d266641d5e88ba287dea8af3e6e6  standard/134.png",
+        "23c0c17fbb526466aabe84ed729fa1814f5c437c64fc6c66723870ea79b7b0f0  standard/135.png",
+        "b2ba06528f777a38e3a00ded5f5cc5a69a324f8453200c846a83c69e4f3f86a6  standard/146.png",
+        "8f98142603226fc11b14d3bdc99e3ebfcc7a536e2d95bcdf631af71c1df71f27  standard/148.png",
+        "ebccac4174ea0b91a401a8ff54e0a59e9fccc4455b1072532ff73563200a67c0  standard/147.png",
+        "f36c83edd444935d4094897481968c1cdebb6214e36f13eeca7ef6b2239edcc2  standard/150.png",
+        "c18b1067b6955bc218feefbe87415574f7291877f079da9777f9801d53486220  standard/149.png",
+        "1b02f863b6b5047ae75a04d246f3eff9cff69694c0915ddf1a36678cb95e4c83  standard/151.png",
+        "68a0c3d82c84f0ccb59bfb30045fc678505c63c3f987038c00f5ee0462a8cfcf  standard/152.png",
+        "f09a9a5b90981edec32ec9369892e333a5759c561655d35f691dd0e316da2d82  standard/153.png",
+        "6e7fc3018e09168ec3add3b6e8363e1c2c5d5b120c151566c3c3da4cdfa21874  standard/154.png",
+        "1a5ef5a4c8ef723fe364ee3ef64835b572e2d9e2c52af4471e2eb4ed1ed7bb3e  standard/155.png",
+        "324fbe187e277c1952540a89d9a778b96b77300a59e5f70f3f90041f49ce8c1c  back/drift.png"
+      ],
+      "layout": [
+        "de0a881da2022aac0ea796bf5e5dc57c555ef2a49976f535fc69d5ef7402597b  layout.json"
+      ],
+      "inline": [
+        "bb1080c31262ab3c7f259e4d4c2c99fab7c6a2355c41ca4efc413df394e53950  inline/Abyss.svg",
+        "0e19bb726997914d69f19f5ff1f27e42c567dc07fbab1671885711969c8efbd4  inline/Amulet.svg",
+        "7839ffac6f395eab06c7d638c072849d87dcc28b5f365b9261a7bd07057205c9  inline/Common.svg",
+        "e191d03e12cf55caed0e16ee3cd9bb46319b704003752ca29eb5d9f290222c08  inline/Cost.svg",
+        "bcf455d4f34c1905364eef23a46d8ded2bad91453467e03c264fdda561cd21fc  inline/CostChange.svg",
+        "4fa689922b54d89559c6785ecf1ed56acdb8786b118266e92d48cc2404b6d0d4  inline/Crew.svg",
+        "93afee1e3132aafcd611366fd6bb0d579899347b73fffd782ac5002e459d95d6  inline/Cube.svg",
+        "727eae10ebe64314ff750b3945d556b3bd2d8478e30ce5da88b5d52a1bb1c1ea  inline/Dice.svg",
+        "29ac12d42896e5322582287e915e20cd57809395c0fd34b9db288854f53ef38c  inline/Docked.svg",
+        "8b46d68cfc14d706b11a2bb041d12da14ecf73bbae8e139bd7e249f23a095af3  inline/Earth.svg",
+        "b2f323857a00713e4bc9dfe96db50440fdacc73d26dbb7f383264e93296d47e5  inline/ExploreStart.svg",
+        "409544153b20aca901df131346277f8bf8448ec1c608290c043b9bebb8fce752  inline/Exploring.svg",
+        "7357a6372180cb5fd4ee06b996355e59bb4ed1098c360a3c4cc055a4d80a1e21  inline/Fame.svg",
+        "be5b074897e1b78031873e2ae2fb0663092fa96fe9f6d2af32d86964866179ed  inline/FameChange.svg",
+        "c1ab7601e35145be0631d999364e22dc934ccb1e67aae9a034f874edb00bab78  inline/Flag.svg",
+        "6a463aa2c551a776578652b80c0f1048824f6e585176e1cb1dba5c8fa40491c3  inline/FogToken.svg",
+        "b24bda9debdfd88e10d624dca503559e16ad7d1ae24e4f99c35aa2f0e7b7c3a8  inline/Forbidden.svg",
+        "cc9e4f6e2ade24a25318069010920ffeaa76c3ba665e1b4eaa665f5da581f250  inline/Gold.svg",
+        "0e7d415593af21a6c8e0d49067d02f03cb6ec3d4243bdc008d80caecc78724b3  inline/Individual.svg",
+        "821e8302b7ad18b684162cc4cbfccd1955a0eaa42b3f7dda7f5ec73ca392e6df  inline/Laniakea.svg",
+        "3a624c6535cdff4cc331410b86ca18c506f0c8d89250cec8b993eead9f957797  inline/LockToken.svg",
+        "794c2a06c20264fcf434147787b4e72ce210c5b029d9b2859dff8bc271ffb92b  inline/MilkyWay.svg",
+        "967d79891cce21430fccaad18fbe443795a75a640865cf8436806387858d0acd  inline/OnAppraise.svg",
+        "a2f976cfb14221d0c4f8d46cc68b4cf9e96fd9cdb2215620f68a9f3b9f3d209e  inline/OnBanish.svg",
+        "7da5f07d42ef37b6782bf2a1c9d2b685525c387b7dd57d56ac0ade3412f68336  inline/OnDock.svg",
+        "8e0fff170cc6dcfe15f6b7d97c09389f3cfc59f4c775b25008317f342d68485b  inline/OnDraw.svg",
+        "ac7c660ab8e9e44ca7aeefe34ced81f96bb53697d357360adb362c071d1cdb91  inline/OnGain.svg",
+        "4071ba1fb4fe7141583a8edf22891ab7f7ea390f2167a0f394b3841c1d09e483  inline/OnReturn.svg",
+        "3c155adea5ba133af7359fc1f884d25b54f9950a08af220f17521beea7390afa  inline/Power.svg",
+        "086e7f4c616485de041c02bf08578b37b328b6ce8d9665b3e5701ea86ca985a6  inline/PowerChange.svg",
+        "941bc186025623cd081b2b46ae15f224f803b843e944fd5f10ff132a177aea73  inline/ReturnDock.svg",
+        "8647f452089a3290fbb86c32ed0be361cd9393a4330d99060b8fcb985ca13ca1  inline/Sanctuary.svg",
+        "54ac940401cd0446cc427dacf1570e7942ccadd2fc118681058819d658e037cf  inline/Ship.svg",
+        "fb0d3574d17ee89dc848a7523a85739f1e051c71debb6a58425d382d51a2360b  inline/Solar.svg",
+        "b24bda9debdfd88e10d624dca503559e16ad7d1ae24e4f99c35aa2f0e7b7c3a8  inline/Taboo.svg",
+        "7871f6084dba3532ae21b2804c7711c5572e15b8290ef83b9e85b83c9d0a46c6  inline/TesseraToken.svg",
+        "69bfcbce98582d980351c2214bc4ad7bf495b949e8b573cc65fc7bde4c1d5804  inline/Unknown.svg",
+        "b60e9031ea2f0f73cea948e40aa5606b54bcd5e8aa364232699fcc42cf61a86e  inline/Virgo.svg",
+        "8143e07a1b57a657c8adbfa505e3cbf3441c9aec0d424d4f65238f7634e811e6  inline/Weight.svg"
+      ],
+      "layoutCommon": {
+        "name": {
+          "x": 225.6,
+          "y": 35.4,
+          "w": 432,
+          "h": 58.8,
+          "mid_y": 64.8,
+          "align": "center"
+        },
+        "text1": {
+          "x": 360,
+          "y": 654.6,
+          "w": 343.2,
+          "h": 136.5,
+          "mid_y": 722.9,
+          "align": "left"
+        },
+        "text2": {
+          "x": 360,
+          "y": 824.7,
+          "w": 343.2,
+          "h": 136.5,
+          "mid_y": 892.9,
+          "align": "left"
+        },
+        "flavor": {
+          "x": 39.6,
+          "y": 989.4,
+          "w": 513.6,
+          "h": 37.8,
+          "mid_y": 1008,
+          "align": "left"
+        },
+        "aff": {
+          "x": 172.8,
+          "y": 561.8,
+          "w": 366.6,
+          "h": 18.6,
+          "baseline_y": 580.5,
+          "size_px": 25.2,
+          "letter_spacing_px": 1.68,
+          "halo_px": 5.4
+        },
+        "affColors": {
+          "SOLAR SYSTEM": {
+            "color": "#120E18",
+            "halo": "#EE5739"
+          },
+          "MILKY WAY": {
+            "color": "#120E18",
+            "halo": "#EFC02B"
+          },
+          "VIRGO CLUSTER": {
+            "color": "#120E18",
+            "halo": "#1EC789"
+          },
+          "LANIAKEA": {
+            "color": "#120E18",
+            "halo": "#9777FB"
+          },
+          "UNKNOWN": {
+            "color": "#DBD5C9",
+            "halo": "#2D2C34"
+          },
+          "AMULET": {
+            "color": "#120E18",
+            "halo": "#EDECE8"
+          },
+          "EARTH": {
+            "color": "#120E18",
+            "halo": "#3AA5F1"
+          },
+          "ABYSS": {
+            "color": "#120E18",
+            "halo": "#CD864B"
+          }
+        }
+      }
+    }
+  }
+}

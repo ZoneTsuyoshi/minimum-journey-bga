@@ -19,7 +19,9 @@
    "The farther we go, the more we miss this blue.",
    "Like a comet: fast, and far.",
    "We'll find fuel for the way back out there."
-  ]
+  ],
+  "face": 0,
+  "words": []
  },
  "2": {
   "cardNo": 2,
@@ -47,7 +49,9 @@
    "Don't know? Let's go and find out.",
    "A crew, like an army, flies on its stomach.",
    "To him, an all-night watch is just daytime."
-  ]
+  ],
+  "face": 6,
+  "words": []
  },
  "3": {
   "cardNo": 3,
@@ -69,7 +73,9 @@
    "Any fool can go up. Landing is the art.",
    "You never forget your first orbit.",
    "Ignition in three. No turning back."
-  ]
+  ],
+  "face": 18,
+  "words": []
  },
  "4": {
   "cardNo": 4,
@@ -90,7 +96,9 @@
     "text": "Banish 1 card in your rig."
    }
   ],
-  "flavor": "Every frontier town was once one tent."
+  "flavor": "Every frontier town was once one tent.",
+  "face": 28,
+  "words": []
  },
  "5": {
   "cardNo": 5,
@@ -111,7 +119,9 @@
     "text": "Look at your top 2 cards and put them back in any order."
    }
   ],
-  "flavor": "Even cosmic relics are seized by this one arm."
+  "flavor": "Even cosmic relics are seized by this one arm.",
+  "face": 29,
+  "words": []
  },
  "6": {
   "cardNo": 6,
@@ -132,7 +142,9 @@
     "text": "[MilkyWay]/[Laniakea]: [Cost]-1."
    }
   ],
-  "flavor": "Half a map is still half the way."
+  "flavor": "Half a map is still half the way.",
+  "face": 30,
+  "words": []
  },
  "7": {
   "cardNo": 7,
@@ -153,7 +165,9 @@
     "text": "Choose 1 card in the row (not [Unknown]). Only you can gain it."
    }
   ],
-  "flavor": "A star winked beyond the crosshairs."
+  "flavor": "A star winked beyond the crosshairs.",
+  "face": 31,
+  "words": []
  },
  "8": {
   "cardNo": 8,
@@ -174,7 +188,17 @@
     "text": "You may trigger the [OnDraw] of 1 [Solar]/[MilkyWay] card in the row."
    }
   ],
-  "flavor": "Circling Earth, it was always looking out."
+  "flavor": "Circling Earth, it was always looking out.",
+  "face": 32,
+  "words": [
+   {
+    "text": "COPY",
+    "row": 1,
+    "x": 224.6,
+    "y": 752.2,
+    "size": 31.81
+   }
+  ]
  },
  "9": {
   "cardNo": 9,
@@ -195,7 +219,9 @@
     "text": "You may redraw the previous card."
    }
   ],
-  "flavor": "It spins when it's in the mood."
+  "flavor": "It spins when it's in the mood.",
+  "face": 33,
+  "words": []
  },
  "10": {
   "cardNo": 10,
@@ -216,7 +242,9 @@
     "text": "Look at your top card. Put it on the top or bottom."
    }
   ],
-  "flavor": "Every sticky note is someone's all-nighter."
+  "flavor": "Every sticky note is someone's all-nighter.",
+  "face": 34,
+  "words": []
  },
  "11": {
   "cardNo": 11,
@@ -237,7 +265,9 @@
     "text": "You may add the top card of 1 supply pile to the row."
    }
   ],
-  "flavor": "A blip nobody can name, at the screen's edge."
+  "flavor": "A blip nobody can name, at the screen's edge.",
+  "face": 35,
+  "words": []
  },
  "12": {
   "cardNo": 12,
@@ -258,7 +288,9 @@
     "text": "You may explore 1 more card if the total [Cost] is within your Output."
    }
   ],
-  "flavor": "Don't ask what's inside. Courier's code."
+  "flavor": "Don't ask what's inside. Courier's code.",
+  "face": 36,
+  "words": []
  },
  "13": {
   "cardNo": 13,
@@ -279,7 +311,9 @@
     "text": "You may banish this card from your rig: [Cost]-2."
    }
   ],
-  "flavor": "A map that's done its job stays here."
+  "flavor": "A map that's done its job stays here.",
+  "face": 37,
+  "words": []
  },
  "14": {
   "cardNo": 14,
@@ -300,7 +334,9 @@
     "text": "You may redraw all [Earth] in your rig."
    }
   ],
-  "flavor": "One crew's junk is another's launchpad."
+  "flavor": "One crew's junk is another's launchpad.",
+  "face": 38,
+  "words": []
  },
  "15": {
   "cardNo": 15,
@@ -321,7 +357,17 @@
     "text": "If your Output is the lowest, [Cost]-2."
    }
   ],
-  "flavor": "The smallest wheels roll the farthest."
+  "flavor": "The smallest wheels roll the farthest.",
+  "face": 39,
+  "words": [
+   {
+    "text": "MIN",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ]
  },
  "16": {
   "cardNo": 16,
@@ -342,7 +388,9 @@
     "text": "+3 [Power] if your rig has a [Flag]."
    }
   ],
-  "flavor": "Its patriotism is second to none."
+  "flavor": "Its patriotism is second to none.",
+  "face": 40,
+  "words": []
  },
  "17": {
   "cardNo": 17,
@@ -363,7 +411,9 @@
     "text": "+2 [Power] if a [Crew] was prepped before this card."
    }
   ],
-  "flavor": "Starlight, straight to the living-room couch."
+  "flavor": "Starlight, straight to the living-room couch.",
+  "face": 41,
+  "words": []
  },
  "18": {
   "cardNo": 18,
@@ -384,7 +434,9 @@
     "text": "If this is the Nth card in your rig, +N [Power] (max 5 [Power])."
    }
   ],
-  "flavor": "Hand on the lever, heart in the throat."
+  "flavor": "Hand on the lever, heart in the throat.",
+  "face": 42,
+  "words": []
  },
  "19": {
   "cardNo": 19,
@@ -405,7 +457,9 @@
     "text": "If the next card is not [FameChange], its [PowerChange] doesn't trigger and its [Fame] becomes its [Power]."
    }
   ],
-  "flavor": "All that glitters is fuel."
+  "flavor": "All that glitters is fuel.",
+  "face": 43,
+  "words": []
  },
  "20": {
   "cardNo": 20,
@@ -426,7 +480,9 @@
     "text": "You may search for a [Solar]."
    }
   ],
-  "flavor": "We know the least about the stars next door."
+  "flavor": "We know the least about the stars next door.",
+  "face": 44,
+  "words": []
  },
  "21": {
   "cardNo": 21,
@@ -447,7 +503,9 @@
     "text": "[Virgo]: [Cost]-1."
    }
   ],
-  "flavor": "A thousand galaxies on one sheet of vellum."
+  "flavor": "A thousand galaxies on one sheet of vellum.",
+  "face": 45,
+  "words": []
  },
  "22": {
   "cardNo": 22,
@@ -468,7 +526,9 @@
     "text": "+1 [Power] if your rig size is no more than your left neighbor's."
    }
   ],
-  "flavor": "Small enough to slip through the gaps."
+  "flavor": "Small enough to slip through the gaps.",
+  "face": 46,
+  "words": []
  },
  "23": {
   "cardNo": 23,
@@ -489,7 +549,9 @@
     "text": "+1 [Power] if the previous card is not [Solar], or this is your first card."
    }
   ],
-  "flavor": "Any other grip, and it just feels wrong."
+  "flavor": "Any other grip, and it just feels wrong.",
+  "face": 47,
+  "words": []
  },
  "24": {
   "cardNo": 24,
@@ -510,7 +572,9 @@
     "text": "Each player who has stopped: Refill 1."
    }
   ],
-  "flavor": "Spilled fuel. Cry later, grab a rag!"
+  "flavor": "Spilled fuel. Cry later, grab a rag!",
+  "face": 48,
+  "words": []
  },
  "25": {
   "cardNo": 25,
@@ -531,7 +595,9 @@
     "text": "You can't explore cards in the row (except [Unknown])."
    }
   ],
-  "flavor": "It peered in, trying to see the unseen."
+  "flavor": "It peered in, trying to see the unseen.",
+  "face": 49,
+  "words": []
  },
  "26": {
   "cardNo": 26,
@@ -552,7 +618,9 @@
     "text": "You can't explore cards of [Cost] 4 or less."
    }
   ],
-  "flavor": "The mount screams, but the flame never stops."
+  "flavor": "The mount screams, but the flame never stops.",
+  "face": 50,
+  "words": []
  },
  "27": {
   "cardNo": 27,
@@ -573,7 +641,17 @@
     "text": "If you go last, [Cost]+1."
    }
   ],
-  "flavor": "Best before: sooner than you'd like."
+  "flavor": "Best before: sooner than you'd like.",
+  "face": 51,
+  "words": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ]
  },
  "28": {
   "cardNo": 28,
@@ -594,7 +672,17 @@
     "text": "Your next choice must be Draw."
    }
   ],
-  "flavor": "Launch morning, everyone cried a little."
+  "flavor": "Launch morning, everyone cried a little.",
+  "face": 52,
+  "words": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 237.5,
+    "y": 752.2,
+    "size": 30.29
+   }
+  ]
  },
  "29": {
   "cardNo": 29,
@@ -615,7 +703,17 @@
     "text": "Your next choice must be Stop."
    }
   ],
-  "flavor": "One press, and that's all, folks."
+  "flavor": "One press, and that's all, folks.",
+  "face": 53,
+  "words": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 237.5,
+    "y": 752.2,
+    "size": 30.29
+   }
+  ]
  },
  "30": {
   "cardNo": 30,
@@ -636,7 +734,9 @@
     "text": "The previous card's [Power] becomes 0, and its [PowerChange] is negated."
    }
   ],
-  "flavor": "The lower stage exists to burn out."
+  "flavor": "The lower stage exists to burn out.",
+  "face": 54,
+  "words": []
  },
  "31": {
   "cardNo": 31,
@@ -657,7 +757,9 @@
     "text": "+[Power] equal to the previous card's [Power] (with [PowerChange]; max 4)."
    }
   ],
-  "flavor": "The hammer gave up first."
+  "flavor": "The hammer gave up first.",
+  "face": 55,
+  "words": []
  },
  "32": {
   "cardNo": 32,
@@ -683,7 +785,9 @@
     "text": "+1 [Fame] per 2 [Earth] you own."
    }
   ],
-  "flavor": "No pain, no light."
+  "flavor": "No pain, no light.",
+  "face": 56,
+  "words": []
  },
  "33": {
   "cardNo": 33,
@@ -709,7 +813,9 @@
     "text": "+1 [Fame] per 2 [Solar] you own."
    }
   ],
-  "flavor": "Make hay while the Sun shines."
+  "flavor": "Make hay while the Sun shines.",
+  "face": 57,
+  "words": []
  },
  "34": {
   "cardNo": 34,
@@ -730,7 +836,9 @@
     "text": "Gain 1 card of [Cost] 4 or less."
    }
   ],
-  "flavor": "Sift enough dust and you strike gold."
+  "flavor": "Sift enough dust and you strike gold.",
+  "face": 58,
+  "words": []
  },
  "35": {
   "cardNo": 35,
@@ -751,7 +859,9 @@
     "text": "You may search for a [MilkyWay]."
    }
   ],
-  "flavor": "If lost, read the spiral from outside in."
+  "flavor": "If lost, read the spiral from outside in.",
+  "face": 59,
+  "words": []
  },
  "36": {
   "cardNo": 36,
@@ -772,7 +882,9 @@
     "text": "You may swap your top card with a card of the same [Cost] in the row."
    }
   ],
-  "flavor": "A pocket-sized shortcut to the other side."
+  "flavor": "A pocket-sized shortcut to the other side.",
+  "face": 60,
+  "words": []
  },
  "37": {
   "cardNo": 37,
@@ -793,7 +905,17 @@
     "text": "If this is the last card you prepped, [Cost]-1."
    }
   ],
-  "flavor": "Early to bed, late to rise, and still the wisest crew aboard."
+  "flavor": "Early to bed, late to rise, and still the wisest crew aboard.",
+  "face": 61,
+  "words": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ]
  },
  "38": {
   "cardNo": 38,
@@ -814,7 +936,17 @@
     "text": "If you go first, [Cost]-1."
    }
   ],
-  "flavor": "Sort out the details when you get there."
+  "flavor": "Sort out the details when you get there.",
+  "face": 62,
+  "words": [
+   {
+    "text": "FIRST",
+    "row": 1,
+    "x": 277.9,
+    "y": 693.5,
+    "size": 31.51
+   }
+  ]
  },
  "39": {
   "cardNo": 39,
@@ -835,7 +967,17 @@
     "text": "For this draw, everyone triggers only the [OnDraw] of [Virgo]."
    }
   ],
-  "flavor": "For now, only our frequency gets through."
+  "flavor": "For now, only our frequency gets through.",
+  "face": 63,
+  "words": [
+   {
+    "text": "ONLY",
+    "row": 1,
+    "x": 222,
+    "y": 752.2,
+    "size": 22.57
+   }
+  ]
  },
  "40": {
   "cardNo": 40,
@@ -861,7 +1003,17 @@
     "text": "+1 [Power] if this is your first card."
    }
   ],
-  "flavor": "The first to walk this way left a light."
+  "flavor": "The first to walk this way left a light.",
+  "face": 64,
+  "words": [
+   {
+    "text": "FIRST",
+    "row": 2,
+    "x": 277.9,
+    "y": 863.6,
+    "size": 31.51
+   }
+  ]
  },
  "41": {
   "cardNo": 41,
@@ -887,7 +1039,9 @@
     "text": "+1 [Fame] if you hold the [Amulet]."
    }
   ],
-  "flavor": "Cleanse the stain, and the route runs clear."
+  "flavor": "Cleanse the stain, and the route runs clear.",
+  "face": 65,
+  "words": []
  },
  "42": {
   "cardNo": 42,
@@ -913,7 +1067,9 @@
     "text": "+1 [Fame] per pair of [Solar] and [MilkyWay] you own."
    }
   ],
-  "flavor": "New wisdom for an old ship."
+  "flavor": "New wisdom for an old ship.",
+  "face": 66,
+  "words": []
  },
  "43": {
   "cardNo": 43,
@@ -934,7 +1090,9 @@
     "text": "Other players may redraw the card they drew on this draw."
    }
   ],
-  "flavor": "One bad apple spoils the schedule."
+  "flavor": "One bad apple spoils the schedule.",
+  "face": 67,
+  "words": []
  },
  "44": {
   "cardNo": 44,
@@ -955,7 +1113,9 @@
     "text": "+1 [Power] per card in your rig (max 5 [Power])."
    }
   ],
-  "flavor": "To err is human. To archive it, divine."
+  "flavor": "To err is human. To archive it, divine.",
+  "face": 68,
+  "words": []
  },
  "45": {
   "cardNo": 45,
@@ -981,7 +1141,9 @@
     "text": "+1 [Fame] per 2 affiliation types you own."
    }
   ],
-  "flavor": "If it plugs in, it runs."
+  "flavor": "If it plugs in, it runs.",
+  "face": 69,
+  "words": []
  },
  "46": {
   "cardNo": 46,
@@ -1002,7 +1164,9 @@
     "text": "Draw 1 card beside this. Add its [Power], [Fame], effects, and affiliations."
    }
   ],
-  "flavor": "The manual is 30,000 light-years away."
+  "flavor": "The manual is 30,000 light-years away.",
+  "face": 70,
+  "words": []
  },
  "47": {
   "cardNo": 47,
@@ -1023,7 +1187,9 @@
     "text": "[Unknown]: [Cost]-2."
    }
   ],
-  "flavor": "X marks a spot no one has seen."
+  "flavor": "X marks a spot no one has seen.",
+  "face": 71,
+  "words": []
  },
  "48": {
   "cardNo": 48,
@@ -1044,7 +1210,9 @@
     "text": "Every card in your rig without [PowerChange] uses its [Fame] as its [Power]."
    }
   ],
-  "flavor": "What goes up must come down. Usually."
+  "flavor": "What goes up must come down. Usually.",
+  "face": 72,
+  "words": []
  },
  "49": {
   "cardNo": 49,
@@ -1065,7 +1233,17 @@
     "text": "Make your next choice after the other players."
    }
   ],
-  "flavor": "Sorry. We're on different clocks."
+  "flavor": "Sorry. We're on different clocks.",
+  "face": 73,
+  "words": [
+   {
+    "text": "WAIT",
+    "row": 1,
+    "x": 288.4,
+    "y": 722.9,
+    "size": 30.29
+   }
+  ]
  },
  "50": {
   "cardNo": 50,
@@ -1086,7 +1264,9 @@
     "text": "You may search for any 1 card."
    }
   ],
-  "flavor": "The final page is the missing piece."
+  "flavor": "The final page is the missing piece.",
+  "face": 74,
+  "words": []
  },
  "51": {
   "cardNo": 51,
@@ -1105,7 +1285,9 @@
    "LANIAKEA"
   ],
   "effects": [],
-  "flavor": "Each of the five colors came from another sky."
+  "flavor": "Each of the five colors came from another sky.",
+  "face": 75,
+  "words": []
  },
  "52": {
   "cardNo": 52,
@@ -1126,7 +1308,9 @@
     "text": "Look at your top 2 cards. Put 1 on top and the other on the bottom."
    }
   ],
-  "flavor": "Light and dark never weigh quite the same."
+  "flavor": "Light and dark never weigh quite the same.",
+  "face": 76,
+  "words": []
  },
  "53": {
   "cardNo": 53,
@@ -1147,7 +1331,9 @@
     "text": "On this draw, other players' [OnDraw] don't trigger."
    }
   ],
-  "flavor": "In the flash, every gauge goes blind."
+  "flavor": "In the flash, every gauge goes blind.",
+  "face": 77,
+  "words": []
  },
  "54": {
   "cardNo": 54,
@@ -1168,7 +1354,17 @@
     "text": "Everyone's next choice is Draw (even players who stopped)."
    }
   ],
-  "flavor": "Once it sprouts, there's no talking it down."
+  "flavor": "Once it sprouts, there's no talking it down.",
+  "face": 78,
+  "words": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 237.5,
+    "y": 752.2,
+    "size": 30.29
+   }
+  ]
  },
  "55": {
   "cardNo": 55,
@@ -1189,7 +1385,9 @@
     "text": "Banish up to 2 of your cards."
    }
   ],
-  "flavor": "Out of sight, out of mind, out of the universe."
+  "flavor": "Out of sight, out of mind, out of the universe.",
+  "face": 79,
+  "words": []
  },
  "56": {
   "cardNo": 56,
@@ -1204,7 +1402,9 @@
    "UNKNOWN"
   ],
   "effects": [],
-  "flavor": "No one has decided what to call it."
+  "flavor": "No one has decided what to call it.",
+  "face": 24,
+  "words": []
  },
  "57": {
   "cardNo": 57,
@@ -1225,7 +1425,17 @@
     "text": "+1 [Power] from round 2 on."
    }
   ],
-  "flavor": "The blessing kicks in once you know the road."
+  "flavor": "The blessing kicks in once you know the road.",
+  "face": 25,
+  "words": [
+   {
+    "text": "R≧2",
+    "row": 1,
+    "x": 251.4,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ]
  },
  "58": {
   "cardNo": 58,
@@ -1246,6 +1456,8 @@
     "text": "You may banish 1 card in your rig."
    }
   ],
-  "flavor": "Leave the bad things right here."
+  "flavor": "Leave the bad things right here.",
+  "face": 26,
+  "words": []
  }
 }

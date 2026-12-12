@@ -1272,33 +1272,31 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  * @property {number | null} fame
  */
 
-/** スプライトの寸法（scripts/lib/sprite-layout.mjs の TIERS と同じ値。009 §3.4） */
+/**
+ * スプライトの寸法（scripts/lib/sprite-layout.mjs の SHEET_PLAN と同じ値。019 §3.4。check-sprites.mjs が突き合わせる）。
+ * 各シートは face index の範囲 [first, first + count) を、cols 列で左上から行ごとに詰める。
+ */
 const SHEETS = {
     base: {
         cell: { w: 300, h: 419 },
-        sheets: {
-            start: { file: 'cards_start.webp', cols: 4, rows: 5 },
-            drift: { file: 'cards_drift.webp', cols: 13, rows: 4 },
-        },
+        sheets: [
+            { file: 'cards_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+            { file: 'cards_drift_a.webp', first: 28, count: 26, cols: 13, rows: 2 },
+            { file: 'cards_drift_b.webp', first: 54, count: 26, cols: 13, rows: 2 },
+        ],
     },
     zoom: {
-        cell: { w: 500, h: 699 },
-        sheets: {
-            start: { file: 'cards_zoom_start.webp', cols: 4, rows: 5 },
-            drift_a: { file: 'cards_zoom_drift_a.webp', cols: 6, rows: 5 },
-            drift_b: { file: 'cards_zoom_drift_b.webp', cols: 6, rows: 4 },
-        },
+        cell: { w: 400, h: 559 },
+        sheets: [
+            { file: 'cards_zoom_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+            { file: 'cards_zoom_drift_a.webp', first: 28, count: 26, cols: 6, rows: 5 },
+            { file: 'cards_zoom_drift_b.webp', first: 54, count: 26, cols: 6, rows: 5 },
+        ],
     },
 };
 
-/** start シートの並び（scripts/lib/sprite-layout.mjs の START_KEYS と同じ。009 §4.2） */
-const START_KEYS = [
-    '01_1', '01_2', '01_3', '01_4',
-    '02_1', '02_2', '02_3', '02_4',
-    '02_5', '02_6', '02_7', '02_8',
-    '03_1', '03_2', '03_3', '03_4',
-    '56', '57', '58', 'rev',
-];
+/** 裏面の face index（019 §3.2） */
+const FACE_BACK = 27;
 
 /** 探査山札・列のコスト */
 const COSTS = [2, 4, 6, 8];
@@ -1444,44 +1442,18 @@ function effectTextHtml(text) {
 const int = (/** @type {unknown} */ v) => Number(v);
 
 /**
- * カード番号と絵柄からスプライトキーを作る。
+ * face index → 指定解像度のシートと列・行（sprite-layout.mjs の faceCell と同じ規則。019 §3.3）。未知の face index は裏面にする。
  *
- * @param {number} cardNo 0 のときは裏面（rev）
- * @param {number} art
- * @returns {string}
- */
-function spriteKey(cardNo, art) {
-    if (cardNo <= 0) {
-        return 'rev';
-    }
-    const two = String(cardNo).padStart(2, '0');
-    return cardNo <= 3 ? `${two}_${art}` : two;
-}
-
-/**
- * スプライトキー → シート・列・行（sprite-layout.mjs の cardPosition と同じ規則。009 §4.2・§4.3 案 M1）。
- *
- * @param {string} key
+ * @param {number} faceIndex
  * @param {'base' | 'zoom'} tier
- * @returns {{ sheet: string, col: number, row: number }}
+ * @returns {{ file: string, cols: number, rows: number, col: number, row: number }}
  */
-function cardPosition(key, tier) {
-    const i = START_KEYS.indexOf(key);
-    if (i >= 0) {
-        return { sheet: 'start', col: i % 4, row: Math.floor(i / 4) };
-    }
-    const n = Number(key) - 4;
-    if (!/^\d{2}$/.test(key) || n < 0 || n >= 52) {
-        return { sheet: 'start', col: 3, row: 4 }; // 未知のキーは裏面にする
-    }
-    if (tier === 'base') {
-        return { sheet: 'drift', col: n % 13, row: Math.floor(n / 13) };
-    }
-    if (n < 30) {
-        return { sheet: 'drift_a', col: n % 6, row: Math.floor(n / 6) };
-    }
-    const m = n - 30;
-    return { sheet: 'drift_b', col: m % 6, row: Math.floor(m / 6) };
+function faceCell(faceIndex, tier) {
+    const sheets = SHEETS[tier].sheets;
+    const found = sheets.find((s) => faceIndex >= s.first && faceIndex < s.first + s.count)
+        ?? sheets.find((s) => FACE_BACK >= s.first && FACE_BACK < s.first + s.count) ?? sheets[0];
+    const n = (faceIndex >= found.first && faceIndex < found.first + found.count ? faceIndex : FACE_BACK) - found.first;
+    return { file: found.file, cols: found.cols, rows: found.rows, col: n % found.cols, row: Math.floor(n / found.cols) };
 }
 
 /**
@@ -1612,7 +1584,7 @@ const ZOOM_SIDE_TEXT_WIDTH = 320; // 横並びの英文の幅の上限
 const ZOOM_SIDE_TEXT_MIN_WIDTH = 240; // 横並びの英文の幅の下限
 const ZOOM_MIN_WIDTH = 200; // カードの横に出すとき、空きに合わせて縮めてよい下限の幅
 const ZOOM_GAP = 8; // 画面の端・ホバーしたカードとの間隔
-const ZOOM_CARD_RATIO = 699 / 500; // 拡大画像の高さ / 幅
+const ZOOM_CARD_RATIO = 559 / 400; // 拡大画像の高さ / 幅
 /** 山札一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
 const DRAW_PILE_ID_OFFSET = 2000000;
 
@@ -1729,7 +1701,7 @@ export class Game {
         this.gamedatas = gamedatas;
         this.cardInfo = gamedatas.cardInfo ?? {};
         // 拡大用のシートは使うまで読み込まない（009 §3.3）
-        this.bga.images.dontPreloadImages(Object.values(SHEETS.zoom.sheets).map((s) => s.file));
+        this.bga.images.dontPreloadImages(SHEETS.zoom.sheets.map((s) => s.file));
 
         const animationManager = new BgaAnimations.Manager({
             animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
@@ -1747,8 +1719,8 @@ export class Game {
             cardHeight: 168,
             cardBorderRadius: '4.2%',
             setupDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupCardDiv(card, div),
-            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, spriteKey(card.cardNo, card.art)),
-            setupBackDiv: (/** @type {MjCard} */ _card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, 'rev'),
+            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, this.faceIndexOf(card)),
+            setupBackDiv: (/** @type {MjCard} */ _card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, FACE_BACK),
         });
 
         const playerOrder = /** @type {number[]} */ (gamedatas.playerOrder.map(int));
@@ -2439,7 +2411,8 @@ export class Game {
     setupCardDiv(card, div) {
         div.classList.add('mj-card');
         if (card.cardNo > 0) {
-            div.dataset.mjKey = spriteKey(card.cardNo, card.art);
+            div.dataset.mjKey = String(card.cardNo);
+            div.dataset.mjFace = String(this.faceIndexOf(card));
             // 英語名を代替テキストにする（009 §6、§11）
             const info = this.cardInfo[card.cardNo];
             div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : info.name)
@@ -2457,20 +2430,34 @@ export class Game {
     }
 
     /**
+     * カードの face index（スプライトのセルの番号）。cardInfo の face（絵柄 1 のセル）に、絵柄違い（国旗・乗組員・初期探査船）は
+     * 絵柄の番号を足す（019 §3.2）。cardInfo に無いカードは裏面にする。
+     *
+     * @param {MjCard} card
+     * @returns {number}
+     */
+    faceIndexOf(card) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        if (info === undefined || typeof info.face !== 'number') {
+            return FACE_BACK;
+        }
+        return info.face + Math.max(0, card.art - 1);
+    }
+
+    /**
      * スプライトの表示位置を CSS 変数で渡す（009 §4.3）。位置の計算は CSS（px 単位）。
      *
      * @param {HTMLElement} div
-     * @param {string} key
+     * @param {number} faceIndex
      */
-    setupSprite(div, key) {
-        const pos = cardPosition(key, 'base');
-        const sheet = /** @type {{ file: string, cols: number, rows: number }} */ (/** @type {any} */ (SHEETS.base.sheets)[pos.sheet]);
+    setupSprite(div, faceIndex) {
+        const cell = faceCell(faceIndex, 'base');
         div.classList.add('mj-face');
-        div.style.backgroundImage = `url(${this.bga.images.getImgUrl(sheet.file)})`;
-        div.style.setProperty('--mj-cols', String(sheet.cols));
-        div.style.setProperty('--mj-rows', String(sheet.rows));
-        div.style.setProperty('--mj-col', String(pos.col));
-        div.style.setProperty('--mj-row', String(pos.row));
+        div.style.backgroundImage = `url(${this.bga.images.getImgUrl(cell.file)})`;
+        div.style.setProperty('--mj-cols', String(cell.cols));
+        div.style.setProperty('--mj-rows', String(cell.rows));
+        div.style.setProperty('--mj-col', String(cell.col));
+        div.style.setProperty('--mj-row', String(cell.row));
     }
 
     /**
@@ -2617,7 +2604,7 @@ export class Game {
 
         // 拡大用シートの先読みは、初期表示が終わってからアイドル時間に行う
         const preload = () => {
-            for (const sheet of Object.values(SHEETS.zoom.sheets)) {
+            for (const sheet of SHEETS.zoom.sheets) {
                 const image = new Image();
                 image.onload = () => {
                     this.zoomReady[sheet.file] = true;
@@ -2689,6 +2676,7 @@ export class Game {
     showZoom(cardEl) {
         this.cancelZoomTimer();
         const key = cardEl.dataset.mjKey;
+        const face = Number(cardEl.dataset.mjFace);
         const zoom = document.getElementById('mj-zoom');
         const image = document.getElementById('mj-zoom-img');
         const text = document.getElementById('mj-zoom-text');
@@ -2696,21 +2684,18 @@ export class Game {
             return;
         }
         // 拡大用シートの読み込みが終わっていなければ、通常のシートで代用する（009 エッジケース）
-        const zoomPos = cardPosition(key, 'zoom');
-        const zoomSheet = /** @type {{ file: string, cols: number, rows: number }} */ (/** @type {any} */ (SHEETS.zoom.sheets)[zoomPos.sheet]);
-        const useZoom = this.zoomReady[zoomSheet.file] === true;
-        const pos = useZoom ? zoomPos : cardPosition(key, 'base');
-        const sheet = useZoom ? zoomSheet : /** @type {{ file: string, cols: number, rows: number }} */ (/** @type {any} */ (SHEETS.base.sheets)[pos.sheet]);
-        image.style.backgroundImage = `url(${this.bga.images.getImgUrl(sheet.file)})`;
-        image.style.setProperty('--mj-cols', String(sheet.cols));
-        image.style.setProperty('--mj-rows', String(sheet.rows));
-        image.style.setProperty('--mj-col', String(pos.col));
-        image.style.setProperty('--mj-row', String(pos.row));
+        const zoomCell = faceCell(face, 'zoom');
+        const cell = this.zoomReady[zoomCell.file] === true ? zoomCell : faceCell(face, 'base');
+        image.style.backgroundImage = `url(${this.bga.images.getImgUrl(cell.file)})`;
+        image.style.setProperty('--mj-cols', String(cell.cols));
+        image.style.setProperty('--mj-rows', String(cell.rows));
+        image.style.setProperty('--mj-col', String(cell.col));
+        image.style.setProperty('--mj-row', String(cell.row));
         const touch = this.lastPointerType !== 'mouse';
         const selectable = this.isSelectableCard(cardEl);
         this.zoomCard = selectable ? cardEl : null;
         this.zoomPointer = touch ? 'touch' : 'mouse';
-        text.innerHTML = this.getCardTooltipHtml(int(key.slice(0, 2)))
+        text.innerHTML = this.getCardTooltipHtml(int(key))
             + this.zoomStateHtml(cardEl)
             + (selectable && touch ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
 
