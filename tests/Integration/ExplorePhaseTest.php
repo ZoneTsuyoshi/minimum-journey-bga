@@ -53,12 +53,12 @@ final class ExplorePhaseTest extends DatabaseTestCase
 
     private function charm(): Card
     {
-        return $this->cards->list(Zone::Charm)[0];
+        return $this->cards->list(Zone::Amulet)[0];
     }
 
     private function giveCharm(int $playerId): void
     {
-        $this->cards->move($this->charm(), Zone::Charm, $playerId);
+        $this->cards->move($this->charm(), Zone::Amulet, $playerId);
     }
 
     /**
@@ -369,7 +369,7 @@ final class ExplorePhaseTest extends DatabaseTestCase
         $first = $this->globals->exploreOrder()[0];
         $this->phase->beginTurn();
         foreach ($this->cards->list(Zone::Row, 2) as $card) {
-            $this->cards->move($card, Zone::Removed);
+            $this->cards->move($card, Zone::Void);
         }
 
         $targets = $this->phase->targets($first);
@@ -418,7 +418,7 @@ final class ExplorePhaseTest extends DatabaseTestCase
         $this->phase->beginTurn();
         $pile = $this->cards->list(Zone::ExploreDeck, 8);
         foreach (array_slice($pile, 1) as $card) { // 最後の 1 枚を残す
-            $this->cards->move($card, Zone::Removed);
+            $this->cards->move($card, Zone::Void);
         }
         $last = $this->cards->peekTop(Zone::ExploreDeck, 8, 1)[0];
         self::assertFalse($this->globals->gameEndTriggered());
@@ -427,7 +427,7 @@ final class ExplorePhaseTest extends DatabaseTestCase
 
         self::assertSame([$last->id], $this->ids(Zone::Acquired, $first));
         self::assertTrue($this->globals->gameEndTriggered());
-        self::assertSame(GlobalValues::END_PILE8, $this->globals->endReason());
+        self::assertSame(GlobalValues::END_FARTHEST_PILE, $this->globals->endReason());
         self::assertNull($this->globals->unknownAcquirer());
         self::assertSame('pile8', self::named($result->notifications, 'gameEndTriggered')[0]->args['reason']);
 
@@ -441,7 +441,7 @@ final class ExplorePhaseTest extends DatabaseTestCase
         $unknown = $this->cards->list(Zone::Unknown)[0];
         $this->players->setExploreOutput($second, 10);
         $second2 = $this->phase->explore($second, ExplorePhase::SOURCE_UNKNOWN, $unknown->id, 0);
-        self::assertSame(GlobalValues::END_PILE8, $this->globals->endReason());
+        self::assertSame(GlobalValues::END_FARTHEST_PILE, $this->globals->endReason());
         self::assertSame($second, $this->globals->unknownAcquirer(), '獲得者は記録する');
         self::assertSame([], self::named($second2->notifications, 'gameEndTriggered'));
     }
@@ -504,6 +504,9 @@ final class ExplorePhaseTest extends DatabaseTestCase
         }
         self::assertSame(0, $counters->args['players'][$a]['outputNow'], '横向きの探査力は無視する');
         self::assertSame(1, $counters->args['players'][$this->ids[2]]['outputNow'], '2 ラウンド目の航路安全 +1');
+        foreach ($this->ids as $id) {
+            self::assertSame($this->calculator->rigCards($id), $counters->args['players'][$id]['rigCards'] ?? null);
+        }
 
         $start = $this->phase->start($this->ids);
 
@@ -539,9 +542,57 @@ final class ExplorePhaseTest extends DatabaseTestCase
      */
     private function put(int $playerId, int $cardNo): Card
     {
-        $card = $this->cards->findByCardNo($cardNo)[0];
+        // セットアップは規定枚数だけ作る（選ばれなかったカードは存在しない）ので、無ければ作る
+        $card = $this->cards->findByCardNo($cardNo)[0] ?? $this->cards->create($cardNo, 0, Zone::Deck, $playerId);
         $this->cards->move($card, Zone::Prep, $playerId);
         return $this->cards->get($card->id);
+    }
+
+    public function testRigCardsListEachPrepCardWithItsModifiedPowerAndFame(): void
+    {
+        $this->start(3, 2);
+        [$a] = $this->ids;
+        // 029・030・048: 探査力は [0, 4, 3]（上の連鎖と同じ。029 は 030 に 0 にされる。合計 7）
+        $cards = [];
+        foreach ([29, 30, 48] as $cardNo) {
+            $cards[] = $this->put($a, $cardNo);
+        }
+        $fame = static fn(int $no): int => CardDefinitions::get(sprintf('%03d', $no))?->fame ?? 0;
+
+        self::assertSame(
+            [
+                ['id' => $cards[0]->id, 'power' => 0, 'fame' => $fame(29)],
+                ['id' => $cards[1]->id, 'power' => 4, 'fame' => $fame(30)],
+                ['id' => $cards[2]->id, 'power' => 3, 'fame' => $fame(48)],
+            ],
+            $this->calculator->rigCards($a),
+        );
+        self::assertSame(7, array_sum(array_column($this->calculator->rigCards($a), 'power')));
+
+        // 横向きは探査力 0
+        $this->cards->setSideways($this->cards->get($cards[2]->id), true);
+        self::assertSame(0, $this->calculator->rigCards($a)[2]['power']);
+        self::assertSame($this->calculator->total($a), array_sum(array_column($this->calculator->rigCards($a), 'power')));
+
+        // getAllDatas の盤面にも同じ形で出る
+        $view = new \Bga\Games\MinimumJourney\Data\BoardView($this->cards, $this->globals, $this->players, $this->calculator);
+        self::assertSame($this->calculator->rigCards($a), $view->build($this->ids)['players'][$a]['rigCards']);
+        self::assertSame([], $view->build($this->ids)['players'][$this->ids[1]]['rigCards']);
+    }
+
+    public function testRigCardsFameIncludesTheAttachedCard(): void
+    {
+        $this->start(3, 2);
+        [$a] = $this->ids;
+        $host = $this->put($a, 46);
+        $attached = $this->cards->findByCardNo(44)[0] ?? $this->cards->create(44, 0, Zone::Deck, $a);
+        $this->cards->attach($host, $attached);
+        $fame = static fn(int $no): int => CardDefinitions::get(sprintf('%03d', $no))?->fame ?? 0;
+
+        $rig = $this->calculator->rigCards($a);
+        self::assertCount(1, $rig);
+        self::assertSame($host->id, $rig[0]['id']);
+        self::assertSame($fame(46) + $fame(44), $rig[0]['fame']);
     }
 
     #[DataProvider('playerCounts')]

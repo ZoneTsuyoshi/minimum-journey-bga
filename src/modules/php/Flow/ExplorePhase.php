@@ -45,7 +45,7 @@ final class ExplorePhase
         callable $playerName,
     ) {
         $this->playerName = $playerName;
-        $this->acquire = new AcquirePhase($cards, $globals, $playerName);
+        $this->acquire = new AcquirePhase($cards, $globals, $playerName, $calculator);
         $this->removal = new CardRemoval($cards, $playerName);
     }
 
@@ -73,8 +73,7 @@ final class ExplorePhase
         // 探査出力の確定の後・探査手番の決定の前（018 §2-3 S-3）。5A は空
         ExploreStartEffects::resolve();
 
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
-        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $charm?->locationArg);
+        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $this->cards->amuletHolders()[0] ?? null);
 
         $this->globals->setPhase(GlobalValues::PHASE_EXPLORE);
         $this->globals->setExploreOrder($order);
@@ -355,8 +354,8 @@ final class ExplorePhase
             );
             $notifications[] = new Notification(null, 'countersUpdate', '', ['piles' => [$deckCost => $this->cards->count(Zone::ExploreDeck, $deckCost)]]);
             // 山札を尽きさせた場合も終了条件（006 未確定事項 No.8）。ラウンドは最後まで行う
-            if ($deckCost === 8 && $this->cards->count(Zone::ExploreDeck, 8) === 0) {
-                array_push($notifications, ...$this->triggerEnd(GlobalValues::END_PILE8, 0));
+            if ($deckCost === GameSetup::farthestCost() && $this->cards->count(Zone::ExploreDeck, $deckCost) === 0) {
+                array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
             }
             $state['used_on_explore'][] = $cardId;
         } else {
@@ -365,6 +364,7 @@ final class ExplorePhase
             $notifications[] = $this->removal->remove($playerId, $host, DrawEffects::nameOf($source->cardNo));
             $notifications[] = new Notification(null, 'countersUpdate', '', ['players' => [$playerId => [
                 'prepCount' => $this->cards->count(Zone::Prep, $playerId),
+                'rigCards' => $this->calculator->rigCards($playerId),
             ]]]);
             $state['cost_mod'] -= 1;
             $state['used_on_explore'][] = $cardId;
@@ -503,8 +503,8 @@ final class ExplorePhase
             $this->globals->setUnknownAcquirer($playerId);
             array_push($notifications, ...$this->triggerEnd(GlobalValues::END_UNKNOWN, $playerId));
         }
-        if ($pileCost === 8 && $this->cards->count(Zone::ExploreDeck, 8) === 0) {
-            array_push($notifications, ...$this->triggerEnd(GlobalValues::END_PILE8, 0));
+        if ($pileCost === GameSetup::farthestCost() && $this->cards->count(Zone::ExploreDeck, $pileCost) === 0) {
+            array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
         }
 
         $counters = ['players' => [$playerId => ['acquiredCount' => $this->cards->count(Zone::Acquired, $playerId)]]];

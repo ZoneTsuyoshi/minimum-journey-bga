@@ -28,19 +28,49 @@ final class GameSetup
     public const CHARM_SAFE_PASSAGE = 1;
     public const CHARM_MISFORTUNE_WARDING = 2;
 
-    /** 探査山札のコスト（小さい順） */
+    /** 探査山札のコスト（小さい順。5A は 2・4・6・8。コスト 10 は 5C） */
     public const EXPLORE_COSTS = [2, 4, 6, 8];
 
-    /** 3 人プレイで各探査山札から伏せたまま除外する枚数（001 §3-2） */
-    public const SETUP_REMOVED_PER_PILE = 2;
+    /**
+     * 探査山札の規定枚数（人数 => コスト => 枚数。016 §3-9 の表。018 §2-3 S-7）。
+     * 2 人用ルール（AI）は 2〜3 人の列を使う。コスト 10 は ABYSS（5C）の枚数で、5A は使わない（EXPLORE_COSTS にない）。
+     * 5A の run() が受けるのは 3・4 人だけ。
+     */
+    public const QUOTAS = [
+        2 => [2 => 13, 4 => 13, 6 => 10, 8 => 8, 10 => 6],
+        3 => [2 => 13, 4 => 13, 6 => 10, 8 => 8, 10 => 6],
+        4 => [2 => 15, 4 => 15, 6 => 12, 8 => 10, 10 => 8],
+        5 => [2 => 18, 4 => 18, 6 => 15, 8 => 12, 10 => 10],
+        6 => [2 => 21, 4 => 21, 6 => 18, 8 => 14, 10 => 12],
+    ];
 
     /**
-     * 探査場の列の規定枚数（人数 => コスト => 枚数。001 §3-3）。
+     * 探査場の列の規定枚数（人数 => コスト => 枚数。016 §3-9 の表のかっこの中）。QUOTAS と同じ形。
      */
     public const ROW_SIZES = [
-        3 => [2 => 3, 4 => 3, 6 => 2, 8 => 2],
-        4 => [2 => 4, 4 => 3, 6 => 2, 8 => 2],
+        2 => [2 => 3, 4 => 3, 6 => 2, 8 => 2, 10 => 2],
+        3 => [2 => 3, 4 => 3, 6 => 2, 8 => 2, 10 => 2],
+        4 => [2 => 4, 4 => 3, 6 => 2, 8 => 2, 10 => 2],
+        5 => [2 => 4, 4 => 4, 6 => 3, 8 => 2, 10 => 2],
+        6 => [2 => 5, 4 => 4, 6 => 3, 8 => 2, 10 => 2],
     ];
+
+    /** 初期カードの絵柄の組の数（国旗 6・乗組員 12・初期探査船 6 種。018 §8-3） */
+    public const STARTER_ART_SETS = 6;
+
+    /** 5A の run() が受ける人数 */
+    public const SUPPORTED_PLAYER_COUNTS = [3, 4];
+
+    // 5C 用に予約するゲームオプション番号（一度使った番号は使い回さない。018 §10-2）。5A では gameoptions に出さない:
+    //   103 = 拡張（STANDARD のみ / + ABYSS）、104 = コスト 10 の段、105 = 漂流カードの選び方、106 = 強いお守りの面
+
+    /**
+     * 最も遠い探査山札のコスト（終了条件の判定に使う。5A は 8。018 §2-3 S-5）。
+     */
+    public static function farthestCost(): int
+    {
+        return max(self::EXPLORE_COSTS);
+    }
 
     /** @var callable(int, int): int */
     private $rand;
@@ -75,7 +105,7 @@ final class GameSetup
     public function run(array $playerIds, ?int $charmOption = null): void
     {
         $count = count($playerIds);
-        if (!isset(self::ROW_SIZES[$count])) {
+        if (!in_array($count, self::SUPPORTED_PLAYER_COUNTS, true)) {
             throw new \InvalidArgumentException("unsupported number of players: $count");
         }
 
@@ -94,44 +124,45 @@ final class GameSetup
 
     /**
      * 初期デッキ（国旗 1・乗組員 2・初期探査船 1）を配り、絵柄を割り当て、山札をシャッフルする。
-     * 絵柄は種類ごとに 1〜artCount をシャッフルして席順に先頭から割り当てる（007 §5.3）。
+     * 人数分の番号 k を 1〜6 から重ならないよう無作為に選んで席に配り、国旗は k、乗組員は 2k-1 と 2k、初期探査船は k
+     * （018 §8-3、017 U-11、019 §3.9）。
      *
      * @param list<int> $playerIds
      */
     private function createStarterDecks(array $playerIds): void
     {
-        $flagArts = $this->shuffledArts(CardKey::Flag);
-        $crewArts = $this->shuffledArts(CardKey::Crew);
-        $shipArts = $this->shuffledArts(CardKey::StarterShip);
+        $ks = DeckMath::shuffleList(range(1, self::STARTER_ART_SETS), $this->rand);
 
         foreach ($playerIds as $seat => $playerId) {
-            $this->cards->create(CardKey::Flag->typeId(), $flagArts[$seat], Zone::Deck, $playerId);
-            $this->cards->create(CardKey::Crew->typeId(), $crewArts[$seat * 2], Zone::Deck, $playerId);
-            $this->cards->create(CardKey::Crew->typeId(), $crewArts[$seat * 2 + 1], Zone::Deck, $playerId);
-            $this->cards->create(CardKey::StarterShip->typeId(), $shipArts[$seat], Zone::Deck, $playerId);
+            $k = $ks[$seat];
+            $this->cards->create(CardKey::Flag->typeId(), $k, Zone::Deck, $playerId);
+            $this->cards->create(CardKey::Crew->typeId(), 2 * $k - 1, Zone::Deck, $playerId);
+            $this->cards->create(CardKey::Crew->typeId(), 2 * $k, Zone::Deck, $playerId);
+            $this->cards->create(CardKey::StarterShip->typeId(), $k, Zone::Deck, $playerId);
             $this->cards->shuffleDeck($playerId);
         }
     }
 
     /**
-     * 漂流カードをコスト別の探査山札にし、3 人なら 2 枚ずつ伏せて除外し、列を公開する。
+     * 漂流カードをコスト別の探査山札にする（規定枚数を無作為に選ぶ。選ばれなかったカードは作らない）。
+     * 各探査山札の上から列の枚数をめくって列を公開する。
      */
     private function createExploreDecks(int $playerCount): void
     {
-        $pile8 = 0;
+        $farthest = 0;
         $total = 0;
         foreach (self::EXPLORE_COSTS as $cost) {
-            foreach (CardDefinitions::byCost($cost) as $definition) {
+            $quota = self::QUOTAS[$playerCount][$cost];
+            $definitions = DeckMath::shuffleList(array_values(CardDefinitions::byCost($cost)), $this->rand);
+            if (count($definitions) < $quota) {
+                throw new \LogicException("not enough cards for cost $cost: need $quota");
+            }
+            foreach (array_slice($definitions, 0, $quota) as $definition) {
                 $this->cards->create((int) $definition->cardNo, 0, Zone::ExploreDeck, $cost);
             }
             $this->cards->shuffleZone(Zone::ExploreDeck, $cost);
 
-            if ($playerCount === 3) {
-                foreach ($this->cards->peekTop(Zone::ExploreDeck, $cost, self::SETUP_REMOVED_PER_PILE) as $card) {
-                    $this->cards->move($card, Zone::SetupRemoved, 0, 0);
-                }
-            }
-
+            // スロット 0 が探査山札からいちばん遠い端。遠い方から順にめくったカードを置く（018 §10-1）
             $rowSize = self::ROW_SIZES[$playerCount][$cost];
             foreach ($this->cards->peekTop(Zone::ExploreDeck, $cost, $rowSize) as $slot => $card) {
                 $this->cards->move($card, Zone::Row, $cost, $slot);
@@ -139,16 +170,16 @@ final class GameSetup
 
             $remaining = $this->cards->count(Zone::ExploreDeck, $cost);
             $total += $remaining;
-            if ($cost === 8) {
-                $pile8 = $remaining;
+            if ($cost === self::farthestCost()) {
+                $farthest = $remaining;
             }
         }
-        $this->globals->setPile8Initial($pile8);
+        $this->globals->setFarthestPileInitial($farthest);
         $this->globals->setPilesInitialTotal($total);
     }
 
     /**
-     * 未確認帯域（056）を探査場に置き、選ばれた面のお守りを初期所持者（ランダム）に渡す。
+     * 未確認帯域（156 相当）を探査場に置き、選ばれた面のお守りを初期所持者（ランダム）に渡す。
      * 獲得時効果は発動しない（001 Q-4）。
      *
      * @param list<int> $playerIds
@@ -157,20 +188,6 @@ final class GameSetup
     {
         $this->cards->create(CardKey::Unknown->typeId(), 0, Zone::Unknown);
         $holder = $playerIds[($this->rand)(0, count($playerIds) - 1)];
-        $this->cards->create($charmCardNo, 0, Zone::Charm, $holder);
-    }
-
-    /**
-     * 絵柄番号 1〜artCount をシャッフルしたもの。
-     *
-     * @return list<int>
-     */
-    private function shuffledArts(CardKey $key): array
-    {
-        $definition = CardDefinitions::get($key->cardNo());
-        if ($definition === null) {
-            throw new \LogicException("card definition not found: {$key->value}");
-        }
-        return DeckMath::shuffleList(range(1, $definition->artCount), $this->rand);
+        $this->cards->create($charmCardNo, 0, Zone::Amulet, $holder);
     }
 }

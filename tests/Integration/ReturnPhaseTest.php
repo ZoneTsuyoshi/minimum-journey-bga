@@ -65,7 +65,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
 
     private function charm(): Card
     {
-        return $this->cards->list(Zone::Charm)[0];
+        return $this->cards->list(Zone::Amulet)[0];
     }
 
     /**
@@ -96,7 +96,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
     {
         $this->start($count);
         [$a, , $c] = $this->ids;
-        $this->cards->move($this->charm(), Zone::Charm, $a, 0);
+        $this->cards->move($this->charm(), Zone::Amulet, $a, 0);
         $outputs = array_fill_keys($this->ids, 9);
         $outputs[$c] = 2;
         $this->setOutputs($outputs, $this->ids);
@@ -117,7 +117,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
     {
         $this->start(3);
         [$a, $b, $c] = $this->ids;
-        $this->cards->move($this->charm(), Zone::Charm, $a, 0);
+        $this->cards->move($this->charm(), Zone::Amulet, $a, 0);
         $this->setOutputs([$a => 4, $b => 4, $c => 7], [$c, $a, $b]);
 
         $this->phase->moveCharm($this->ids);
@@ -163,7 +163,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         foreach ($this->cards->list(Zone::Deck, $a) as $card) {
             self::assertFalse($card->sideways, '横向きは戻る');
         }
-        self::assertSame(1, $this->cards->count(Zone::Removed), '除外は戻らない');
+        self::assertSame(1, $this->cards->count(Zone::Void), '除外は戻らない');
 
         // ラウンド単位の値のリセット
         self::assertFalse($this->players->isHalved($b));
@@ -356,7 +356,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame(0, $this->cards->count(Zone::ExploreDeck, 8));
         self::assertSame('end', $result->transition);
         self::assertTrue($this->globals->gameEndTriggered());
-        self::assertSame(GlobalValues::END_PILE8, $this->globals->endReason());
+        self::assertSame(GlobalValues::END_FARTHEST_PILE, $this->globals->endReason());
         $ended = self::named($result->notifications, 'gameEndTriggered');
         self::assertCount(1, $ended);
         self::assertSame('pile8', $ended[0]->args['reason']);
@@ -382,7 +382,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
     {
         $this->start(3);
         [$a, $b, $c] = $this->ids;
-        $this->cards->move($this->charm(), Zone::Charm, $b, 0);
+        $this->cards->move($this->charm(), Zone::Amulet, $b, 0);
         $this->globals->setUnknownAcquirer($c);
         // c は未確認帯域（名声 10）を獲得。a は国旗（名声 3）を除外した
         $this->cards->moveToAcquired($this->cards->list(Zone::Unknown)[0], $c);
@@ -523,7 +523,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
             self::assertNotNull($this->globals->unknownAcquirer());
             self::assertSame(0, $this->cards->count(Zone::Unknown));
         } else {
-            self::assertSame(GlobalValues::END_PILE8, $reason);
+            self::assertSame(GlobalValues::END_FARTHEST_PILE, $reason);
             self::assertSame(0, $this->cards->count(Zone::ExploreDeck, 8));
         }
 

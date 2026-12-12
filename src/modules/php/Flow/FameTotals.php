@@ -42,13 +42,13 @@ final class FameTotals
      */
     public function totals(array $seatOrder): array
     {
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
+        $holder = $this->cards->amuletHolders()[0] ?? null;
         $unknownAcquirer = $this->globals->unknownAcquirer();
         $result = [];
         foreach ($seatOrder as $playerId) {
             $result[$playerId] = FinalScorer::score(
                 $this->deckCardNos($playerId),
-                $charm !== null && $charm->locationArg === $playerId,
+                $holder === $playerId,
                 $unknownAcquirer === $playerId,
             )->fame();
         }
@@ -64,14 +64,14 @@ final class FameTotals
      */
     public function tieBreakSummaries(array $seatOrder): array
     {
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
+        $holder = $this->cards->amuletHolders()[0] ?? null;
         $unknownAcquirer = $this->globals->unknownAcquirer();
         $result = [];
         foreach ($seatOrder as $playerId) {
             $nos = $this->deckCardNos($playerId);
             $score = FinalScorer::score(
                 $nos,
-                $charm !== null && $charm->locationArg === $playerId,
+                $holder === $playerId,
                 $unknownAcquirer === $playerId,
             );
             $result[$playerId] = ['fame' => $score->fame(), 'unknown' => $score->unknownAcquired]
@@ -88,7 +88,7 @@ final class FameTotals
     public function deckCardNos(int $playerId): array
     {
         $nos = [];
-        foreach ([Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown] as $zone) {
+        foreach (Zone::deckZones() as $zone) {
             foreach ($this->cards->list($zone, $playerId) as $card) {
                 $nos[] = $card->cardNo;
                 foreach ($this->cards->attachedTo($card) as $attached) {
@@ -109,7 +109,7 @@ final class FameTotals
     public function deckCards(int $playerId): array
     {
         $views = [];
-        foreach ([Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown] as $zone) {
+        foreach (Zone::deckZones() as $zone) {
             foreach ($this->cards->list($zone, $playerId) as $card) {
                 foreach ([$card, ...$this->cards->attachedTo($card)] as $c) {
                     $views[] = ['id' => $c->id, 'cardNo' => $c->cardNo, 'art' => $c->art];

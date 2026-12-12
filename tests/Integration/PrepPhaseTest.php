@@ -422,9 +422,13 @@ final class PrepPhaseTest extends DatabaseTestCase
         $drawn = self::named($reveal->notifications, 'cardDrawn');
         self::assertCount(2, $drawn);
         self::assertSame($drawnIds[0], $drawn[0]->args['card']['id']);
-        // countersUpdate は枚数と現在の探査出力だけ
+        // countersUpdate は枚数と現在の探査出力と、準備場の各カードの探査力・名声（rigCards。公開済みのカードだけ。018 §11-3）
         $counters = self::named($reveal->notifications, 'countersUpdate')[0];
-        self::assertSame(['deckCount', 'facedownCount', 'prepCount', 'outputNow'], array_keys($counters->args['players'][$c]));
+        self::assertSame(['deckCount', 'facedownCount', 'prepCount', 'outputNow', 'rigCards'], array_keys($counters->args['players'][$c]));
+        foreach ($counters->args['players'][$c]['rigCards'] as $rig) {
+            self::assertSame(['id', 'power', 'fame'], array_keys($rig));
+            self::assertSame(Zone::Prep, $this->cards->get($rig['id'])->zone);
+        }
     }
 
     public function testMemoryAlbumAndSafetyDeviceRecordsAreReadAndConsumed(): void

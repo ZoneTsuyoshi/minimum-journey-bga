@@ -107,6 +107,34 @@ final class BoardViewTest extends DatabaseTestCase
         self::assertSame([], array_values(array_intersect($secret, array_map('intval', $matches[1]))));
     }
 
+    public function testVoidListsRemovedCardsInOrderWithTheRemover(): void
+    {
+        $ids = [2310001, 2310002, 2310003];
+        $this->addPlayers($ids);
+        $rand = new SeededRandom(3);
+        $repo = new CardRepository($this->db, $rand);
+        (new GameSetup($repo, $this->globals, $rand))->run($ids);
+        $view = new BoardView($repo, $this->globals, $this->players);
+        self::assertSame([], $view->build($ids)['void'], 'セットアップ直後の除外場は空');
+
+        $first = $repo->drawTopToPrep($ids[0]);
+        $second = $repo->drawTopToPrep($ids[1]);
+        self::assertNotNull($first);
+        self::assertNotNull($second);
+        $repo->removeFromGame([$second], $ids[1]);
+        $repo->removeFromGame([$first], $ids[0]);
+
+        $board = $view->build($ids);
+        self::assertSame(
+            [
+                ['id' => $second->id, 'cardNo' => $second->cardNo, 'art' => $second->art, 'by' => $ids[1]],
+                ['id' => $first->id, 'cardNo' => $first->cardNo, 'art' => $first->art, 'by' => $ids[0]],
+            ],
+            $board['void'],
+        );
+        self::assertSame(0, $board['players'][$ids[0]]['prepCount']);
+    }
+
     public function testAttachedCardIsListedUnderItsHost(): void
     {
         $ids = [2310001, 2310002, 2310003];
