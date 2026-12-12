@@ -282,6 +282,29 @@ async function run(opts) {
     }
     if ((card.words ?? []).length > 1) fail(`layout.json ${key}: 語が 2 つ以上あります（1 枚に 1 つの想定）`);
   }
+  // 書体・大きさ・色（styles。019 §4.3・§4.5）。Game.js の FACE_LAYOUT と check-sprites.mjs が突き合わせる値だけを取り出す
+  /** @type {Record<string, any>} */
+  const styles = {};
+  /** @param {string} name @param {any} src @param {string[]} keys */
+  const takeStyle = (name, src, keys) => {
+    /** @type {Record<string, any>} */
+    const out = {};
+    for (const k of keys) {
+      if (src?.[k] === undefined) fail(`layout.json の styles.${name}.${k} がありません`);
+      else out[k] = src[k];
+    }
+    styles[name] = out;
+  };
+  takeStyle('name', layout.styles?.name, ['font', 'weight', 'color', 'size_px', 'min_px']);
+  takeStyle('text', layout.styles?.text, ['font', 'weight', 'color', 'size_px', 'line_height_em', 'padding_y_px']);
+  takeStyle('inline_icon', layout.styles?.text?.inline_icon, ['size_em', 'gap_em', 'center_above_baseline_em']);
+  takeStyle('flavor', layout.styles?.flavor, ['font', 'weight', 'style', 'color', 'size_px', 'min_px']);
+  takeStyle('aff', layout.styles?.aff_names, ['font', 'weight']);
+  takeStyle('word', layout.styles?.words, ['font', 'weight']);
+  const wordColors = new Set(Object.values(cards).flatMap((/** @type {any} */ c) => (c.words ?? []).map((/** @type {any} */ w) => w.color)));
+  if (wordColors.size !== 1) fail(`語の色が 1 色ではありません: ${[...wordColors]}（共通の値のはずです）`);
+  else styles.word.color = [...wordColors][0];
+
   const noAff = layoutKeys.filter((k) => cards[k].aff_names === undefined || cards[k].aff_names.length === 0);
   if (noAff.length !== 1 || noAff[0] !== '151') fail(`所属名の無いカードが [${noAff}] です（想定は 151 だけ）`);
   if (Object.keys(affColors).length > 8) fail(`所属名の色の組が ${Object.keys(affColors).length} 組です（想定は 8 組以下）`);
@@ -431,7 +454,7 @@ async function run(opts) {
         faces: [...faces.map((f) => hashLine(f.file, `standard/${f.id}.png`)), hashLine(backFile, 'back/drift.png')],
         layout: [hashLine(path.join(textless, 'layout.json'), 'layout.json')],
         inline: svgNames.map((n) => hashLine(path.join(inlineDir, `${n}.svg`), `inline/${n}.svg`)),
-        layoutCommon: { ...common, affColors },
+        layoutCommon: { ...common, affColors, styles },
       },
     },
   };

@@ -16,7 +16,7 @@
     "lint:links": "lychee --config lychee.toml \"./**/*.md\"",
     "preview": "node scripts/preview/serve.mjs",
     "preview:shots": "node scripts/preview/shoot.mjs",
-    "preview:check": "node scripts/preview/check-zoom.mjs",
+    "preview:check": "node scripts/preview/check-zoom.mjs && node scripts/preview/check-faces.mjs",
     "build:sprites": "node scripts/build-sprites.mjs",
     "check:sprites": "node scripts/check-sprites.mjs",
     "check:cards": "node scripts/check-card-definitions.mjs",
@@ -36,6 +36,7 @@
     "sharp": "0.35.5",
     "stylelint": "^17.16.0",
     "stylelint-config-standard": "^40.0.0",
+    "subset-font": "^2.10.0",
     "typescript": "^7.0.2"
   },
   "type": "module"

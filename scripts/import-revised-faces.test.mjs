@@ -22,6 +22,14 @@ const TEXT2 = { x: 360, y: 824.7, w: 343.2, h: 136.5, mid_y: 892.9, align: 'left
 const FLAVOR = { x: 39.6, y: 989.4, w: 513.6, h: 37.8, mid_y: 1008, align: 'left' };
 const AFF = { x: 172.8, y: 561.8, w: 366.6, h: 18.6, baseline_y: 580.5, size_px: 25.2, size_max_px: 25.2, letter_spacing_px: 1.68, halo_px: 5.4 };
 
+const STYLES = {
+  name: { font: 'Barlow Semi Condensed', weight: 800, color: '#1A1C22', size_px: 48.69, min_px: 33.87 },
+  text: { font: 'Barlow Semi Condensed', weight: 500, color: '#1A1C22', size_px: 33.87, line_height_em: 1.17, padding_y_px: 3.6, inline_icon: { size_em: 1.1, gap_em: 0.08, center_above_baseline_em: 0.34 } },
+  flavor: { font: 'Spectral', weight: 600, style: 'italic', color: '#F0ECDF', size_px: 25.4, min_px: 21.17 },
+  aff_names: { font: 'Chakra Petch', weight: 700 },
+  words: { font: 'Tektur', weight: 800 },
+};
+
 /** 面のファイル名（印刷の ID）。FACE_RANGES と登録簿から */
 function faceIds() {
   const ids = [];
@@ -45,7 +53,7 @@ async function png(/** @type {string} */ file, /** @type {number} */ shade, /** 
 }
 
 /** 合成の revision 一式を作る。`textlessRects` で文字なしの面に残る「文字」を、`enRects` で文字入りの面の「文字」を足せる */
-async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: [number, number], dropSvg?: boolean, wrongRenumber?: boolean }} */ o = {}) {
+async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: [number, number], dropSvg?: boolean, wrongRenumber?: boolean, uncommonName?: boolean }} */ o = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'mj-faces-'));
   const src = path.join(dir, 'revision');
   const textless = path.join(src, 'build/textless');
@@ -58,6 +66,7 @@ async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: 
     if (typeId % 5 === 0) card.text2 = TEXT2;
     if (id === '151') delete card.aff_names;
     if (typeId === 8) card.words = [{ s: 'COPY', row: 1, center_x: 224.6, mid_y: 752.2, size_px: 31.81, color: '#F0ECDF' }];
+    if (o.uncommonName && id === '107') card.name = { ...NAME, x: NAME.x + 1 };
     cards[id] = card;
     // 文字入り = 文字なし + 領域の中の「文字」（文字なしと違う明るさの四角）
     const textRects = [NAME, TEXT1, FLAVOR, ...(card.text2 ? [TEXT2] : [])].map((r) => ({ x: Math.ceil(r.x) + 5, y: Math.ceil(r.y) + 5, w: 60, h: 20, c: 255 }));
@@ -66,7 +75,7 @@ async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: 
     await png(path.join(textless, 'standard', `${id}.png`), shade, o.leftover && id === '104' ? textRects.slice(0, 1).map((r) => ({ ...r, x: r.x + 3, w: 3, h: 40, c: 250 })) : [], ...(o.size && id === '105' ? o.size : []));
     await png(path.join(src, 'build/png/en/standard', `${id}.png`), shade, [...textRects, ...(o.outside && id === '106' ? [{ x: 10, y: 500, w: 5, h: 5, c: 255 }] : [])]);
   }
-  writeFileSync(path.join(textless, 'layout.json'), JSON.stringify({ image: {}, styles: {}, cards }));
+  writeFileSync(path.join(textless, 'layout.json'), JSON.stringify({ image: {}, styles: STYLES, cards }));
   await png(path.join(src, 'build/png/back/drift.png'), 5);
   for (const n of INLINE_ICON_NAMES) {
     if (o.dropSvg && n === 'Dice') continue;
@@ -136,6 +145,14 @@ describe('import-revised-faces', () => {
     // ハッシュが先、ファイル名が後（gitleaks の誤検知を避ける）
     assert.match(record.sets.standard.faces[0], /^[0-9a-f]{64} {2}standard\/101-1\.png$/);
     assert.equal(record.sets.standard.inline.length, 39);
+    // 位置・書式の共通の値（Game.js の FACE_LAYOUT と check-sprites.mjs が突き合わせる）
+    const common = record.sets.standard.layoutCommon;
+    assert.deepEqual(common.name, NAME);
+    assert.equal(common.aff.size_px, 25.2);
+    assert.deepEqual(common.affColors.EARTH, { color: '#120E18', halo: '#3AA5F1' });
+    assert.equal(common.styles.text.line_height_em, 1.17);
+    assert.deepEqual(common.styles.inline_icon, { size_em: 1.1, gap_em: 0.08, center_above_baseline_em: 0.34 });
+    assert.equal(common.styles.word.color, '#F0ECDF');
 
     const php = t.read('out-FaceCells.php');
     assert.match(php, /1 => 0,\n\s+2 => 6,\n\s+3 => 18,\n\s+56 => 24,\n\s+57 => 25,\n\s+58 => 26,\n\s+4 => 28,/);
@@ -171,6 +188,13 @@ describe('import-revised-faces', () => {
     const r = t.run(['--check']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /106\.png: 文字の領域の外に/);
+  });
+
+  it('全カード共通のはずの矩形がカードごとに違うと失敗する', async () => {
+    const t = await setup({ uncommonName: true });
+    const r = t.run(['--check']);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /layout\.json 107: name の矩形が他のカードと違います/);
   });
 
   it('寸法が違うと失敗する', async () => {

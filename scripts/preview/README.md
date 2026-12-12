@@ -18,7 +18,9 @@ npm run preview:check  # 拡大表示・ツールチップ・準備場・ジャ�
 npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 ```
 
-- URL の引数: `fixture`（固定データの名前）、`theme`（`light` / `dark`）、`spectator=1`（観戦者）、`animations=1`（アニメーションを有効に。既定は無効）、`touch=0/1`（タッチ端末の扱いを固定）。
+- 拡大表示だけを撮る: `npm run preview:shots -- --zoom 8,38,1:3 --zoom-width 360,300,250 --lang en,pseudo`（typeId。初期カードは `typeId:絵柄`）。出力は `out/zoom/`。
+- `card-info.json` は `node scripts/preview/build-card-info.mjs`（Docker の PHP で `CardInfoView::build` を呼ぶ。`--check` で一致の確認）で作る。
+- URL の引数: `lang=pseudo`（英文の各語を 1.4 倍に伸ばす擬似言語。文字の層の収まりの確認用）、`fixture`（固定データの名前）、`theme`（`light` / `dark`）、`spectator=1`（観戦者）、`animations=1`（アニメーションを有効に。既定は無効）、`touch=0/1`（タッチ端末の扱いを固定）。
 - `preview:shots` の引数は `--fixture` / `--size` / `--theme`（いずれもカンマ区切りで複数可）と `--spectator`。サイズは 360x780、390x844、768x1024、1024x768、1280x800、1366x768、1440x900、1920x1080、2560x1440。
 - 出力は `scripts/preview/out/<fixture>/<W>x<H>-<theme>.png`（見えている範囲）と `...-full.png`（ページ全体）。`out/` は `.gitignore` 済み。
 - ページのエラー（`pageerror`、`console.error`、リクエスト失敗、`data-error`）があると一覧を出して終了コード 1 になる。読み込みが終わると `<html data-ready="1">` が立つ。
@@ -35,7 +37,7 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 ## 固定データ
 
-`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（`CardInfoView::build` の出力。英語のまま。`face`（スプライトのセルの番号）・`words` を含む）で、各 fixture が `cardInfo` を持たないときに使う。カード定義を変えたら作り直す（`CardInfoView::build(static fn(string $s): string => $s)` を `json_encode` して書き出す。`tests/bootstrap.php` を読み込めば Docker の PHP で実行できる）。
+`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（`CardInfoView::build` の出力。英語のまま。`face`・`words` を含む）で、各 fixture が `cardInfo` を持たないときに使う。カード定義を変えたら `build-card-info.mjs` で作り直す。
 
 | 名前 | 内容 |
 | --- | --- |
@@ -60,3 +62,5 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 - パネルの中身は `Game.js` が入れた要素だけ（BGA のアバター、時計、スコア欄などは無い）。
 - 翻訳（`_()`）は原文をそのまま返す。ログ、通知、手番の進行、サーバー側の処理は無い。`gamedatas.gamestate` は fixture から作る。
 - 画像・ライブラリは手元の `src/img/` と CDN の最新（1.x）を使う。
+
+`npm run preview:check` は `check-zoom.mjs` の後に `check-faces.mjs`（文字の層。全カード × 英語・擬似言語。019 §10.2）を走らせる。

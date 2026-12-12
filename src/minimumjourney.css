@@ -848,7 +848,7 @@ body::before {
 /* ---- 拡大表示 ---- */
 .mj-zoom {
     /*
-     * 画像の幅 --mj-zw、拡大表示の幅と、縦並び・横並び（data-mj-zoom-layout）は Game.js が測って決める（014 §2.2）。
+     * 画像の幅 --mj-zw（拡大表示の幅も同じ。縦並びだけ）は Game.js が測って決める（019 §7.1）。
      * --mj-avail は、実際に見えている範囲での高さの上限（px）。100vh は iOS でツールバーを引いた高さより大きいので使わない
      */
     --mj-zw: 300px;
@@ -874,12 +874,10 @@ body::before {
     pointer-events: auto;
 }
 
-.mj-zoom[data-mj-zoom-layout="side"] {
-    flex-direction: row;
-}
-
 .mj-zoom-img {
+    position: relative;
     flex: none;
+    overflow: hidden;
     width: var(--mj-zw);
     height: calc(var(--mj-zw) * 559 / 400);
     border-radius: 4.2%;
@@ -914,35 +912,7 @@ body::before {
     font-size: 12px;
 }
 
-/* ---- 拡大表示の英語テキスト（009 §6） ---- */
-.mj-tip-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    align-items: baseline;
-    font-size: 15px;
-}
-
-.mj-tip-ja {
-    font-size: 12px;
-    opacity: 0.8;
-}
-
-.mj-tip-stats,
-.mj-tip-symbols {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-    align-items: center;
-    margin-top: 4px;
-}
-
-.mj-tip-stat {
-    display: inline-flex;
-    gap: 2px;
-    align-items: center;
-}
-
+/* ---- 拡大表示の下の欄（019 §7.2） ---- */
 .mj-term {
     display: inline-flex;
     gap: 1px;
@@ -956,28 +926,21 @@ body::before {
     line-height: 1.5;
 }
 
-.mj-tip-none {
-    opacity: 0.7;
+.mj-tip-legend {
+    display: flex;
+    gap: 4px;
+    align-items: center;
 }
 
-/* 効果タイミングのラベル。色だけでなく文字でも区別する（009 §11） */
-.mj-timing {
-    display: inline-block;
-    padding: 0 6px;
-    border-radius: 3px;
-    background: #4b5563;
-    color: #fff;
-    font-size: 12px;
+.mj-tip-full-name {
+    font-size: 16px;
     font-weight: bold;
-    line-height: 18px;
 }
 
-.mj-timing-draw { background: #1d6f42; }
-.mj-timing-explore { background: #1d4ed8; }
-.mj-timing-during { background: #0e7490; }
-.mj-timing-power { background: #b45309; }
-.mj-timing-fame { background: #a21caf; }
-.mj-timing-acquire { background: #b91c1c; }
+.mj-tip-full-flavor {
+    font-style: italic;
+    opacity: 0.85;
+}
 
 /* mj-ti:begin（生成。node scripts/gen-icon-css.mjs --write。手で編集しない） */
 
@@ -1035,6 +998,145 @@ body::before {
 .mj-ti-weight { background-position: 85.7143% 100%; }
 
 /* mj-ti:end */
+
+/*
+ * カード面の文字の層（019 §4・§6.1）。設計寸法 756×1056 の px で組み、面の幅に合わせて scale する（--mj-s = 面の幅 / 756）。
+ * 位置・大きさ・色は Game.js の FACE_LAYOUT が要素に直接書く。面の色は画像で決まるので、ライト・ダークのテーマには従わない。
+ * 書体は src/fonts/ の Barlow Semi Condensed（BGA がファイル名から family を作る。通常 = Medium、bold = ExtraBold。019 §4.4）。
+ */
+.mj-face,
+.mj-zoom-img {
+    overflow: hidden;
+}
+
+.mj-ftl {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 756px;
+    height: 1056px;
+    transform: scale(var(--mj-s, 1));
+    transform-origin: 0 0;
+    pointer-events: none;
+    user-select: none;
+    font-family: "barlow semi condensed", "Arial Narrow", Arial, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    font-weight: normal;
+    font-style: normal;
+}
+
+/* 収まりを測る画面外の入れ物（設計寸法のまま。scale しない） */
+.mj-ftl-stage {
+    left: -10000px;
+    visibility: hidden;
+    transform: none;
+}
+
+.mj-ft {
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    overflow: hidden;
+    align-items: center;
+    margin: 0;
+}
+
+/* 1 行の層: 枠に入らなければ省略記号で切る。大文字の中心は行の箱の中心より 0.05em 下なので、その分だけ上げる */
+.mj-ft > span {
+    position: relative;
+    top: -0.05em;
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    line-height: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.mj-ft-name {
+    justify-content: center;
+    font-weight: bold;
+    text-align: center;
+}
+
+.mj-ft-flavor {
+    justify-content: flex-start;
+}
+
+/* 効果文: 枠の上下の真ん中に、行送り 1.17em で置く。折り返しは語と「/」の後ろ */
+.mj-ft-fx1,
+.mj-ft-fx2 {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+}
+
+.mj-ft > p {
+    flex: none;
+    margin: 0;
+    line-height: 1.17;
+    text-align: left;
+}
+
+.mj-ft > .mj-ft-clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--mj-lines, 3);
+    text-overflow: ellipsis;
+}
+
+.mj-ft:lang(ja) > p,
+.mj-ft:lang(zh) > p,
+.mj-ft:lang(ko) > p {
+    overflow-wrap: anywhere;
+    line-break: strict;
+}
+
+.mj-w {
+    white-space: nowrap;
+}
+
+/* 文中アイコン: 中心がベースラインの 0.34em 上（revision の styles.text.inline_icon）。下端 = 0.34 - 1.1 / 2 = -0.21em */
+.mj-ftl .mj-ti {
+    vertical-align: -0.21em;
+}
+
+/* 所属名: 全部大文字・字間つき。字の外側に所属ごとの色の縁を付けて、板の網点を消す */
+.mj-ft-aff {
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.mj-ft-aff > span {
+    paint-order: stroke fill;
+    -webkit-text-stroke: var(--mj-halo-w, 5.4px) var(--mj-halo, transparent);
+}
+
+@supports not (paint-order: stroke fill) {
+    .mj-ft-aff > span {
+        -webkit-text-stroke: 0;
+        text-shadow:
+            2.7px 0 var(--mj-halo), -2.7px 0 var(--mj-halo), 0 2.7px var(--mj-halo), 0 -2.7px var(--mj-halo),
+            1.9px 1.9px var(--mj-halo), -1.9px 1.9px var(--mj-halo), 1.9px -1.9px var(--mj-halo), -1.9px -1.9px var(--mj-halo);
+    }
+}
+
+/* 語: 効果アイコンの式の中の字。字の墨の中心を (left, top) に置く。縮めない */
+.mj-ft-word {
+    display: block;
+    overflow: visible;
+    font-weight: bold;
+    font-variant-numeric: lining-nums;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translate(-50%, calc(-50% - 0.05em));
+}
+
+.mj-ft-word > span {
+    top: 0;
+    overflow: visible;
+}
 
 /* ---- ダークモード（最後に置く）。拡大表示と山札一覧のオーバーレイだけテーマに従う ---- */
 html[data-theme="dark"] .mj-zoom,

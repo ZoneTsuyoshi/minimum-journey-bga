@@ -208,6 +208,45 @@
             "color": "#120E18",
             "halo": "#CD864B"
           }
+        },
+        "styles": {
+          "name": {
+            "font": "Barlow Semi Condensed",
+            "weight": 800,
+            "color": "#1A1C22",
+            "size_px": 48.69,
+            "min_px": 33.87
+          },
+          "text": {
+            "font": "Barlow Semi Condensed",
+            "weight": 500,
+            "color": "#1A1C22",
+            "size_px": 33.87,
+            "line_height_em": 1.17,
+            "padding_y_px": 3.6
+          },
+          "inline_icon": {
+            "size_em": 1.1,
+            "gap_em": 0.08,
+            "center_above_baseline_em": 0.34
+          },
+          "flavor": {
+            "font": "Spectral",
+            "weight": 600,
+            "style": "italic",
+            "color": "#F0ECDF",
+            "size_px": 25.4,
+            "min_px": 21.17
+          },
+          "aff": {
+            "font": "Chakra Petch",
+            "weight": 700
+          },
+          "word": {
+            "font": "Tektur",
+            "weight": 800,
+            "color": "#F0ECDF"
+          }
         }
       }
     }

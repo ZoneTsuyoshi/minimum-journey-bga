@@ -12,28 +12,35 @@ const SIZES = ['360x780', '390x844', '768x1024', '1024x768', '1280x800', '1366x7
 const THEMES = ['light', 'dark'];
 const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-/** @returns {{ fixture: string[], size: string[], theme: string[], spectator: boolean }} */
+/** @returns {{ fixture: string[], size: string[], theme: string[], spectator: boolean, zoom: string[], 'zoom-width': string[], lang: string[] }} */
 function parseArgs() {
-  const result = { fixture: /** @type {string[]} */ ([]), size: /** @type {string[]} */ ([]), theme: /** @type {string[]} */ ([]), spectator: false };
+  const result = {
+    fixture: /** @type {string[]} */ ([]), size: /** @type {string[]} */ ([]), theme: /** @type {string[]} */ ([]), spectator: false,
+    zoom: /** @type {string[]} */ ([]), 'zoom-width': /** @type {string[]} */ ([]), lang: /** @type {string[]} */ ([]),
+  };
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i];
     if (key === '--spectator') {
       result.spectator = true;
-    } else if (key === '--fixture' || key === '--size' || key === '--theme') {
+    } else if (key === '--fixture' || key === '--size' || key === '--theme' || key === '--zoom' || key === '--zoom-width' || key === '--lang') {
       const value = argv[++i];
       if (value === undefined) {
         throw new Error(`${key} に値がありません`);
       }
       result[key.slice(2)].push(...value.split(','));
     } else {
-      throw new Error(`不明な引数: ${key}（--fixture / --size / --theme（カンマ区切り可）、--spectator）`);
+      throw new Error(`不明な引数: ${key}（--fixture / --size / --theme / --zoom / --zoom-width / --lang（カンマ区切り可）、--spectator）`);
     }
   }
   return result;
 }
 
 const args = parseArgs();
+if (args.zoom.length > 0) {
+  await shootZoom(args);
+  process.exit(0);
+}
 const allFixtures = (await readdir(path.join(here, 'fixtures')))
   .filter((f) => f.endsWith('.json') && f !== 'card-info.json')
   .map((f) => f.replace(/\.json$/, ''));
@@ -124,4 +131,64 @@ if (errors.length > 0) {
     console.error(`  ${e}`);
   }
   process.exit(1);
+}
+
+/**
+ * 拡大表示だけを撮る（019 §10.2）。`--zoom 8,40,1:3`（typeId。初期カードは typeId:絵柄）、`--zoom-width 360,300,250`（画像の幅 px）、`--lang en,pseudo`。
+ * 出力は scripts/preview/out/zoom/<typeId>-<絵柄>-<幅>[-pseudo].png（拡大表示の要素だけ。解像度 2 倍）。
+ * 画像の幅は、画面の幅で決まる（zw = min(360, 画面の幅 × 0.9)）ので、画面の幅を zw ÷ 0.9 に合わせる。
+ * @param {ReturnType<typeof parseArgs>} a
+ */
+async function shootZoom(a) {
+  const widths = (a['zoom-width'].length > 0 ? a['zoom-width'] : ['360']).map(Number);
+  const langs = a.lang.length > 0 ? a.lang : ['en'];
+  const dir = path.join(here, 'out', 'zoom');
+  await mkdir(dir, { recursive: true });
+  const zoomServer = await startServer(0);
+  const zoomBrowser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+  try {
+    for (const lang of langs) {
+      for (const width of widths) {
+        const viewWidth = width >= 360 ? 1000 : Math.ceil(width / 0.9) + 1;
+        const context = await zoomBrowser.newContext({ viewport: { width: viewWidth, height: 1300 }, deviceScaleFactor: 2, hasTouch: false });
+        const page = await context.newPage();
+        page.on('pageerror', (e) => console.error(`pageerror: ${e.message}`));
+        await page.goto(`${zoomServer.url}/scripts/preview/index.html?${new URLSearchParams({ fixture: "4p-explore", touch: "0", ...(lang === "pseudo" ? { lang } : {}) })}`);
+        await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
+        for (const spec of a.zoom) {
+          const [typeId, art = '1'] = spec.split(':');
+          const ok = await page.evaluate(([id, artNo]) => {
+            const game = /** @type {any} */ (window).__mjGame;
+            const info = game.cardInfo[id];
+            if (info === undefined) {
+              return false;
+            }
+            document.getElementById('pv-shoot-card')?.remove();
+            const card = document.createElement('div');
+            card.id = 'pv-shoot-card';
+            card.className = 'mj-card';
+            card.dataset.mjKey = id;
+            card.dataset.mjFace = String(info.face + Number(artNo) - 1);
+            card.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:14px;opacity:0;pointer-events:none';
+            document.body.appendChild(card);
+            game.lastPointerType = 'touch'; // 中央に出す（横の空きで幅が縮まない）
+            game.showZoom(card);
+            return true;
+          }, [typeId, art]);
+          if (!ok) {
+            console.error(`typeId ${typeId} は cardInfo にありません`);
+            continue;
+          }
+          await page.waitForTimeout(150);
+          const file = path.join(dir, `${typeId}-${art}-${width}${lang === 'pseudo' ? '-pseudo' : ''}.png`);
+          await page.locator('#mj-zoom').screenshot({ path: file });
+          console.log(file);
+        }
+        await context.close();
+      }
+    }
+  } finally {
+    await zoomBrowser.close();
+    zoomServer.server.close();
+  }
 }
