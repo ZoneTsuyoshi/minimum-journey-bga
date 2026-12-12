@@ -14,7 +14,7 @@ use Bga\Games\MinimumJourney\Flow\Notification;
 use MinimumJourneyTests\Support\DatabaseTestCase;
 
 /**
- * 探査時（011・013）・探査中（補正、禁止、012 の追加探査）の効果を、実 DB で動かす（008 §4、TC-011・013・012・X・025・026・007）。
+ * 探査中の手番の初めの行動（113・115）・常時の補正と禁止・012 の追加探査の効果を、実 DB で動かす（018 §8-2、008 §4、TC-011・013・012・X・025・026・007）。
  */
 final class ExploreEffectsTest extends DatabaseTestCase
 {
@@ -179,7 +179,7 @@ final class ExploreEffectsTest extends DatabaseTestCase
         $this->nextTurn();
         self::assertSame([$r->id => 5], $this->rowCosts(self::B), '最後の手番の 027 の +1 だけ');
         $this->phase->useOnExplore(self::B, $this->cards->findByCardNo(13)[0]->id, null);
-        self::assertSame([$r->id => 4], $this->rowCosts(self::B), '+1 と -1 で印字のコスト');
+        self::assertSame([$r->id => 3], $this->rowCosts(self::B), '+1 と -2 で印字のコストより 1 低い（115 は -2）');
     }
 
     public function testTcX4LocalMapDoesNotCarryOverToTheNextTurn(): void
@@ -189,32 +189,58 @@ final class ExploreEffectsTest extends DatabaseTestCase
         $r = $this->mk(19, Zone::Row, 4);
         $this->begin([self::B, self::C], [self::B => 9, self::C => 9]);
         $this->phase->useOnExplore(self::B, $this->cards->findByCardNo(13)[0]->id, null);
-        self::assertSame([$r->id => 3], $this->rowCosts(self::B));
+        self::assertSame([$r->id => 2], $this->rowCosts(self::B));
 
         $this->nextTurn();
-        self::assertSame([$r->id => 4], $this->rowCosts(self::C), 'C の手番に B の -1 は残らない');
+        self::assertSame([$r->id => 4], $this->rowCosts(self::C), 'C の手番に B の -2 は残らない');
         self::assertSame(0, $this->globals->exploreState()['cost_mod'] ?? null);
     }
 
-    public function testCloudedTelescopeAndOversizedEngineBans(): void
+    public function testCloudedTelescopeBansTheRowOnly(): void
     {
+        // 129（016 No.20）: 列のカードは探査できない。探査山札の上と未確認帯域は探査できる
         $this->prep(self::A, 25);
-        $r5 = $this->mk(5, Zone::Row, 2);
+        $this->mk(5, Zone::Row, 2);
         $this->mk(56, Zone::Unknown, 0);
         $this->mk(5, Zone::ExploreDeck, 2);
         $this->begin([self::A], [self::A => 10]);
         $targets = $this->phase->targets(self::A);
-        self::assertSame([], $targets['rowTargets'], '025: 列は探査できない');
-        self::assertNotNull($targets['unknownTarget'], '056 は探査できる');
+        self::assertSame([], $targets['rowTargets'], '129: 列は探査できない');
+        self::assertNotNull($targets['unknownTarget'], 'Unknown は探査できる');
         self::assertSame([2], array_column($targets['deckTargets'], 'cost'), '山札の上は制限の対象外');
+    }
 
-        $this->cards->removeFromGame([$this->cards->findByCardNo(25)[0]]);
+    public function testOversizedEngineBansEffectiveCostFourOrLessIncludingPileTops(): void
+    {
+        // 130（Q135・Q136）: 列も探査山札の上も、実効コスト 4 以下は探査できない。151（コスト 8）は探査できる
         $this->prep(self::A, 26);
+        $r5 = $this->mk(5, Zone::Row, 2);
+        $r19 = $this->mk(19, Zone::Row, 4);
         $r36 = $this->mk(36, Zone::Row, 6);
         $r51 = $this->mk(51, Zone::Row, 8);
-        self::assertSame([$r36->id => 6], $this->rowCosts(self::A), '026: 005 と 051 は探査できず、036 は探査できる');
-        self::assertContains($r5->id, array_map(static fn(Card $c): int => $c->id, $this->cards->list(Zone::Row, 2)));
-        self::assertNotContains($r51->id, array_keys($this->rowCosts(self::A)));
+        $this->mk(56, Zone::Unknown, 0);
+        foreach ([2, 4, 6, 8] as $cost) {
+            $this->mk(22, Zone::ExploreDeck, $cost);
+        }
+        $this->begin([self::A], [self::A => 10]);
+        self::assertSame([$r36->id => 6, $r51->id => 8], $this->rowCosts(self::A), '130: コスト 2・4 の列のカードは探査できない');
+        self::assertNotContains($r5->id, array_keys($this->rowCosts(self::A)));
+        self::assertNotContains($r19->id, array_keys($this->rowCosts(self::A)));
+        $targets = $this->phase->targets(self::A);
+        self::assertSame([6, 8], array_column($targets['deckTargets'], 'cost'), 'コスト 2・4 の探査山札の上は探査できない（Q135）');
+        self::assertNotNull($targets['unknownTarget']);
+    }
+
+    public function testOversizedEngineJudgesTheCostAfterLocalMap(): void
+    {
+        // Q070: 115 でコスト 6 が 4 になれば、130 に当たって探査できない
+        $this->prep(self::A, 26, 13);
+        $r36 = $this->mk(36, Zone::Row, 6);
+        $r51 = $this->mk(51, Zone::Row, 8);
+        $this->begin([self::A], [self::A => 10]);
+        self::assertSame([$r36->id => 6, $r51->id => 8], $this->rowCosts(self::A));
+        $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(13)[0]->id, null);
+        self::assertSame([$r51->id => 6], $this->rowCosts(self::A), '6 - 2 = 4 は探査できず、8 - 2 = 6 は探査できる');
     }
 
     public function testHeldCardIsOnlyAnExploreTargetForTheOwner(): void
@@ -240,7 +266,7 @@ final class ExploreEffectsTest extends DatabaseTestCase
         self::assertSame('onExplore', $this->begin([self::A], [self::A => 4]));
 
         $usable = $this->phase->usableOnExplore(self::A);
-        self::assertSame([['cardId' => $this->cards->findByCardNo(11)[0]->id, 'cardNo' => 11, 'kind' => 'radar', 'deckCosts' => [4]]], $usable);
+        self::assertSame([['cardId' => $this->cards->findByCardNo(11)[0]->id, 'cardNo' => 11, 'kind' => 'radar', 'priority' => 3, 'deckCosts' => [4]]], $usable);
 
         $result = $this->phase->useOnExplore(self::A, $usable[0]['cardId'], 4);
         self::assertSame('done', $result->transition, '011 は 1 手番に 1 回');
@@ -312,7 +338,7 @@ final class ExploreEffectsTest extends DatabaseTestCase
 
         $result = $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(13)[0]->id, null);
         self::assertSame(Zone::Void, $this->cards->findByCardNo(13)[0]->zone);
-        self::assertSame([$r->id => 3], $this->rowCosts(self::A));
+        self::assertSame([$r->id => 2], $this->rowCosts(self::A), '115 は -2（4 → 2）');
         self::assertSame(3, $this->players->exploreOutput(self::A), '探査出力は再計算しない');
         $removed = self::named($result->notifications, 'cardsRemoved')[0];
         self::assertSame('prep', $removed->args['from']);
@@ -333,19 +359,74 @@ final class ExploreEffectsTest extends DatabaseTestCase
         self::assertSame($map->id, $removed->args['attached_card']['id']);
     }
 
-    public function testTc0113BothOnExploreEffectsCanBeUsedInEitherOrder(): void
+    public function testTc0113RadarComesBeforeLocalMapAndTheOrderIsFixed(): void
     {
-        $this->prep(self::A, 11, 13);
+        // 018 §8-2: 優先度の大きい順に 1 つずつ（113 が 3、115 が 2）。順は固定
+        $this->prep(self::A, 13, 11);
         $this->mk(22, Zone::ExploreDeck, 4);
-        $a = $this->begin([self::A], [self::A => 4]);
-        self::assertSame('onExplore', $a);
-        $first = $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(13)[0]->id, null);
+        self::assertSame('onExplore', $this->begin([self::A], [self::A => 4]));
+        $radarId = $this->cards->findByCardNo(11)[0]->id;
+        $mapId = $this->cards->findByCardNo(13)[0]->id;
+        self::assertSame([$radarId], array_column($this->phase->usableOnExplore(self::A), 'cardId'), '最初は 113 だけ');
+
+        try {
+            $this->phase->useOnExplore(self::A, $mapId, null);
+            self::fail('115 を 113 より先には使えない');
+        } catch (ExploreRuleViolation) {
+            // 期待どおり
+        }
+
+        $first = $this->phase->useOnExplore(self::A, $radarId, 4);
         self::assertSame('again', $first->transition);
-        $second = $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(11)[0]->id, 4);
+        self::assertSame([$mapId], array_column($this->phase->usableOnExplore(self::A), 'cardId'), '次は 115');
+        $second = $this->phase->useOnExplore(self::A, $mapId, null);
         self::assertSame('done', $second->transition);
         $row = $this->cards->list(Zone::Row, 4);
         self::assertSame([22], array_map(static fn(Card $c): int => $c->cardNo, $row));
-        self::assertSame([$row[0]->id => 3], $this->rowCosts(self::A));
+        self::assertSame([$row[0]->id => 2], $this->rowCosts(self::A));
+    }
+
+    public function testStartActionsCanBeSkippedOneAtATime(): void
+    {
+        $this->prep(self::A, 11, 13);
+        $this->mk(22, Zone::ExploreDeck, 4);
+        $r = $this->mk(19, Zone::Row, 4);
+        self::assertSame('onExplore', $this->begin([self::A], [self::A => 2]));
+        $radarId = $this->cards->findByCardNo(11)[0]->id;
+        $mapId = $this->cards->findByCardNo(13)[0]->id;
+
+        $skipRadar = $this->phase->skipOnExplore(self::A);
+        self::assertSame('again', $skipRadar->transition, '113 を使わなくても 115 が出る');
+        self::assertSame([$mapId], array_column($this->phase->usableOnExplore(self::A), 'cardId'));
+        self::assertSame(Zone::ExploreDeck, $this->cards->list(Zone::ExploreDeck, 4)[0]->zone, '113 は使っていない');
+
+        $skipMap = $this->phase->skipOnExplore(self::A);
+        self::assertSame('done', $skipMap->transition);
+        self::assertSame([], $this->phase->usableOnExplore(self::A));
+        self::assertSame([], $this->rowCosts(self::A), '115 を使わなければコストは印字のまま（探査出力 2 ではコスト 4 に届かない）');
+        self::assertSame(Zone::Prep, $this->cards->get($mapId)->zone);
+        self::assertSame(Zone::Prep, $this->cards->get($radarId)->zone);
+        self::assertSame(0, $this->globals->exploreState()['cost_mod'] ?? null);
+        self::assertSame(Zone::Row, $this->cards->get($r->id)->zone);
+    }
+
+    public function testSkippingRadarOnlyStillLetsLocalMapBeUsedAndTheCostNeverGoesBelowZero(): void
+    {
+        // Q110: コストは 0 未満にならない。115 の -2 でコスト 2 のカードは 0
+        $this->prep(self::A, 11, 13);
+        $this->mk(22, Zone::ExploreDeck, 4);
+        $r = $this->mk(5, Zone::Row, 2);
+        self::assertSame('onExplore', $this->begin([self::A], [self::A => 0]));
+        $this->phase->skipOnExplore(self::A);
+        $this->phase->useOnExplore(self::A, $this->cards->findByCardNo(13)[0]->id, null);
+        self::assertSame([$r->id => 0], $this->rowCosts(self::A), '2 - 2 = 0（探査出力 0 でも探査できる）');
+    }
+
+    public function testRadarIsNotOfferedWhenNoPileHasCardsSoLocalMapComesFirst(): void
+    {
+        $this->prep(self::A, 11, 13);
+        self::assertSame('onExplore', $this->begin([self::A], [self::A => 4]));
+        self::assertSame([13], array_column($this->phase->usableOnExplore(self::A), 'cardNo'));
     }
 
     // ---- 012 ----

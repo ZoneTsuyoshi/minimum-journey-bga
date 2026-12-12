@@ -397,7 +397,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         $starter = 3 + 2 + 2 + 1;
         self::assertSame($starter - 3, $result->scores[$a]->fame(), '除外したカードは数えない');
         self::assertSame($starter, $result->scores[$b]->base);
-        self::assertSame($starter + 1, $result->scores[$b]->fame(), 'お守りの所持者は +1（印字の名声は足さない）');
+        self::assertSame($starter + 1, $result->scores[$b]->fame(), 'お守りの所持者は、お守りの印字の名声 1 を 1 回だけ足す');
         self::assertSame($starter + 10, $result->scores[$c]->fame());
         self::assertTrue($result->scores[$c]->unknownAcquired);
         self::assertFalse($result->scores[$a]->unknownAcquired);
@@ -408,7 +408,9 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertCount(3, $notes);
         self::assertSame($this->ids, array_map(static fn(Notification $n): int => $n->args['player_id'], $notes), '席順');
         self::assertSame($starter + 1, $notes[1]->args['fame']);
-        self::assertSame(1, $notes[1]->args['charm_bonus']);
+        self::assertSame(1, $notes[1]->args['amulet_fame']);
+        self::assertSame(0, $notes[1]->args['symbols']['abyss'], '深淵は 5A では 0');
+        self::assertArrayNotHasKey('charm_bonus', $notes[1]->args);
         self::assertSame($starter, $notes[1]->args['base']);
         self::assertTrue($notes[2]->args['unknown_acquired']);
         self::assertNull($notes[0]->to, '全員に公開');
@@ -531,9 +533,9 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertCount($count, $result->scores);
         $holders = 0;
         foreach ($result->scores as $id => $score) {
-            $holders += $score->charmBonus;
+            $holders += $score->amuletFame;
             self::assertGreaterThan(0, $score->fame());
-            $expected = FinalScorer::baseFame($this->cardNos($id)) + FameModifiers::total($this->cardNos($id), $score->charmBonus === 1) + $score->charmBonus;
+            $expected = FinalScorer::baseFame($this->cardNos($id)) + FameModifiers::total($this->cardNos($id), $score->amuletFame === 1) + $score->amuletFame;
             self::assertSame($expected, $score->fame());
         }
         self::assertSame(1, $holders, 'お守りの所持者はちょうど 1 人');

@@ -12,7 +12,7 @@ use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
 /**
- * 探査時効果（011・013）の使用（006 §2.4、008 §4.5）。手番の開始時に、選んだ順に 1 つずつ使う（任意）。
+ * 探査中の手番の初めの行動（113・115）の使用（006 §2.4、018 §8-2）。手番の開始時に、優先度の大きい順に 1 つずつ、使うか使わないかを選ぶ（任意）。
  */
 class ExploreOnExploreChoice extends GameState
 {
@@ -41,7 +41,7 @@ class ExploreOnExploreChoice extends GameState
     }
 
     /**
-     * 使える効果のカード ID と、011 の選べる山札のコスト（公開情報）。
+     * いま出ている行動のカード ID と、113 の選べる山札のコスト（公開情報）。
      *
      * @return array<string, mixed>
      */
@@ -51,7 +51,7 @@ class ExploreOnExploreChoice extends GameState
     }
 
     /**
-     * 011 は deckCost = 加える山札のコスト（2/4/6/8）、013 は 0。
+     * 113 は deckCost = 加える山札のコスト（2/4/6/8）、115 は 0。
      */
     #[PossibleAction]
     public function actUseOnExplore(int $cardId, int $deckCost, int $activePlayerId): string
@@ -70,8 +70,10 @@ class ExploreOnExploreChoice extends GameState
     #[PossibleAction]
     public function actSkipOnExplore(int $activePlayerId): string
     {
+        $result = $this->game->explorePhase->skipOnExplore($activePlayerId);
         $this->game->giveExtraTime($activePlayerId);
-        return 'done';
+
+        return (string) $result->transition;
     }
 
     /**
