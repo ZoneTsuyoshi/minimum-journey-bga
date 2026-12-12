@@ -159,11 +159,11 @@ BGA 版は初版（STANDARD 58 種・3〜4 人）で実装されている。作�
 
 | 引数 | 内容 |
 | --- | --- |
-| `--source <dir>` | revision のチェックアウト、または `data/` のスナップショットのどちらでもよい**ディレクトリ**。その下に `data/cards_v2.csv`・`data/card_renumber.csv`・`data/en/cards.csv`・`data/en/terms.csv`・`data/icon_tokens.csv` があるもの（revision のチェックアウトならそのまま。スナップショットなら同じ相対パスで置いたもの） |
+| `--source <dir>` | revision のチェックアウトの**ディレクトリ**（同じ相対パスに並べた写しでも動く）。その下に `data/cards_v2.csv`・`data/card_renumber.csv`・`data/en/cards.csv`・`data/en/terms.csv`・`data/icon_tokens.csv` があるもの（revision のチェックアウトならそのまま。スナップショットなら同じ相対パスで置いたもの） |
 | `--registry <file>` | 登録簿（既定は `scripts/card-registry.json`） |
 | `--check` | 生成物を書かず、いまの `src/` の生成物と一致するかだけを調べる（CI 用。`check:cards` と同じ使い方） |
 
-015 の未確定事項 No.4（`data/` に取り込みを置くか）は回答待ちなので、スクリプトは**入力の置き場を決めない**。`--source` に revision のチェックアウト（作者の手元。private）を渡す形でも、将来 `data/` に置かれるスナップショットを渡す形でも動く。この仕様書は `data/` に何も足さない。
+015 の未確定事項 No.4 は 2026-12-12 に確定した: **`data/` には置かない**（作者回答「おすすめで」。019 U-05 の案 A1）。`--source` には revision のチェックアウト（作者の手元。private）を渡す。スクリプトは入力の置き場を引数で受け取るだけで、`data/` には何も足さない。CI は revision を読めないので、CI で走る検査は §3-6 の 2〜4（017 の表との一致など）だけになる。
 
 処理:
 
@@ -1024,7 +1024,7 @@ CLAUDE.md の決まりに従い、タスクごとにワークツリーを作る�
 
 ## 受け入れ条件
 
-- [ ] 取り込みスクリプトが、revision のチェックアウトまたは `data/` のスナップショットのどちらからでも（`--source`）、STANDARD 58 種の `CardDefinitions.php`・`CardTexts.php`・`CardKey` を作る。ID が付け替わっても `typeId`・`key` は変わらず、変更を報告する。
+- [ ] 取り込みスクリプトが、`--source` に渡した revision のチェックアウトから、STANDARD 58 種の `CardDefinitions.php`・`CardTexts.php`・`CardKey` を作る。ID が付け替わっても `typeId`・`key` は変わらず、変更を報告する。
 - [ ] `check:cards` が、017 §4.1・§4.2 の表との一致、`typeId`・`key` の一意性、コスト別の枚数を確かめて通る。
 - [ ] コードに、カードを数字で参照するリテラルがない（`CardKey` の定数を使う）。
 - [ ] 発動条件と優先度（1〜6）をデータで持ち、`DrawLevel`・`PowerModStage` がなくなっている。
