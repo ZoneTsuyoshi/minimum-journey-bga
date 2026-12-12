@@ -264,6 +264,8 @@ final class ReturnPhase
                 $this->deckCardNos($playerId),
                 $holder === $playerId,
                 $unknownAcquirer === $playerId,
+                null,
+                (new FameTotals($this->cards, $this->globals))->amuletCardNo(),
             );
             $scores[$playerId] = $score;
             $notifications[] = new Notification(
@@ -276,9 +278,9 @@ final class ReturnPhase
                     'fame' => $score->fame(),
                     'base' => $score->base,
                     'modifier' => $score->modifier,
-                    'charm_bonus' => $score->charmBonus,
+                    'amulet_fame' => $score->amuletFame,
                     'unknown_acquired' => $score->unknownAcquired,
-                    'symbols' => $score->symbols,
+                    'symbols' => $score->symbols + ['abyss' => 0], // 深淵は 5A では 0 枚（5C で数える）
                     'earth' => FinalScorer::earthCount($this->deckCardNos($playerId)),
                     'deck_size' => count($this->deckCardNos($playerId)),
                     // ゲーム終了時だけ、デッキ全体の券面を全員に公開する（007 §8.4、作者指示 2026-10-19）

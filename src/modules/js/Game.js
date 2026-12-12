@@ -643,7 +643,7 @@ class WormholeChoice {
 }
 
 /**
- * 探査時の効果の使用（状態 42。011 広範囲レーダー、013 局所的な地図）。手番の開始時に、使うものを選んだ順に 1 つずつ押す。
+ * 探査中の手番の初めの行動（状態 42。113 広範囲レーダー、115 局所的な地図）。優先度の大きい順に 1 つずつ出るので、使うか使わないかを選ぶ。
  * どちらも任意で、使えるものがなくなるか [Done] を押すと探査へ進む。
  */
 class ExploreOnExploreChoice {
@@ -680,18 +680,18 @@ class ExploreOnExploreChoice {
             } else if (hasRadar) {
                 this.bga.statusBar.setTitle(_('${actplayer} may use Wide-Area Radar (add the top card of an exploration pile to the row)'));
             } else if (hasMap) {
-                this.bga.statusBar.setTitle(_('${actplayer} may use Local Map (lower all explore costs by 1 this turn)'));
+                this.bga.statusBar.setTitle(_('${actplayer} may use Local Map (lower all explore costs by 2 this turn)'));
             } else {
                 this.bga.statusBar.setTitle(_('${actplayer} may use on-explore effects'));
             }
             return;
         }
         if (hasRadar && hasMap) {
-            this.bga.statusBar.setTitle(_('${you} may use Wide-Area Radar (choose an exploration pile to add its top card to the row) and Local Map (exclude it to lower all explore costs by 1 this turn)'));
+            this.bga.statusBar.setTitle(_('${you} may use Wide-Area Radar (choose an exploration pile to add its top card to the row) and Local Map (exclude it to lower all explore costs by 2 this turn)'));
         } else if (hasRadar) {
             this.bga.statusBar.setTitle(_('${you} may use Wide-Area Radar: choose an exploration pile to add its top card to the row'));
         } else if (hasMap) {
-            this.bga.statusBar.setTitle(_('${you} may use Local Map: exclude it to lower all explore costs by 1 this turn'));
+            this.bga.statusBar.setTitle(_('${you} may use Local Map: exclude it to lower all explore costs by 2 this turn'));
         } else {
             this.bga.statusBar.setTitle(_('${you} may use on-explore effects'));
         }
@@ -772,13 +772,13 @@ class ExploreOnExploreChoice {
             if (effect.kind !== 'radar') {
                 const cardId = int(effect.cardId);
                 this.bga.statusBar.addActionButton(
-                    _('Local Map: exclude it to lower all explore costs by 1 this turn'),
+                    _('Local Map: exclude it to lower all explore costs by 2 this turn'),
                     () => this.bga.actions.performAction('actUseOnExplore', { cardId, deckCost: 0 }),
                     { color: 'primary' },
                 );
             }
         }
-        this.bga.statusBar.addActionButton(_('Done'), () => this.bga.actions.performAction('actSkipOnExplore'), { color: 'secondary' });
+        this.bga.statusBar.addActionButton(_('Do not use'), () => this.bga.actions.performAction('actSkipOnExplore'), { color: 'secondary' });
     }
 
     /**
