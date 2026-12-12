@@ -16,10 +16,10 @@
 
   // 名声の合計をゲーム中に表示するか（009 No.5・No.15）。観戦者には常に非表示
   "101": {
-    "name": "Show total fame during the game",
+    "name": "Show total Fame during the game",
     "values": {
       "1": { "name": "No" },
-      "2": { "name": "Yes", "tmdisplay": "Total fame shown" }
+      "2": { "name": "Yes", "tmdisplay": "Total Fame shown" }
     },
     "default": 1,
     "level": "additional"
