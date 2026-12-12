@@ -4,3 +4,12 @@
 modules/php/States/PlayerTurn.php
 modules/php/States/NextPlayer.php
 modules/php/States/EndScore.php
+
+# 改訂版の段階 5A で src/ から消えたファイル（I-29b。git diff --diff-filter=D origin/main <統合用のブランチ> -- src/ で求めた）
+modules/php/Data/ResolveLevel.php
+modules/php/Material/DrawLevel.php
+modules/php/Material/EffectTiming.php
+modules/php/Material/PowerModStage.php
+
+# main の CD が置いていて、5A では使わなくなったスプライト（I-29b）。5A は cards_drift_a.webp・cards_drift_b.webp に分かれた
+img/cards_drift.webp

@@ -9,12 +9,12 @@ name: BGA sync
 on:
   push:
     branches: [main]
+    # スプライトと背景は src/img/ にコミット済み（019 §2.3）。data/ の変更は同期の契機にしない（005 §14.3）。
+    # 検査（check:sprites）のスクリプトと、それが読む生成物の定義（scripts/lib/**）は、変わったら検査し直すので残す。
     paths:
       - 'src/**'
-      - 'data/cards/**'
-      - 'data/icons/**'
-      - 'data/banner/**'
       - 'scripts/build-sprites.mjs'
+      - 'scripts/check-sprites.mjs'
       - 'scripts/lib/**'
       - 'scripts/bga-sync/**'
       - 'package.json'
@@ -132,7 +132,8 @@ jobs:
           sudo apt-get install -y -qq lftp
           lftp --version | head -n1
 
-      # スプライト生成（lint の後・転送の前。仕様書 005 §5.3）。test モードでは不要
+      # スプライトの検査（lint の後・転送の前。仕様書 005 §14.3）。5A からスプライトはコミット済みで、
+      # CD は生成せず検査だけ行う。test モードでは不要
       - name: Setup Node
         if: steps.config.outputs.ready == 'true' && env.MODE != 'test'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -140,11 +141,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Build sprites
+      - name: Check sprites
         if: steps.config.outputs.ready == 'true' && env.MODE != 'test'
         run: |
           npm ci
-          npm run build:sprites
+          npm run check:sprites
 
       # 秘密鍵は printf でファイルに書く（echo しない・set -x しない）。権限 600
       - name: Prepare SSH key
