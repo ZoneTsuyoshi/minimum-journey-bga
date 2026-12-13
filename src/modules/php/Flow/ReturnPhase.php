@@ -137,10 +137,14 @@ final class ReturnPhase
      */
     public function shuffle(array $seatOrder): array
     {
+        $abyss = $this->globals->isAbyss();
+        $keep = $this->globals->returnRecords()['keep'];
         $gathered = [];
+        $fromDock = [];
         $hide = [];
         foreach ($seatOrder as $playerId) {
             $gathered[$playerId] = [];
+            $fromDock[$playerId] = [];
             // 表向きだったカード。046 を動かすと付加カードも一緒に山札へ移る
             $faceUp = [...$this->cards->list(Zone::Prep, $playerId), ...$this->cards->list(Zone::Acquired, $playerId)];
             foreach ($faceUp as $card) {
@@ -151,6 +155,16 @@ final class ReturnPhase
             }
             foreach ($faceUp as $card) {
                 $this->cards->move($card, Zone::Deck, $playerId);
+            }
+            if ($abyss) {
+                // 整備場の縦向きのカードも山札に混ぜる（A149 で「状態を変えない」を選んだカードを除く。021 §6-7 順 4・Q452）
+                foreach ($this->cards->list(Zone::Dock, $playerId) as $card) {
+                    if (!$card->sideways && !in_array($card->id, $keep[$playerId] ?? [], true)) {
+                        $fromDock[$playerId][] = $card->id;
+                        $hide[] = $card->id;
+                        $this->cards->move($card, Zone::Deck, $playerId);
+                    }
+                }
             }
             foreach ($this->cards->list(Zone::Facedown, $playerId) as $card) {
                 $this->cards->move($card, Zone::Deck, $playerId);
@@ -172,13 +186,37 @@ final class ReturnPhase
         $this->globals->setExploreState(null);
         $this->globals->setLockedCard(null);
 
+        $args = ['gathered' => $gathered, 'counts' => $counts];
+        $abyssNotifications = [];
+        if ($abyss) {
+            $args['fromDock'] = $fromDock;
+            // 混ぜた後、整備場の横向きを縦向きにする（このラウンドに帰還整備したものも。A149 で選んだカードは変えない。ABYSS-3）
+            $dock = new DockService($this->cards, $this->playerName);
+            foreach ($seatOrder as $playerId) {
+                $sideways = array_values(array_filter(
+                    $this->cards->list(Zone::Dock, $playerId),
+                    static fn(Card $c): bool => $c->sideways && !in_array($c->id, $keep[$playerId] ?? [], true),
+                ));
+                $turned = $sideways === [] ? null : $dock->turn($playerId, $sideways, false, DockService::REASON_RETURN);
+                if ($turned !== null) {
+                    $abyssNotifications[] = $turned;
+                }
+            }
+            $abyssNotifications[] = $dock->counters($seatOrder);
+            // 記録した「状態を変えない」カードは、このラウンドだけ（優先度 1 の記録は後半が使う）
+            $records = $this->globals->returnRecords();
+            $records['keep'] = [];
+            $this->globals->setReturnRecords($records);
+        }
+
         return [
             new Notification(
                 null,
                 'cardsGatheredToDecks',
                 clienttranslate('All players shuffle their cards into their decks'),
-                ['gathered' => $gathered, 'counts' => $counts],
+                $args,
             ),
+            ...$abyssNotifications,
             ...$beacons,
         ];
     }

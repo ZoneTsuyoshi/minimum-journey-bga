@@ -56,7 +56,7 @@ final class DockService
      * カードを、持ち主の整備場の最後尾へ横向きで置く（整備。cardDocked）。除外場（Void）から整備するときは cardLeftVoid も返す。
      * 元の場所は準備場（from = rig）・山札（deck。山札の上から取るときは $from に FROM_DECK_TOP）・獲得したカード（gained）・
      * 除外場（void）・整備場（dock。最後尾へ動く）。元の場所が違うカードは、元の場所ごとに別の cardDocked にする。
-     * 046 を渡すと付加カードも一緒に置く（007 §3.4）。
+     * 046 を渡すと付加カードも一緒に置く（007 §3.4）。整備場では別々の 1 枚になる（Q362・Q479。通知の cards にも別々に載る）。
      *
      * @param list<Card> $cards 整備するカード（持ち主の準備場・山札・獲得したカード・整備場、または除外場にある）
      * @param string|null $from null なら各カードの置き場所から決める。FROM_DECK_TOP・FROM_SELF は明示する
@@ -75,8 +75,13 @@ final class DockService
             if ($card->zone === Zone::Void) {
                 $leftVoid[] = $card->id;
             }
+            $attached = $this->cards->attachedTo($card); // 動かす前に読む（動かすと付け先との関係が解ける）
             $order = $this->cards->moveToDock($card, $playerId, true);
             $groups[$cardFrom][] = ['card' => $card, 'order' => $order];
+            // 046 の付加カードは、整備場では別々の 1 枚（Q362・Q479。021 §6-7b）。通知にも別のカードとして載せる。整備時の効果は宿主だけが出す（未確定 No.15）
+            foreach ($attached as $part) {
+                $groups[$cardFrom][] = ['card' => $part, 'order' => $this->cards->get($part->id)->order];
+            }
             // 整備場の中で最後尾へ動くだけ（元が整備場）のカードは、整備ではないので出来事にしない
             if ($cardFrom !== 'dock' && (CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Dock) ?? []) !== []) {
                 $events[] = EffectQueue::event(EffectQueue::DOCK, $playerId, $card, $cardFrom);
@@ -249,7 +254,7 @@ final class DockService
     private static function fromOf(Card $card, int $playerId): string
     {
         $from = match ($card->zone) {
-            Zone::Prep => 'rig',
+            Zone::Prep, Zone::Attached => 'rig',
             Zone::Deck, Zone::Facedown => 'deck',
             Zone::Acquired => 'gained',
             Zone::Void => 'void',
@@ -257,7 +262,7 @@ final class DockService
             default => throw new \InvalidArgumentException("cannot dock a card from {$card->zone->value}"),
         };
         // 除外場の location_arg は除外した人の記録だけ（持ち主ではない）。それ以外は持ち主のカードだけ整備できる
-        if ($card->zone !== Zone::Void && $card->locationArg !== $playerId) {
+        if ($card->zone !== Zone::Void && $card->zone !== Zone::Attached && $card->locationArg !== $playerId) {
             throw new \InvalidArgumentException("card {$card->id} belongs to another player");
         }
         return $from;

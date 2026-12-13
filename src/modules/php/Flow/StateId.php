@@ -50,6 +50,9 @@ final class StateId
     public const AMULET_EXCLUDE_CHOICE = 51;
     public const RETURN_SHUFFLE = 52;
     public const RETURN_REFILL = 53;
+    /** 帰還フェイズの帰還時・帰還整備（GAME。ABYSS のゲームだけ。48 の次、50 の前。021 §6-7。I-45a） */
+    public const RETURN_START = 54;
+
     public const FINAL_SCORING = 60;
 
     /** 2 人用の AI の探査手番（GAME 状態。70〜79 は 2 人用 AI の予約。018 §11-4） */

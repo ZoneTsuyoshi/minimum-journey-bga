@@ -134,6 +134,21 @@ final class EffectSources
     }
 
     /**
+     * 準備場の効果をすべて任意にする効果（A128。`ALL_OPTIONAL`）が、整備場（縦・横とも）にあるか。帰還整備も任意になる（Q343。021 §9・§6-7b）。
+     */
+    public function hasAllOptional(int $playerId): bool
+    {
+        foreach ($this->dockCards($playerId) as $card) {
+            foreach (CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Docked) ?? [] as $effect) {
+                if ($effect->kind === EffectKind::AllOptional) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * @return list<\Bga\Games\MinimumJourney\Material\EffectDefinition>
      */
     private static function effectsOf(Card $card, Trigger $trigger, ?ExploringStage $stage): array
