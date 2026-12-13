@@ -36,6 +36,15 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  *   - dockToTop（DOCK_MOVE の dock → deckTop）: A106。整備場の 1 枚を山札の上に置いてよい（pick。任意）
  *   - dockSwapRow（DOCK_MOVE の SWAP_WITH_ROW）: A134。整備場の 1 枚を、同じコストの探査列の 1 枚と入れ替えてよい（pick を 2 回。任意）
  *   - search（DECK_SEARCH_TO_TOP の count 付き）: A143。探索してよい（confirm。任意）。する場合、山札から count 枚を選んで山札の上に置き、シャッフルする（pick。選んだ順が上から）
+ *   - deckBanishDock（CARD_DISPOSE の deck・dest banish）: A133。デッキ（整備場を含む）の 5 枚までを除外し（pick。0 枚可）、除外時の効果を先に解決してから、
+ *     同じ数を除外場から整備する（pick。いま除外したカードも選べる。Q384。stage = fromVoid。除外場がそれより少なければあるだけ）。整備は獲得ではない（Q364）
+ *   - deckBanishAny（EXCLUDE_FROM_DECK の count any）: A142。デッキ（整備場を含む）の好きな枚数（0 枚可）を除外する（pick）
+ *   - deckDock（CARD_DISPOSE の deck・dest dock・整備場を含む宣言）: A149 の獲得時。デッキの 5 枚まで（0 枚可）を整備する（pick）。整備場のカードは選べない（Q521）
+ *   - deckDockBanish（CARD_DISPOSE の deck・dest [dock, banish]）: A156（お守り（強）の獲得時）。デッキの 2 枚まで（0 枚可）を選び（pick）、1 枚ずつ整備か除外を選ぶ（assign。stage = assignDest）。
+ *     整備場のカードは除外だけ選べる（Q521）
+ *   - gainedDock（CARD_DISPOSE の gained）: A107（探査中の反応）。獲得したカードを整備してよい（confirm。任意）。獲得時の効果をすべて解決した後（Q472）
+ *   - additionalGain（ADDITIONAL_GAIN_ON_GAIN）: A145（整備中(獲得時)）。獲得したカードより 2 以上低いコストをもう 1 枚獲得する（pick。強制。候補がなければ何もしない）。
+ *     1 ラウンドに 1 回（獲得したときに使い切る。Q353）。獲得したカードの獲得時の効果も解決する
  *   - gainToTop: A109・A114。探査列・探査山札の上の、コスト max_cost 以下の 1 枚を獲得して山札の上に置く（pick。強制）。候補がなければ何もしない。
  *     置いたカードの獲得の出来事を積む（獲得時の効果は、山札の上に置いた後に解決する。Q370）
  *
@@ -62,6 +71,13 @@ final class DisposeEffects
     public const PROMPT_SWAP_ROW_CARD = 'swapRowCard';
     public const PROMPT_SEARCH_CONFIRM = 'searchConfirm';
     public const PROMPT_SEARCH_PICK = 'searchToTop';
+    public const PROMPT_DECK_BANISH = 'deckBanish';
+    public const PROMPT_VOID_DOCK = 'voidDock';
+    public const PROMPT_DECK_DOCK_BANISH = 'deckDockOrBanish';
+    public const PROMPT_ASSIGN_DOCK_BANISH = 'assignDockOrBanish';
+    public const PROMPT_DOCK_GAINED = 'dockGained';
+    public const PROMPT_ADDITIONAL_GAIN = 'additionalGain';
+    public const PROMPT_GAIN_ORDER = 'gainOrder';
 
     /** assign・pick の行き先の値（021 §4-2 の dest） */
     public const DEST_DOCK = 'dock';
@@ -79,6 +95,8 @@ final class DisposeEffects
     public const STAGE_SEARCH_PICK = 'searchPick';
     public const STAGE_ORDER_TOP = 'orderTop';
     public const STAGE_ORDER_BOTTOM = 'orderBottom';
+    public const STAGE_FROM_VOID = 'fromVoid';
+    public const STAGE_ASSIGN_DEST = 'assignDest';
 
     private const V_PEEK = 'peek';
     private const V_PEEK_EACH = 'peekEach';
@@ -92,18 +110,29 @@ final class DisposeEffects
     private const V_DOCK_SWAP_ROW = 'dockSwapRow';
     private const V_SEARCH = 'search';
     private const V_GAIN_TO_TOP = 'gainToTop';
+    private const V_DECK_BANISH_DOCK = 'deckBanishDock';
+    private const V_DECK_BANISH_ANY = 'deckBanishAny';
+    private const V_DECK_DOCK = 'deckDock';
+    private const V_DECK_DOCK_BANISH = 'deckDockBanish';
+    private const V_GAINED_DOCK = 'gainedDock';
+    private const V_ADDITIONAL_GAIN = 'additionalGain';
 
     /** @var callable(int): string */
     private $playerName;
     /** @var callable(int, int): array{rows: list<Card>, decks: list<int>} */
     private $freeCandidates;
+    /** @var (callable(int, int, list<Symbol>): int)|null */
+    private $effectiveCost;
     private readonly DrawEffects $drawEffects;
+    private readonly EffectSources $sources;
 
     /**
      * @param callable(int): string $playerName
      * @param callable(int, int): array{rows: list<Card>, decks: list<int>} $freeCandidates 探査場の、コスト上限以下の獲得できるカード
      *     （人・コスト上限。AcquirePhase::freeCandidates）
-     * @param GlobalValues|null $globals 探査列のカードを入れ替えるとき（A134）、108 の予約を外すのに使う
+     * @param GlobalValues|null $globals 探査列のカードを入れ替えるとき（A134）、108 の予約を外すのに使う。A145 の「1 ラウンドに 1 回」・A107 の探査中の条件も読む
+     * @param GainEvents|null $gainEvents 獲得した（効果で獲得して山札の上へ置いた・A145 で獲得した）カードの獲得の出来事を作る（なければ獲得の出来事だけ）
+     * @param (callable(int, int, list<Symbol>): int)|null $effectiveCost 人・コスト段・所属から、増減を反映したコスト（AcquirePhase::effectiveCost。なければ印刷のコスト）
      */
     public function __construct(
         private readonly CardRepository $cards,
@@ -114,10 +143,14 @@ final class DisposeEffects
         private readonly AiEffectPolicy $ai,
         callable $freeCandidates,
         private readonly ?GlobalValues $globals = null,
+        private readonly ?GainEvents $gainEvents = null,
+        ?callable $effectiveCost = null,
     ) {
         $this->playerName = $playerName;
         $this->freeCandidates = $freeCandidates;
+        $this->effectiveCost = $effectiveCost;
         $this->drawEffects = new DrawEffects($cards, $playerName);
+        $this->sources = new EffectSources($cards);
     }
 
     /**
@@ -146,9 +179,18 @@ final class DisposeEffects
                 'pile' => self::V_PILE,
                 'prev' => self::V_PREV,
                 'deckTop' => self::V_TOP_N,
-                'deck' => ($params['include_dock'] ?? true) === false ? self::V_DECK_UP_TO : null,
+                'gained' => self::V_GAINED_DOCK,
+                'deck' => match (true) {
+                    ($params['include_dock'] ?? true) === false => self::V_DECK_UP_TO,
+                    is_array($params['dest'] ?? null) => self::V_DECK_DOCK_BANISH,
+                    ($params['dest'] ?? '') === 'banish' => self::V_DECK_BANISH_DOCK,
+                    ($params['dest'] ?? '') === 'dock' => self::V_DECK_DOCK,
+                    default => null,
+                },
                 default => null,
             },
+            EffectKind::ExcludeFromDeck => ($params['count'] ?? null) === 'any' ? self::V_DECK_BANISH_ANY : null,
+            EffectKind::AdditionalGainOnGain => self::V_ADDITIONAL_GAIN,
             EffectKind::DockTurn => ($params['from'] ?? '') === 'upright' && ($params['to'] ?? '') === 'sideways' ? self::V_DOCK_TURN : null,
             EffectKind::DockMove => ($params['from'] ?? '') === 'dock' && ($params['to'] ?? '') === 'deckTop'
                 ? self::V_DOCK_TO_TOP
@@ -171,7 +213,18 @@ final class DisposeEffects
         if ($stage === null && AiSeat::isAi($playerId) && $this->ai->skipsOptional($effect)) {
             return new EffectStep();
         }
+        if ($stage === GainEvents::STAGE_ORDER) {
+            return $this->beginFollowOrder($playerId, $source, $trigger, $index, $ctx);
+        }
         return match ($variant) {
+            self::V_DECK_BANISH_DOCK => $stage === self::STAGE_FROM_VOID
+                ? $this->beginFromVoid($playerId, $source, $trigger, $index, $ctx)
+                : $this->beginDeckPick($playerId, $source, $effect, $trigger, $index, $ctx, true, null, self::PROMPT_DECK_BANISH, [self::DEST_BANISH]),
+            self::V_DECK_BANISH_ANY => $this->beginDeckPick($playerId, $source, $effect, $trigger, $index, $ctx, true, null, self::PROMPT_DECK_BANISH, [self::DEST_BANISH]),
+            self::V_DECK_DOCK => $this->beginDeckPick($playerId, $source, $effect, $trigger, $index, $ctx, false, null, self::PROMPT_DECK_DOCK, [self::DEST_DOCK]),
+            self::V_DECK_DOCK_BANISH => $this->beginDeckPick($playerId, $source, $effect, $trigger, $index, $ctx, true, 2, self::PROMPT_DECK_DOCK_BANISH, [self::DEST_DOCK, self::DEST_BANISH]),
+            self::V_GAINED_DOCK => $this->beginGainedDock($playerId, $source, $trigger, $index, $ctx),
+            self::V_ADDITIONAL_GAIN => $this->beginAdditionalGain($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_PEEK => $this->beginPeek($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_PEEK_EACH => $this->beginPeekEach($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_BANISH_GAIN => $stage === self::STAGE_GAIN
@@ -212,7 +265,22 @@ final class DisposeEffects
         $variant = self::variant($effect) ?? throw new \LogicException('effect not supported: ' . $effect->kind->value);
         $stage = self::stageOf($ctx);
 
+        if ($stage === GainEvents::STAGE_ORDER) {
+            $order = is_array($answer) ? array_map('intval', $answer) : [];
+            $this->queue->pushFront(GainEvents::orderedEntries($playerId, $ctx, $order, $this->cards));
+            return new EffectStep();
+        }
         return match ($variant) {
+            self::V_DECK_BANISH_DOCK => $stage === self::STAGE_FROM_VOID
+                ? $this->applyFromVoid($playerId, $source, $answer)
+                : $this->applyDeckBanish($playerId, $source, $request, $answer, true),
+            self::V_DECK_BANISH_ANY => $this->applyDeckBanish($playerId, $source, $request, $answer, false),
+            self::V_DECK_DOCK => $this->applyDeckDock($playerId, $source, $answer),
+            self::V_DECK_DOCK_BANISH => $stage === self::STAGE_ASSIGN_DEST
+                ? $this->applyAssignDockBanish($playerId, $source, $answer)
+                : $this->applyPickDockBanish($playerId, $source, $request, $answer),
+            self::V_GAINED_DOCK => $this->applyGainedDock($playerId, $source, $request, $answer),
+            self::V_ADDITIONAL_GAIN => $this->applyAdditionalGain($playerId, $source, $answer),
             self::V_PEEK => $this->applyPeek($playerId, $source, $request, $answer),
             self::V_PEEK_EACH => $this->applyPeekEach($playerId, $source, $request, $answer, $stage),
             self::V_BANISH_GAIN => $stage === self::STAGE_GAIN
@@ -1007,6 +1075,475 @@ final class DisposeEffects
         return new EffectStep($notifications);
     }
 
+    // ---- 獲得時: デッキを選んで除外・整備（A133・A142・A149・A156） ----
+
+    /**
+     * デッキ（山札・準備場・獲得したカード・裏向き。$includeDock なら整備場も）のカードの要求（0 枚から選べる）。山の順序を出さないよう card_no の昇順（007 §3.5）。
+     * 整備場のカードは、整備する効果（A149）の候補にならない（Q521）。除外する効果（A133・A142・A156）は選べる。
+     *
+     * @param array<string, mixed> $ctx
+     * @param int|null $limit 枚数の上限（null なら効果の count の upTo。count が any なら全部）
+     * @param list<string> $dests
+     */
+    private function beginDeckPick(int $playerId, Card $source, EffectDefinition $effect, Trigger $trigger, int $index, array $ctx, bool $includeDock, ?int $limit, string $prompt, array $dests): EffectStep
+    {
+        $pool = $this->deckPool($playerId, $includeDock);
+        if ($pool === []) {
+            return new EffectStep();
+        }
+        $count = $effect->params['count'] ?? null;
+        $upTo = $limit ?? (is_array($count) ? (int) ($count['upTo'] ?? 1) : count($pool));
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::PICK,
+            $source,
+            $trigger,
+            $index,
+            array_map(static fn(Card $c): array => self::poolView($c), $pool),
+            0,
+            min($upTo, count($pool)),
+            $dests,
+            $effect->optional,
+            $prompt,
+            null,
+            null,
+            $ctx,
+        );
+        return $this->decide($request);
+    }
+
+    /**
+     * @return list<Card>
+     */
+    private function deckPool(int $playerId, bool $includeDock): array
+    {
+        $zones = [Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown];
+        if ($includeDock) {
+            $zones[] = Zone::Dock;
+        }
+        $pool = [];
+        foreach ($zones as $zone) {
+            array_push($pool, ...$this->cards->list($zone, $playerId));
+        }
+        usort($pool, static fn(Card $a, Card $b): int => [$a->cardNo, $a->art] <=> [$b->cardNo, $b->art]);
+        return $pool;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function poolView(Card $card): array
+    {
+        $view = DrawEffects::cardView($card) + ['zone' => $card->zone->value];
+        if ($card->zone === Zone::Dock) {
+            $view['sideways'] = $card->sideways;
+        }
+        return $view;
+    }
+
+    /**
+     * 本人のクライアントが山札として覚えている ID を使えなくする（山札の券面を候補として見せたあと。007 §7.5・155 と同じ。AI は画面に見せない）。
+     */
+    private function hideDeckIds(int $playerId): void
+    {
+        if (!AiSeat::isAi($playerId)) {
+            $this->cards->hideIds([...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)]);
+        }
+    }
+
+    /**
+     * 選んだカードを除外する。A133 は、除外時の効果を先に解決してから、同じ数を除外場から整備する（続きの効果を除外の出来事の後ろに積む。R10）。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applyDeckBanish(int $playerId, Card $source, array $request, mixed $answer, bool $thenDock): EffectStep
+    {
+        $ids = is_array($answer) ? array_map('intval', $answer) : [];
+        $notifications = [];
+        if ($ids !== []) {
+            $cards = array_map(fn(int $id): Card => $this->cards->get($id), $ids);
+            if ($thenDock) {
+                $this->queue->pushFront([$this->continuation($playerId, $source, $request, self::STAGE_FROM_VOID, ['count' => count($cards)])]);
+            }
+            array_push($notifications, ...$this->removal->removeAll($playerId, $cards, DrawEffects::nameOf($source->cardNo), $source));
+            $notifications[] = $this->dock->counters([$playerId]);
+        }
+        $this->hideDeckIds($playerId);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * A133 の後半。除外場から、除外した数と同じ枚数（除外場がそれより少なければあるだけ）を整備する。いま除外したカードも選べる（Q384）。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginFromVoid(int $playerId, Card $source, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $void = $this->cards->list(Zone::Void);
+        $n = min((int) ($ctx['count'] ?? 0), count($void));
+        if ($n <= 0) {
+            return new EffectStep();
+        }
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::PICK,
+            $source,
+            $trigger,
+            $index,
+            array_map(static fn(Card $c): array => DrawEffects::cardView($c) + ['zone' => Zone::Void->value], $void),
+            $n,
+            $n,
+            [self::DEST_DOCK],
+            false,
+            self::PROMPT_VOID_DOCK,
+            null,
+            null,
+            $ctx,
+        );
+        return $this->decide($request);
+    }
+
+    /**
+     * 除外場から整備する（整備は獲得ではないので、獲得時の効果は出ない。Q364）。
+     */
+    private function applyFromVoid(int $playerId, Card $source, mixed $answer): EffectStep
+    {
+        $ids = is_array($answer) ? array_map('intval', $answer) : [];
+        if ($ids === []) {
+            return new EffectStep();
+        }
+        $cards = array_map(fn(int $id): Card => $this->cards->get($id), $ids);
+        $notifications = $this->dock->dock($playerId, $cards, null, $source);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * 選んだカードを整備する（A149）。
+     */
+    private function applyDeckDock(int $playerId, Card $source, mixed $answer): EffectStep
+    {
+        $ids = is_array($answer) ? array_map('intval', $answer) : [];
+        $notifications = [];
+        if ($ids !== []) {
+            $cards = array_map(fn(int $id): Card => $this->cards->get($id), $ids);
+            array_push($notifications, ...$this->dock->dock($playerId, $cards, null, $source));
+            $notifications[] = $this->dock->counters([$playerId]);
+        }
+        $this->hideDeckIds($playerId);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * A156 の前半。選んだカード（2 枚まで）に、1 枚ずつ整備か除外を選ばせる（同じ人への続きの要求）。選ばなければ何もしない。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applyPickDockBanish(int $playerId, Card $source, array $request, mixed $answer): EffectStep
+    {
+        $ids = is_array($answer) ? array_map('intval', $answer) : [];
+        if ($ids === []) {
+            $this->hideDeckIds($playerId);
+            return new EffectStep();
+        }
+        $candidates = [];
+        foreach ($ids as $id) {
+            $card = $this->cards->get($id);
+            $view = self::poolView($card);
+            if ($card->zone === Zone::Dock) {
+                $view['noDests'] = [self::DEST_DOCK]; // 整備場のカードは整備できない（Q521）
+            }
+            $candidates[] = $view;
+        }
+        $next = EffectRequests::build(
+            $playerId,
+            EffectRequests::ASSIGN,
+            $source,
+            Trigger::from((string) $request['trigger']),
+            (int) $request['index'],
+            $candidates,
+            count($ids),
+            count($ids),
+            [self::DEST_DOCK, self::DEST_BANISH],
+            false,
+            self::PROMPT_ASSIGN_DOCK_BANISH,
+            null,
+            self::DEST_BANISH,
+            [...self::ctxOf($request), 'stage' => self::STAGE_ASSIGN_DEST],
+        );
+        return new EffectStep([], $next);
+    }
+
+    /**
+     * A156 の後半。除外するカードを先に除外し、整備するカードを整備する（整備時の出来事が先に解決される）。整備場のカードを整備にした回答は、何もしない（Q521）。
+     */
+    private function applyAssignDockBanish(int $playerId, Card $source, mixed $answer): EffectStep
+    {
+        /** @var array<int, string> $assignment */
+        $assignment = is_array($answer) ? $answer : [];
+        $toBanish = [];
+        $toDock = [];
+        foreach ($assignment as $id => $dest) {
+            $card = $this->cards->get((int) $id);
+            if ($dest === self::DEST_BANISH) {
+                $toBanish[] = $card;
+            } elseif ($dest === self::DEST_DOCK && $card->zone !== Zone::Dock) {
+                $toDock[] = $card;
+            }
+        }
+        $notifications = [];
+        if ($toBanish !== []) {
+            array_push($notifications, ...$this->removal->removeAll($playerId, $toBanish, DrawEffects::nameOf($source->cardNo), $source));
+        }
+        if ($toDock !== []) {
+            array_push($notifications, ...$this->dock->dock($playerId, $toDock, null, $source));
+        }
+        $notifications[] = $this->dock->counters([$playerId]);
+        $this->hideDeckIds($playerId);
+        return new EffectStep($notifications);
+    }
+
+    // ---- 獲得に反応する効果（A107・A145） ----
+
+    /**
+     * 反応する効果が 2 つあるとき、本人が解決する順を選ぶ（R3。要求の種類 order。先頭が先）。GainEvents が作った要素の、最初の効果として始まる。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginFollowOrder(int $playerId, Card $source, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $ids = [];
+        $views = [];
+        foreach ((array) ($ctx['follow'] ?? []) as $f) {
+            $card = $this->cards->get((int) ((array) $f)['card_id']);
+            $ids[] = $card->id;
+            $views[] = DrawEffects::cardView($card) + ['zone' => $card->zone->value];
+        }
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::ORDER,
+            $source,
+            $trigger,
+            $index,
+            $views,
+            count($ids),
+            count($ids),
+            [],
+            false,
+            self::PROMPT_GAIN_ORDER,
+            $ids,
+            null,
+            $ctx,
+        );
+        return $this->decide($request);
+    }
+
+    /**
+     * 獲得したカード（獲得したカードの置き場所はいま、獲得したカードの置き場か山札の上）。なければ null。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function gainedCard(int $playerId, array $ctx): ?Card
+    {
+        $id = $ctx['gained_id'] ?? null;
+        $card = is_int($id) ? ($this->cards->getMany([$id])[$id] ?? null) : null;
+        if ($card === null || !in_array($card->zone, [Zone::Acquired, Zone::Deck], true) || $card->locationArg !== $playerId) {
+            return null;
+        }
+        return $card;
+    }
+
+    /**
+     * A107。獲得したカードを整備してよい（する・しない）。効果のカードがまだ準備場の横向きでないカードで、探査手番の間（止められていない）のときだけ。
+     * 獲得したカードが、獲得時の効果ですでに別の場所に移っていれば、何もしない。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginGainedDock(int $playerId, Card $source, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $gained = $this->gainedCard($playerId, $ctx);
+        if ($gained === null || !$this->reactionIsLive($playerId, $source)) {
+            return new EffectStep();
+        }
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::CONFIRM,
+            $source,
+            $trigger,
+            $index,
+            [DrawEffects::cardView($gained) + ['zone' => $gained->zone->value]],
+            0,
+            1,
+            [self::DEST_DOCK],
+            true,
+            self::PROMPT_DOCK_GAINED,
+            null,
+            null,
+            $ctx,
+        );
+        return $this->decide($request);
+    }
+
+    /**
+     * @param array<string, mixed> $request
+     */
+    private function applyGainedDock(int $playerId, Card $source, array $request, mixed $answer): EffectStep
+    {
+        if ($answer !== true) {
+            return new EffectStep();
+        }
+        $gained = $this->gainedCard($playerId, self::ctxOf($request));
+        if ($gained === null) {
+            return new EffectStep();
+        }
+        $notifications = $this->dock->dock($playerId, [$gained], $gained->zone === Zone::Deck ? DockService::FROM_DECK_TOP : null, $source);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * 探査中の反応（A107）が働くか: 準備場の横向きでない（付加カードを含む）効果のカードで、獲得した人の探査手番の間（探査中を止められていない）。
+     */
+    private function reactionIsLive(int $playerId, Card $source): bool
+    {
+        $globals = $this->globals;
+        if ($globals !== null) {
+            $state = $globals->exploreState();
+            if ($globals->phase() !== GlobalValues::PHASE_EXPLORE || $state === null || $state['player_id'] !== $playerId || isset($globals->exploreSuppressed()[$playerId])) {
+                return false;
+            }
+        }
+        foreach ($this->sources->activePrepCards($playerId) as $entry) {
+            if ($entry['card']->id === $source->id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A145。獲得したカードより 2 以上低いコストのカード（探査列・探査山札の上。増減を反映したコスト。Q481）をもう 1 枚獲得する。
+     * 効果のカードが整備場にあり、このラウンドにまだ使っていないときだけ。候補がなければ何もしない（使い切らない）。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginAdditionalGain(int $playerId, Card $source, EffectDefinition $effect, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $gainedCost = $ctx['gained_cost'] ?? null;
+        $current = $this->cards->getMany([$source->id])[$source->id] ?? null;
+        if (!is_int($gainedCost) || $current === null || $current->zone !== Zone::Dock || $current->locationArg !== $playerId) {
+            return new EffectStep();
+        }
+        if (in_array($source->id, $this->globals?->gainOnceUsed() ?? [], true)) {
+            return new EffectStep();
+        }
+        $maxCost = $gainedCost - (int) ($effect->params['cost_diff_at_least'] ?? 2);
+        $found = ($this->freeCandidates)($playerId, $maxCost);
+        $candidates = [];
+        foreach ($found['rows'] as $card) {
+            $candidates[] = DrawEffects::cardView($card) + ['zone' => Zone::Row->value, 'cost' => $card->locationArg];
+        }
+        foreach ($found['decks'] as $cost) {
+            $candidates[] = ['id' => -$cost, 'cardNo' => 0, 'art' => 0, 'zone' => 'pile', 'cost' => $cost];
+        }
+        if ($candidates === []) {
+            return new EffectStep();
+        }
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::PICK,
+            $source,
+            $trigger,
+            $index,
+            $candidates,
+            1,
+            1,
+            [],
+            false,
+            self::PROMPT_ADDITIONAL_GAIN,
+            null,
+            null,
+            $ctx,
+        );
+        return $this->decide($request);
+    }
+
+    /**
+     * 回答は 0 枚か 1 枚の list<int>（正の ID = 探査列のカード、負の値 = 探査山札のコスト）。獲得したカードは獲得したカードの置き場へ（free の獲得）。
+     * 1 ラウンドに 1 回を使い切り、獲得したカードの獲得の出来事を積む（この効果で獲得したカードでは、もう発動しない。Q353）。
+     */
+    private function applyAdditionalGain(int $playerId, Card $source, mixed $answer): EffectStep
+    {
+        $ref = is_array($answer) ? (int) ($answer[0] ?? 0) : 0;
+        if ($ref === 0) {
+            return new EffectStep();
+        }
+        $slot = null;
+        $pileCost = null;
+        if ($ref > 0) {
+            $card = $this->cards->get($ref);
+            $slot = $card->order;
+            $cost = $card->locationArg;
+        } else {
+            $pileCost = -$ref;
+            $card = $this->cards->peekTop(Zone::ExploreDeck, $pileCost, 1)[0]
+                ?? throw new \LogicException("explore pile $pileCost is empty");
+            $cost = $pileCost;
+        }
+        $symbols = $pileCost === null ? (CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? []) : [CostContext::pileSymbol($pileCost)];
+        $effective = $this->effectiveCost === null ? $cost : ($this->effectiveCost)($playerId, $cost, $symbols);
+        $this->cards->moveToAcquired($card, $playerId);
+        $placed = $this->cards->get($card->id);
+        if ($this->globals !== null) {
+            $this->globals->setGainOnceUsed([...$this->globals->gainOnceUsed(), $source->id]);
+        }
+
+        $notifications = [new Notification(
+            null,
+            'cardAcquired',
+            clienttranslate('${player_name} gains ${card_name} (${source})'),
+            [
+                'player_id' => $playerId,
+                'player_name' => ($this->playerName)($playerId),
+                'card' => DrawEffects::cardView($placed),
+                'card_name' => DrawEffects::nameOf($placed->cardNo),
+                'card_no' => $placed->cardNo,
+                'from' => $pileCost === null ? 'row' : 'deck',
+                'cost' => $cost,
+                'slot' => $slot,
+                'free' => true,
+                'additional' => false,
+                'source' => DrawEffects::nameOf($source->cardNo),
+                'source_card_id' => $source->id,
+                'i18n' => ['card_name', 'source'],
+            ],
+        )];
+        $counters = $this->dock->counters([$playerId]);
+        if ($pileCost !== null) {
+            $counters = new Notification(
+                null,
+                'countersUpdate',
+                '',
+                $counters->args + ['piles' => [$pileCost => $this->cards->count(Zone::ExploreDeck, $pileCost)]],
+            );
+        }
+        $notifications[] = $counters;
+        $this->queue->pushFront($this->gainEntries($playerId, $placed, $pileCost === null ? 'row' : 'deck', $effective));
+
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * 獲得の出来事（と、反応する効果の続き）の列の要素。
+     *
+     * @return list<EffectEntry>
+     */
+    private function gainEntries(int $playerId, Card $card, string $origin, int $cost): array
+    {
+        return $this->gainEvents?->entries($playerId, $card, $origin, $cost)
+            ?? [EffectQueue::event(EffectQueue::GAIN, $playerId, $card, $origin)];
+    }
+
     // ---- GAIN_TO_TOP（A109・A114。A132 の続き） ----
 
     /**
@@ -1101,7 +1638,9 @@ final class DisposeEffects
         }
         $notifications[] = $counters;
         // 獲得時の効果は、山札の上に置いた後に、すぐ解決する（Q370）
-        $this->queue->pushFront([EffectQueue::event(EffectQueue::GAIN, $playerId, $placed, $pileCost === null ? 'row' : 'deck')]);
+        $symbols = $pileCost === null ? (CardDefinitions::get(sprintf('%03d', $placed->cardNo))->symbols ?? []) : [CostContext::pileSymbol($pileCost)];
+        $effective = $this->effectiveCost === null ? $cost : ($this->effectiveCost)($playerId, $cost, $symbols);
+        $this->queue->pushFront($this->gainEntries($playerId, $placed, $pileCost === null ? 'row' : 'deck', $effective));
 
         return new EffectStep($notifications);
     }
@@ -1165,6 +1704,16 @@ final class DisposeEffects
                 /** @var list<string> $dests */
                 $dests = $request['dests'];
                 return $this->ai->topAssignment($cards, $dests);
+        }
+        if ($stage === self::STAGE_FROM_VOID) {
+            return array_slice($ids, 0, (int) $request['min']); // 除外場から整備する強制の効果（AI は除外しないので、起きない）。候補の先頭から
+        }
+        if ($variant === self::V_ADDITIONAL_GAIN) {
+            $target = $this->ai->freeAcquireTarget(($this->freeCandidates)($playerId, (int) ($ctx['gained_cost'] ?? 0) - (int) ($effect->params['cost_diff_at_least'] ?? 2)));
+            if ($target === null) {
+                return [];
+            }
+            return [$target['type'] === 'row' ? $target['ref'] : -$target['ref']];
         }
         if ($variant === self::V_GAIN_TO_TOP || ($variant === self::V_BANISH_GAIN && $stage === self::STAGE_GAIN)) {
             $maxCost = $variant === self::V_GAIN_TO_TOP ? (int) ($effect->params['max_cost'] ?? 0) : (int) ($ctx['max_cost'] ?? 0);

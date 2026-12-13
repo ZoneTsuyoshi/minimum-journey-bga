@@ -37,6 +37,7 @@ final class AcquirePhase
     private readonly AiEffectPolicy $ai;
     private readonly EffectQueue $queue;
     private readonly EffectRunner $runner;
+    private readonly GainEvents $gainEvents;
 
     /**
      * @param callable(int): string $playerName
@@ -55,6 +56,7 @@ final class AcquirePhase
         $this->costContext = $costContext;
         $this->ai = $ai ?? new LiteralAiEffectPolicy();
         $this->queue = new EffectQueue($globals);
+        $this->gainEvents = new GainEvents($cards, $globals);
         $this->removal = new CardRemoval($cards, $playerName, $this->queue);
         $this->runner = new EffectRunner(
             $cards,
@@ -69,6 +71,8 @@ final class AcquirePhase
                 $this->ai,
                 $this->freeCandidates(...),
                 $globals,
+                $this->gainEvents,
+                $this->effectiveCost(...),
             ),
             $this->resolveStandardGain(...),
         );
@@ -86,15 +90,30 @@ final class AcquirePhase
 
     /**
      * 獲得したカードの獲得時効果を解決待ち（獲得の出来事）に積む。$front なら先頭（入れ子）。
+     * ABYSS のゲームでは、獲得に反応する効果（探査中の反応 A107・整備中(獲得時) A145）の続きも、その直後に積む（GainEvents）。
+     *
+     * @param int|null $cost 獲得したときの（増減を反映した）コスト（A145 が比べる。ABYSS のときだけ使う）
      */
-    public function enqueue(int $cardId, int $playerId, bool $front = false): void
+    public function enqueue(int $cardId, int $playerId, bool $front = false, ?int $cost = null): void
     {
-        $entry = EffectQueue::event(EffectQueue::GAIN, $playerId, $this->cards->get($cardId));
+        $entries = $this->gainEvents->entries($playerId, $this->cards->get($cardId), '', $cost);
         if ($front) {
-            $this->queue->pushFront([$entry]);
+            $this->queue->pushFront($entries);
         } else {
-            $this->queue->pushBack([$entry]);
+            $this->queue->pushBack($entries);
         }
+    }
+
+    /**
+     * そのプレイヤーにいま効いているコストの増減を反映した、探査列のコスト段のカードのコスト（ABYSS の獲得の出来事に残す。A145 が比べる。Q481）。
+     *
+     * @param int $cost 探査列・探査山札のコスト段
+     * @param list<\Bga\Games\MinimumJourney\Material\Symbol> $symbols カードの所属（探査山札の上は CostContext::pileSymbol）
+     */
+    public function effectiveCost(int $playerId, int $cost, array $symbols): int
+    {
+        $context = $this->costContext === null ? new CostContext() : ($this->costContext)($playerId);
+        return $context->effective($cost, $symbols);
     }
 
     public function hasPending(): bool
@@ -367,7 +386,9 @@ final class AcquirePhase
 
         $this->cards->moveToAcquired($card, $playerId);
         $this->dropCurrent();
-        $this->enqueue($card->id, $playerId, true); // 獲得した 1 枚の獲得時効果を、その場で連鎖して解決する
+        $symbols = $type === 'row' ? (CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? []) : [CostContext::pileSymbol($cost)];
+        // 獲得した 1 枚の獲得時効果を、その場で連鎖して解決する（コストは A145 のために ABYSS のゲームの列に残す）
+        $this->enqueue($card->id, $playerId, true, $this->globals->isAbyss() ? $this->effectiveCost($playerId, $cost, $symbols) : null);
 
         $notifications = [new Notification(
             null,
