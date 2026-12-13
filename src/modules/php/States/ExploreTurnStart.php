@@ -34,7 +34,7 @@ class ExploreTurnStart extends GameState
     {
         $result = $this->game->explorePhase->beginTurn();
         if ($result->playerId !== null) {
-            $this->game->gamestate->changeActivePlayer($result->playerId);
+            $this->game->mjChangeActivePlayer($result->playerId);
         }
         $this->game->mjSendNotifications($result->notifications);
 

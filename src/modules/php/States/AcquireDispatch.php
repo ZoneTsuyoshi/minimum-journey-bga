@@ -41,7 +41,7 @@ class AcquireDispatch extends GameState
         $result = $this->game->explorePhase->acquirePhase()->next();
         $this->game->mjSendNotifications($result->notifications);
         if ($result->transition !== 'finished') {
-            $this->game->gamestate->changeActivePlayer((int) $result->playerId);
+            $this->game->mjChangeActivePlayer((int) $result->playerId);
             return (string) $result->transition;
         }
         if ($this->game->globalValues->phase() !== GlobalValues::PHASE_EXPLORE) {

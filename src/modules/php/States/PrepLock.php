@@ -35,7 +35,7 @@ class PrepLock extends GameState
 
         $late = $this->game->globalValues->prepLatePlayer();
         if ($result->transition === 'lateChoice' && $late !== null) {
-            $this->game->gamestate->changeActivePlayer($late);
+            $this->game->mjChangeActivePlayer($late);
         }
         return (string) $result->transition;
     }

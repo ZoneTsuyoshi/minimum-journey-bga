@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney;
 
 use Bga\GameFramework\UserException;
+use Bga\Games\MinimumJourney\Ai\AiSeat;
+use Bga\Games\MinimumJourney\Data\AiRepository;
 use Bga\Games\MinimumJourney\Data\BgaDatabase;
 use Bga\Games\MinimumJourney\Data\BoardView;
 use Bga\Games\MinimumJourney\Data\CardInfoView;
@@ -52,6 +54,8 @@ class Game extends \Bga\GameFramework\Table
     public CardRepository $cards;
     public GlobalValues $globalValues;
     public PlayerValues $playerValues;
+    public AiRepository $aiRepository;
+    private ?bool $aiEnabled = null;
     public ExploreOutputCalculator $outputCalculator;
     public PrepPhase $prepPhase;
     public ExplorePhase $explorePhase;
@@ -68,13 +72,14 @@ class Game extends \Bga\GameFramework\Table
         $database = new BgaDatabase();
         $this->cards = new CardRepository($database);
         $this->globalValues = new GlobalValues($this->bga->globals);
-        $this->playerValues = new PlayerValues($database);
+        $this->aiRepository = new AiRepository($database, fn(): bool => $this->mjIsAiEnabled());
+        $this->playerValues = new PlayerValues($database, $this->aiRepository);
         $this->outputCalculator = new ExploreOutputCalculator($this->cards, $this->globalValues, fn(): array => $this->mjSeatOrder());
         $this->prepPhase = new PrepPhase(
             $this->cards,
             $this->playerValues,
             $this->globalValues,
-            fn(int $playerId): string => $this->getPlayerNameById($playerId),
+            fn(int $playerId): string => $this->mjPlayerName($playerId),
             $this->outputCalculator,
         );
         $this->explorePhase = new ExplorePhase(
@@ -82,7 +87,7 @@ class Game extends \Bga\GameFramework\Table
             $this->playerValues,
             $this->globalValues,
             $this->outputCalculator,
-            fn(int $playerId): string => $this->getPlayerNameById($playerId),
+            fn(int $playerId): string => $this->mjPlayerName($playerId),
         );
         $this->drawResolver = new DrawResolver(
             $this->cards,
@@ -90,14 +95,14 @@ class Game extends \Bga\GameFramework\Table
             $this->globalValues,
             new ResolveEntryRepository($database),
             $this->outputCalculator,
-            fn(int $playerId): string => $this->getPlayerNameById($playerId),
+            fn(int $playerId): string => $this->mjPlayerName($playerId),
             fn(): array => $this->mjSeatOrder(),
         );
         $this->returnPhase = new ReturnPhase(
             $this->cards,
             $this->playerValues,
             $this->globalValues,
-            fn(int $playerId): string => $this->getPlayerNameById($playerId),
+            fn(int $playerId): string => $this->mjPlayerName($playerId),
         );
     }
 
@@ -112,6 +117,9 @@ class Game extends \Bga\GameFramework\Table
         foreach ($notifications as $n) {
             if ($n->to === null) {
                 $this->bga->notify->all($n->name, $n->message, $n->args);
+            } elseif (AiSeat::isAi($n->to)) {
+                // AI は BGA のプレイヤーではないので、個人あての通知は送れない（宛先にしない。020 §5-2）
+                continue;
             } else {
                 $this->bga->notify->player($n->to, $n->name, $n->message, $n->args);
             }
@@ -138,7 +146,7 @@ class Game extends \Bga\GameFramework\Table
      */
     public function mjSendDrawPileUpdate(): void
     {
-        foreach ($this->mjSeatOrder() as $playerId) {
+        foreach ($this->mjHumanOrder() as $playerId) {
             $this->bga->notify->player($playerId, 'drawPileUpdate', '', ['cards' => DrawPileView::cards($this->cards, $playerId)]);
         }
     }
@@ -158,7 +166,7 @@ class Game extends \Bga\GameFramework\Table
     {
         $seatOrder = $this->mjSeatOrder();
         $fame = (new FameTotals($this->cards, $this->globalValues))->totals($seatOrder);
-        foreach ($seatOrder as $playerId) {
+        foreach ($this->mjHumanOrder() as $playerId) {
             $this->bga->notify->player($playerId, 'fameUpdate', '', ['fame' => $fame]);
         }
     }
@@ -201,14 +209,77 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /**
-     * 席順（player_no の昇順）のプレイヤー ID。
+     * 人だけの席順（player_no の昇順）のプレイヤー ID。通知の宛先・アクティブ化・得点の保存など、AI に向けられない所で使う。
+     *
+     * @return list<int>
+     */
+    public function mjHumanOrder(): array
+    {
+        $ids = $this->getObjectListFromDB('SELECT `player_id` FROM `player` ORDER BY `player_no`', true);
+        return array_map(static fn(mixed $id): int => (int) $id, array_values($ids));
+    }
+
+    /**
+     * AI の席があるか。人がちょうど 2 人のときだけ（AiSeat::enabled）。AI の有無の唯一の判定で、playerextra は読まない。
+     * 人の数は 1 回のリクエストの中で変わらないので、決まったらそのまま使う（人が 0 人の間は決めない）。
+     */
+    public function mjIsAiEnabled(): bool
+    {
+        if ($this->aiEnabled === null) {
+            $humans = count($this->mjHumanOrder());
+            if ($humans === 0) {
+                return false;
+            }
+            $this->aiEnabled = AiSeat::enabled($humans);
+        }
+        return $this->aiEnabled;
+    }
+
+    /**
+     * 席順（AI を含む）のプレイヤー ID。人が 2 人のときは、末尾に AI（AiSeat::ID）が入る（020 §5-2）。
+     * 3〜4 人のときは mjHumanOrder() と同じ。
      *
      * @return list<int>
      */
     public function mjSeatOrder(): array
     {
-        $ids = $this->getObjectListFromDB('SELECT `player_id` FROM `player` ORDER BY `player_no`', true);
-        return array_map(static fn(mixed $id): int => (int) $id, array_values($ids));
+        $order = $this->mjHumanOrder();
+        if ($this->mjIsAiEnabled()) {
+            $order[] = AiSeat::ID;
+        }
+        return $order;
+    }
+
+    /**
+     * プレイヤー名。AI の ID は player テーブルにいないので、playerextra から引く（BGA 公式: getPlayerNameById を包む）。
+     */
+    public function mjPlayerName(int $playerId): string
+    {
+        return AiSeat::isAi($playerId) ? $this->aiRepository->name() : $this->getPlayerNameById($playerId);
+    }
+
+    /**
+     * アクティブなプレイヤーを変える。AI は BGA のプレイヤーではないのでアクティブにできない（公式）ので、
+     * AI のときは何もしない。AI の手番の自動処理（状態 70）は I-32 で入れる。それまでは、AI の手番では
+     * アクティブなプレイヤーが変わらないまま次の状態へ進むので、そこでゲームが進まなくなる（人が 2 人のテーブルは作れない）。
+     */
+    public function mjChangeActivePlayer(int $playerId): void
+    {
+        if (AiSeat::isAi($playerId)) {
+            return;
+        }
+        $this->gamestate->changeActivePlayer($playerId);
+    }
+
+    /**
+     * 多重アクティブにする対象から AI を除く（AI は多重アクティブにできない）。
+     *
+     * @param list<int> $playerIds
+     * @return list<int>
+     */
+    public function mjHumansOnly(array $playerIds): array
+    {
+        return AiSeat::humans($playerIds);
     }
 
     /**
@@ -265,6 +336,11 @@ class Game extends \Bga\GameFramework\Table
 //            $sql = "CREATE TABLE `DBPREFIX_xxxxxxx` ....";
 //            $this->applyDbUpgradeToAllDB( $sql );
 //       }
+
+        // AI の席を持つテーブル（人が 2 人）は gameinfos の players に 2 を足す I-36 の後にしか作れず、そのテーブルは
+        // dbmodel.sql の新しいスキーマ（playerextra あり、resolve_entry.entry_player は符号あり）で作られる。
+        // 古いスキーマのテーブルが AI の席を持つことはなく、3〜4 人のテーブルは playerextra に触れないので、ここでは何もしない。
+        // 公開後にスキーマを変えるときは、ここに `DBPREFIX_` を付けた SQL を applyDbUpgradeToAllDB で足すこと。
     }
 
     /*
@@ -283,6 +359,11 @@ class Game extends \Bga\GameFramework\Table
         $result["players"] = $this->getCollectionFromDb(
             "SELECT `player_id` AS `id`, `player_score` AS `score` FROM `player`"
         );
+        // AI の席（人が 2 人のときだけ。公式: 偽の ID をキーに id・score・color・name を足す。020 §6-7）
+        $ai = $this->aiRepository->view();
+        if ($ai !== null) {
+            $result["players"][AiSeat::ID] = $ai;
+        }
 
         $board = (new BoardView($this->cards, $this->globalValues, $this->playerValues, $this->outputCalculator))->build($this->mjSeatOrder());
 
@@ -360,8 +441,18 @@ class Game extends \Bga\GameFramework\Table
 
         // ゲームの準備（001 §3、007 §5.3）。BGA に依存しない部分は GameSetup にある。
         // グローバル値の初期化、カードの作成とシャッフル、列の公開、お守りの面と初期所持者もここで行う。
+        // 人が 2 人のときは、末尾に AI の席（playerextra の 1 行）を足した 3 席で 3 人用の準備をする（020 §3-1）
+        $seatIds = array_keys($players);
+        if (AiSeat::enabled(count($seatIds))) {
+            $humanColors = array_map(
+                static fn(mixed $c): string => (string) $c,
+                $this->getObjectListFromDB('SELECT `player_color` FROM `player`', true),
+            );
+            $this->aiRepository->create(AiSeat::NAME, AiSeat::pickColor($gameinfos['player_colors'], array_values($humanColors)));
+            $seatIds[] = AiSeat::ID;
+        }
         (new GameSetup($this->cards, $this->globalValues))->run(
-            array_keys($players),
+            $seatIds,
             $this->bga->tableOptions->get(GameSetup::OPTION_CHARM_SIDE),
         );
 

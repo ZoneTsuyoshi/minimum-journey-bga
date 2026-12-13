@@ -38,7 +38,7 @@ class ReturnAmulet extends GameState
             $this->game->stats->recordCharmHolder($holder);
         }
         if ($result->transition === 'exclude') {
-            $this->game->gamestate->changeActivePlayer((int) $result->playerId);
+            $this->game->mjChangeActivePlayer((int) $result->playerId);
         }
 
         return (string) $result->transition;

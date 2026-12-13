@@ -36,7 +36,7 @@ class ReturnPodDecision extends GameState
 
     public function onEnteringState(): void
     {
-        $this->game->gamestate->setPlayersMultiactive($this->game->drawResolver->podTargetPlayers(), 'allDecided', true);
+        $this->game->gamestate->setPlayersMultiactive($this->game->mjHumansOnly($this->game->drawResolver->podTargetPlayers()), 'allDecided', true);
     }
 
     /**
