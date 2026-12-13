@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -114,25 +115,48 @@ final class AcquirePhase
                         $this->dropCurrent();
                         break;
                     }
-                    return new ExploreStepResult('exclude', [], $player);
+                    return $this->choiceFor('exclude', $player);
                 case EffectKind::FreeAcquire:
                     $candidates = $this->freeCandidates($player);
                     if ($candidates['rows'] === [] && $candidates['decks'] === []) {
                         $this->dropCurrent();
                         break;
                     }
-                    return new ExploreStepResult('freeAcquire', [], $player);
+                    return $this->choiceFor('freeAcquire', $player);
                 case EffectKind::ExcludeFromDeck:
                     if ($this->deckCandidates($player) === []) {
                         $this->dropCurrent();
                         break;
                     }
-                    return new ExploreStepResult('blackHole', [], $player);
+                    return $this->choiceFor('blackHole', $player);
                 default:
                     $this->dropCurrent();
             }
         }
         return new ExploreStepResult('finished', []);
+    }
+
+    /**
+     * 選択が要る獲得時効果の、選び手ごとの遷移。人は 45・46・47 へ（手番のプレイヤーつき）、AI は resolveAiChoice へ。
+     */
+    private function choiceFor(string $transition, int $player): ExploreStepResult
+    {
+        if (AiSeat::isAi($player)) {
+            $this->resolveAiChoice($transition, $player);
+        }
+        return new ExploreStepResult($transition, [], $player);
+    }
+
+    /**
+     * 【I-33 が差し替える唯一の場所】AI の強制の効果の選択（020 §4-3。107・108・110・136・152・155 など。Q636）。
+     * AI は人の選択の状態（45〜47）に入れず、AI をアクティブにもできない。I-33 の AiEffectPolicy が、
+     * ここで先頭の解決待ちを解決して続ける形に置き換える。それまでは、黙って飛ばさずに止める。
+     *
+     * @param string $transition 人なら向かう遷移（exclude／freeAcquire／blackHole）
+     */
+    private function resolveAiChoice(string $transition, int $playerId): never
+    {
+        throw new \LogicException("I-33: AI forced-effect choice is not implemented yet (transition=$transition, player=$playerId)");
     }
 
     // ---- 107・158（状態 45・51） ----

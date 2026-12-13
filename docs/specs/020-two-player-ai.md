@@ -393,7 +393,7 @@ AI は GAME 状態の中だけで動くので、時間切れ・`giveExtraTime`�
 | 通知 | 内容 |
 | --- | --- |
 | N40 `aiDiceRolled`（新規。全員） | `player_id`（AI）・`player_name`・`die`（1〜6）・`prep_count`・`choice`（`draw`／`stop`）。ログ: 「AI rolls ${die} (${prep_count} cards in rig): ${choice_label}」。出目と準備枚数を文字で出す（ダイスの絵の文字の読み上げ用） |
-| N41 `aiTargetChosen`（新規。全員） | AI の探査の選択の理由。`player_id`・`player_name`・`reason`（`unknown`／`row`／`deckTop`／`none`）・`cost`（その段）・`card`（行のカードのときだけ。探査山札の上は公開前なので載せない）。ログ: 「AI explores the rightmost card in the cost ${cost} row」など。獲得の通知（5A の `cardAcquired`）の前に出す |
+| N41 `aiTargetChosen`（新規。全員） | AI の探査の選択の理由。`player_id`・`player_name`・`reason`（`unknown`／`row`／`deckTop`／`none`）・`cost`（その段）・`card`（行のカードのときだけ。探査山札の上は公開前なので載せない）。ログ: 「AI explores the rightmost card in the cost ${cost} row」など。獲得の通知（5A の `cardAcquired`）の前に出す。ログは「${player_name} explores Unknown」「… explores the rightmost card in the Cost ${cost} row」「… explores the top of the Cost ${cost} supply pile」。`cost` は Unknown のとき 10、`none` のとき `null`。`card` は `row` のときだけ（公開されている Unknown にも付けない）。`none` のときはログの文を空にし、続けて自動パスの通知（5A の `explorePassed`。`auto: true`）を送る【I-32 で決めた】 |
 | N42 `aiOutcome`（新規。全員。終了時） | `ai_fame`・`humans`（`[{player_id, fame}]`）・`both_lost`。ログ: `both_lost` なら「Both players scored less than the AI (${ai_fame} Fame)」、そうでなければ「The AI scored ${ai_fame} Fame」（各人の名声は、直前の `finalScore` のログに出ている）【I-34 で決めた】。各人の `finalScore` の後に送る。結果画面の補足に使う |
 | N43 `aiEffectSkipped`（新規。**送らない案**） | AI が任意の効果を使わないこと自体はログに出さない（人の「使わない」も出さないのと同じ。ログが増えるだけ）【提案】 |
 | 既存の通知 | `player_id`・`player_name` に AI を入れる。`exploreOrderDecided` の `order` に `-1` が入る。`countersUpdate`・`fameUpdate`（人だけに送る）・`finalScore` に AI のぶんが入る。`prepMarked` は AI には送らない |

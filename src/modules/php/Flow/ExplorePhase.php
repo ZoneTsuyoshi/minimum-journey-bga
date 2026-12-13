@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiExplorePolicy;
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -123,7 +125,10 @@ final class ExplorePhase
             'cost_mod' => 0,
         ]);
 
-        return new ExploreStepResult($this->hasUsableOnExplore($playerId) ? 'onExplore' : 'choose', [
+        // AI（2 人用）は手番の初めの行動（42。113・115 は任意）に入らず、状態 70 で動く（020 §6-1、Q636）
+        $transition = AiSeat::isAi($playerId) ? 'aiTurn' : ($this->hasUsableOnExplore($playerId) ? 'onExplore' : 'choose');
+
+        return new ExploreStepResult($transition, [
             new Notification(null, 'exploreTurnStarted', clienttranslate('${player_name} starts the explore turn'), [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),
@@ -410,6 +415,9 @@ final class ExplorePhase
         if ($state === null || $state['player_id'] !== $playerId || $state['explored'] < 1 || $state['additional_done']) {
             return 'done';
         }
+        if (AiSeat::isAi($playerId)) {
+            return 'done'; // AI は任意の効果（012 の追加探査）を使わない（Q636）
+        }
         $has012 = false;
         foreach ($this->activeCards($playerId) as $entry) {
             foreach (CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::Ongoing) ?? [] as $effect) {
@@ -533,6 +541,54 @@ final class ExplorePhase
         $this->acquire->enqueue($card->id, $playerId);
 
         return new ExploreStepResult('acquired', $notifications);
+    }
+
+    /**
+     * 状態 70。AI の探査手番（020 §4-2、Q635）。AiExplorePolicy で 1 枚決め、人と同じ explore() の経路で獲得する。
+     * 決めた理由を N41 aiTargetChosen で先に全員に送る（獲得の通知 cardAcquired の前）。
+     * 探査山札の上を取るときは、N41 にカードを載せない（公開は cardAcquired）。選べるものがなければパス（自動パスの通知）。
+     */
+    public function aiTurn(int $playerId): ExploreStepResult
+    {
+        $choice = AiExplorePolicy::choose($this->targets($playerId));
+        if ($choice === null) {
+            return new ExploreStepResult('passed', [
+                $this->aiTargetNotification($playerId, AiExplorePolicy::REASON_NONE, null, null),
+                $this->passNotification($playerId, true),
+            ]);
+        }
+
+        $card = $choice['reason'] === AiExplorePolicy::REASON_ROW ? $this->cards->get($choice['cardId']) : null;
+        $result = $this->explore($playerId, $choice['source'], $choice['cardId'], $choice['cost']);
+
+        return new ExploreStepResult($result->transition, [
+            $this->aiTargetNotification($playerId, $choice['reason'], $choice['cost'], $card),
+            ...$result->notifications,
+        ]);
+    }
+
+    /**
+     * N41 aiTargetChosen（全員）。card は探査列のカードのときだけ載せる（探査山札の上は公開前）。
+     */
+    private function aiTargetNotification(int $playerId, string $reason, ?int $cost, ?Card $card): Notification
+    {
+        $message = match ($reason) {
+            AiExplorePolicy::REASON_UNKNOWN => clienttranslate('${player_name} explores Unknown'),
+            AiExplorePolicy::REASON_ROW => clienttranslate('${player_name} explores the rightmost card in the Cost ${cost} row'),
+            AiExplorePolicy::REASON_DECK_TOP => clienttranslate('${player_name} explores the top of the Cost ${cost} supply pile'),
+            default => '', // none: 続く自動パスの通知がログに出る
+        };
+        $args = [
+            'player_id' => $playerId,
+            'player_name' => ($this->playerName)($playerId),
+            'reason' => $reason,
+            'cost' => $cost,
+        ];
+        if ($card !== null) {
+            $args['card'] = self::cardView($card);
+        }
+
+        return new Notification(null, 'aiTargetChosen', $message, $args);
     }
 
     /**

@@ -42,6 +42,9 @@ final class StateId
     public const RETURN_REFILL = 53;
     public const FINAL_SCORING = 60;
 
+    /** 2 人用の AI の探査手番（GAME 状態。70〜79 は 2 人用 AI の予約。018 §11-4） */
+    public const EXPLORE_AI_TURN = 70;
+
     /** ゲーム終了（BGA の予約。int で返す。U5） */
     public const GAME_END = 99;
 
