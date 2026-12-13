@@ -12,6 +12,7 @@ use Bga\Games\MinimumJourney\Game;
 /**
  * 次の探査手番のプレイヤーを決める（006 §6.1）。全員終わっていれば帰還フェイズへ。
  * 手番の初めの行動（113・115）が使えるなら 42 を経由する。
+ * 次の手番が AI（2 人用）なら、アクティブなプレイヤーを変えずに 70（ExploreAiTurn）へ。AI は 42 に入らない（020 §6-1）。
  */
 class ExploreTurnStart extends GameState
 {
@@ -25,6 +26,7 @@ class ExploreTurnStart extends GameState
             transitions: [
                 'onExplore' => StateId::EXPLORE_ON_EXPLORE_CHOICE,
                 'choose' => StateId::EXPLORE_CHOOSE,
+                'aiTurn' => StateId::EXPLORE_AI_TURN,
                 'allDone' => StateId::RETURN_AMULET,
             ],
         );
@@ -33,7 +35,7 @@ class ExploreTurnStart extends GameState
     public function onEnteringState(): string
     {
         $result = $this->game->explorePhase->beginTurn();
-        if ($result->playerId !== null) {
+        if ($result->playerId !== null && $result->transition !== 'aiTurn') {
             $this->game->mjChangeActivePlayer($result->playerId);
         }
         $this->game->mjSendNotifications($result->notifications);
