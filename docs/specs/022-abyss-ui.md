@@ -548,6 +548,43 @@ A111 は強弱の同じ面の裏表（航路安全 ⇔ 厄除け。A155 ⇔ A156
 
 文は連結せず、値は `${}`（`ui-conventions.md` §5）。カード名は `${card}`（`cardInfo` の訳済みの名前）。ボタンの文は「選んだカードを〜」の形を 5A の除外と揃える（Banish the selected cards → Dock the selected cards）。
 
+### 8-3b. 実装（I-67）で決まったこと
+
+状態 27 `EffectChoice`（多重アクティブ）の画面のうち、要求の種類 `pick`（カードを選ぶ）と `confirm`（する／しない）を入れた。`assign`・`order` と状態 25・26・28 は I-68。
+
+- **サーバーから届く形**（`States/EffectChoice.php` の `getArgs`、`Flow/EffectRequests.php` の `view`）: 全員に `pending: [{playerId, sourceCardId, sourceCardNo}]`。本人の `args._private` に要求 `{type, source: {id, cardNo}, candidates, min, max, dests, items, optional, prompt}`（BGA が `_private[playerId]` を本人の `_private` にする）。候補は `{id, cardNo, art, zone}`。`zone` は準備場 `prep`・整備場 `dock`（`sideways` つき）・探査列 `row`（`cost` つき）・探査山札の上 `pile`（`id` が -コスト、`cardNo`・`art` は 0）・山札 `deck`・獲得したカード `acquired`・裏向き `facedown`・除外場 `void`。アクションは `actEffectPick(cardIds)`（探査山札の上は -コスト。0 枚は空配列）・`actEffectConfirm(yes)`。仕様書（§13 R-10）と食い違う点はない。
+- **部品の使い分け**: 候補の `zone` がすべて `prep`・`dock`・`row`・`pile` なら、領域の中で直接選ぶ（`enableStockSelection`・`enableRowSelection`・探査山札のクリック）。1 つでも `deck`・`acquired`・`facedown`・`void` があれば、選択パネル（`showPickPanel`）で選び、候補ごとに**場所の札**（`In deck`・`In rig`・`In dock`・`In dock · Sideways`・`Gained`・`Face down`・`In the void`。文字、11 px 以上）を重ねる。整備場から直接選ぶ間は `setDockExpanded(true)`、終わったら畳み直す。選べないカードは `mj-unselectable`。`max` が 1 のときは単一の選択で、領域をまたいでも選びは 1 つだけ。
+- **ボタン**: 確定（選んだ枚数が `max(min, 1)`〜`max` のとき押せる）と、`optional` か `min` が 0 のとき「しない」（0 枚）。`confirm` は「する」「しない」。最大 2 つ。
+- **要求のない人・他の人**: 「Waiting for ${player} to resolve ${card}」（複数なら「Waiting for ${players} to resolve their card effects」）と、発動元のカードの強調。要求の中身は `_private` だけなので、文は `prompt` に依らない。
+- **続きの要求**: 要求の署名（JSON）が変わったら画面を作り直す（`onEnteringState`・`onPlayerActivationChange` のどちらでも）。答えを送ったあとは、その署名を「答え済み」にして待ちの文にする。**Studio で確かめること**: 同じ人が active のまま次の要求が出たとき、新しい `args` で呼ばれるか。呼ばれないと、再読み込みまで待ちの文のまま。
+- **`prompt` と文**（知らないキーは種類ごとの既定: pick は `${you} may resolve ${card}: choose cards`（強制は must）・`Choose the selected cards`・`Do not choose`、confirm は `${you} may resolve ${card}`・`Use the effect`・`Do not use`）:
+
+| `prompt` | 種類 | 文（`${you}` は BGA、`${count}` は最大枚数） | ボタン / しない |
+| --- | --- | --- | --- |
+| `pileDock` | pick | `${you} may dock up to ${count} card(s) from your deck`（強制は `must dock ${count} card(s)`） | Dock the selected cards / Do not dock |
+| `deckDock` | pick | `${you} may dock up to ${count} of your cards` | Dock the selected cards / Do not dock |
+| `deckBanish` | pick | `${you} may banish up to ${count} of your cards`（全部選べるときは `any number of`） | Banish the selected cards / Do not banish |
+| `deckDockOrBanish` | pick | `${you} may choose up to ${count} of your cards to dock or banish` | Choose the selected cards / Do not choose |
+| `voidDock` | pick | `${you} must dock ${count} card(s) from the void` | Dock the selected cards |
+| `searchToTop` | pick | `${you} must choose ${count} card(s) in your deck to put on top` | Put the selected cards on top of your deck |
+| `dockToDeckTop` | pick | `${you} may put 1 card from your dock on top of your deck` | Put the selected card on top of your deck / Do not put |
+| `dockTurn` | pick | `${you} may turn upright cards in your dock sideways` | Turn the selected cards in your dock sideways / Do not turn |
+| `swapDockCard` | pick | `${you} may swap 1 card in your dock with a card of the same Cost in the row` | Swap the selected card / Do not swap |
+| `swapRowCard` | pick | `${you} must choose a card of the same Cost in the row` | Swap with the selected card |
+| `swapBoltDock` | pick | `${you} may dock ${card} and move 1 card from your dock to your rig` | Move the selected card to your rig / Do not swap |
+| `gainToTop` | pick | `${you} must choose a card to gain on top of your deck` | Gain the selected card on top of your deck |
+| `additionalGain` | pick | `${you} must choose another card to gain (${card})` | Gain the selected card |
+| `dockPrevious` | confirm | `${you} may dock the previous card in your rig` | Dock it / Do not dock |
+| `dockGained` | confirm | `${you} may dock the card you gained` | Dock it / Do not dock |
+| `searchConfirm` | confirm | `${you} may search your deck for cards to put on top` | Search / Do not search |
+| `drawTwice` | confirm | `${you} may trigger the On Draw effects of the card you drew twice` | Trigger twice / Do not trigger twice |
+| `swapBoltDrawn` | confirm | `${you} may dock the card you drew and move ${card} to your rig` | Swap / Do not swap |
+| `anomalyBottomRefill` | confirm | `${you} may put the card you drew and ${card} on the bottom of your deck, then refill 1 card` | Put them on the bottom / Do not put |
+
+- **仕様書（§8-3）から変えた点**: (1) ボタンの「Turn the selected cards sideways」は「…in your dock sideways」にした（古い用語の検査が、dock を前置しない sideways を準備失敗の語として検出するため）。(2) 文は `prompt` ごとに 1 つ（枚数で文を変えず、`${count}` と「up to」で出す）。(3) 山札の上を見る `assign`（`peek…`）・効果の順の `order`（`gainOrder`・`drawOrder`・`orderOn…`）・`assignDockOrBanish` は I-68。それまでは「${you} must resolve ${card}」と強調だけで、操作は出ない。
+- **確認用の fixture**: `4p-abyss-select-dock`（§14-1）・`-dock-many`（9 枚が全部並ぶ）・`-rig`（準備場。知らない `prompt` の既定の文）・`-deck`（山札・準備場・整備場・獲得が混ざるパネル）・`-void`・`-gain`（探査列と探査山札の上）・`-confirm`・`-wait`・`-wait-one`。検査は `check-board.mjs` の「ABYSS の効果の選択」。
+- **I-68 が足す所**: `EffectChoice.build` の `switch`（種類）に `assign`・`order` の `build…` を足し、`effectPromptTexts` に `prompt` を足す。選択・ボタン・片付けの部品（`pickDirect`・`pickInPanel`・`send`・`teardown`）は共有する。
+
 ### 8-4. 私的情報の扱い
 
 山札の中身を見る選択（A104・A115・A147・A105・A122・A143）は、**本人にだけ**カードの情報を送る（`_private`。5A の `SimultaneousEffects` と同じ）。他の人のステータスバーは文だけ。整備場・除外場・準備場は公開。021 が漏れない形で送る（R-10）。
