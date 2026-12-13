@@ -168,11 +168,11 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         self::assertSame(CardKey::RunawayTeleportPod->typeId(), 43);
     }
 
-    public function testTheGameInfoOffersTwoToFourPlayers(): void
+    public function testTheGameInfoOffersTwoToSixPlayers(): void
     {
-        // I-36: 通しのテストが通った後に、2 人のテーブルを作れるようにする（020 §8、未確定 No.11 の暫定案）
+        // I-36 で 2 人のテーブルを作れるようにし（020 §8）、I-49 で 5〜6 人も作れるようにした（021 §12-2）
         $info = $this->newGame(2, [])->getGameinfos();
-        self::assertSame([2, 3, 4], $info['players']);
+        self::assertSame([2, 3, 4, 5, 6], $info['players']);
         self::assertSame(3, $info['suggest_player_number']);
         self::assertNull($info['not_recommend_player_number']);
         self::assertFalse($info['losers_not_ranked']);

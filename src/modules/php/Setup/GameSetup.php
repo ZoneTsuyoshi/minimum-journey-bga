@@ -39,11 +39,11 @@ final class GameSetup
     public const OPTION_STRONG_CHARM = 106;
 
     /**
-     * ゲームオプション 103〜105（ABYSS）を読むか。gameoptions.jsonc にまだ定義していない間は読まない（STANDARD だけ。
-     * 定義していない番号を本物のフレームワークで読んだときの挙動が確かめられていないため。021 未確定 No.43）。
-     * テストは true にして、注入した値を読む。オプションを卓に出すタスクで、gameoptions.jsonc の定義と同時に既定を true にする。
+     * ゲームオプション 103〜106（ABYSS）を読むか。I-49 で gameoptions.jsonc に定義したので、既定は true。
+     * false は、オプションの定義が Studio に読み込まれる前の動き（103〜106 を 1 回も読まず、3〜4 人は STANDARD だけ。
+     * 5〜6 人は人数で ABYSS）を確かめるテスト用（021 未確定 No.43・No.45）。
      */
-    public static bool $abyssOptionsDefined = false;
+    public static bool $abyssOptionsDefined = true;
 
     public const CHARM_SAFE_PASSAGE = 1;
     public const CHARM_MISFORTUNE_WARDING = 2;

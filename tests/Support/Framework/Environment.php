@@ -44,7 +44,7 @@ final class Environment
     public static function reset(PdoDatabase $db, array $options, array $seatOrder): void
     {
         self::$db = $db;
-        // テストでは ABYSS のオプション（103〜105）を読む。本番の既定は読まない（GameSetup::$abyssOptionsDefined）
+        // テストでは ABYSS のオプション（103〜106）を読む（GameSetup::$abyssOptionsDefined。既定も true だが、他のテストが false にして戻し忘れても影響しないよう毎回 true にする）
         GameSetup::$abyssOptionsDefined = true;
         FakeOptions::$requested = [];
         self::$options = $options;

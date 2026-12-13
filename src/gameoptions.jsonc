@@ -34,5 +34,71 @@
     },
     "default": 2,
     "level": "additional"
+  },
+
+  // 拡張 ABYSS を入れるか（021 §12-1）。4 人以下のときだけ出す。5〜6 人は人数で ABYSS を使う（サーバーは人数で判定し、この値を読んでも結果は変わらない）。
+  // 値は GameSetup::OPTION_EXPANSION・GameVariant::EXPANSION_ABYSS（2）と一致させる。ゲームに 1 つの major（公式）。
+  // ABYSS はルールが増える拡張なので nobeginner（公式: 初心者に勧めない値に付ける）。隠れたときの文は、103 と 104 の両方を 1 文で説明する
+  "103": {
+    "name": "Expansion",
+    "values": {
+      "1": { "name": "STANDARD only" },
+      "2": { "name": "STANDARD + ABYSS", "tmdisplay": "ABYSS", "nobeginner": true }
+    },
+    "default": 1,
+    "level": "major",
+    "displaycondition": [
+      { "type": "maxplayers", "value": 4 }
+    ],
+    "notdisplayedmessage": "ABYSS and the Cost 10 supply pile are always used with 5 or 6 players."
+  },
+
+  // コスト 10 の探査山札（深淵）を使うか。ABYSS を入れる 4 人以下のときだけ出す（103 = 2 かつ 4 人以下。and）。値は GameVariant::COST10_YES（2）と一致させる。
+  // 隠れたときの文は付けない（STANDARD だけの卓でも隠れるので、5〜6 人向けの文が出ると誤解を招く。5〜6 人の説明は 103 の文がする）。
+  // tmdisplay は既定でない値（No）に付ける（隠れたオプションの既定の tmdisplay が卓の一覧に出るかが未確認なので、既定の値には付けない。021 未確定 No.53）
+  "104": {
+    "name": "Cost 10 supply pile (Abyss)",
+    "values": {
+      "1": { "name": "No", "tmdisplay": "No Cost 10 supply pile" },
+      "2": { "name": "Yes" }
+    },
+    "default": 2,
+    "level": "base",
+    "displaycondition": [
+      { "type": "otheroption", "id": 103, "value": 2 },
+      { "type": "maxplayers", "value": 4 }
+    ],
+    "displayconditionoperand": "and"
+  },
+
+  // 探査カードの選び方。ABYSS を入れるとき（103 = 2）か 5〜6 人のときに出す（or）。値は GameVariant::SELECTION_PREFER_ABYSS（2）と一致させる
+  "105": {
+    "name": "Card selection",
+    "values": {
+      "1": { "name": "From all cards" },
+      "2": { "name": "Prefer ABYSS", "tmdisplay": "ABYSS preferred" }
+    },
+    "default": 1,
+    "level": "base",
+    "displaycondition": [
+      { "type": "otheroption", "id": 103, "value": 2 },
+      { "type": "minplayers", "value": 5 }
+    ],
+    "displayconditionoperand": "or"
+  },
+
+  // 強のお守りの面（016 §7）。5〜6 人のときだけ出す。値は GameVariant::STRONG_FORTUNE（2）と一致させる。
+  // tmdisplay は既定でない値にだけ付ける（4 人以下の卓の一覧に、使わない強のお守りの名前が出ないように。021 未確定 No.53）
+  "106": {
+    "name": "Strong Amulet side",
+    "values": {
+      "1": { "name": "Send-off Charm" },
+      "2": { "name": "Fortune Charm", "tmdisplay": "Fortune Charm" }
+    },
+    "default": 1,
+    "level": "base",
+    "displaycondition": [
+      { "type": "minplayers", "value": 5 }
+    ]
   }
 }

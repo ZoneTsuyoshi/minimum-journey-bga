@@ -720,6 +720,7 @@ AI の領域（020 §6-6・`setupPlayerArea`）にも、人と**同じ整備場�
 | 漂流カードの選び方 | Drift card selection | `From all cards` / `Prefer ABYSS` | `ABYSS preferred` |
 | 強いお守りの面 | Strong Amulet side（5〜6 人のときだけ） | `Send-off Charm` / `Fortune Charm` | カード名のまま |
 
+- **実装（I-49）で決まった名前**: 021 §12-1 の名前を採用した。オプションは 103 `Expansion`（値 `STANDARD only` / `STANDARD + ABYSS`、`tmdisplay` は `ABYSS`）、104 `Cost 10 supply pile (Abyss)`（`No` / `Yes`、`tmdisplay` は `No` のときの `No Cost 10 supply pile`）、105 `Card selection`（`From all cards` / `Prefer ABYSS`、`tmdisplay` は `ABYSS preferred`）、106 `Strong Amulet side`（`Send-off Charm` / `Fortune Charm`、`tmdisplay` は `Fortune Charm` だけ）。上の表との違いは、105 の表示名が `Drift card selection` ではなく `Card selection`、104 の表示名に `(Abyss)` がつくこと、`tmdisplay` を既定でない値にだけ付けたこと（隠れたオプションの既定の文が卓の一覧に出るかが未確認のため。021 §12-3・未確定 No.53）。`notdisplayedmessage` は 103 に 1 文だけ（「ABYSS and the Cost 10 supply pile are always used with 5 or 6 players.」。下の案のとおり）。103 = 2 には `nobeginner` を付けた（021 未確定 No.52）。
 - 5〜6 人のときの拡張・コスト 10 は自動で入る（作者回答 2026-12-12）。表示の `notdisplayedmessage` の文は「ABYSS and the Cost 10 supply pile are always used with 5–6 players.」を案とする（021 が確定）。
 - 値の名前に「ABYSS」などの拡張の名前を使う。BGA の `tmdisplay` に載る文なので、`terms.md` の語に合わせる。
 - 画面は、これらの**オプションの値を直接読まず**、021 が `gamedatas` に出す設定（R-01）から決める（オプションの値の番号に依存しない）。

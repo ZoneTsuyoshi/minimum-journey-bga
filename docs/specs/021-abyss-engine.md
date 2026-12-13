@@ -818,10 +818,10 @@ I-46 の後半。ABYSS・コスト 10 の準備と、ゲームオプション 10
 
 | ID | 名前 | 値 | `displaycondition` | 既定 | 備考 |
 | --- | --- | --- | --- | --- | --- |
-| 103 | Expansion | 1 = STANDARD only、2 = STANDARD + ABYSS | `maxplayers: 4`。5〜6 人は隠し、`notdisplayedmessage`: 「ABYSS is always used with 5 or 6 players.」 | 1 | `level: major`【提案】。サーバーは 5〜6 人のとき値によらず ABYSS を入れる |
-| 104 | Cost 10 supply pile (Abyss) | 1 = No、2 = Yes | `otheroption`（103 = 2）と `maxplayers: 4`（`and`）。5〜6 人は隠し、`notdisplayedmessage`: 「The Cost 10 pile is always used with 5 or 6 players.」 | 2 | 【提案】既定 Yes（ABYSS の核。未確定 No.10）。ABYSS を入れないときは隠れる |
-| 105 | Card selection | 1 = From all cards、2 = Prefer ABYSS | `otheroption`（103 = 2）か `minplayers`（5, 6）（`displayconditionoperand: or`） | 1 | 016 No.17 の回答（既定は「全部から」） |
-| 106 | Strong Amulet side | 1 = Send-off Charm（門出のお守り）、2 = Fortune Charm（招福のお守り） | `minplayers`: [5, 6] | 1 | 016 §7 の【提案】（既定は門出） |
+| 103 | Expansion | 1 = STANDARD only、2 = STANDARD + ABYSS（`tmdisplay`: `ABYSS`、`nobeginner`） | `maxplayers: 4`。5〜6 人は隠し、`notdisplayedmessage`: 「ABYSS and the Cost 10 supply pile are always used with 5 or 6 players.」 | 1 | `level: major`【提案】。サーバーは 5〜6 人のとき値によらず ABYSS を入れる |
+| 104 | Cost 10 supply pile (Abyss) | 1 = No（`tmdisplay`: `No Cost 10 supply pile`）、2 = Yes | `otheroption`（103 = 2）と `maxplayers: 4`（`and`）。隠れたときの文は付けない（I-49。§12-3） | 2 | 【提案】既定 Yes（ABYSS の核。未確定 No.10）。ABYSS を入れないときは隠れる |
+| 105 | Card selection | 1 = From all cards、2 = Prefer ABYSS（`tmdisplay`: `ABYSS preferred`） | `otheroption`（103 = 2）か `minplayers: 5`（`displayconditionoperand: or`） | 1 | 016 No.17 の回答（既定は「全部から」） |
+| 106 | Strong Amulet side | 1 = Send-off Charm（門出のお守り）、2 = Fortune Charm（招福のお守り。`tmdisplay`: `Fortune Charm`） | `minplayers: 5` | 1 | 016 §7 の【提案】（既定は門出） |
 
 - 既存の 100（弱のお守りの面）・101（名声の合計の表示）・102（自分の山札の一覧）は変えない。名前は 5A のまま（100 は `Amulet side`）。
 - 値の ID・名前は一度公開したら変えない（公式: ID は変えない。**値の ID を後から変えてよいかは書かれていない**【未確認】ので、値は最初から決めた形にする）。
@@ -832,7 +832,7 @@ I-46 の後半。ABYSS・コスト 10 の準備と、ゲームオプション 10
 
 | 項目 | 変更 |
 | --- | --- |
-| `players` | `[2, 3, 4]` → `[2, 3, 4, 5, 6]`。**公式のページに説明がない**【未確認】ので、Studio で 5・6 人のテーブルが作れること・Elo の扱いを実機で確かめる（作者の作業）。**最後の PR（I-49）で変える**（§15-3） |
+| `players` | `[2, 3, 4]` → `[2, 3, 4, 5, 6]`。**公式のページに説明がない**【未確認】ので、Studio で 5・6 人のテーブルが作れること・Elo の扱いを実機で確かめる（作者の作業）。**最後の PR（I-49）で変えた**（§12-3） |
 | `suggest_player_number` | 現状 `3`。変えない（暫定。未確定 No.12） |
 | `not_recommend_player_number` | 現状 `null`。変えない |
 | `tie_breaker_description` | 「Unknown gained; then fewer Laniakea, Virgo Cluster, Milky Way and Solar System cards owned, in this order」→ 「Unknown gained; then fewer Abyss, Laniakea, Virgo, Milky Way and Solar System cards owned, in this order」。用語（Virgo Cluster → Virgo）の揃え直しは 019 の I-27 の方針に従う |
@@ -840,6 +840,22 @@ I-46 の後半。ABYSS・コスト 10 の準備と、ゲームオプション 10
 | `player_colors` | 12 色で足りる。変えない |
 | `losers_not_ranked`・`is_coop` | 変えない |
 | ルール概要（`docs/publishing/rules-summary.md`） | ABYSS・5〜6 人を足す（I-48） |
+
+#### 12-3. 実装（I-49）で決まったこと
+
+卓（BGA Studio）から ABYSS と 5〜6 人を選べるようにした。
+
+- **公式で確かめた書式**（新しいサイト。確認日 2026-12-14）: [Table options](https://doc.studio.boardgamearena.com/framework-documentation/back-end/table-options/)（`level` は `base`（既定）・`major`（ゲームに 1 つ。上部の専用の見せ方）・`additional`（既定で隠す））、`displaycondition` は条件の配列で、型は `minplayers`（値は数か、飛び飛びの人数の配列）・`maxplayers`・`otheroption`（`id`・`value`。値は数か配列）・`otheroptionisnot`、`displayconditionoperand` は `and`（既定）か `or`、`notdisplayedmessage` は条件で隠れたときにドロップダウンの代わりに出る文、`tmdisplay` はロビーの卓の説明。ゲーム情報は [Game meta-information](https://doc.studio.boardgamearena.com/framework-documentation/back-end/game-meta-information/)。
+- **§12-1 の表のとおりにした点**: 103〜106 の名前・値・既定。103 は `level: major`、104〜106 は `base`。103 は `maxplayers: 4`、104 は `otheroption`（103 = 2）と `maxplayers: 4`（`and`）、105 は `otheroption`（103 = 2）と `minplayers: 5`（`or`）、106 は `minplayers: 5`。値の番号はサーバー（`GameSetup::OPTION_*`・`GameVariant`）と一致する（テスト `GameOptionsDefinitionTest`）。
+- **§12-1 の表から変えた点**: `minplayers` の値を `[5, 6]` ではなく `5`（「5 人以上」）にした。公式は、配列は「飛び飛びの人数のとき」と説明している。このゲームは最大 6 人なので `5` で同じ意味になり、配列の意味（「どれか」か「以上」か）に頼らずに済む。ほかに、メインエージェントが公式のページを読み直して、次の 3 点を変えた（§12-1 の表も実装に合わせて直した）。
+  - **隠れたときの文は 103 だけ**にし、文を「ABYSS and the Cost 10 supply pile are always used with 5 or 6 players.」（022 §11 の案）にした。104 の文は付けない。理由: `notdisplayedmessage` は条件で隠れたとき**いつも**出る。104 は「103 = 1（STANDARD だけ）の 4 人以下の卓」でも隠れるので、そこに「5〜6 人ではいつも使う」という文が出ると誤解を招く。
+  - **`tmdisplay`（卓の一覧の文）は、既定でない値にだけ**付けた（103 = 2 `ABYSS`、104 = 1 `No Cost 10 supply pile`、105 = 2 `ABYSS preferred`、106 = 2 `Fortune Charm`）。理由: 104 の既定は Yes、106 の既定は門出で、どちらも卓によっては隠れる。隠れたオプションの既定の値の `tmdisplay` が卓の一覧に出るかは公式に書かれていない（未確定 No.53）。出る場合、STANDARD だけの卓に「Cost 10 supply pile」、3 人の卓に「Send-off Charm」が出てしまう。既定の値に付けなければ、どちらの挙動でも誤った文は出ない。公式も「On／Off の変種は、有効のときに変種の名前、無効（既定）のときは空」と書く。
+  - **103 = 2（STANDARD + ABYSS）に `nobeginner: true`** を付けた。理由: 公式は `nobeginner` を「初心者に勧めない値。拡張やルールを変える変種など」に付けると書く（未確定 No.52）。
+- **公式で確かめた、そのほかの点**: `major` のオプションはゲームに 1 つだけで、値の名前は「Enabled／Disabled」ではなく中身が分かる名前にする（公式の良い例が `Expansion`: `Base game`／拡張の名前）。`default` は基本のゲームの値にする（拡張を既定で有効にしない）。103 の既定 1 はこれに合う。値が 2 つで、名前が yes／no・on／off・enabled／disabled の組なら、ドロップダウンではなくチェックボックスで出る（104 が該当する）。
+- **切り替え**: `GameSetup::$abyssOptionsDefined` の既定を `true` にした（仕組みと `mjOptionOrNull` の守りは残す）。`Game::mjGameOptions` の呼び出しは `setupNewGame` の 1 か所だけ（進行中の卓は読まない）なので、定義が読み込まれる前に作られた卓は影響を受けない。
+- **`gameinfos.jsonc`**: `players` を `[2, 3, 4, 5, 6]` にした。`suggest_player_number`（3）ほかは変えない。公式のページは `players` 自体を説明しておらず、人数に関する項目は `suggest_player_number`（Elo の K 係数は人数倍で、この値で頭打ち）と `not_recommend_player_number` だけ。
+- **作者が Studio で行う作業**: (1) Manage game の「Reload game options configuration」と「Reload game informations」で、読み込みのエラーがないことを確かめる。(2) 2・4・5・6 人の卓の作成画面で、103〜106 の出し分けが表のとおりか（4 人以下: 103 が出て、103 = 2 のとき 104・105 が出る。106 は出ない。5〜6 人: 103 は文だけ、104 は出ない、105・106 が出る）と、卓の一覧の文（STANDARD だけの卓に ABYSS の文が出ない）を確かめる。(3) 5・6 人の卓が作れる・自動ロビーが 3 人から始まることを確かめる。(4) `major` の 103 の見え方（未確定 No.50）。
+- **確かめていないこと**: 未確定 No.48〜53（混ぜた `and`/`or`・隠れた値の評価と読み取り・`major` が隠れるときの見え方・Elo とロビー・`nobeginner`・隠れたオプションの `tmdisplay`）。実機（Studio）でしか確かめられない。
 
 ### 13. 状態遷移・データモデル・通知・統計・`getAllDatas`
 
@@ -1032,7 +1048,7 @@ ABYSS の通しのテスト（`tests/Integration/AbyssPlaythroughTest.php`）と
 | I-46 | **セットアップ・オプション・終了・同点**: `GameSetup`（ABYSS・コスト 10・選び方 2 通り・Unknown II／III）、オプション 103〜105、終了条件（コスト 10）、`aux` の符号化、`end_reason`、統計 38〜40、`tie_breaker_description`、進行度。**これを `main` に入れた時点で、2〜4 人・2 人（AI）の ABYSS が選べる** | I-44a〜c・I-45・**022 の UI** | — |
 | I-47 | **5〜6 人**: `SUPPORTED_PLAYER_COUNTS = [3, 4, 5, 6]`、お守り（強）のセットアップ・オプション 106・（弱）が（強）の左隣・ゾンビ・5〜6 人の通し | I-46 | — |
 | I-48 | **テスト・文書**: `AbyssPlaythroughTest`（§14-1）、裁定の対応表（ABYSS の節）、ルール概要（`docs/publishing/rules-summary.md`）、チュートリアルは変えない。**実装済み（I-48。§14-3）** | I-47 | — |
-| I-49 | **`gameinfos.jsonc` の `players` を `[2, 3, 4, 5, 6]` に**。作者が Studio で確認（§12-2） | I-48 | — |
+| I-49 | **`gameinfos.jsonc` の `players` を `[2, 3, 4, 5, 6]` に**、`gameoptions.jsonc` に 103〜106 を定義、`GameSetup::$abyssOptionsDefined` の既定を true に。作者が Studio で確認（§12-2・§12-3）。**実装済み**（§12-3） | I-48 | — |
 
 並列: I-44a・I-44b・I-44c は I-43（c は I-42）の後に、触るファイルが分かれる（ドロー時／探査・獲得／探査力・名声）ので並列にできる。I-44a と I-44b は `AiEffectPolicy`・`EffectRunner` を共用するので、`EffectRunner` の形（I-43）を先に固める。**いちばん重い所**: I-43（`EffectRunner`・状態 27。多重アクティブの `_private`・再読み込み・入れ子）と I-45（帰還: R9・順の選択・縦横・シャッフル後・2 枚のお守り）。**危ない所**: I-44a の `DrawResolver`（1,236 行）への挿入（`switch` の待ちと、優先度 5 に A152 の行）と、I-41 の `EXPLORE_COSTS` の 9 か所の置き換え（STANDARD のゲームを壊さないことの確認）。
 
@@ -1203,11 +1219,17 @@ ABYSS の通しのテスト（`tests/Integration/AbyssPlaythroughTest.php`）と
 | 40 | シャッフルの後に山札の上に置くカードが同じ人に 2 枚以上あるとき、置く順の選択に 143（先駆者の道標）も含めるか。既定の順は（I-45b で分かった。Q359 は「好きな順」で、143 と A148 を分けない） | **含める**。既定の順（ゾンビ・AI）は 143 → A148（A148 が一番上）。理由: Q359 は帰還のシャッフルの後に山札の上に置く効果すべてに「好きな順」と書く。確認できる場所: Q359・Q084 | 未回答 |
 | 41 | `gameinfos.jsonc` の `tie_breaker_description` の「Virgo Cluster」を、§12-2 の「Virgo」に替えるか（I-46a で分かった。`terms.md` は文言を Virgo Cluster と決めている） | **Virgo Cluster のまま**。理由: `terms.md` が決定済み（018 N-8 の「Virgo」は `terms.csv` と食い違い、文言は `terms.csv` に従うと書かれている）。確認できる場所: `docs/publishing/terms.md`（おとめ座銀河団の行と 100 行目の注） | 未回答 |
 | 42 | 統計 38 `cards_docked` の数え方（I-46a で分かった。§13-4 は「整備したカードの数（帰還整備を含む）」だけ） | 通知 `cardDocked` の `cards` の枚数（付加カードも別の 1 枚）。整備場の中で最後尾へ動くだけのもの（`from` = `dock`）と、AI の席は数えない。確認できる場所: §13-4、`DockService::dock` | 未回答 |
-| 43 | 本物のフレームワークで、`gameoptions.jsonc` に定義していない番号のオプション（103〜105）を `tableOptions->get` で読むと、何が返るか・例外になるか・致命的エラーになるか（I-46b で分かった。公式のページに書かれていない） | **既定では読まない**（`GameSetup::$abyssOptionsDefined` = false。STANDARD だけ）。理由: I-46b は `gameoptions.jsonc` を変えず、`main` は Studio に同期されるので、読んだ瞬間に新規の卓の準備が落ちる危険を避ける。オプションを卓に出すタスクで、定義と同時に既定を true にする（その前に、Studio で挙動を確かめられるとよい。作者の作業）。確認できる場所: `Game::mjGameOptions`、§7-5 | 未回答 |
+| 43 | 本物のフレームワークで、`gameoptions.jsonc` に定義していない番号のオプション（103〜105）を `tableOptions->get` で読むと、何が返るか・例外になるか・致命的エラーになるか（I-46b で分かった。公式のページに書かれていない） | **既定では読まない**（`GameSetup::$abyssOptionsDefined` = false。STANDARD だけ）。理由: I-46b は `gameoptions.jsonc` を変えず、`main` は Studio に同期されるので、読んだ瞬間に新規の卓の準備が落ちる危険を避ける。オプションを卓に出すタスクで、定義と同時に既定を true にする（その前に、Studio で挙動を確かめられるとよい。作者の作業）。確認できる場所: `Game::mjGameOptions`、§7-5。**追記（I-49）**: 103〜106 を `gameoptions.jsonc` に定義し、既定を true にした（§12-3）。この未確認の挙動に当たるのは、**定義が Studio に読み込まれる前に作られた卓**だけ（`mjOptionOrNull` の `\Throwable` の守りで STANDARD にする）。 | 未回答 |
 | 44 | 103 が 2（ABYSS）で 104（コスト 10）・105（選び方）の値が `null` のとき（`gameoptions.jsonc` の定義に不備がある場合だけ起きる。I-46b で分かった） | **104 は既定の Yes（コスト 10 あり）、105 は既定の「全部から」として扱う**。理由: §12-1 の表の既定がそうなっている。「コスト 10 なし」を既定にする案もあるが、ABYSS の核（016 §4-5）を外すので採らない。確認できる場所: `GameVariant::fromOptions`、§12-1 | 未回答 |
 | 45 | 切り替え（`GameSetup::$abyssOptionsDefined`）が false の間の、5〜6 人のゲームの 105（選び方）・106（（強）の面）（I-47 で分かった） | **読まず、既定（全部から・門出 A155）**。5〜6 人は人数で ABYSS・コスト 10 になる。理由: 未定義のオプション番号を本物のフレームワークで読んだときの挙動が未確認（No.43）。確認できる場所: `Game::mjGameOptions`、§8-5 | 未回答 |
 | 46 | 準備フェイズに獲得した ABYSS のカード（A133 など）が、山札の上・裏向きにある自分自身を源に山札の ID を付け替えたときの扱い（I-47 で分かった。上の「見つけて直した不具合」） | **源のカードの ID は付け替えない**。理由: 続きの効果が古い ID を指して止まるのを防ぐ。源は公開されたカードなので隠す意味がない。確認できる場所: `DisposeEffects::hideDeckIds`、§8-5 | 未回答 |
 | 47 | 探査場の安い山札（コスト 2〜8）が尽きた後、残りのカード（コスト 10・Unknown）のコストに誰の探査出力も届かない状態が続くと、ゲームが終わらない（I-48 の通しのテストで、無作為な操作が自分のデッキを 20 枚除外した局面で分かった。§14-3） | **ルールを変えず、何もしない**（ラウンドの上限などは足さない）。理由: ルールどおりの動きで、エンジンは止まっていない（ラウンドは進む）。実際のゲームでは、山札が尽きるほどカードを獲得した人のデッキは探査出力 10 に届く。届かなくなるのは、獲得したカードを自分で除外し続けた場合だけ。確認できる場所: `tests/Integration/AbyssPlaythroughTest.php` の `MAX_ROUNDS`、§14-3 | 未回答 |
+| 48 | `displayconditionoperand` は、1 つのオプションの条件全部に `and` か `or` のどちらか 1 つだけ（I-49 で分かった。公式の table-options）。104 の「103 = 2 **かつ** 4 人以下」と 105 の「103 = 2 **または** 5 人以上」はそれぞれ 1 種類の演算子で書けたが、**`and` と `or` を混ぜた条件が書けるか**は書かれていない | 混ぜない（実装は混ぜていない）。理由: 公式の書式で足りた。確認できる場所: `src/gameoptions.jsonc` の 104・105、§12-3 | 未回答 |
+| 49 | 5〜6 人で隠れた 103・104 の値を、`otheroption` の条件（105 の `103 = 2`）が**どう評価するか**・サーバーが `tableOptions->get(103)` で読むと**何が返るか**（I-49 で分かった。公式に書かれていない） | 105 は `minplayers: 5`（`or`）でも出すので、103 の評価によらず 5〜6 人で出る。サーバーは 5〜6 人のとき 103・104 の値によらず人数で判定する（`GameVariant::fromOptions`）ので、何が返っても動きは変わらない。確認できる場所: §12-3、`GameVariant::fromOptions` | 未回答 |
+| 50 | `level: major` の 103 が、5〜6 人で隠れる（`notdisplayedmessage` の文だけが出る）ときの、公式の見せ方（上部の専用の見せ方・画像・値の carousel）が崩れないか。値ごとの画像は Game metadata manager で設定する（alpha 以降にだけある。Studio で試せない）（I-49 で分かった） | `major` のまま（No.10 の案）。崩れる・不自然なら `base` に戻す（サーバーに影響しない）。確認できる場所: 公式 table-options の「About major options」、§12-3 | 未回答 |
+| 51 | `players` を `[2, 3, 4, 5, 6]` にしたときの Elo・Studio のロビーの動き（人数ごとの推奨・自動ロビー）。公式の game-meta-information に `players` 自体の説明がない（I-49 で分かった。No.12 の続き） | `suggest_player_number: 3` のまま。作者が Studio で 5・6 人の卓が作れること・自動ロビーが 3 人から始まることを確かめる。確認できる場所: 公式 game-meta-information の「Recommended player counts」「Automatic lobby」 | 未回答 |
+| 52 | 103 = 2（STANDARD + ABYSS）に `nobeginner: true`（初心者に勧めない値の印）を付けるか（I-49 で分かった。021 §12-1 には無かった） | **付ける**。理由: 公式の table-options が、拡張やルールを変える値に付けると書いている。BGA の審査で指摘されうる点を先に合わせる。外すのは 1 語を消すだけで、サーバーに影響しない。5〜6 人は 103 が隠れるので、この印は関係しない。確認できる場所: `src/gameoptions.jsonc` の 103、§12-3 | 未回答 |
+| 53 | 条件で隠れたオプションの、既定の値の `tmdisplay` が、卓の一覧（ロビー）に出るか（I-49 で分かった。公式に書かれていない） | **既定の値には `tmdisplay` を付けない**（104 は No に `No Cost 10 supply pile`、106 は招福に `Fortune Charm` だけ）。理由: どちらの挙動でも誤った文が出ない。結果として、ABYSS + コスト 10 ありの卓は一覧に「ABYSS」とだけ出て、5〜6 人の卓は ABYSS・コスト 10 の文が出ない（人数で決まるため）。作者が「Cost 10 supply pile」「Send-off Charm」も一覧に出したい場合は、Studio で隠れたオプションの挙動を確かめてから付ける。確認できる場所: `src/gameoptions.jsonc` の 104・106、§12-3、テスト `GameOptionsDefinitionTest::testTheLobbyTextIsOnlyOnNonDefaultValuesOfTheNewOptions` | 未回答 |
 
 ## 受け入れ条件
 

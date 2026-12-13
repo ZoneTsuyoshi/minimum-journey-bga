@@ -188,7 +188,7 @@ class Game extends \Bga\GameFramework\Table
     public function mjGameOptions(int $playerCount): GameVariant
     {
         if (!GameSetup::$abyssOptionsDefined) {
-            // 103〜106 を gameoptions.jsonc に定義するまでは、番号を読まない（未確定 No.43）。3〜4 人（2 人 + AI）は STANDARD だけ。
+            // 切り替えが false（定義の読み込み前の動きを確かめるテスト用）の間は、103〜106 を読まない（未確定 No.43）。3〜4 人（2 人 + AI）は STANDARD だけ。
             // 5〜6 人は人数で ABYSS・コスト 10 が決まるので、オプションの値なし（既定の選び方・既定の（強）の面）で ABYSS になる
             return $playerCount >= GameVariant::ALWAYS_ABYSS_FROM
                 ? GameVariant::fromOptions($playerCount, null, null, null, null)
@@ -204,7 +204,7 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /**
-     * ゲームオプションの値。**gameoptions.jsonc にまだ定義していない番号**（103〜105 は I-46b の時点では定義しない）を
+     * ゲームオプションの値。**gameoptions.jsonc に定義されていない番号**（I-49 で 103〜106 を定義した。定義が読み込まれる前に作られた卓だけが該当する）を
      * 本物のフレームワークが読んだときの挙動は公式のページに書かれていない【未確認】ので、例外になったら null（値なし）にする。
      */
     private function mjOptionOrNull(int $optionId): ?int
