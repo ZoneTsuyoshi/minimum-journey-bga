@@ -110,6 +110,33 @@ final class GlobalValues
         $this->globals->set('prep_selectors', $value);
     }
 
+    /**
+     * AI の直前のダイス（再読み込みで復元する。getAllDatas の ai.lastRoll。020 §6-7）。振っていなければ null。
+     * 次に振るまで残す（ラウンドの初期化では消さない）。
+     *
+     * @return array{die: int, prep_count: int, choice: string}|null
+     */
+    public function aiLastRoll(): ?array
+    {
+        $v = $this->globals->get('ai_last_roll');
+        if (!is_array($v)) {
+            return null;
+        }
+        return [
+            'die' => (int) ($v['die'] ?? 0),
+            'prep_count' => (int) ($v['prep_count'] ?? 0),
+            'choice' => (string) ($v['choice'] ?? ''),
+        ];
+    }
+
+    /**
+     * @param array{die: int, prep_count: int, choice: string}|null $value
+     */
+    public function setAiLastRoll(?array $value): void
+    {
+        $this->globals->set('ai_last_roll', $value);
+    }
+
     public function prepLatePlayer(): ?int
     {
         return $this->nullableInt('prep_late_player');

@@ -343,7 +343,7 @@ AI のデッキに入りうるカードは、初期カード（国旗 101・乗�
 | --- | --- |
 | 20 `PrepStepStart` | AI を含めて分類する。人の選択者（`prep_selectors`）に AI を入れない。人が全員強制・準備終了なら `skipToLock` のまま |
 | 21〜23 | 変更なし（AI は参加しない） |
-| 24 `PrepReveal` | `PrepPhase::reveal` の先頭で AI の選択を決める（§3-2。強制・準備終了・山札 0 枚のときはダイスなし。そうでなければ出目を振る）。人の選択と AI の選択を同じ開示として扱う（`choiceRevealed` などは AI の ID でも送る）。AI の `prep_choice` の記録は `playerextra` |
+| 24 `PrepReveal` | `PrepPhase::reveal` の先頭で AI の選択を決める（§3-2。強制・準備終了・山札 0 枚のときはダイスなし。そうでなければ出目を振る）。N40 は `choiceRevealed` の前に送る。時間停止装置（150）の後選びの人がいる回は、後選びの人と、いま振った AI のぶんだけを開示する（強制で決まっていた AI の選択は、ほかの人と同じく状態 22 で開示済み）。150 の記録が AI を指していても後選びにはせず、ふつうにダイスを振る（AI はもともと人の後に決める）【I-31 で決めた】。人の選択と AI の選択を同じ開示として扱う（`choiceRevealed` などは AI の ID でも送る）。AI の `prep_choice` の記録は `playerextra` |
 | 30〜35 | AI の行の待ちを、アクティブにせず AI の動き（§4）で解決する。31（暴走転送ポッド）の対象から AI を外す |
 | 40 `ExploreStart` | 変更なし |
 | 41 `ExploreTurnStart` | 次の手番が AI なら `changeActivePlayer` せず、新しい遷移 `aiTurn` → 状態 70。AI は手番の初めの行動（42）に入らない（STANDARD の手番の初めの行動 113・115 は任意） |
@@ -422,7 +422,7 @@ JS の変更点: `getFormattedPlayerName`・`playerPanels.getElement`・`getCurr
 
 | 項目 | 内容 |
 | --- | --- |
-| `getAllDatas` | `players` に AI を足す（`{id: -1, name, color, score}`）。`playerOrder` は `[人 1, 人 2, -1]`。`BoardView` は席順で回すので AI のぶんの盤面（準備場・獲得・山札の枚数など）が自動で入る。`charm.holder`・`exploreOrder`・`lockedCard.playerId`・`void[].by` に `-1` が入りうる。`finalDecks`・`finalSummaries` に AI を含める。`ai: { lastRoll }`（直前の出目。再読み込みで復元）を足す |
+| `getAllDatas` | `players` に AI を足す（`{id: -1, name, color, score}`）。`playerOrder` は `[人 1, 人 2, -1]`。`BoardView` は席順で回すので AI のぶんの盤面（準備場・獲得・山札の枚数など）が自動で入る。`charm.holder`・`exploreOrder`・`lockedCard.playerId`・`void[].by` に `-1` が入りうる。`finalDecks`・`finalSummaries` に AI を含める。`ai: { lastRoll }`（直前の出目。再読み込みで復元）を足す。`lastRoll` は `{die, prep_count, choice}`（N40 と同じ名前。`choice` は `draw`／`stop`）で、まだ振っていなければ `null`。グローバル値 `ai_last_roll` に持ち、次に振るまで残す（ラウンドの初めには消さない）【I-31 で決めた】 |
 | 進行度 | 変更なし（探査山札の消費で測る） |
 | 統計 | **人のプレイヤー統計は変えない**（ID 20〜37）。AI のぶんは**テーブル統計**に新しい ID で足す【提案】: 15 `ai_fame`（int）・16 `humans_lost_to_ai`（bool）・17 `ai_cards_acquired`（int）・18 `ai_charm_rounds`（int）・19 `ai_unknown_acquired`（bool）。人が 2 人のときだけ初期化する（公式: 変種だけの統計はその変種のときだけ）。既存のテーブル統計 10〜14 の意味は変えない。ID 15〜19 は 007 が予約した範囲（10〜19）の空きで、**公開後は変えない**（作者の了承が要る。未確定 No.13）。`first_turn_count`（手番の最初）・`charm_rounds` は人のぶんだけ数える。`solo_draw_rounds`（1 人だけドローした回）は AI を含む席でのドローを数える |
 

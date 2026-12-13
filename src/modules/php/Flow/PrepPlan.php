@@ -21,12 +21,14 @@ final class PrepPlan
      * @param array<int, string> $reasons 確定の理由（$fixed と同じキー）
      * @param list<int> $needChoice 21 で選ぶプレイヤー（席順）
      * @param int|null $late 049 の後選びのプレイヤー
+     * @param bool $aiRoll AI が自分で選ぶ（強制でも準備終了でも山札 0 枚でもない）か。開示（24）の中でダイスを振る（020 §3-2）
      */
     public function __construct(
         public readonly array $fixed,
         public readonly array $reasons,
         public readonly array $needChoice,
         public readonly ?int $late,
+        public readonly bool $aiRoll = false,
     ) {
     }
 

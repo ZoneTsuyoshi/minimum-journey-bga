@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiDice;
 use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
@@ -23,9 +24,12 @@ final class PrepPhase
     /** @var callable(int): string */
     private $playerName;
     private readonly ExploreOutputCalculator $calculator;
+    /** @var callable(int, int): int */
+    private $rand;
 
     /**
      * @param callable(int): string $playerName プレイヤー名の取得
+     * @param callable(int, int): int|null $rand AI のダイスの乱数（両端を含む）。null なら bga_rand。席順に AI がいないとき（3〜4 人）は呼ばない
      */
     public function __construct(
         private readonly CardRepository $cards,
@@ -33,8 +37,10 @@ final class PrepPhase
         private readonly GlobalValues $globals,
         callable $playerName,
         ?ExploreOutputCalculator $calculator = null,
+        ?callable $rand = null,
     ) {
         $this->playerName = $playerName;
+        $this->rand = $rand ?? static fn(int $min, int $max): int => bga_rand($min, $max);
         $this->calculator = $calculator ?? new ExploreOutputCalculator($cards, $globals);
     }
 
@@ -56,7 +62,7 @@ final class PrepPhase
         foreach ($plan->fixed as $playerId => $choice) {
             $this->players->setPrepChoice($playerId, $choice);
         }
-        // 選択者は人だけ（AI は多重アクティブにできない。AI の準備のダイスは I-31。020 §5-2・§6-1）
+        // 選択者は人だけ（AI は多重アクティブにできない。AI の選択は開示（24）でダイスを振って決める。020 §3-2・§5-2・§6-1）
         $this->globals->setPrepSelectors(AiSeat::humans($plan->needChoice));
         $this->globals->setPrepLatePlayer($plan->late);
         $this->globals->setPrepReasons($plan->reasons);
@@ -175,13 +181,22 @@ final class PrepPhase
      */
     public function reveal(array $seatOrder): PrepStepResult
     {
+        // 人の選択がすべて確定した後（150 の後選びも済んだ後。未確定 No.5 (a)）に、AI のダイスを振って選択を決める（020 §3-2）
+        $rolled = $this->aiNeedsRoll($seatOrder) ? $this->rollAi() : null;
+
         $choices = $this->choices($seatOrder);
         $plan = PrepClassifier::reveal($seatOrder, $choices, $this->deckCounts($seatOrder));
 
-        // 049 の後選びがいたときは、他の人の分を 22 で公開済み。その人の分だけ送る
+        // 049 の後選びがいたときは、他の人の分を 22 で公開済み。その人の分（と、いまダイスで決めた AI の分）だけ送る
         $late = $this->globals->prepLatePlayer();
-        $toReveal = $late === null ? $this->participants($seatOrder) : [$late];
-        $notifications = $this->choiceNotifications($toReveal);
+        $toReveal = $late === null
+            ? $this->participants($seatOrder)
+            : array_values(array_filter(
+                $seatOrder,
+                static fn(int $id): bool => $id === $late || ($rolled !== null && AiSeat::isAi($id)),
+            ));
+        $notifications = $rolled === null ? [] : [$rolled];
+        array_push($notifications, ...$this->choiceNotifications($toReveal));
         $this->globals->setPrepLatePlayer(null);
 
         $drawn = [];
@@ -233,6 +248,48 @@ final class PrepPhase
         $notifications[] = $this->counters($plan->drawers, $plan->stoppers);
 
         return new PrepStepResult($plan->transition, $notifications, false, $drawn);
+    }
+
+    /**
+     * AI がダイスで選ぶ回か。席順に AI がいて、選択が未確定（強制されていない）、準備終了しておらず、山札がある。
+     * 強制（154・128・132）・準備終了・山札 0 枚のときは、状態 20 が選択を書いている（または準備終了）のでダイスを振らない（強制が先）。
+     *
+     * @param list<int> $seatOrder
+     */
+    private function aiNeedsRoll(array $seatOrder): bool
+    {
+        return in_array(AiSeat::ID, $seatOrder, true)
+            && $this->players->prepChoice(AiSeat::ID) === null
+            && !$this->players->prepFinished(AiSeat::ID)
+            && $this->cards->count(Zone::Deck, AiSeat::ID) > 0;
+    }
+
+    /**
+     * AI のダイスを振り（サーバーの乱数）、出目が準備枚数より大きければドロー、そうでなければストップ（Q634）。
+     * 選択を書き、直前の出目を保存して、全員に送る N40 aiDiceRolled を返す。
+     */
+    private function rollAi(): Notification
+    {
+        $die = AiDice::roll($this->rand);
+        $prepCount = $this->cards->count(Zone::Prep, AiSeat::ID);
+        $choice = AiDice::wantsDraw($die, $prepCount) ? PrepChoice::Draw : PrepChoice::Stop;
+        $this->players->setPrepChoice(AiSeat::ID, $choice);
+        $this->globals->setAiLastRoll(['die' => $die, 'prep_count' => $prepCount, 'choice' => $choice->value]);
+
+        return new Notification(
+            null,
+            'aiDiceRolled',
+            clienttranslate('${player_name} rolls ${die} (${prep_count} cards in rig): ${choice_label}'),
+            [
+                'player_id' => AiSeat::ID,
+                'player_name' => ($this->playerName)(AiSeat::ID),
+                'die' => $die,
+                'prep_count' => $prepCount,
+                'choice' => $choice->value,
+                'choice_label' => $choice === PrepChoice::Draw ? clienttranslate('Draw') : clienttranslate('Stop'),
+                'i18n' => ['choice_label'],
+            ],
+        );
     }
 
     /**
