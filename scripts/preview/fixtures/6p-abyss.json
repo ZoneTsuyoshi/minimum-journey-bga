@@ -1,0 +1,798 @@
+{
+ "_comment": "6 人 + ABYSS（コスト 10 あり・Unknown III）。探査列の規定枚数は 5/4/3/2/2。準備フェイズ（選択済み・ストップ・準備失敗の状態がパネルに出る）。整備場あり・準備場 6 枚と 7 枚の人あり。お守りは 1 枚だけ。形は 021 §16（手で作った）",
+ "preview": {
+  "me": 2310001,
+  "players": {
+   "2310001": {
+    "name": "Aiko",
+    "color": "ff0000"
+   },
+   "2310002": {
+    "name": "Ben",
+    "color": "008000"
+   },
+   "2310003": {
+    "name": "Chika",
+    "color": "0000ff"
+   },
+   "2310004": {
+    "name": "Dan",
+    "color": "ffa500"
+   },
+   "2310005": {
+    "name": "Eri",
+    "color": "982fff"
+   },
+   "2310006": {
+    "name": "Fumi",
+    "color": "72c3b1"
+   }
+  },
+  "state": {
+   "name": "PrepChoice",
+   "active": true,
+   "args": {
+    "selectors": [
+     2310001,
+     2310002,
+     2310003,
+     2310004,
+     2310005
+    ],
+    "chosen": [
+     2310002,
+     2310005
+    ],
+    "forced": [
+     {
+      "player_id": 2310004,
+      "choice": "stop",
+      "reason": "safetyDevice"
+     }
+    ],
+    "lateOwner": null,
+    "round": 3,
+    "_private": {
+     "myChoice": null,
+     "canDraw": true
+    }
+   }
+  },
+  "replay": []
+ },
+ "gamedatas": {
+  "round": 3,
+  "phase": "prep",
+  "playerOrder": [
+   2310001,
+   2310002,
+   2310003,
+   2310004,
+   2310005,
+   2310006
+  ],
+  "piles": {
+   "2": 14,
+   "4": 13,
+   "6": 11,
+   "8": 9,
+   "10": 8
+  },
+  "rows": {
+   "2": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 5001,
+      "cardNo": 1001,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 5002,
+      "cardNo": 1013,
+      "art": 0
+     }
+    },
+    {
+     "slot": 2,
+     "card": {
+      "id": 5003,
+      "cardNo": 14,
+      "art": 0
+     }
+    },
+    {
+     "slot": 3,
+     "card": {
+      "id": 5004,
+      "cardNo": 15,
+      "art": 0
+     }
+    },
+    {
+     "slot": 4,
+     "card": {
+      "id": 5005,
+      "cardNo": 16,
+      "art": 0
+     }
+    }
+   ],
+   "4": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 5006,
+      "cardNo": 1025,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 5007,
+      "cardNo": 1043,
+      "art": 0
+     }
+    },
+    {
+     "slot": 2,
+     "card": {
+      "id": 5008,
+      "cardNo": 27,
+      "art": 0
+     }
+    },
+    {
+     "slot": 3,
+     "card": {
+      "id": 5009,
+      "cardNo": 28,
+      "art": 0
+     }
+    }
+   ],
+   "6": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 5010,
+      "cardNo": 1055,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 5011,
+      "cardNo": 1016,
+      "art": 0
+     }
+    },
+    {
+     "slot": 2,
+     "card": {
+      "id": 5012,
+      "cardNo": 31,
+      "art": 0
+     }
+    }
+   ],
+   "8": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 5013,
+      "cardNo": 48,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 5014,
+      "cardNo": 47,
+      "art": 0
+     }
+    }
+   ],
+   "10": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 5015,
+      "cardNo": 1037,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 5016,
+      "cardNo": 1050,
+      "art": 0
+     }
+    }
+   ]
+  },
+  "unknown": {
+   "id": 1056,
+   "cardNo": 1054,
+   "art": 0
+  },
+  "void": [],
+  "charm": {
+   "card": {
+    "id": 1057,
+    "cardNo": 57,
+    "art": 0
+   },
+   "holder": 2310003
+  },
+  "lockedCard": null,
+  "exploreOrder": [],
+  "exploreIndex": -1,
+  "players": {
+   "2310001": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 3001,
+       "cardNo": 46,
+       "art": 0
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3002,
+       "cardNo": 2,
+       "art": 1
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3003,
+       "cardNo": 1018,
+       "art": 0
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3004,
+       "cardNo": 1,
+       "art": 1
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3005,
+       "cardNo": 3,
+       "art": 1
+      },
+      "order": 5,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3006,
+       "cardNo": 1009,
+       "art": 0
+      },
+      "order": 6,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3007,
+       "cardNo": 1019,
+       "art": 0
+      },
+      "order": 7,
+      "sideways": true,
+      "attached": []
+     }
+    ],
+    "acquired": [],
+    "deckCount": 6,
+    "facedownCount": 0,
+    "prepFinished": false,
+    "prepCount": 7,
+    "acquiredCount": 0,
+    "isHalved": false,
+    "output": null,
+    "outputNow": 10,
+    "fame": null,
+    "dock": [
+     {
+      "card": {
+       "id": 3060,
+       "cardNo": 1009,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 3
+     },
+     {
+      "card": {
+       "id": 3061,
+       "cardNo": 1019,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 7
+     },
+     {
+      "card": {
+       "id": 3062,
+       "cardNo": 1021,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 11
+     },
+     {
+      "card": {
+       "id": 3063,
+       "cardNo": 1029,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 15
+     }
+    ],
+    "dockCount": 4
+   },
+   "2310002": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 3101,
+       "cardNo": 1028,
+       "art": 0
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3102,
+       "cardNo": 25,
+       "art": 0
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3103,
+       "cardNo": 3,
+       "art": 2
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3104,
+       "cardNo": 1,
+       "art": 2
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     }
+    ],
+    "acquired": [
+     {
+      "id": 3180,
+      "cardNo": 35,
+      "art": 0
+     }
+    ],
+    "deckCount": 7,
+    "facedownCount": 0,
+    "prepFinished": false,
+    "prepCount": 4,
+    "acquiredCount": 1,
+    "isHalved": false,
+    "output": null,
+    "outputNow": 7,
+    "fame": null,
+    "dock": [
+     {
+      "card": {
+       "id": 3160,
+       "cardNo": 1012,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 3
+     }
+    ],
+    "dockCount": 1
+   },
+   "2310003": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 3201,
+       "cardNo": 15,
+       "art": 0
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3202,
+       "cardNo": 30,
+       "art": 0
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3203,
+       "cardNo": 21,
+       "art": 0
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3204,
+       "cardNo": 2,
+       "art": 5
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3205,
+       "cardNo": 3,
+       "art": 3
+      },
+      "order": 5,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3206,
+       "cardNo": 1,
+       "art": 3
+      },
+      "order": 6,
+      "sideways": false,
+      "attached": []
+     }
+    ],
+    "acquired": [],
+    "deckCount": 4,
+    "facedownCount": 0,
+    "prepFinished": false,
+    "prepCount": 6,
+    "acquiredCount": 0,
+    "isHalved": false,
+    "output": null,
+    "outputNow": 12,
+    "fame": null,
+    "dock": [
+     {
+      "card": {
+       "id": 3260,
+       "cardNo": 1017,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 3
+     },
+     {
+      "card": {
+       "id": 3261,
+       "cardNo": 1020,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 7
+     },
+     {
+      "card": {
+       "id": 3262,
+       "cardNo": 1023,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 11
+     },
+     {
+      "card": {
+       "id": 3263,
+       "cardNo": 1026,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 15
+     },
+     {
+      "card": {
+       "id": 3264,
+       "cardNo": 1038,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 19
+     },
+     {
+      "card": {
+       "id": 3265,
+       "cardNo": 1040,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 23
+     }
+    ],
+    "dockCount": 6
+   },
+   "2310004": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 3301,
+       "cardNo": 3,
+       "art": 4
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3302,
+       "cardNo": 43,
+       "art": 0
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3303,
+       "cardNo": 1,
+       "art": 4
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3304,
+       "cardNo": 26,
+       "art": 0
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     }
+    ],
+    "acquired": [
+     {
+      "id": 3380,
+      "cardNo": 2,
+      "art": 7
+     },
+     {
+      "id": 3381,
+      "cardNo": 23,
+      "art": 0
+     }
+    ],
+    "deckCount": 4,
+    "facedownCount": 0,
+    "prepFinished": true,
+    "prepCount": 4,
+    "acquiredCount": 2,
+    "isHalved": false,
+    "output": null,
+    "outputNow": 9,
+    "fame": null,
+    "dock": [
+     {
+      "card": {
+       "id": 3360,
+       "cardNo": 1036,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 3
+     },
+     {
+      "card": {
+       "id": 3361,
+       "cardNo": 1043,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 7
+     }
+    ],
+    "dockCount": 2
+   },
+   "2310005": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 3401,
+       "cardNo": 3,
+       "art": 5
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3402,
+       "cardNo": 2,
+       "art": 6
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3403,
+       "cardNo": 1,
+       "art": 5
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3404,
+       "cardNo": 1030,
+       "art": 0
+      },
+      "order": 4,
+      "sideways": true,
+      "attached": []
+     }
+    ],
+    "acquired": [],
+    "deckCount": 8,
+    "facedownCount": 0,
+    "prepFinished": false,
+    "prepCount": 4,
+    "acquiredCount": 0,
+    "isHalved": true,
+    "output": null,
+    "outputNow": 6,
+    "fame": null,
+    "dock": [
+     {
+      "card": {
+       "id": 3460,
+       "cardNo": 1010,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 3
+     }
+    ],
+    "dockCount": 1
+   },
+   "2310006": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 3501,
+       "cardNo": 3,
+       "art": 6
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3502,
+       "cardNo": 1,
+       "art": 6
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3503,
+       "cardNo": 2,
+       "art": 8
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3504,
+       "cardNo": 1044,
+       "art": 0
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 3505,
+       "cardNo": 1012,
+       "art": 0
+      },
+      "order": 5,
+      "sideways": false,
+      "attached": []
+     }
+    ],
+    "acquired": [],
+    "deckCount": 5,
+    "facedownCount": 0,
+    "prepFinished": false,
+    "prepCount": 5,
+    "acquiredCount": 0,
+    "isHalved": false,
+    "output": null,
+    "outputNow": 8,
+    "fame": null,
+    "dock": [],
+    "dockCount": 0
+   }
+  },
+  "options": {
+   "charmSide": 1,
+   "showFame": 0,
+   "viewDrawPile": 0,
+   "abyss": true,
+   "cost10": true
+  }
+ }
+}

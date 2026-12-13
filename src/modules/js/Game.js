@@ -1793,13 +1793,20 @@ function faceCell(faceIndex, tier) {
 }
 
 /**
- * 探査場の列の規定枚数（001 §3。3 人 3/3/2/2、4 人 4/3/2/2）。
+ * 探査場の列の規定枚数（001 §3。3 人 3/3/2/2、4 人 4/3/2/2。5〜6 人は 016 §3-9）。
  *
  * @param {number} playerCount
  * @returns {Record<number, number>}
  */
 function defaultRowQuota(playerCount) {
-    return { 2: playerCount >= 4 ? 4 : 3, 4: 3, 6: 2, 8: 2, 10: 2 };
+    // 016 §3-9。3 人 3/3/2/2、4 人 4/3/2/2、5 人 4/4/3/2、6 人 5/4/3/2（コスト 10 はどれも 2）
+    return {
+        2: playerCount >= 6 ? 5 : playerCount >= 4 ? 4 : 3,
+        4: playerCount >= 5 ? 4 : 3,
+        6: playerCount >= 5 ? 3 : 2,
+        8: 2,
+        10: 2,
+    };
 }
 
 /**
@@ -1846,16 +1853,22 @@ const CARD_MAX = 120;
 const CARD_MIN_WIDE = 100;
 const CARD_MIN_STANDARD = 96;
 const CARD_MIN_NARROW = 48;
+/** 5〜6 人で 1 段の最大スロット数が 5 以上（6 人のコスト 2）のとき、360 px で収めるための狭い配置の下限（022 §6-3・U-04） */
+const CARD_MIN_NARROW_ROW5 = 44;
+/** 帰還で山札へ集めるカードのうち、一度に動かして見せる枚数の上限（022 §6-5・U-12） */
+const GATHER_ANIMATION_MAX = 40;
 
 /**
- * 画面幅・高さ・人数・探査場の 1 段の最大スロット数から、配置とカード幅を決める（013 §3.2）。広い → 標準 → 狭いの順に、条件を満たす最初の配置を使う。
+ * 画面幅・高さ・人数・探査場の 1 段の最大スロット数から、配置・プレイヤーの列の数・カード幅を決める（013 §3.2、022 §6-2 の案 B）。
+ * 広い → 標準（1 行）→ 標準（5〜6 人だけ、ceil(P/2) 列の 2 段）→ 狭いの順に、条件を満たす最初の配置を使う。
+ * 列の数 cols は、広い・標準（1 行）が人数、狭いが 2（5〜6 人は 3 のこともある）。2〜4 人は 5A のまま変わらない。
  *
  * @param {number} width 盤面の内側の幅（px）
  * @param {number} height 見えている高さ（px）
  * @param {number} players 人数
  * @param {number} slots 探査場の 1 段の最大スロット数
  * @param {number} [costRows] 探査コストの段の数（既定 4。コスト 10 を使う卓は 5。022 §5-3）
- * @returns {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number }}
+ * @returns {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number, cols: number }}
  */
 function computeLayout(width, height, players, slots, costRows = 4) {
     const exploreWidth = (/** @type {number} */ c) => (1 + slots) * c + slots * SLOT_GAP + MAT_CHROME;
@@ -1866,20 +1879,54 @@ function computeLayout(width, height, players, slots, costRows = 4) {
     const wideMax = Math.min(CARD_MAX, Math.max(CARD_MIN_WIDE, heightLimit));
     for (let c = wideMax; c >= CARD_MIN_WIDE; c--) {
         if (exploreWidth(c) + TABLE_GAP + playersWidth(c, players) <= width) {
-            return { layout: 'wide', cardWidth: c };
+            return { layout: 'wide', cardWidth: c, cols: players };
         }
     }
     for (let c = CARD_MAX; c >= CARD_MIN_STANDARD; c--) {
         if (Math.max(exploreWidth(c), playersWidth(c, players)) <= width) {
-            return { layout: 'standard', cardWidth: c };
+            return { layout: 'standard', cardWidth: c, cols: players };
         }
     }
-    for (let c = CARD_MAX; c > CARD_MIN_NARROW; c--) {
-        if (Math.max(exploreWidth(c), playersWidth(c, Math.min(players, 2))) <= width) {
-            return { layout: 'narrow', cardWidth: c };
+    // 5〜6 人: 1 行が入らなければ ceil(P/2) 列（3 列）の 2 段。3〜4 人は ceil(P/2) が 2 で、狭いと同じなので対象にしない
+    const stackedCols = Math.ceil(players / 2);
+    const stacked = stackedCols >= 3;
+    if (stacked) {
+        for (let c = CARD_MAX; c >= CARD_MIN_STANDARD; c--) {
+            if (Math.max(exploreWidth(c), playersWidth(c, stackedCols)) <= width) {
+                return { layout: 'standard', cardWidth: c, cols: stackedCols };
+            }
         }
     }
-    return { layout: 'narrow', cardWidth: CARD_MIN_NARROW };
+    // 狭い。5〜6 人は 3 列と 2 列を比べ、カードが大きい方（同じなら行が減る 3 列）。6 人の 5 スロットの列は下限を 44 まで許す（U-04）
+    const narrowMin = stacked && slots >= 5 ? CARD_MIN_NARROW_ROW5 : CARD_MIN_NARROW;
+    const narrowCols = stacked ? [stackedCols, 2] : [Math.min(players, 2)];
+    /** @type {{ layout: 'narrow', cardWidth: number, cols: number } | null} */
+    let best = null;
+    for (const k of narrowCols) {
+        for (let c = CARD_MAX; c > narrowMin; c--) {
+            if (Math.max(exploreWidth(c), playersWidth(c, k)) <= width) {
+                if (best === null || c > best.cardWidth) {
+                    best = { layout: 'narrow', cardWidth: c, cols: k };
+                }
+                break;
+            }
+        }
+    }
+    return best ?? { layout: 'narrow', cardWidth: narrowMin, cols: narrowCols[0] };
+}
+
+/**
+ * 2 つの配置の大小（正なら a が大きい）。配置の種類 → 列の数 → カード幅の順。2〜4 人は、同じ配置の中で列の数が同じなので、カード幅の比較だけになる。
+ *
+ * @param {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number, cols: number }} a
+ * @param {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number, cols: number }} b
+ * @returns {number}
+ */
+function compareLayout(a, b) {
+    if (a.layout !== b.layout) {
+        return LAYOUT_RANK[a.layout] - LAYOUT_RANK[b.layout];
+    }
+    return a.layout === 'narrow' ? a.cardWidth - b.cardWidth || a.cols - b.cols : a.cols - b.cols || a.cardWidth - b.cardWidth;
 }
 
 /**
@@ -2279,28 +2326,27 @@ export class Game {
         // ページ上端からゲーム領域までの高さ（トップバー・ステータスバーなど）を引いた、見えている高さ
         const height = window.innerHeight - (area.getBoundingClientRect().top + window.scrollY);
         const slots = Math.max(1, ...COSTS.map((cost) => this.rowStocks[cost]?.getSlotsIds().length ?? this.rowQuota[cost] ?? 0));
-        let { layout, cardWidth } = computeLayout(rawWidth, height, this.playerCount, slots, COSTS.length);
+        let next = computeLayout(rawWidth, height, this.playerCount, slots, COSTS.length);
         // ヒステリシス: 大きい配置・大きいカード幅へ変えるのは、幅が 24px 狭くても同じ結果になるときだけ。小さい方へはすぐ変える
-        const current = this.layoutKey === '' ? null : { layout: /** @type {'wide' | 'standard' | 'narrow'} */ (this.layoutKey.split('-')[0]), cardWidth: Number(this.layoutKey.split('-')[1]) };
-        if (current !== null) {
-            const bigger = LAYOUT_RANK[layout] > LAYOUT_RANK[current.layout] || (layout === current.layout && cardWidth > current.cardWidth);
-            if (bigger) {
-                const safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots, COSTS.length);
-                if (safe.layout !== layout || safe.cardWidth !== cardWidth) {
-                    ({ layout, cardWidth } = current);
-                    // 現在の配置が今の幅でも収まるかを確かめる（収まらなければ、安全な方へ）
-                    if (LAYOUT_RANK[safe.layout] < LAYOUT_RANK[layout] || (safe.layout === layout && safe.cardWidth < cardWidth)) {
-                        ({ layout, cardWidth } = safe);
-                    }
-                }
+        const [curLayout, curWidth, curCols] = this.layoutKey.split('-');
+        const current = this.layoutKey === '' ? null : { layout: /** @type {'wide' | 'standard' | 'narrow'} */ (curLayout), cardWidth: Number(curWidth), cols: Number(curCols) };
+        if (current !== null && compareLayout(next, current) > 0) {
+            const safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots, COSTS.length);
+            if (compareLayout(safe, next) !== 0) {
+                // 現在の配置が今の幅でも収まるかを確かめる（収まらなければ、安全な方へ）
+                next = compareLayout(safe, current) < 0 ? safe : current;
             }
         }
-        const key = `${layout}-${cardWidth}`;
+        const { layout, cardWidth, cols } = next;
+        const key = `${layout}-${cardWidth}-${cols}`;
         if (key === this.layoutKey) {
             return;
         }
         this.layoutKey = key;
         board.dataset.mjLayout = layout;
+        // 列の数が人数より少ない標準の配置（5〜6 人の 2 段）は grid にする。狭い配置は常に grid（列の数は --mj-player-cols）
+        board.toggleAttribute('data-mj-stacked', layout === 'standard' && cols < this.playerCount);
+        board.style.setProperty('--mj-player-cols', String(cols));
         document.documentElement.style.setProperty('--mj-cw', `${cardWidth}px`);
     }
 
@@ -2700,7 +2746,8 @@ export class Game {
             root.querySelector('.mj-player-name')?.insertAdjacentHTML('afterend', `<div class="mj-panel-ai-inline"></div>`);
             panel = /** @type {HTMLElement} */ (root.querySelector('.mj-panel-ai-inline'));
         }
-        panel.insertAdjacentHTML('beforeend', `<div class="mj-panel">${this.statsHtml(playerId)}</div>`);
+        // 5〜6 人は、モバイル（幅 600 px 未満）でパネルの状態の文字をアイコンに寄せる（CSS。022 §6-4。文字は aria-label と tooltip に残る）
+        panel.insertAdjacentHTML('beforeend', `<div class="mj-panel${this.playerCount >= 5 ? ' mj-panel-many' : ''}">${this.statsHtml(playerId)}</div>`);
         // 数値の説明は BGA のツールチップで出す（title は使わない。014 §3）。要素は setup で 1 度だけ作る
         for (const node of panel.querySelectorAll('.mj-stat[id]')) {
             this.bga.gameui.addTooltip(node.id, /** @type {HTMLElement} */ (node).dataset.mjTip ?? '', '');
@@ -3069,8 +3116,8 @@ export class Game {
         return `<span class="mj-stats">`
             + stat('output', _('Current Output'), `${icon('power', _('Output'))}<b data-mj-val></b>`)
             + stat('prepCount', _('Rig size'), `${cardIcon}<b data-mj-val></b>`)
-            + stat('chosen', _('Has chosen'), `<span aria-hidden="true">✓</span> ${_('Chosen')}`, true)
-            + stat('prepDone', _('Stopped or bust'), `<span aria-hidden="true" data-mj-mark>■</span> <span data-mj-text></span>`, true)
+            + stat('chosen', _('Has chosen'), `<span aria-hidden="true">✓</span> <span class="mj-stat-text" data-mj-label>${_('Chosen')}</span>`, true)
+            + stat('prepDone', _('Stopped or bust'), `<span aria-hidden="true" data-mj-mark>■</span> <span class="mj-stat-text" data-mj-text></span>`, true)
             + stat('turn', _('Turn order'), `<b data-mj-val></b>`, true)
             + stat('fame', _('Total Fame'), `${icon('fame', _('Fame'))}<b data-mj-val></b>`, true)
             + `</span>`;
@@ -3119,6 +3166,14 @@ export class Game {
             const text = element.querySelector('[data-mj-text]');
             if (text !== null) {
                 text.textContent = entry[1];
+            }
+            // 状態の文字を畳んだ表示（5〜6 人のモバイル）でも読めるように、aria-label と、準備失敗の印の種類を持たせる。2〜4 人の卓の DOM は変えない
+            if (this.playerCount >= 5 && (element.dataset.mjStat === 'chosen' || element.dataset.mjStat === 'prepDone')) {
+                element.setAttribute('role', 'img');
+                element.setAttribute('aria-label', element.dataset.mjStat === 'chosen' ? _('Chosen') : entry[1]);
+                if (element.dataset.mjStat === 'prepDone') {
+                    element.dataset.mjKind = s.prepFinished ? 'stopped' : 'bust';
+                }
             }
         }
         this.areas[playerId]?.root.classList.toggle('mj-active-turn', this.exploreIndex >= 0 && this.exploreOrder[this.exploreIndex] === playerId);
@@ -5021,7 +5076,8 @@ export class Game {
             for (const id of all) {
                 const found = this.locate(id);
                 if (found !== null && area !== undefined) {
-                    moves.push(found.stock.removeCard(found.card, { slideTo: area.deck.getElement() }));
+                    // 一度に動かす枚数に上限を置く（022 §6-5・U-12。6 人で約 70 枚）。超えたぶんは動かさず取り除く
+                    moves.push(found.stock.removeCard(found.card, moves.length < GATHER_ANIMATION_MAX ? { slideTo: area.deck.getElement() } : undefined));
                 }
                 if (entries !== undefined && entries.some((entry) => entry.id === id)) {
                     this.dockEntries[playerId] = this.dockEntries[playerId].filter((entry) => entry.id !== id);
