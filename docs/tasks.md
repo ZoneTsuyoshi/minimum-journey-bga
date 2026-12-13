@@ -104,7 +104,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-28 | Q&A の裁定から起こすテストの追加（`tests/*/RevisedRulings*`、対応表は `docs/development/revised-rulings-coverage.md`）、チュートリアル台本（012）・ルール概要（`docs/publishing/rules-summary.md`）・ゲーム紹介文の見直し、仕様書 001・002・006〜008・010・011 の改訂版の注記、018・019 への実装との差の反映 | 015 §6.3、018 §13・§14 | I-24 | 完了（#100。統合用のブランチ `feat/revised-5a`） |
 | I-28b | プレビューの検査の不足を埋める（日本語の文字の層 `?lang=ja`、探査列の補充とアニメーションを切ったときの配置） | 019 §10.2・受け入れ条件 | I-28 | 完了（#104。統合用のブランチ `feat/revised-5a`） |
 | T-024 | 5A の `main` への統合（#106）。統合用のブランチ `feat/revised-5a` を、squash せず merge commit で `main` に入れた（2026-12-13）。直後の `main` の自動同期が成功（122 ファイルを転送） | `development/git-workflow.md` | I-22b〜I-28b | 完了（#106。2026-12-13） |
-| T-024b | 5A の後始末（ワークフローから統合用のブランチの条件を外す、進め方の文書・仕様書の記録・`tasks.md` を事実に合わせる） | `.github/workflows/`、`CLAUDE.md`、`docs/development/`、`docs/specs/` | T-024 | 実装中 |
+| T-024b | 5A の後始末（ワークフローから統合用のブランチの条件を外す、進め方の文書・仕様書の記録・`tasks.md` を事実に合わせる） | `.github/workflows/`、`CLAUDE.md`、`docs/development/`、`docs/specs/` | T-024 | 完了（#107） |
 
 ## ユーザー側の準備事項
 
