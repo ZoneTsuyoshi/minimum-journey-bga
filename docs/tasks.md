@@ -88,6 +88,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-34 | 終了と結果（`AiOutcome`・`FinalScoring`・N42・テーブル統計 15〜19） | 020 §7・§11-2 | I-30 | 完了（#111） |
 | I-35 | 画面（AI の領域・パネル・ダイスの表示・ログ・360 px・プレビューの fixture） | 020 §6-6・§11-2 | I-31、I-32、I-34 | 完了（#114） |
 | I-36 | 2 人のテーブルを作れるようにする（`gameinfos.jsonc` の `players` を `[2, 3, 4]` に・ルール概要・裁定の対応表・100 ゲームの通し） | 020 §8・§11-2 | I-33、I-34、I-35 | 完了（#115。Studio の実機確認は作者の作業） |
+| T-017b | 5C の前の、改訂版（revision）の版の差分の確認（`bee95f2`・`1f00644` → `07b9518`。STANDARD・2 人用への影響は 0 件。ABYSS の 6 枚の ID の付け替えに合わせて 016・017 を更新） | `development/revision-diff-2026-12-13.md`、`specs/016-revised-rules.md`、`specs/017-revised-card-data.md` | T-016, T-017 | 完了（#116。未確定事項: 016 No.24・017 U-21・U-22 は暫定案で進める） |
 | T-021 | ABYSS のエンジン（予定。段階 5C） | `specs/021-*.md` | T-016, T-017 | 未着手（5A の後の次の段階） |
 | T-022 | ABYSS の UI（予定。段階 5C） | `specs/022-*.md` | T-019, T-021 | 未着手（5A の後の次の段階） |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
