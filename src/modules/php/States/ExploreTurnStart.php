@@ -28,6 +28,7 @@ class ExploreTurnStart extends GameState
                 'choose' => StateId::EXPLORE_CHOOSE,
                 'aiTurn' => StateId::EXPLORE_AI_TURN,
                 'allDone' => StateId::RETURN_AMULET,
+                'returnStart' => StateId::RETURN_START,
             ],
         );
     }
@@ -39,6 +40,11 @@ class ExploreTurnStart extends GameState
             $this->game->mjChangeActivePlayer($result->playerId);
         }
         $this->game->mjSendNotifications($result->notifications);
+
+        // ABYSS のゲームは、帰還フェイズの初めに帰還時・帰還整備の状態 54 を経る（021 §6-7）。それ以外は 5A のまま 50 へ
+        if ($result->transition === 'allDone' && $this->game->globalValues->isAbyss()) {
+            return 'returnStart';
+        }
 
         return (string) $result->transition;
     }

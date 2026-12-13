@@ -148,6 +148,36 @@ final class EffectRunner
     }
 
     /**
+     * 帰還フェイズの状態 54（ReturnStart。021 §6-7）の、人ごとの 1 行を、いっぺんに始める。beginSimultaneous と同じく、選択が要る人の要求を人ごとに保存する。
+     * 行の種類: `effect`（帰還時の効果。card の Trigger::Return の index 番目）・`dock`（帰還整備。card は準備場のカード）・
+     * `next`（次に解決する行の選択。rows は {card, kind} の並び）。要求があれば 'effect'、なければ 'finished'。
+     *
+     * @param list<array{player_id: int, kind: string, card: Card, index: int, rows?: list<array{card: Card, kind: string}>}> $starts
+     */
+    public function beginReturnStarts(array $starts): ExploreStepResult
+    {
+        $notifications = [];
+        foreach ($starts as $start) {
+            if ($start['kind'] === 'dock') {
+                $step = $this->actions->beginReturnDock($start['player_id'], $start['card']);
+            } elseif ($start['kind'] === 'next') {
+                $step = $this->actions->askReturnNext($start['player_id'], $start['rows'] ?? []);
+            } else {
+                $effect = CardDefinitions::get(sprintf('%03d', $start['card']->cardNo))?->effectsFor(Trigger::Return)[$start['index']] ?? null;
+                if ($effect === null || !DisposeEffects::supports($effect)) {
+                    throw new \LogicException('effect not supported: ' . $start['card']->cardNo);
+                }
+                $step = $this->actions->begin($start['player_id'], $start['card'], $effect, Trigger::Return, $start['index'], []);
+            }
+            array_push($notifications, ...$step->notifications);
+            if ($step->request !== null) {
+                $this->storeRequest($step->request);
+            }
+        }
+        return $this->hasRequests() ? $this->waiting($notifications) : new ExploreStepResult(self::FINISHED, $notifications);
+    }
+
+    /**
      * 作った要求をそのまま出す（列を通さない選択。ドロー時の同じ優先度の自分の効果を解決する順の選択。021 §6-2c）。
      * 選ぶ人は waitingPlayers() に入る。
      *

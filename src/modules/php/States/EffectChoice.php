@@ -29,6 +29,7 @@ class EffectChoice extends GameState
     private const RESUME_TRANSITIONS = [
         StateId::ACQUIRE_DISPATCH => 'toAcquireDispatch',
         StateId::DRAW_RESOLVE => 'toDrawResolve',
+        StateId::RETURN_START => 'toReturnStart',
     ];
 
     public function __construct(

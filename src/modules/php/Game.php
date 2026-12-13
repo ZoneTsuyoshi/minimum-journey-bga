@@ -44,6 +44,7 @@ use Bga\Games\MinimumJourney\Flow\Notification;
 use Bga\Games\MinimumJourney\Flow\PrepPhase;
 use Bga\Games\MinimumJourney\Flow\PrepRuleViolation;
 use Bga\Games\MinimumJourney\Flow\ReturnPhase;
+use Bga\Games\MinimumJourney\Flow\ReturnStartPhase;
 use Bga\Games\MinimumJourney\Flow\RoundFlow;
 use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
@@ -62,6 +63,7 @@ class Game extends \Bga\GameFramework\Table
     public PrepPhase $prepPhase;
     public ExplorePhase $explorePhase;
     public ReturnPhase $returnPhase;
+    public ReturnStartPhase $returnStartPhase;
     public DrawResolver $drawResolver;
     public StatsRecorder $stats;
 
@@ -107,6 +109,11 @@ class Game extends \Bga\GameFramework\Table
             $this->playerValues,
             $this->globalValues,
             fn(int $playerId): string => $this->mjPlayerName($playerId),
+        );
+        $this->returnStartPhase = new ReturnStartPhase(
+            $this->cards,
+            $this->globalValues,
+            $this->explorePhase->acquirePhase()->effectRunner(),
         );
     }
 

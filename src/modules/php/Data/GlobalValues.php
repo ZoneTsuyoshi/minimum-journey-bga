@@ -674,6 +674,83 @@ final class GlobalValues
     }
 
     /**
+     * 帰還フェイズの状態 54（ReturnStart。ABYSS。021 §6-7・§6-7b）の進み具合（グローバル値 `return_cursor`）。
+     * 優先度 2 の帰還時・帰還整備の「まだ解決していない行」を、人（AI の席を含む）ごとに持つ。行は解決する順（先頭から）。
+     * `next` は、人が選んだ「次に解決する行のカード ID」（選んだ後、始めるまで）。`started` が false なら、まだ行を作っていない。
+     * 行: kind が `effect`（帰還時の効果。card_id のカードの Trigger::Return の index 番目）か `dock`（帰還整備。card_id は準備場のカード）。
+     *
+     * @return array{started: bool, rows: array<int, list<array{card_id: int, kind: string, index: int}>>, next: array<int, int>}
+     */
+    public function returnCursor(): array
+    {
+        $v = $this->globals->get('return_cursor', []);
+        $v = is_array($v) ? $v : [];
+        $rows = [];
+        foreach (is_array($v['rows'] ?? null) ? $v['rows'] : [] as $playerId => $list) {
+            foreach (is_array($list) ? $list : [] as $row) {
+                if (is_array($row)) {
+                    $rows[(int) $playerId][] = [
+                        'card_id' => (int) ($row['card_id'] ?? 0),
+                        'kind' => (string) ($row['kind'] ?? 'effect'),
+                        'index' => (int) ($row['index'] ?? 0),
+                    ];
+                }
+            }
+            $rows[(int) $playerId] ??= [];
+        }
+        $next = [];
+        foreach (is_array($v['next'] ?? null) ? $v['next'] : [] as $playerId => $cardId) {
+            $next[(int) $playerId] = (int) $cardId;
+        }
+        return ['started' => (bool) ($v['started'] ?? false), 'rows' => $rows, 'next' => $next];
+    }
+
+    /**
+     * @param array{started: bool, rows: array<int, list<array{card_id: int, kind: string, index: int}>>, next: array<int, int>} $value
+     */
+    public function setReturnCursor(array $value): void
+    {
+        $this->globals->set('return_cursor', $value);
+    }
+
+    /**
+     * 帰還フェイズの記録（グローバル値 `return_records`。021 §6-7・§6-7b）。
+     * `late`: 順 1（優先度 2 までの帰還時・帰還整備）が終わった時点で準備場に残っていた、優先度 1 の帰還時（A111・A148）の効果。
+     * 後半（状態 55・52）が解決する。`keep`: A149 の「整備場の 3 枚まで、整備状態を変えない」で選んだカード（人 → カード ID。山札の作り直しで混ぜず、向きも変えない）。
+     *
+     * @return array{late: list<array{player_id: int, card_id: int, card_no: int, index: int}>, keep: array<int, list<int>>}
+     */
+    public function returnRecords(): array
+    {
+        $v = $this->globals->get('return_records', []);
+        $v = is_array($v) ? $v : [];
+        $late = [];
+        foreach (is_array($v['late'] ?? null) ? $v['late'] : [] as $row) {
+            if (is_array($row)) {
+                $late[] = [
+                    'player_id' => (int) ($row['player_id'] ?? 0),
+                    'card_id' => (int) ($row['card_id'] ?? 0),
+                    'card_no' => (int) ($row['card_no'] ?? 0),
+                    'index' => (int) ($row['index'] ?? 0),
+                ];
+            }
+        }
+        $keep = [];
+        foreach (is_array($v['keep'] ?? null) ? $v['keep'] : [] as $playerId => $ids) {
+            $keep[(int) $playerId] = array_map('intval', array_values(is_array($ids) ? $ids : []));
+        }
+        return ['late' => $late, 'keep' => $keep];
+    }
+
+    /**
+     * @param array{late: list<array{player_id: int, card_id: int, card_no: int, index: int}>, keep: array<int, list<int>>} $value
+     */
+    public function setReturnRecords(array $value): void
+    {
+        $this->globals->set('return_records', $value);
+    }
+
+    /**
      * このラウンドに、「1 ラウンドに 1 回」の効果（A145。021 §6-5c）を使ったカードの ID（グローバル値 `gain_once_used`）。
      * ラウンドの初め（状態 10 RoundStart）に空にする。値がない古いテーブルは空。
      *

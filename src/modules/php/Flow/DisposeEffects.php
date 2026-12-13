@@ -83,6 +83,10 @@ final class DisposeEffects
     public const PROMPT_SWAP_DRAWN = 'swapBoltDrawn';
     public const PROMPT_BOTTOM_REFILL = 'anomalyBottomRefill';
     public const PROMPT_DRAW_ORDER = 'drawOrder';
+    public const PROMPT_RIG_DOCK = 'rigDock';
+    public const PROMPT_DOCK_KEEP = 'dockKeep';
+    public const PROMPT_RETURN_NEXT = 'returnNext';
+    public const PROMPT_RETURN_DOCK = 'returnDock';
 
     /** assign・pick の行き先の値（021 §4-2 の dest） */
     public const DEST_DOCK = 'dock';
@@ -104,6 +108,10 @@ final class DisposeEffects
     public const STAGE_ASSIGN_DEST = 'assignDest';
     /** 同じ優先度の自分の効果を解決する順の選択（R3。DrawResolver が要求を作り、答えは draw_order に書く） */
     public const STAGE_DRAW_ORDER = 'drawOrder';
+    /** 帰還フェイズで、次に解決する行を選ぶ（要求は効果の定義を持たない。021 §6-7b） */
+    public const STAGE_RETURN_NEXT = 'returnNext';
+    /** A128 の持ち主が、帰還整備をするかを選ぶ（要求は効果の定義を持たない） */
+    public const STAGE_RETURN_DOCK = 'returnDock';
 
     private const V_PEEK = 'peek';
     private const V_PEEK_EACH = 'peekEach';
@@ -127,6 +135,8 @@ final class DisposeEffects
     private const V_SWAP_SELF = 'swapSelf';
     private const V_SWAP_DRAWN = 'swapDrawn';
     private const V_BOTTOM_REFILL = 'bottomRefill';
+    private const V_RIG_DOCK = 'rigDock';
+    private const V_KEEP_STATE = 'keepState';
 
     /** @var callable(int): string */
     private $playerName;
@@ -191,6 +201,7 @@ final class DisposeEffects
                 'prev' => self::V_PREV,
                 'deckTop' => self::V_TOP_N,
                 'gained' => self::V_GAINED_DOCK,
+                'rig' => ($params['dest'] ?? '') === 'dock' ? self::V_RIG_DOCK : null,
                 'deck' => match (true) {
                     ($params['include_dock'] ?? true) === false => self::V_DECK_UP_TO,
                     is_array($params['dest'] ?? null) => self::V_DECK_DOCK_BANISH,
@@ -202,7 +213,11 @@ final class DisposeEffects
             },
             EffectKind::ExcludeFromDeck => ($params['count'] ?? null) === 'any' ? self::V_DECK_BANISH_ANY : null,
             EffectKind::AdditionalGainOnGain => self::V_ADDITIONAL_GAIN,
-            EffectKind::DockTurn => ($params['from'] ?? '') === 'upright' && ($params['to'] ?? '') === 'sideways' ? self::V_DOCK_TURN : null,
+            EffectKind::DockTurn => match (true) {
+                ($params['from'] ?? '') === 'upright' && ($params['to'] ?? '') === 'sideways' => self::V_DOCK_TURN,
+                ($params['mode'] ?? '') === 'KEEP_STATE' => self::V_KEEP_STATE,
+                default => null,
+            },
             EffectKind::DockMove => ($params['from'] ?? '') === 'dock' && ($params['to'] ?? '') === 'deckTop'
                 ? self::V_DOCK_TO_TOP
                 : (($params['mode'] ?? '') === 'SWAP_WITH_ROW' ? self::V_DOCK_SWAP_ROW : null),
@@ -257,6 +272,8 @@ final class DisposeEffects
                 : $this->beginTopN($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_DECK_UP_TO => $this->beginDeckUpTo($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_DOCK_TURN => $this->beginDockTurn($playerId, $source, $effect, $trigger, $index, $ctx),
+            self::V_RIG_DOCK => $this->beginRigDock($playerId, $source, $effect, $trigger, $index, $ctx),
+            self::V_KEEP_STATE => $this->beginKeepState($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_DOCK_TO_TOP => $this->beginDockToTop($playerId, $source, $trigger, $index, $ctx),
             self::V_DRAW_TWICE => $this->beginDrawnConfirm($playerId, $source, $trigger, $index, $ctx, self::PROMPT_DRAW_TWICE, false),
             self::V_SWAP_SELF => $this->beginSwapSelf($playerId, $source, $trigger, $index, $ctx),
@@ -278,8 +295,15 @@ final class DisposeEffects
      */
     public function apply(array $request, mixed $answer): EffectStep
     {
-        if (self::stageOf(self::ctxOf($request)) === self::STAGE_DRAW_ORDER) {
+        $earlyStage = self::stageOf(self::ctxOf($request));
+        if ($earlyStage === self::STAGE_DRAW_ORDER) {
             return $this->applyDrawOrder($request, $answer);
+        }
+        if ($earlyStage === self::STAGE_RETURN_NEXT) {
+            return $this->applyReturnNext($request, $answer);
+        }
+        if ($earlyStage === self::STAGE_RETURN_DOCK) {
+            return $this->applyReturnDock($request, $answer);
         }
         $source = $this->cards->get((int) $request['card_id']);
         $trigger = Trigger::from((string) $request['trigger']);
@@ -320,6 +344,8 @@ final class DisposeEffects
             self::V_BOTTOM_REFILL => $this->applyBottomRefill($playerId, $source, $request, $answer),
             self::V_DECK_UP_TO => $this->applyDeckUpTo($playerId, $source, $answer),
             self::V_DOCK_TURN => $this->applyDockTurn($playerId, $source, $answer),
+            self::V_RIG_DOCK => $this->applyRigDock($playerId, $source, $answer),
+            self::V_KEEP_STATE => $this->applyKeepState($playerId, $answer),
             self::V_DOCK_SWAP_ROW => $stage === self::STAGE_SWAP_ROW
                 ? $this->applySwapRow($playerId, $source, $request, $answer)
                 : $this->applySwapDock($playerId, $source, $request, $answer),
@@ -838,6 +864,222 @@ final class DisposeEffects
         $turned = $this->dock->turn($playerId, $cards, true, DockService::REASON_EFFECT, $source);
         return new EffectStep($turned === null ? [] : [$turned]);
     }
+
+    // ---- 帰還時（A101・A108・A125・A149。021 §6-7・§6-7b） ----
+
+    /**
+     * 準備場のカード（付加カードを除く。準備した順）の整備（A101: [地球]を好きな枚数、A108: 表向き 1 枚（横向きも）、A125: 好きな枚数）。
+     * A128 が整備場にあれば任意になる（0 枚を選べる。AI は任意の効果を使わないので何もしない。未確定 No.7）。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginRigDock(int $playerId, Card $source, EffectDefinition $effect, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $allOptional = $this->sources->hasAllOptional($playerId);
+        if ($allOptional && AiSeat::isAi($playerId)) {
+            return new EffectStep();
+        }
+        $symbol = self::filterSymbol($effect);
+        $candidates = array_values(array_filter(
+            $this->cards->list(Zone::Prep, $playerId),
+            static fn(Card $c): bool => $symbol === null
+                || (CardDefinitions::get(sprintf('%03d', $c->cardNo))?->hasSymbol($symbol) ?? false),
+        ));
+        if ($candidates === []) {
+            return new EffectStep();
+        }
+        $count = $effect->params['count'] ?? null;
+        $exact = is_array($count) && isset($count['exact']) ? min((int) $count['exact'], count($candidates)) : null;
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::PICK,
+            $source,
+            $trigger,
+            $index,
+            array_map(static fn(Card $c): array => DrawEffects::cardView($c) + ['zone' => Zone::Prep->value, 'sideways' => $c->sideways], $candidates),
+            $exact === null || $allOptional ? 0 : $exact,
+            $exact ?? count($candidates),
+            [self::DEST_DOCK],
+            $effect->optional || $allOptional || $exact === null,
+            self::PROMPT_RIG_DOCK,
+            null,
+            null,
+            $ctx,
+        );
+        return $this->decide($request);
+    }
+
+    /**
+     * 整備場に置く。準備場を離れたカード・他の人のカードは数えない（回答の検査は候補にあるカードだけを通すので、ここでは起きない）。
+     */
+    private function applyRigDock(int $playerId, Card $source, mixed $answer): EffectStep
+    {
+        $ids = is_array($answer) ? array_map('intval', $answer) : [];
+        if ($ids === []) {
+            return new EffectStep();
+        }
+        $cards = array_map(fn(int $id): Card => $this->cards->get($id), $ids);
+        $notifications = $this->dock->dock($playerId, $cards, null, $source);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * A149 の帰還時: 整備場（縦・横とも。この帰還フェイズに整備したものも）の 3 枚までを選ぶ（0 枚可）。選んだカードは、山札の作り直しで混ぜず、向きも変えない（Q452）。
+     * 選んだ ID は return_records の keep に記録するだけで、動かさない。AI は 0 枚。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginKeepState(int $playerId, Card $source, EffectDefinition $effect, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $dock = $this->cards->list(Zone::Dock, $playerId);
+        if ($dock === []) {
+            return new EffectStep();
+        }
+        $count = $effect->params['count'] ?? null;
+        $upTo = is_array($count) && isset($count['upTo']) ? (int) $count['upTo'] : count($dock);
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::PICK,
+            $source,
+            $trigger,
+            $index,
+            array_map(static fn(Card $c): array => self::dockView($c), $dock),
+            0,
+            min($upTo, count($dock)),
+            [],
+            true,
+            self::PROMPT_DOCK_KEEP,
+            null,
+            null,
+            $ctx,
+        );
+        return $this->decide($request);
+    }
+
+    private function applyKeepState(int $playerId, mixed $answer): EffectStep
+    {
+        if ($this->globals === null) {
+            return new EffectStep();
+        }
+        $records = $this->globals->returnRecords();
+        $records['keep'][$playerId] = is_array($answer) ? array_map('intval', array_values($answer)) : [];
+        $this->globals->setReturnRecords($records);
+        return new EffectStep();
+    }
+
+    // ---- 帰還整備と、次に解決する行の選択（効果の定義を持たない要求。021 §6-7b） ----
+
+    /**
+     * 帰還整備（帰還整備の印を持つカードがある準備場の 1 枚。付加カードがあれば一緒に整備する。Q362）。
+     * 強制なので、その場で整備場に横向きで置く（整備時の効果は列に積む）。A128 の持ち主（人）は任意（する／しないを聞く。Q343）。AI は A128 があれば整備しない（未確定 No.7）。
+     *
+     * @param Card $host 準備場のカード
+     */
+    public function beginReturnDock(int $playerId, Card $host): EffectStep
+    {
+        $host = $this->cards->get($host->id);
+        if ($host->zone !== Zone::Prep || $host->locationArg !== $playerId) {
+            return new EffectStep();
+        }
+        if (!$this->sources->hasAllOptional($playerId)) {
+            return $this->dockOnReturn($playerId, $host);
+        }
+        if (AiSeat::isAi($playerId)) {
+            return new EffectStep();
+        }
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::CONFIRM,
+            $host,
+            Trigger::Return,
+            0,
+            [DrawEffects::cardView($host) + ['zone' => Zone::Prep->value, 'sideways' => $host->sideways]],
+            0,
+            1,
+            [self::DEST_DOCK],
+            true,
+            self::PROMPT_RETURN_DOCK,
+            null,
+            null,
+            ['stage' => self::STAGE_RETURN_DOCK],
+        );
+        return new EffectStep([], $request);
+    }
+
+    /**
+     * @param array<string, mixed> $request
+     */
+    private function applyReturnDock(array $request, mixed $answer): EffectStep
+    {
+        if ($answer !== true) {
+            return new EffectStep();
+        }
+        $playerId = (int) $request['player_id'];
+        $host = $this->cards->get((int) $request['card_id']);
+        if ($host->zone !== Zone::Prep || $host->locationArg !== $playerId) {
+            return new EffectStep();
+        }
+        return $this->dockOnReturn($playerId, $host);
+    }
+
+    private function dockOnReturn(int $playerId, Card $host): EffectStep
+    {
+        $notifications = $this->dock->dock($playerId, [$host]);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * 人が、自分の残りの行（帰還時の効果・帰還整備）のうち、次に解決するものを 1 つ選ぶ（結果が順で変わるとき。Q374・Q436）。
+     * 候補は行のカード（準備場のカード。帰還整備の行は付加カードを含む 1 組の宿主）。
+     *
+     * @param list<array{card: Card, kind: string}> $rows
+     */
+    public function askReturnNext(int $playerId, array $rows): EffectStep
+    {
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::PICK,
+            $rows[0]['card'],
+            Trigger::Return,
+            0,
+            array_map(
+                static fn(array $row): array => DrawEffects::cardView($row['card']) + [
+                    'zone' => $row['card']->zone->value,
+                    'sideways' => $row['card']->sideways,
+                    'returnKind' => $row['kind'],
+                ],
+                $rows,
+            ),
+            1,
+            1,
+            [],
+            false,
+            self::PROMPT_RETURN_NEXT,
+            null,
+            null,
+            ['stage' => self::STAGE_RETURN_NEXT],
+        );
+        return new EffectStep([], $request);
+    }
+
+    /**
+     * 選んだ行のカードを、グローバル値 return_cursor の next に書く（状態 54 が、次にその行から解決する）。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applyReturnNext(array $request, mixed $answer): EffectStep
+    {
+        if ($this->globals !== null) {
+            // 0 は「選ばなかった」（ゾンビ）。行の並びのまま、先頭から解決する
+            $cursor = $this->globals->returnCursor();
+            $cursor['next'][(int) $request['player_id']] = is_array($answer) && $answer !== [] ? (int) $answer[0] : 0;
+            $this->globals->setReturnCursor($cursor);
+        }
+        return new EffectStep();
+    }
+
 
     // ---- DOCK_MOVE・SWAP_WITH_ROW（A134） ----
 
@@ -1751,6 +1993,12 @@ final class DisposeEffects
                 return [];
             }
             return [$target['type'] === 'row' ? $target['ref'] : -$target['ref']];
+        }
+        if ($variant === self::V_RIG_DOCK && (int) $request['min'] === (int) $request['max']) {
+            // A108: 準備場の表向き 1 枚（横向き含む）を整備する強制の効果。AI は、いちばん最後に準備したカード（021 §9）
+            $prep = array_map(fn(int $id): Card => $this->cards->get($id), $ids);
+            $target = $this->ai->rigTarget($prep);
+            return $target === null ? [] : [$target];
         }
         if ((int) $request['min'] < (int) $request['max']) {
             // 枚数を選ぶ強制の効果（AI は 0 枚。015 No.18）。候補の並びのまま先頭から

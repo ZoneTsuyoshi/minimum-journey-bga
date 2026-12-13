@@ -204,15 +204,17 @@ final class CardRepository
 
     /**
      * カードを整備場（Zone::Dock）の最後尾に置く（021 §5-1）。order は持ち主の整備場の最大 + 1（先が小さい = 左）。
-     * 整備場から出て戻ったカードも最後尾。046 は付加カードも一緒に動き、同じ order・向きで置く。戻り値は置いた order。
+     * 整備場から出て戻ったカードも最後尾。046 は付加カードも一緒に整備場へ置くが、**整備場では別々の 1 枚**（Q362・Q479。021 §6-7b）なので、
+     * 付加カードは 046 の次から 1 枚ずつ順を持つ（付け先との関係は解く）。向きは同じ。戻り値は 046（付加カードがなければそのカード）の order。
      */
     public function moveToDock(Card $card, int $playerId, bool $sideways = true): int
     {
         $attached = $this->attachedTo($card);
         $order = DeckMath::topOrder($this->extreme('MAX', Zone::Dock, $playerId, $card->id));
-        $this->move($card, Zone::Dock, $playerId, $order);
+        $this->place($card->id, Zone::Dock, $playerId, $order);
         $this->setSideways($card, $sideways);
-        foreach ($attached as $a) {
+        foreach ($attached as $i => $a) {
+            $this->place($a->id, Zone::Dock, $playerId, $order + 1 + $i);
             $this->setSideways($a, $sideways);
         }
         return $order;
