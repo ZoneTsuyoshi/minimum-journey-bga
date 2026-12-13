@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ステータス | Approved（#117。未確定事項は暫定案で進める。重要度の高い No.1〜3・No.14 は作者の回答待ち。2026-12-13） |
+| ステータス | Approved（#117。未確定事項は暫定案で進める。No.14 は作者が回答（直す）。重要度の高い No.1〜3 は作者の回答待ち。2026-12-13） |
 | 対応タスク | T-021 |
 | 作成日 | 2026-12-13 |
 | 関連仕様書 | 015（改訂版への移行計画。§2 人数とセットとゲームオプション）、016（改訂版のルール。§3-2・§3-3・§3-7・§4・§5）、017（改訂版のカードデータ。§6）、018（5A のエンジン）、020（5B の 2 人用 AI。§9 が 5C との接ぎ目）、022（ABYSS の UI。並行して作成中） |
@@ -743,7 +743,7 @@ CREW & DUAL・BLUR・鑑定のカードを前提にする裁定は対象外（`d
 | --- | --- | --- | --- |
 | I-40 | **取り込み**: `import-revised-cards.mjs` を ABYSS に広げる（登録簿 v2・`set`・`Symbol::Abyss`・`amulets.csv` の強弱）。`card-effects.json` に 56 種（`EffectKind` の列挙に新しい種別の名前だけを足す）。`CardDefinitions` などの生成、`CardKey`、`check:cards` の拡張、`CardDefinition::set`、`byCost()` などの `set` の引数（既定は STANDARD）。**ABYSS はどこからも使われない** | 021 の承認 | — |
 | I-41 | **土台の整理（挙動を変えない）**: `exploreCosts()`（グローバル値 `explore_costs`）、Unknown を区分で判定、お守りの複数枚化（`amuletHolders()`・`Game::mjOrderHolder()`・`CharmTransfer::newHolders`・`BoardView.charmStrong`・`ReturnPhase` の直書きの除去）、`EffectSources`（準備場・お守りだけ）、古い形のグローバル値のテスト | I-40 | — |
-| I-41b | **`player` テーブルに触れない形に直す（未確定 No.14 の暫定案。作者が「直さない」と答えたら行わない）**: 準備の値 4 つを `playerextra` に移す（人のぶんの行を `setupNewGame` で作る）、`dbmodel.sql` の `ALTER TABLE player` をやめる、`player` を直接読む SQL をフレームワークの API に替える。挙動は変えない | I-41 | I-42 と並列にしない（`PlayerValues`・`Game.php` を触る） |
+| I-41b | **`player` テーブルに触れない形に直す（未確定 No.14。作者の回答 2026-12-13「直して」）**: 準備の値 4 つを `playerextra` に移す（人のぶんの行を `setupNewGame` で作る）、`dbmodel.sql` の `ALTER TABLE player` をやめる、`player` を直接読む SQL をフレームワークの API に替える。挙動は変えない | I-41 | I-42 と並列にしない（`PlayerValues`・`Game.php` を触る） |
 | I-42 | **整備場**: `Zone::Dock`・`deckZones()`・`DockService`・向き・デッキ（名声・統計・`finalDecks`）・`getAllDatas.players[].dock`・通知 `cardDocked`・`dockTurned`・`dockMoved`・`cardLeftVoid` | I-41 | I-43 と一部並列（`CardRepository` は共有。順に入れる） |
 | I-43 | **効果の実行**: `EffectRunner`（`effect_queue`）・状態 27 `EffectChoice`・`CardRemoval` の除外時・整備時・獲得時の入れ子・`CARD_DISPOSE`・`GAIN_TO_TOP`・`DECK_TOP_PEEK` の拡張・`AiEffectPolicy` の追加（§11-2）。使うカードは最小（A104・A105・A109・A114・A115・A122）で、挙動を確かめる | I-42 | — |
 | I-44a | **準備・ドロー時**: 状態 25・26、A150（`prep_late_players`）、A136・A120、A117・A123・A129・A152（ドロー時）、`CARD_DISPOSE` を使うドロー時（A102・A103・A106・A127・A131・A132・A134・A143・A146・A147）、優先度 5 の行 | I-43 | I-44b・I-44c と並列（`DrawResolver`・`PrepClassifier` を触る） |
@@ -894,7 +894,7 @@ CREW & DUAL・BLUR・鑑定のカードを前提にする裁定は対象外（`d
 | 11 | 統計の新しい ID（player 38〜40）と `end_reason` の値 3 の承認（公開後は変えない） | **承認**。理由: 人数・拡張の違いを残せる。不要なら I-46 から外す。確認できる場所: 020 No.13、公式 game-statistics | 未回答 |
 | 12 | `suggest_player_number`（現状 3）を 5〜6 人を足した後も 3 のままでよいか。Studio での 5・6 人のテーブル作成と Elo の確認（作者の作業） | **3 のまま**。理由: 公式は人数 1 つか null。ABYSS の既定が STANDARD のみなので 3 が自然。`players` の説明が公式にない【未確認】。確認できる場所: 公式 game-meta-information、020 No.11 | 未回答 |
 | 13 | A152 の 2 段目（整備中(探査中)）の優先度が 5（コミット済み）か 2（revision の作業ツリー）か | **5**（017 U-21 のとおり。回答待ち）。確認できる場所: 017 U-21 | 未回答（017 U-21 と同じ） |
-| 14 | **（高。5A からある点。メインエージェントが 021 の確認で足した）`player` テーブルの追加列と直接の SQL を、公式のページの決まりに合わせて直すか**。公式は内部のテーブル（`player` を含む）について「スキーマを変えてはならない」「ゲームのコードから直接問い合わせない」と書く。列の追加が当たるかは書かれていないが、5A は 4 列を足し、9 か所で `player` を直接読み書きしている（§1-2・§17） | **直す**。準備の値 4 つを、5B で作った `playerextra`（同じ 4 列をすでに持つ）に人のぶんも持たせ、`player` への `ALTER` をやめる。`player` を直接読む SQL（席順・得点・色）は、フレームワークの API に替える。**I-41 の次に、独立のタスク I-41b として行う**（挙動は変えない。通しのテストで確かめる）。理由: BGA の審査で指摘されうる点を先に除く（この移行の目的の 1 つ）。変更は `PlayerValues`・`AiRepository`・`dbmodel.sql`・`Game.php` の数か所に収まる【見積り】。注意: `dbmodel.sql` が変わるので、**直す前に作られた進行中のテーブルは続けられなくなる**（`playerextra` に人の行がない）。作者の回答（2026-12-12「今の状態使わない」）の範囲と考えるが、嫌なら直さない・`upgradeTableDb` で移す、を選べる。確認できる場所: 公式 game-database-model（§1-2）、020 §5-2・§12、`src/dbmodel.sql` | 未回答 |
+| 14 | **（高。5A からある点。メインエージェントが 021 の確認で足した）`player` テーブルの追加列と直接の SQL を、公式のページの決まりに合わせて直すか**。公式は内部のテーブル（`player` を含む）について「スキーマを変えてはならない」「ゲームのコードから直接問い合わせない」と書く。列の追加が当たるかは書かれていないが、5A は 4 列を足し、9 か所で `player` を直接読み書きしている（§1-2・§17） | **直す**。準備の値 4 つを、5B で作った `playerextra`（同じ 4 列をすでに持つ）に人のぶんも持たせ、`player` への `ALTER` をやめる。`player` を直接読む SQL（席順・得点・色）は、フレームワークの API に替える。**I-41 の次に、独立のタスク I-41b として行う**（挙動は変えない。通しのテストで確かめる）。理由: BGA の審査で指摘されうる点を先に除く（この移行の目的の 1 つ）。変更は `PlayerValues`・`AiRepository`・`dbmodel.sql`・`Game.php` の数か所に収まる【見積り】。注意: `dbmodel.sql` が変わるので、**直す前に作られた進行中のテーブルは続けられなくなる**（`playerextra` に人の行がない）。作者の回答（2026-12-12「今の状態使わない」）の範囲と考えるが、嫌なら直さない・`upgradeTableDb` で移す、を選べる。確認できる場所: 公式 game-database-model（§1-2）、020 §5-2・§12、`src/dbmodel.sql` | **直す、で確定**。作者の回答（2026-12-13）:「直して」。I-41 の次に I-41b として行う。進行中のテーブルが続けられなくなることは、質問のときに伝えてある |
 
 ## 受け入れ条件
 
