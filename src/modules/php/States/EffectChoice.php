@@ -11,6 +11,7 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\MinimumJourney\Flow\EffectRequests;
 use Bga\Games\MinimumJourney\Flow\EffectRuleViolation;
 use Bga\Games\MinimumJourney\Flow\EffectRunner;
+use Bga\Games\MinimumJourney\Flow\Notification;
 use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
@@ -66,8 +67,25 @@ class EffectChoice extends GameState
     public function getArgs(): array
     {
         $runner = $this->game->explorePhase->acquirePhase()->effectRunner();
-        $pending = [];
         $private = [];
+        foreach ($runner->waitingPlayers() as $playerId) {
+            $request = $runner->requestFor($playerId);
+            if ($request !== null) {
+                $private[$playerId] = $request;
+            }
+        }
+
+        return ['pending' => $this->mjPending($runner), '_private' => $private];
+    }
+
+    /**
+     * 選択待ちの人と、その発動元のカード（公開情報）。getArgs の pending と、通知 effectPending で同じ形。
+     *
+     * @return list<array{playerId: int, sourceCardId: int, sourceCardNo: int}>
+     */
+    private function mjPending(EffectRunner $runner): array
+    {
+        $pending = [];
         foreach ($runner->waitingPlayers() as $playerId) {
             $request = $runner->requestFor($playerId);
             if ($request === null) {
@@ -78,10 +96,9 @@ class EffectChoice extends GameState
                 'sourceCardId' => $request['source']['id'],
                 'sourceCardNo' => $request['source']['cardNo'],
             ];
-            $private[$playerId] = $request;
         }
 
-        return ['pending' => $pending, '_private' => $private];
+        return $pending;
     }
 
     /**
@@ -180,13 +197,19 @@ class EffectChoice extends GameState
     }
 
     /**
-     * 答えた人を非アクティブにする。続きの選択（同じ人への次の要求）があるうちは、アクティブのまま。
+     * 答えた人を非アクティブにする。続きの選択（同じ人への次の要求）があるうちは、アクティブのまま（通知 effectRequest・effectPending で次の要求を届ける）。
      * 全員が終わったら、呼び出し元の状態へ戻る（戻り先は、この呼び出しで書き終える）。
      */
     private function mjLeave(int $playerId): void
     {
         $runner = $this->game->explorePhase->acquirePhase()->effectRunner();
-        if ($runner->requestFor($playerId) !== null) {
+        $next = $runner->requestFor($playerId);
+        if ($next !== null) {
+            // 同じ人への次の要求は、再読み込みなしで画面に届ける（本人だけに要求の中身、全員に待ちの一覧。ログの文は空。I-68）
+            $this->game->mjSendNotifications([
+                new Notification($playerId, 'effectRequest', '', ['request' => $next]),
+                new Notification(null, 'effectPending', '', ['pending' => $this->mjPending($runner)]),
+            ]);
             return;
         }
         $transition = $this->mjResumeTransition($runner);
