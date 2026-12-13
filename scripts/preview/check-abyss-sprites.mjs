@@ -6,7 +6,7 @@
 //  (c) 4p-abyss-faces の options.abyss だけを false に書き換えた卓: 要求が出ず、ABYSS のカードは裏面（5A の方針）。
 // 文字の層（カード名・効果文）は I-62 の範囲なので見ない。
 import { chromium } from 'playwright-core';
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
@@ -94,8 +94,14 @@ const isAbyssImage = (/** @type {string} */ p) => p.startsWith('/src/img/abyss/'
   await context.close();
 }
 
-// (b) ABYSS を使わない卓（既存の fixture 全部。`4p-abyss-` で始まる ABYSS の卓は除く）
-const fixtures = (await readdir(path.join(here, 'fixtures'))).filter((f) => f.endsWith('.json') && !f.startsWith('card-info') && !f.startsWith('4p-abyss-')).map((f) => f.slice(0, -5));
+// (b) ABYSS を使わない卓（gamedatas.options.abyss が true でない fixture の全部。名前ではなく中身で見分ける）
+/** @type {string[]} */
+const fixtures = [];
+for (const f of await readdir(path.join(here, 'fixtures'))) {
+  if (!f.endsWith('.json') || f.startsWith('card-info')) continue;
+  const json = JSON.parse(await readFile(path.join(here, 'fixtures', f), 'utf8'));
+  if (json?.gamedatas?.options?.abyss !== true) fixtures.push(f.slice(0, -5));
+}
 for (const fixture of fixtures) {
   const { context, requests, errors } = await open(fixture);
   const abyss = requests.filter(isAbyssImage);
