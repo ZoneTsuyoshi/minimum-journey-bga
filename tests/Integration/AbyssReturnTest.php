@@ -48,7 +48,8 @@ final class AbyssReturnTest extends DatabaseTestCase
     private function newGame(bool $abyss = true): void
     {
         $this->humans = [self::A, self::B];
-        $options = [100 => 1, 101 => 1, 102 => 1];
+        // 拡張 = ABYSS か STANDARD（setupNewGame が abyss・統計を準備する。I-46b）、コスト 10 なし
+        $options = [100 => 1, 101 => 1, 102 => 1, 103 => $abyss ? 2 : 1, 104 => 1];
         Schema::reset($this->db);
         $this->db->execute('START TRANSACTION');
         GameRandom::seed(7);
@@ -58,8 +59,6 @@ final class AbyssReturnTest extends DatabaseTestCase
         $game->gamestate->load(dirname(__DIR__, 2) . '/src/modules/php/States', 'Bga\\Games\\MinimumJourney\\States');
         $game->frameworkSetup([self::A => ['player_name' => 'A'], self::B => ['player_name' => 'B']], $options);
         $this->db->execute('DELETE FROM `card`');
-        $game->globalValues->setAbyss($abyss);
-        $game->stats->init(false, $abyss); // setupNewGame は abyss が false のまま（I-46b まで）。ABYSS の統計をここで初期化する
         $game->globalValues->setRoundNo(2);
         $this->adopt($game);
     }

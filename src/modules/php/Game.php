@@ -49,6 +49,7 @@ use Bga\Games\MinimumJourney\Flow\ReturnStartPhase;
 use Bga\Games\MinimumJourney\Flow\RoundFlow;
 use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
+use Bga\Games\MinimumJourney\Setup\GameVariant;
 use Bga\Games\MinimumJourney\Stats\BgaStatStore;
 use Bga\Games\MinimumJourney\Stats\StatsRecorder;
 use Bga\Games\MinimumJourney\States\RoundStart;
@@ -174,6 +175,40 @@ class Game extends \Bga\GameFramework\Table
     {
         foreach ($this->mjHumanOrder() as $playerId) {
             $this->bga->notify->player($playerId, 'drawPileUpdate', '', ['cards' => DrawPileView::cards($this->cards, $playerId)]);
+        }
+    }
+
+    /**
+     * ゲームオプション 103〜105 と人数から、ABYSS・コスト 10・探査カードの選び方を決める（021 §12-1 の「サーバーの判定」を 1 か所に）。
+     * オプションの値がない（まだ定義されていない・古い卓）ときは STANDARD だけ。準備（setupNewGame）が一度だけ呼び、
+     * 決めた値はグローバル値（abyss・cost10・card_selection）に書かれるので、以降はそれを読む。
+     *
+     * @param int $playerCount 人の数（2 人用ルールの AI は数えない）
+     */
+    public function mjGameOptions(int $playerCount): GameVariant
+    {
+        if (!GameSetup::$abyssOptionsDefined) {
+            // 103〜105 を gameoptions.jsonc に定義するまでは、番号を読まずに STANDARD だけ（未確定 No.43）
+            return GameVariant::standard();
+        }
+        return GameVariant::fromOptions(
+            $playerCount,
+            $this->mjOptionOrNull(GameSetup::OPTION_EXPANSION),
+            $this->mjOptionOrNull(GameSetup::OPTION_COST10),
+            $this->mjOptionOrNull(GameSetup::OPTION_CARD_SELECTION),
+        );
+    }
+
+    /**
+     * ゲームオプションの値。**gameoptions.jsonc にまだ定義していない番号**（103〜105 は I-46b の時点では定義しない）を
+     * 本物のフレームワークが読んだときの挙動は公式のページに書かれていない【未確認】ので、例外になったら null（値なし）にする。
+     */
+    private function mjOptionOrNull(int $optionId): ?int
+    {
+        try {
+            return $this->bga->tableOptions->get($optionId);
+        } catch (\Throwable) {
+            return null;
         }
     }
 
@@ -443,6 +478,12 @@ class Game extends \Bga\GameFramework\Table
             'showFame' => $this->bga->tableOptions->get(GameSetup::OPTION_SHOW_FAME),
             'viewDrawPile' => $this->bga->tableOptions->get(GameSetup::OPTION_VIEW_DRAW_PILE),
         ];
+        if ($this->globalValues->isAbyss()) {
+            // 準備が決めた値（オプションの値ではない。021 §12-1・§16 R-01）。STANDARD のゲームには足さない
+            $result['options']['abyss'] = true;
+            $result['options']['cost10'] = $this->globalValues->isCost10();
+            $result['options']['cardSelection'] = $this->globalValues->cardSelection();
+        }
 
         // 山札の一覧は 102 が有効なとき、卓のプレイヤー本人の分だけ返す（観戦者・他のプレイヤーには返さない。007 §13.1）
         if ($this->mjIsDrawPileViewable() && in_array($currentPlayerId, $seatOrder, true)) {
@@ -520,13 +561,14 @@ class Game extends \Bga\GameFramework\Table
         (new GameSetup($this->cards, $this->globalValues))->run(
             $seatIds,
             $this->bga->tableOptions->get(GameSetup::OPTION_CHARM_SIDE),
+            $this->mjGameOptions(count($players)),
         );
 
-        // 統計の初期化（007 §12。定義は stats.jsonc）
+        // 統計の初期化（007 §12。定義は stats.jsonc）。ABYSS・コスト 10 は、準備が決めたグローバル値から渡す
         $this->stats->init(
             AiSeat::enabled(count($players)),
             $this->globalValues->isAbyss(),
-            $this->globalValues->farthestCost() >= 10,
+            $this->globalValues->isCost10(),
             count($players) >= 5,
         );
 

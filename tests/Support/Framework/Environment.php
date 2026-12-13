@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MinimumJourneyTests\Support\Framework;
 
+use Bga\Games\MinimumJourney\Setup\GameSetup;
 use MinimumJourneyTests\Support\PdoDatabase;
 
 /**
@@ -43,6 +44,9 @@ final class Environment
     public static function reset(PdoDatabase $db, array $options, array $seatOrder): void
     {
         self::$db = $db;
+        // テストでは ABYSS のオプション（103〜105）を読む。本番の既定は読まない（GameSetup::$abyssOptionsDefined）
+        GameSetup::$abyssOptionsDefined = true;
+        FakeOptions::$requested = [];
         self::$options = $options;
         self::$seatOrder = $seatOrder;
         self::$currentPlayerId = 0;

@@ -55,7 +55,8 @@ final class EffectChoiceStateTest extends DatabaseTestCase
     private function newGame(): void
     {
         $ids = [self::A, self::B];
-        $options = [100 => 1, 101 => 1, 102 => 1];
+        // 拡張 = ABYSS、コスト 10 なし（setupNewGame が abyss・統計を準備する。I-46b）
+        $options = [100 => 1, 101 => 1, 102 => 1, 103 => 2, 104 => 1];
         Schema::reset($this->db);
         $this->db->execute('START TRANSACTION');
         GameRandom::seed(7);
@@ -65,8 +66,6 @@ final class EffectChoiceStateTest extends DatabaseTestCase
         $game->gamestate->load(dirname(__DIR__, 2) . '/src/modules/php/States', 'Bga\\Games\\MinimumJourney\\States');
         $game->frameworkSetup([self::A => ['player_name' => 'A'], self::B => ['player_name' => 'B']], $options);
         $this->db->execute('DELETE FROM `card`');
-        $game->globalValues->setAbyss(true);
-        $game->stats->init(false, true); // setupNewGame は abyss が false のまま（I-46b まで）。ABYSS の統計をここで初期化する
         $game->globalValues->setRoundNo(2);
         $game->globalValues->setPhase(GlobalValues::PHASE_PREP);
         $this->adopt($game);

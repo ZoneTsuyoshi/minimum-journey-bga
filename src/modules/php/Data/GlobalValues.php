@@ -95,7 +95,7 @@ final class GlobalValues
 
     /**
      * ABYSS（深淵の拡張）を入れたゲームか（021 §13-2。グローバル値 `abyss`）。
-     * 値がない古いテーブル（このキーを持たない進行中のゲーム）は false。`setupNewGame` は false を書く（true にするのは 5C の I-46）。
+     * 値がない古いテーブル（このキーを持たない進行中のゲーム）は false。`GameSetup::run` が ABYSS のゲームでは true を書く（I-46b）。
      * 既存の通知に足す ABYSS 用の args（`dockCount` など）は、true のときだけ付ける（STANDARD の通知を変えない）。
      */
     public function isAbyss(): bool
@@ -106,6 +106,33 @@ final class GlobalValues
     public function setAbyss(bool $value): void
     {
         $this->globals->set('abyss', $value);
+    }
+
+    /**
+     * コスト 10 の探査山札を使うゲームか（021 §13-2。グローバル値 `cost10`）。値がない古いテーブルは false。
+     */
+    public function isCost10(): bool
+    {
+        return (bool) $this->globals->get('cost10', false);
+    }
+
+    public function setCost10(bool $value): void
+    {
+        $this->globals->set('cost10', $value);
+    }
+
+    /**
+     * ABYSS の探査カードの選び方（021 §7-2。グローバル値 `card_selection`。`GameVariant::SELECTION_*`。ゲームオプション 105）。
+     * 値がない古いテーブルは「全部から」（1）。
+     */
+    public function cardSelection(): int
+    {
+        return (int) $this->globals->get('card_selection', 1);
+    }
+
+    public function setCardSelection(int $value): void
+    {
+        $this->globals->set('card_selection', $value);
     }
 
     /**

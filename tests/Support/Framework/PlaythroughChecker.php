@@ -6,6 +6,7 @@ namespace MinimumJourneyTests\Support\Framework;
 
 use Bga\GameFramework\States\GameState;
 use Bga\Games\MinimumJourney\Ai\AiSeat;
+use Bga\Games\MinimumJourney\Flow\UnknownBand;
 use Bga\Games\MinimumJourney\Game;
 use MinimumJourneyTests\Support\PdoDatabase;
 
@@ -250,7 +251,9 @@ final class PlaythroughChecker
         // 独立に書いた期待値
         $tiers = array_merge(array_column($targets['rowTargets'], 'cost'), array_column($targets['deckTargets'], 'cost'));
         if ($targets['unknownTarget'] !== null) {
-            $expected = ['reason' => 'unknown', 'cardId' => $targets['unknownTarget']['cardId'], 'cost' => 10];
+            // Unknown の探査コストは使う Unknown による（156 は 10、A153 は 12、A154 は 13。021 §7-3）
+            $unknownNo = (int) $this->db->value('SELECT `card_no` FROM `card` WHERE `card_id` = ' . (int) $targets['unknownTarget']['cardId']);
+            $expected = ['reason' => 'unknown', 'cardId' => $targets['unknownTarget']['cardId'], 'cost' => UnknownBand::cost($unknownNo)];
         } elseif ($tiers === []) {
             $expected = null;
         } else {
@@ -313,7 +316,7 @@ final class PlaythroughChecker
             $arg = (int) $row['a'];
             $ok = match (true) {
                 in_array($location, $perPlayer, true) => in_array($arg, $seats, true),
-                $location === 'row' || $location === 'explore_deck' => in_array($arg, [2, 4, 6, 8], true),
+                $location === 'row' || $location === 'explore_deck' => in_array($arg, $this->game->globalValues->exploreCosts(), true),
                 $location === 'unknown' => $arg === 0,
                 $location === 'void' => $arg === 0 || in_array($arg, $seats, true),
                 $location === 'attached' => true,
@@ -323,8 +326,8 @@ final class PlaythroughChecker
                 throw new \LogicException("a card is in an invalid place: $location / $arg");
             }
         }
-        // 整備場（ABYSS）は、ABYSS を入れていないいまのゲームでは空のまま。順（card_order）は持ち主ごとに重ならない
-        if ((int) $this->db->value("SELECT COUNT(*) FROM `card` WHERE `card_location` = 'dock'") !== 0) {
+        // 整備場（ABYSS）は、ABYSS を入れていないゲームでは空のまま。順（card_order）は持ち主ごとに重ならない
+        if (!$this->game->globalValues->isAbyss() && (int) $this->db->value("SELECT COUNT(*) FROM `card` WHERE `card_location` = 'dock'") !== 0) {
             throw new \LogicException('a card is in the dock of a game without ABYSS');
         }
         $dockDuplicates = (int) $this->db->value(
