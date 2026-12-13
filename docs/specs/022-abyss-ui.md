@@ -466,6 +466,16 @@ ABYSS の画像は文字なしで、**所属の色・枠・帰還整備のバッ
 
 A111 は強弱の同じ面の裏表（航路安全 ⇔ 厄除け。A155 ⇔ A156 も同様。017 §3.7）を裏返す。画面: そのカードの `typeId` が変わるので、`updateCard` で**短いクロスフェード（0.3 秒）**で置き換える。新しい通知は 021 が決める（R-07）。ログは「flips the Amulet to ${card_name}」。
 
+### 7-6. 実装（I-66）で決まったこと
+
+- **サーバーから届く形**（確かめた場所: `src/modules/php/Data/BoardView.php`・`Flow/ReturnPhase.php`・021 §8-1b・§13-3・§16）: `getAllDatas` の `charm`（（弱）。お守りが 1 枚の卓はその 1 枚）と `charmStrong`（`{card, holder}`、ない卓は `null`）。通知 `amuletMoved` は 5A の引数（`player_id`・`from_player_id`・`card`）のままで、`strong` は 021 の I-45 で足される。**`amuletFlipped`（`player_id`・`from_card_no`・`to_card_no`・`card`）はサーバーにまだ無い**ので、021 §13-3 の形で受け口だけ作った。
+- **保持者の表**: `charmHolder`（1 人）をやめ、`amulets`（カード ID → `{holder, strong}`）にした。`setupCharm` は `setupAmulets(charm, charmStrong)`。強弱は `strong`（あれば）→ 記録 → `cardInfo[cardNo].amuletStrength` の順で決める。
+- **名札**（§7-1）: `charmStrong` がある卓（2 枚の卓）だけ、お守りの下に文字（`Strong Amulet`・`Amulet`、12 px の太字。強だけ実線の下線）を出す。1 枚の卓には DOM にも作らない。ツールチップ（`addTooltip`。アポストロフィのない文に直した）: 強 `Strong Amulet: its holder goes first among ties, and effects resolve starting from its holder.`／弱 `Amulet: at the Return phase it goes to the player with the second lowest Output, and the Strong Amulet to the lowest.`。名札は持ち主の移動に合わせて領域の間を動かす。パネルには出さない（§7-4）。
+- **移動**: 通知を強 → 弱の順に 1 枚ずつ `await` するので直列になる。強を受ける人が弱を持っていて、一時的に 2 枚になることがある（その後の弱の移動で 1 枚に戻る）。持ち主が変わらない通知（`from` と `to` が同じ）は動かさず 0.5 秒だけ強調する（アニメーションを切っているときは何もしない）。いまのサーバーは、持ち主が変わらないときは通知を送らない。
+- **裏返し**: 古い面の写しを重ね、0.3 秒で消しながら新しい面に置き換える（切っているときは即時）。
+- fixture: `5p-abyss-amulets`（強 Ben・弱 Aiko）・`5p-abyss-amulets-return`（入れ替え・同じ持ち主・強の裏返し）・`4p-abyss-amulet-flip`。5〜6 人の配置は I-65 のため、5 人は 5A の規則のまま。
+- `check-abyss-sprites.mjs` の「ABYSS を使わない卓」は、fixture の名前ではなく、中身（`gamedatas.options.abyss` が true でないもの）で見分けるようにした（5 人・6 人の fixture が増えても、名前の決まりに頼らない）。
+
 ## 8. 新しい選択の操作
 
 ### 8-1. 原則

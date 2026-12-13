@@ -1967,6 +1967,9 @@ const DOCK_FOLD_MAX = 6;
 const DOCK_FOLD_SHOWN = 5;
 /** 整備場のカードの向きが変わる時間（ms。ガイドライン D.3。CSS の .mj-dock の transition と同じ値） */
 const DOCK_TURN_MS = 300;
+/** お守りを裏返すクロスフェードの時間（ms。022 §7-5）と、持ち主が変わらないときの強調の時間 */
+const AMULET_FADE_MS = 300;
+const AMULET_PULSE_MS = 500;
 /**
  * 探査列のスロット 0 が画面のどちらの端か（019 §9.2・U-16）。'far' = 探査山札から遠い端（山札が左なら右端。改訂版）、'near' = 探査山札に近い端（初版）。
  * 切り替えは #mj-board の data-mj-row0 と CSS（.mj-row-slots の向き）で効く。
@@ -1996,8 +1999,10 @@ export class Game {
         this.gameEnded = false;
         /** setup() の間だけ true。初期配置のカードはアニメーションなしで置く（走ったままの animation に、続く通知の移動が重なるのを防ぐ） */
         this.inSetup = false;
-        /** @type {number | null} */
-        this.charmHolder = null;
+        /** @type {Record<number, { holder: number, strong: boolean }>} お守り（カード ID → 保持者と強弱。022 §7。1 枚の卓は弱 1 枚だけ） */
+        this.amulets = {};
+        /** 強弱の名札を出すか（お守りが 2 枚の卓だけ。022 §7-1） */
+        this.amuletTags = false;
         /** @type {any[]} 探査場・全員の領域のすべての stock（ID から場所を探すのに使う） */
         this.allStocks = [];
         /** @type {Record<number, any>} 探査山札（コスト別の Deck） */
@@ -2212,7 +2217,7 @@ export class Game {
             }
             this.setupPlayerArea(playerId, gamedatas.players[playerId] ?? {});
         }
-        this.setupCharm(gamedatas.charm);
+        this.setupAmulets(gamedatas.charm, gamedatas.charmStrong);
         for (const [pid, cards] of Object.entries(gamedatas.finalDecks ?? {})) {
             this.showFinalDeck(int(pid), /** @type {any[]} */ (cards), gamedatas.finalSummaries?.[pid]);
         }
@@ -2831,7 +2836,7 @@ export class Game {
         }
         area.facedownWrap.hidden = s.facedownCount <= 0;
         area.acquiredWrap.hidden = s.acquiredCount <= 0 && area.acquired.getCards().length === 0;
-        area.charmWrap.hidden = this.charmHolder !== playerId;
+        area.charmWrap.hidden = !this.holdsAmulet(playerId);
     }
 
     /**
@@ -2986,15 +2991,64 @@ export class Game {
     }
 
     /**
+     * お守りを置く（022 §7）。charm は（弱）（お守りが 1 枚の卓はその 1 枚）、charmStrong は（強）で、ない卓は null（021 §8-1b・§16）。
+     * 強弱の名札は、お守りが 2 枚の卓（charmStrong がある卓）だけに出す。
+     *
      * @param {{ card: any, holder: number } | null | undefined} charm
+     * @param {{ card: any, holder: number } | null | undefined} [charmStrong]
      */
-    setupCharm(charm) {
-        if (!charm) {
+    setupAmulets(charm, charmStrong) {
+        this.amuletTags = !!charm && !!charmStrong;
+        for (const [entry, strong] of /** @type {[any, boolean][]} */ ([[charmStrong, true], [charm, false]])) {
+            if (!entry) {
+                continue;
+            }
+            const card = this.toCard(entry.card);
+            const cardId = int(card.id);
+            const holder = int(entry.holder);
+            this.amulets[cardId] = { holder, strong };
+            this.syncVisibility(holder);
+            this.areas[holder]?.charm.addCard(card);
+            this.placeAmuletTag(cardId, holder);
+        }
+    }
+
+    /**
+     * そのプレイヤーがお守りを持っているか。
+     *
+     * @param {number} playerId
+     * @returns {boolean}
+     */
+    holdsAmulet(playerId) {
+        return Object.values(this.amulets).some((a) => a.holder === playerId);
+    }
+
+    /**
+     * 強弱の名札（文字。022 §7-1）を、持ち主の領域のお守りの下に置く（なければ作る。ツールチップは作るときに 1 度だけ付ける）。名札のない卓では何もしない。
+     *
+     * @param {number} cardId
+     * @param {number} holder
+     */
+    placeAmuletTag(cardId, holder) {
+        const amulet = this.amulets[cardId];
+        const wrap = this.areas[holder]?.charmWrap;
+        if (!this.amuletTags || amulet === undefined || wrap === undefined) {
             return;
         }
-        this.charmHolder = int(charm.holder);
-        this.syncVisibility(this.charmHolder);
-        this.areas[this.charmHolder]?.charm.addCard(this.toCard(charm.card));
+        const id = `mj-amulet-tag-${cardId}`;
+        let tag = document.getElementById(id);
+        if (tag === null) {
+            tag = document.createElement('div');
+            tag.id = id;
+            tag.className = `mj-amulet-tag${amulet.strong ? ' mj-amulet-tag-strong' : ''}`;
+            tag.textContent = amulet.strong ? _('Strong Amulet') : _('Amulet');
+            wrap.append(tag);
+            this.bga.gameui.addTooltip(id, amulet.strong
+                ? _('Strong Amulet: its holder goes first among ties, and effects resolve starting from its holder.')
+                : _('Amulet: at the Return phase it goes to the player with the second lowest Output, and the Strong Amulet to the lowest.'), '');
+        } else if (tag.parentElement !== wrap) {
+            wrap.append(tag);
+        }
     }
 
     /**
@@ -4863,15 +4917,86 @@ export class Game {
         this.trimRowSlots();
     }
 
-    /** お守りの移動（N28） */
-    async notif_amuletMoved(/** @type {{ player_id: number, card: any }} */ args) {
+    /**
+     * お守りの移動（N28）。通知は強 → 弱の順に 1 枚ずつ届き、受け口は animation の終わりまで await するので、直列に動く（022 §7-3）。
+     * 持ち主が変わらない通知（from と to が同じ）は動かさず、1 回強調する。strong（021 §13-3）がなければ、いまの記録・cardInfo の強弱を使う。
+     *
+     * @param {{ player_id: number, from_player_id?: number, card: any, strong?: boolean }} args
+     */
+    async notif_amuletMoved(args) {
         const to = int(args.player_id);
-        const from = this.charmHolder;
-        this.charmHolder = to;
+        const card = this.toCard(args.card);
+        const cardId = int(card.id);
+        const known = this.amulets[cardId];
+        const from = known?.holder ?? (args.from_player_id === undefined ? null : int(args.from_player_id));
+        const strong = typeof args.strong === 'boolean' ? args.strong : (known?.strong ?? this.cardInfo[card.cardNo]?.amuletStrength === 'strong');
+        this.amulets[cardId] = { holder: to, strong };
+        if (from === to) {
+            await this.pulseAmulet(cardId);
+            return;
+        }
         this.syncVisibility(to);
-        await this.areas[to]?.charm.addCard(this.toCard(args.card));
-        if (from !== null && from !== to) {
+        this.placeAmuletTag(cardId, to);
+        await this.areas[to]?.charm.addCard(card);
+        if (from !== null) {
             this.syncVisibility(from);
+        }
+    }
+
+    /**
+     * お守りを裏返す（A111。021 §13-3 の amuletFlipped。022 §7-5）。cardNo（面）が変わるので、持ち主の領域で短いクロスフェード（0.3 秒）で置き換える。
+     * アニメーションを切っているときは即時。強弱は表裏で同じ。
+     *
+     * @param {{ player_id: number, from_card_no?: number, to_card_no?: number, card: any }} args
+     */
+    async notif_amuletFlipped(args) {
+        const card = this.toCard(args.card);
+        const cardId = int(card.id);
+        const found = this.locate(cardId);
+        if (found === null) {
+            return;
+        }
+        const el = this.animationsOn() ? found.stock.getCardElement(found.card) : null;
+        let ghost = null;
+        if (el instanceof HTMLElement && el.parentElement !== null) {
+            // 古い面の写しを重ね、新しい面の上で消していく（写しは操作を受けない）
+            ghost = /** @type {HTMLElement} */ (el.cloneNode(true));
+            ghost.removeAttribute('id');
+            for (const node of ghost.querySelectorAll('[id]')) {
+                node.removeAttribute('id');
+            }
+            ghost.removeAttribute('data-mj-key');
+            ghost.setAttribute('aria-hidden', 'true');
+            ghost.classList.add('mj-amulet-ghost');
+            ghost.style.left = `${el.offsetLeft}px`;
+            ghost.style.top = `${el.offsetTop}px`;
+            ghost.style.width = `${el.offsetWidth}px`;
+            ghost.style.height = `${el.offsetHeight}px`;
+            el.parentElement.append(ghost);
+        }
+        await this.updateCard(cardId, { cardNo: card.cardNo, art: card.art });
+        if (ghost !== null) {
+            await new Promise((resolve) => setTimeout(resolve, AMULET_FADE_MS));
+            ghost.remove();
+        }
+    }
+
+    /**
+     * 持ち主が変わらないお守りを 1 回強調する（アニメーションを切っているときは何もしない。最終の状態は変わらない）。
+     *
+     * @param {number} cardId
+     */
+    async pulseAmulet(cardId) {
+        const found = this.animationsOn() ? this.locate(cardId) : null;
+        const el = found === null ? null : found.stock.getCardElement(found.card);
+        if (!(el instanceof HTMLElement)) {
+            return;
+        }
+        const had = el.classList.contains('mj-highlight');
+        el.classList.add('mj-highlight');
+        await new Promise((resolve) => setTimeout(resolve, AMULET_PULSE_MS));
+        if (!had) {
+            el.classList.remove('mj-highlight');
         }
     }
 

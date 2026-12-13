@@ -59,6 +59,14 @@ UI を変える PR の前に読む文書です。原則と手順の要約で、�
 - 整備場のカードに数字のチップは付けない。帰還整備の印を持つ準備場の表向きのカードに、小さな帰還整備のマーク（`mj-return-dock`。押せない飾り。準備失敗で横向きのカードには出さない）を重ねる。
 - 通知（`cardDocked`・`dockTurned`・`dockMoved`・`cardLeftVoid`・`cardsRemoved` の `from: 'dock'`・`cardsGatheredToDecks` の `fromDock`）の受け口は、整備場の真実（`dockEntries`）を先に更新し、animation を `await` してから `renderDock` で整合させる。向きの変更は `updateCardInformations`（クラスの切り替え）だけで、同じ stock の再配置を起こさない。
 
+## 3c. 強弱のお守り（ABYSS・5〜6 人。022 §7）
+
+参照: [022 §7](../specs/022-abyss-ui.md)。
+
+- お守りの保持者は `amulets`（カード ID → 保持者・強弱）で持つ。`gamedatas` は `charm`（弱。1 枚の卓はその 1 枚）と `charmStrong`（強。ない卓は `null`）。保持者を 1 人と決め打ちしない。
+- 強弱の名札（文字。`Strong Amulet`・`Amulet`）は `charmStrong` がある卓だけ、お守りの下に出す。1 枚の卓には DOM にも作らない。字は 11 px 以上、色だけに頼らない。説明は `addTooltip`（`title` を使わない）。パネルには出さない。
+- 移動の通知は強 → 弱の順に 1 枚ずつ `await` して直列に動かす。持ち主が変わらないときは動かさず強調する。裏返し（`amuletFlipped`）は 0.3 秒のクロスフェード。アニメーションを切ったときは即時で、最終の状態は同じにする。
+
 ## 4. 画像・スプライト
 
 参照: [019 §2・§3](../specs/019-revised-card-faces-ui.md)。

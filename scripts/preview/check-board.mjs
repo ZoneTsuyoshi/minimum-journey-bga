@@ -784,6 +784,64 @@ for (const [fixture, want] of /** @type {[string, any][]} */ ([
   await moving.context.close();
 }
 
+// ---- 強弱のお守り（022 §7。I-66） ----
+/** ページ側: お守りの画面の状態（名札・持ち主・面）と、データの状態 */
+const readAmulets = () => {
+  const game = /** @type {any} */ (window).__mjGame;
+  const tags = [...document.querySelectorAll('.mj-amulet-tag')].map((el) => {
+    const area = el.closest('[data-mj-pid]');
+    const r = el.getBoundingClientRect();
+    return { text: el.textContent ?? '', holder: area?.getAttribute('data-mj-pid') ?? null, font: parseFloat(getComputedStyle(el).fontSize), right: r.right, areaRight: area?.getBoundingClientRect().right ?? 0, visible: /** @type {HTMLElement} */ (el).checkVisibility() };
+  });
+  const cards = [...document.querySelectorAll('.mj-charm .mj-card[data-mj-key]')].map((el) => `${el.closest('[data-mj-pid]')?.getAttribute('data-mj-pid')}:${el.getAttribute('data-mj-key')}`).sort();
+  const data = Object.entries(game.amulets).map(([id, a]) => `${id}:${/** @type {any} */ (a).holder}:${/** @type {any} */ (a).strong ? 's' : 'w'}`).sort();
+  const hiddenWraps = [...document.querySelectorAll('.mj-charm-wrap')].filter((el) => /** @type {HTMLElement} */ (el).hidden).length;
+  return { tags, cards, data, hiddenWraps, ghosts: document.querySelectorAll('.mj-amulet-ghost').length, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, wraps: document.querySelectorAll('.mj-charm-wrap').length };
+};
+for (const size of ['1280x800', '360x780']) {
+  // 2 枚の卓: 名札が 2 つ（強・弱）、文字、11 px 以上、領域の中、横にはみ出さない
+  {
+    const label = `${size} 5p-abyss-amulets`;
+    const { page, context, errors } = await openPage(size, '5p-abyss-amulets');
+    const r = await page.evaluate(readAmulets);
+    const byText = Object.fromEntries(r.tags.map((t) => [t.text, t]));
+    check(label, '強弱の名札が 2 つ（Strong Amulet・Amulet。文字）', r.tags.length === 2 && byText['Strong Amulet'] !== undefined && byText['Amulet'] !== undefined && r.tags.every((t) => t.visible), JSON.stringify(r.tags));
+    check(label, '名札が持ち主の領域にある（強 Ben・弱 Aiko）', byText['Strong Amulet']?.holder === '2310002' && byText['Amulet']?.holder === '2310001', JSON.stringify(r.tags));
+    check(label, '名札の字が 11 px 以上で、領域からはみ出さない', r.tags.every((t) => t.font >= 11 && t.right <= t.areaRight + 0.5), JSON.stringify(r.tags));
+    check(label, 'お守りを持たない人の領域に名札・お守りの枠が見えない', r.cards.length === 2 && r.hiddenWraps === r.wraps - 2, JSON.stringify(r));
+    check(label, 'ページが横にはみ出さない・エラーが無い（お守り）', r.overflow <= 0 && errors.length === 0, `${r.overflow} ${errors.join(' / ')}`);
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `5p-abyss-amulets-${size}.png`), fullPage: true });
+    await context.close();
+  }
+  // 1 枚の卓（ABYSS の 4 人と STANDARD）: 名札が DOM にも無い
+  for (const fixture of ['4p-abyss-dock', '4p-explore', '2p-explore-ai']) {
+    const label = `${size} ${fixture}`;
+    const { page, context } = await openPage(size, fixture);
+    const r = await page.evaluate(readAmulets);
+    check(label, 'お守りが 1 枚の卓には名札が DOM にも無い', r.tags.length === 0 && r.cards.length === 1, JSON.stringify(r));
+    await context.close();
+  }
+}
+// 持ち主の移動（強 → 弱の直列。入れ替え・同じ持ち主・裏返し）と A111 の裏返し。アニメーションの有無で最終の状態が同じ
+for (const [fixture, want] of /** @type {[string, any][]} */ ([
+  ['5p-abyss-amulets-return', { data: ['3055:2310001:s', '3057:2310002:w'], cards: ['2310001:1056', '2310002:57'], tags: { 'Strong Amulet': '2310001', Amulet: '2310002' } }],
+  ['4p-abyss-amulet-flip', { data: ['1057:2310003:w'], cards: ['2310003:58'], tags: {} }],
+])) {
+  const size = '1280x800';
+  const label = `${size} ${fixture}`;
+  const quiet = await openPage(size, fixture);
+  const moving = await openPage(size, fixture, { animations: '1' });
+  const a = await quiet.page.evaluate(readAmulets);
+  const b = await moving.page.evaluate(readAmulets);
+  const holders = Object.fromEntries(a.tags.map((t) => [t.text, t.holder]));
+  check(label, '通知の後の持ち主・面・名札が期待どおり', JSON.stringify(a.data) === JSON.stringify(want.data) && JSON.stringify(a.cards) === JSON.stringify(want.cards) && JSON.stringify(holders) === JSON.stringify(want.tags), JSON.stringify(a));
+  check(label, 'アニメーションの有無で最終の状態が同じ・写しが残らない', JSON.stringify(a) === JSON.stringify(b) && b.ghosts === 0, `${JSON.stringify(a)} / ${JSON.stringify(b)}`);
+  check(label, 'エラーが無い（お守りの移動）', quiet.errors.length === 0 && moving.errors.length === 0, [...quiet.errors, ...moving.errors].join(' / '));
+  if (saveShots) await quiet.page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true });
+  await quiet.context.close();
+  await moving.context.close();
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 // ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）

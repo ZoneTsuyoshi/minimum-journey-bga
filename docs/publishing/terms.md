@@ -75,6 +75,7 @@
 | 整備時 | 整備時 | On Dock | 決定 | そのまま | 同上 |
 | 除外時 | 除外時 | On Banish | 決定 | そのまま | 同上 |
 | 整備中(〜) | 整備中 | Docked (…) | 決定 | `Docked (On Draw)` の形（中の発動条件を括弧に入れる。案）。中の条件が無い（ずっと働く）ものは `Docked (always)`（案） | 同上 |
+| お守りの強弱の名札 | お守り（強）・お守り（弱） | Strong Amulet・Amulet | 案 | 名札は 5〜6 人のときだけ。ツールチップは `Strong Amulet: its holder goes first among ties, and effects resolve starting from its holder.`／`Amulet: at the Return phase it goes to the player with the second lowest Output, and the Strong Amulet to the lowest.`（アポストロフィを使わない。022 §7・U-06） | お守りの名札 |
 | 準備中 | 準備中 | Prepping | 案 | 暫定で採用（`Docked (Prepping)`。アイコンは無い） | 同上 |
 | 深淵 | 深淵 | Abyss | 決定 | そのまま（所属名・`[Abyss]`） | カード面の所属名・効果文 |
 | 語（ABYSS） | 任意・最大 | ANY・MAX | 案 | 画像に重ねる語。英字のまま（`LAST`・`R≧2` と同じ扱い） | カード面 |
