@@ -1,0 +1,531 @@
+{
+ "_comment": "2 人 + AI + ABYSS。AI の整備場 8 枚（5 枚 + 「+3」に畳む。縦・横まじり）、自分 3 枚（縦 2・横 1）、Ben 2 枚。お守り（弱）は AI。形は BoardView / DockService の実物",
+ "preview": {
+  "me": 2310001,
+  "players": {
+   "2310001": {
+    "name": "Aiko",
+    "color": "ff0000"
+   },
+   "2310002": {
+    "name": "Ben",
+    "color": "008000"
+   }
+  },
+  "state": {
+   "name": "ExploreAiTurn",
+   "active": false,
+   "args": {}
+  },
+  "replay": []
+ },
+ "gamedatas": {
+  "round": 3,
+  "phase": "explore",
+  "playerOrder": [
+   2310001,
+   2310002,
+   -1
+  ],
+  "piles": {
+   "2": 6,
+   "4": 7,
+   "6": 5,
+   "8": 7
+  },
+  "rows": {
+   "2": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 1018,
+      "cardNo": 18,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 1011,
+      "cardNo": 11,
+      "art": 0
+     }
+    },
+    {
+     "slot": 2,
+     "card": {
+      "id": 1014,
+      "cardNo": 14,
+      "art": 0
+     }
+    }
+   ],
+   "4": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 1028,
+      "cardNo": 28,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 1027,
+      "cardNo": 27,
+      "art": 0
+     }
+    }
+   ],
+   "6": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 1037,
+      "cardNo": 37,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 1045,
+      "cardNo": 45,
+      "art": 0
+     }
+    }
+   ],
+   "8": [
+    {
+     "slot": 0,
+     "card": {
+      "id": 1050,
+      "cardNo": 50,
+      "art": 0
+     }
+    },
+    {
+     "slot": 1,
+     "card": {
+      "id": 1047,
+      "cardNo": 47,
+      "art": 0
+     }
+    }
+   ]
+  },
+  "unknown": {
+   "id": 1056,
+   "cardNo": 56,
+   "art": 0
+  },
+  "void": [],
+  "charm": {
+   "card": {
+    "id": 1057,
+    "cardNo": 57,
+    "art": 0
+   },
+   "holder": -1
+  },
+  "lockedCard": null,
+  "exploreOrder": [
+   -1,
+   2310002,
+   2310001
+  ],
+  "exploreIndex": 0,
+  "players": {
+   "2310001": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 1046,
+       "cardNo": 46,
+       "art": 0
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": [
+       {
+        "id": 1008,
+        "cardNo": 8,
+        "art": 0
+       }
+      ]
+     },
+     {
+      "card": {
+       "id": 202,
+       "cardNo": 2,
+       "art": 2
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 1007,
+       "cardNo": 7,
+       "art": 0
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 101,
+       "cardNo": 1,
+       "art": 1
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 301,
+       "cardNo": 3,
+       "art": 1
+      },
+      "order": 5,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 201,
+       "cardNo": 2,
+       "art": 1
+      },
+      "order": 6,
+      "sideways": false,
+      "attached": []
+     }
+    ],
+    "acquired": [],
+    "deckCount": 7,
+    "facedownCount": 0,
+    "prepFinished": false,
+    "prepCount": 6,
+    "acquiredCount": 0,
+    "isHalved": false,
+    "output": 7,
+    "outputNow": 10,
+    "fame": null,
+    "dock": [
+     {
+      "card": {
+       "id": 2001,
+       "cardNo": 1009,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 4
+     },
+     {
+      "card": {
+       "id": 2002,
+       "cardNo": 1019,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 8
+     },
+     {
+      "card": {
+       "id": 2003,
+       "cardNo": 1021,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 12
+     }
+    ],
+    "dockCount": 3
+   },
+   "2310002": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 1016,
+       "cardNo": 16,
+       "art": 0
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 1025,
+       "cardNo": 25,
+       "art": 0
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 302,
+       "cardNo": 3,
+       "art": 2
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 102,
+       "cardNo": 1,
+       "art": 2
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 1039,
+       "cardNo": 39,
+       "art": 0
+      },
+      "order": 5,
+      "sideways": true,
+      "attached": []
+     }
+    ],
+    "acquired": [
+     {
+      "id": 1035,
+      "cardNo": 35,
+      "art": 0
+     }
+    ],
+    "deckCount": 7,
+    "facedownCount": 0,
+    "prepFinished": false,
+    "prepCount": 5,
+    "acquiredCount": 1,
+    "isHalved": true,
+    "output": 4,
+    "outputNow": 7,
+    "fame": null,
+    "dock": [
+     {
+      "card": {
+       "id": 2101,
+       "cardNo": 1029,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 4
+     },
+     {
+      "card": {
+       "id": 2102,
+       "cardNo": 1017,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 8
+     }
+    ],
+    "dockCount": 2
+   },
+   "-1": {
+    "score": 0,
+    "prep": [
+     {
+      "card": {
+       "id": 1015,
+       "cardNo": 15,
+       "art": 0
+      },
+      "order": 1,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 1030,
+       "cardNo": 30,
+       "art": 0
+      },
+      "order": 2,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 1021,
+       "cardNo": 21,
+       "art": 0
+      },
+      "order": 3,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 1012,
+       "cardNo": 12,
+       "art": 0
+      },
+      "order": 4,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 205,
+       "cardNo": 2,
+       "art": 5
+      },
+      "order": 5,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 303,
+       "cardNo": 3,
+       "art": 3
+      },
+      "order": 6,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 103,
+       "cardNo": 1,
+       "art": 3
+      },
+      "order": 7,
+      "sideways": false,
+      "attached": []
+     },
+     {
+      "card": {
+       "id": 1042,
+       "cardNo": 42,
+       "art": 0
+      },
+      "order": 8,
+      "sideways": false,
+      "attached": []
+     }
+    ],
+    "acquired": [],
+    "deckCount": 4,
+    "facedownCount": 0,
+    "prepFinished": true,
+    "prepCount": 8,
+    "acquiredCount": 0,
+    "isHalved": false,
+    "output": 12,
+    "outputNow": 16,
+    "fame": null,
+    "id": -1,
+    "name": "AI",
+    "color": "0000ff",
+    "dock": [
+     {
+      "card": {
+       "id": 2201,
+       "cardNo": 1020,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 4
+     },
+     {
+      "card": {
+       "id": 2202,
+       "cardNo": 1023,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 8
+     },
+     {
+      "card": {
+       "id": 2203,
+       "cardNo": 1026,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 12
+     },
+     {
+      "card": {
+       "id": 2204,
+       "cardNo": 1036,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 16
+     },
+     {
+      "card": {
+       "id": 2205,
+       "cardNo": 1012,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 20
+     },
+     {
+      "card": {
+       "id": 2206,
+       "cardNo": 1013,
+       "art": 0
+      },
+      "sideways": true,
+      "order": 24
+     },
+     {
+      "card": {
+       "id": 2207,
+       "cardNo": 1018,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 28
+     },
+     {
+      "card": {
+       "id": 2208,
+       "cardNo": 1024,
+       "art": 0
+      },
+      "sideways": false,
+      "order": 32
+     }
+    ],
+    "dockCount": 8
+   }
+  },
+  "options": {
+   "charmSide": 1,
+   "showFame": 0,
+   "viewDrawPile": 0,
+   "abyss": true
+  },
+  "ai": {
+   "lastRoll": {
+    "die": 3,
+    "prep_count": 8,
+    "choice": "stop"
+   }
+  }
+ }
+}

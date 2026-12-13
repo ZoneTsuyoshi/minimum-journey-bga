@@ -616,6 +616,13 @@ AI の領域（020 §6-6・`setupPlayerArea`）にも、人と**同じ整備場�
 | 2 人 + ABYSS | AI がお守り（弱）の持ち主になるときがある。名札は 5〜6 人のときだけなので、2 人では出ない |
 | プレビュー | fixture `2p-explore-ai-abyss`（AI の領域に整備場・Unknown II のない 3 人準備相当。§14） |
 
+### 10-1. 実装（I-69）で決まったこと
+
+- **AI の整備場は、人と同じ部品のまま**（`setupPlayerArea` が AI の領域にも整備場を作る。コードの変更なし）。見出し・枚数・横向きの文字・畳み（8 枚で 5 枚 + 「+3」）・一覧・拡大表示・向きの手がかり（斜線・`aria-label`）が、AI の領域（`mj-player-ai`）でも崩れないことを fixture と検査で確かめた。AI の名札（「AI」のバッジ）・ダイスの下、準備場の下に置かれ、重ならない。
+- **状態の文**は `In the dock of ${name} · …` の `${name}` が AI の名前（`gamedatas.players[-1].name`）になる。一覧の題は `Dock of ${name}`。
+- **サーバーから届く形**: `getAllDatas` の `players[-1].dock`・`dockCount` は人と同じ形（`BoardView`。021 §16）。AI に選択の操作は出さない（探査手番の「AI is exploring」のまま）。
+- fixture `2p-explore-ai-abyss`（AI 8 枚・自分 3 枚・Ben 2 枚。お守り（弱）は AI）を足した。
+
 ## 11. ゲームオプションの見え方
 
 名前と値の英語の案。**中身・表示の条件・既定値は 021 が決める**（015 §2 の案を前提にした表示だけ）。既存のオプション 100〜102 の書き方（`name`・`values`・`tmdisplay`）に合わせる。
@@ -636,6 +643,16 @@ AI の領域（020 §6-6・`setupPlayerArea`）にも、人と**同じ整備場�
 - 結果（`showFinalDeck`）: デッキの券面に**整備場のカードも入る**（デッキ。名声に数える。016 §4-1）。除外場は入れない。同点処理の「Abyss を持つカードの少なさ」（016 §3-8）を、5A の同点処理の欄（`tieSummaryHtml`）に足す（021 が `finalSummaries` に深淵の枚数を入れる。R-14）。
 - パネル: 5A の項目のまま（§6-4）。
 - お守りの名声（`amulet_fame`。強は 2・弱は 1）は 021 が計算して渡す。画面は値を出すだけ。
+
+### 12-1. 実装（I-69）で決まったこと
+
+- **同点処理の欄（`tieSummaryHtml`）**: ABYSS を使う卓（`options.abyss`）で、サーバーが深淵の枚数を届けたときだけ、Unknown の次に深淵のアイコン（`mj-ti-abyss`。`aria-label` は Abyss）と枚数を出す。順は 016 §3-8 のとおり Unknown → Abyss → Laniakea → Virgo Cluster → Milky Way → Solar System（地球は薄く）。ツールチップは ABYSS の卓だけ `Tie-breakers, in order: Unknown gained, then fewer Abyss, Laniakea, …` に替える。使わない卓の欄・ツールチップは変えない。
+- **届く形（`toTieSummary`）**: `finalSummaries[id]` は、いまのサーバー（`FameTotals::tieBreakSummaries`）の平らな形（`fame`・`unknown`・`laniakea`…）。深淵は、平らな `abyss` と、021 §16 の書き方の `symbols.abyss` のどちらでも受ける。**まだサーバーにない**: `tieBreakSummaries` に深淵の枚数がない（I-46 が足す）。届かないあいだは 0 と決めつけず、欄を出さない。通知 `finalScore`（N35）は `symbols.abyss`（いまは 0 固定）を持つので、ABYSS の卓では通知の値から同じ欄を出す（再読み込みと同じ見た目）。
+- **券面**: `finalDecks` には整備場のカードが入る（`zone: 'dock'` の印つき）。画面は印を見ず、ほかのカードと同じに並べる（デッキに数えるので。見出しの枚数は券面の枚数）。除外場は入れない。
+- **AI の勝敗**: 020 の文（`Both players scored less than the AI (… Fame)`）のまま。ABYSS の卓でも変わらない。AI も同点処理の欄を持つ（`finalSummaries[-1]`）。
+- **終了の理由とバナー**: 終了後はバナーを出さない（`showLastTurnBannerOnLoad` は `gameEnded` で何もしない）ので、コスト 10 の `pile10` の終了でも、結果の表示と食い違う文は出ない。結果の表示は理由を出さない。
+- プレイヤーパネル・統計は 5A のまま（項目を増やさない）。お守りの名声（強 2・弱 1）は、サーバーが `finalScore.amulet_fame` と名声合計に含めて渡す値をそのまま出す。
+- fixture は `2p-end-ai-abyss`・`4p-abyss-end`（コスト 10 の山が 0。深淵の枚数・整備場のカードつき）。
 
 ## 13. 021 への要求（画面が必要とする情報）
 

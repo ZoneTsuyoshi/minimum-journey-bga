@@ -54,6 +54,9 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 | `2p-prep-ai` | 2 人用（人 2 人と AI。ID `-1`）、準備の途中。`ai.lastRoll`（直前のダイスの出目）つき |
 | `2p-explore-ai` | 2 人用、探査フェイズ。AI の手番（状態 `ExploreAiTurn`。アクティブなプレイヤーなし）。お守りは AI |
 | `2p-end-ai-lost` | 2 人用、ゲーム終了。2 人とも AI に負け（`aiOutcome`・`finalDecks`・`finalSummaries` に AI のぶん） |
+| `2p-explore-ai-abyss` | 2 人用 + ABYSS、探査フェイズ。AI の整備場 8 枚（畳む）、自分 3 枚、Ben 2 枚 |
+| `2p-end-ai-abyss` | 2 人用 + ABYSS、ゲーム終了。深淵の枚数（`finalSummaries.abyss`）・整備場のカードつきの券面・2 人とも AI に負け |
+| `4p-abyss-end` | 4 人 + ABYSS、ゲーム終了。コスト 10 の山が 0。深淵の枚数・整備場のカードつき |
 
 ## BGA の画面との違い
 
