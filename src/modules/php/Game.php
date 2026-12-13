@@ -363,6 +363,8 @@ class Game extends \Bga\GameFramework\Table
         $ai = $this->aiRepository->view();
         if ($ai !== null) {
             $result["players"][AiSeat::ID] = $ai;
+            // 直前のダイスの出目（再読み込みで復元する。振っていなければ null）
+            $result['ai'] = ['lastRoll' => $this->globalValues->aiLastRoll()];
         }
 
         $board = (new BoardView($this->cards, $this->globalValues, $this->playerValues, $this->outputCalculator))->build($this->mjSeatOrder());

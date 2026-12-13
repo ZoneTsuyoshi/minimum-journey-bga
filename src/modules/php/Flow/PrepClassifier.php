@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\PrepChoice;
 
@@ -25,6 +26,8 @@ final class PrepClassifier
      *   128・132・150 の記録は無視する（優先度 6 が先。Q338）。
      * - forceDraw がなければ、準備終了していない人が選択者。128 → ドロー確定、132 → ストップ確定、山札 0 枚 → ストップ確定、
      *   150（山札あり）→ 後選び、それ以外は要選択。山札 0 枚の人は 128 でもドローできずストップ。
+     * - AI の席（AiSeat::ID。020 §3-2）は人の選択者（need・late）に入れない。強制・準備終了・山札 0 枚のどれでもなければ、
+     *   開示（24）でダイスを振って自分で選ぶ（aiRoll）。強制が先（未確定 No.4）。150 は AI には効かない（AI の選択はもともと人の後）。
      * - forceDraw がなく、準備終了している人に 128 の記録があれば、山札があればその回だけドロー確定（Q048。準備終了のまま）。
      *   132 は意味がなく、150 は適用しないので、どちらも無視する。
      *
@@ -39,6 +42,7 @@ final class PrepClassifier
         $reasons = [];
         $need = [];
         $late = null;
+        $aiRoll = false;
 
         foreach ($seatOrder as $playerId) {
             $isFinished = $finished[$playerId] ?? false;
@@ -71,6 +75,8 @@ final class PrepClassifier
             } elseif (self::restrictionOf($records, $playerId) === GlobalValues::RESTRICT_STOP_ONLY) {
                 $fixed[$playerId] = PrepChoice::Stop;
                 $reasons[$playerId] = PrepPlan::REASON_SAFETY_DEVICE;
+            } elseif (AiSeat::isAi($playerId)) {
+                $aiRoll = true;
             } elseif ($records['late'] === $playerId) {
                 $late = $playerId;
             } else {
@@ -78,7 +84,7 @@ final class PrepClassifier
             }
         }
 
-        return new PrepPlan($fixed, $reasons, $need, $late);
+        return new PrepPlan($fixed, $reasons, $need, $late, $aiRoll);
     }
 
     /**
