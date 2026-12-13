@@ -20,12 +20,18 @@ final class RandomHumans
     /**
      * @param list<int> $humans
      * @param \Closure(int): int $rigSize 準備場の枚数（ドローするかの判断に使う。現実のプレイに近づけて、ゲームが長引かないようにする）
+     * @param int $frugalPercent 状態 27 の選択で、カードを動かす量を抑える確率（%）。0 なら抑えない（5B・5C の既存の通しの選び方のまま。乱数の呼び出しも増やさない）。
+     *     ABYSS の通しのテスト（I-48）は、無作為に除外・整備すると山札が空になってゲームが終わらなくなるので、この値で「必要な枚数だけ選ぶ」「除外を避ける」ほうへ寄せる
+     * @param (\Closure(): int)|null $drawBoost ドローする確率（%）に足す値（既定は null で足さない）。ABYSS の通しのテストは、ラウンドが進んだら大きくして
+     *     探査出力が上がるようにする（安いカードを取り尽くしたあと、少ない枚数でストップし続けると、誰も買えずにゲームが終わらなくなる）
      */
     public function __construct(
         private readonly StateMachine $machine,
         private readonly SeededRandom $rng,
         private readonly array $humans,
         private readonly \Closure $rigSize,
+        private readonly int $frugalPercent = 0,
+        private readonly ?\Closure $drawBoost = null,
     ) {
     }
 
@@ -105,11 +111,15 @@ final class RandomHumans
                 $ids = $this->ids($args['_private'][$p]['deckCards']);
                 $ids = $this->shuffled($ids);
                 $count = $this->rng->__invoke(0, min(2, count($ids)));
+                if ($this->frugalPercent > 0 && $this->chance($this->frugalPercent)) {
+                    $count = 0;
+                }
                 $this->act($p, 'actExcludeDeckCards', ['cardIds' => $count === 0 && $this->chance(50) ? null : array_slice($ids, 0, $count)]);
                 return;
             case 'AmuletExcludeChoice':
                 $ids = $this->ids($args['candidates']);
-                $this->act($p, 'actExcludePrepCard', ['cardId' => $ids !== [] && $this->chance(50) ? $this->pick($ids) : 0]);
+                $skip = $this->frugalPercent > 0 && $this->chance($this->frugalPercent);
+                $this->act($p, 'actExcludePrepCard', ['cardId' => !$skip && $ids !== [] && $this->chance(50) ? $this->pick($ids) : 0]);
                 return;
             default:
                 throw new \LogicException("no human policy for the active player state $name");
@@ -205,6 +215,9 @@ final class RandomHumans
         switch ($request['type']) {
             case 'pick':
                 $count = $this->rng->__invoke($request['min'], min($request['max'], count($ids)));
+                if ($this->frugalPercent > 0 && $this->chance($this->frugalPercent)) {
+                    $count = min($request['min'], count($ids));
+                }
                 $this->act($p, 'actEffectPick', ['cardIds' => array_slice($this->shuffled($ids), 0, $count)]);
                 return;
             case 'assign':
@@ -212,10 +225,18 @@ final class RandomHumans
                 $destIndexes = [];
                 foreach ($request['candidates'] as $candidate) {
                     $allowed = [];
+                    $kept = [];
                     foreach ($request['dests'] as $index => $dest) {
                         if (!in_array($dest, $candidate['noDests'] ?? [], true)) {
                             $allowed[] = $index;
+                            if ($dest !== 'banish') {
+                                $kept[] = $index;
+                            }
                         }
+                    }
+                    // 除外を避ける（避けられる行き先があるときだけ）
+                    if ($this->frugalPercent > 0 && $kept !== [] && $this->chance($this->frugalPercent)) {
+                        $allowed = $kept;
                     }
                     $destIndexes[] = $this->pick($allowed);
                 }
@@ -311,13 +332,14 @@ final class RandomHumans
     /** 準備場が小さいうちはよくドローし、大きくなるとストップしやすくなる */
     private function drawChance(int $playerId): int
     {
-        return match (($this->rigSize)($playerId)) {
+        $base = match (($this->rigSize)($playerId)) {
             0, 1 => 90,
             2 => 70,
             3 => 45,
             4 => 25,
             default => 10,
         };
+        return $this->drawBoost === null ? $base : min(95, $base + ($this->drawBoost)());
     }
 
     private function chance(int $percent): bool

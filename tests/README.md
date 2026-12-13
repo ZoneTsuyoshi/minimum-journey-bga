@@ -31,6 +31,16 @@ npm run test:integration
 
 100 ゲームで約 3 分かかる（1 ラウンドあたり SQL が約 500 本。`MJ_PLAYTHROUGH_REPORT=1 npm run test:integration` のように付けると、集計（AI のダイス・探査・強制の効果の回数、状態ごとの入場数、アクションの回数）を標準エラーに出す）。末尾の `[digest]`（と 3〜4 人の `[digest 3-4 players]`）と、`player_score_aux` の列だけを除いた `[digest-no-aux]`（`[digest-no-aux 3-4 players]`）は、全ゲームの全通知と最後のカード・プレイヤーの表のハッシュで、挙動を変えないリファクタの前後で一致することを確かめるのに使う（I-41））。
 
+## 通しのテスト（ABYSS。`AbyssPlaythroughTest`）
+
+`TwoPlayerPlaythroughTest` と同じ作り（本物の `Game` と状態クラスの全部を、代用品の上で `setupNewGame` から最終得点まで流す。人の操作は `RandomHumans`、見張りは `PlaythroughChecker`）で、**ABYSS を入れたゲーム**を流す（I-48。仕様書 021 §14）。ゲームオプション 103〜106 は `Environment::$options` に入れる。
+
+- 組み合わせ: 2 人 + AI・3 人・4 人 × コスト 10（104）あり／なし × 選び方（105）2 通り（組み合わせごとに種 5 つ（2 人 + AI は 8 つ）。環境変数 `MJ_ABYSS_SEEDS` で変えられる）、5・6 人 × 選び方 2 通り × 種 2 つ（`LargeTablePlaythroughTest` の 16 ゲームに加えて）。
+- 通しの中に混ぜるもの: ゾンビ（種が 5 の倍数のゲームの最後の人が、3〜8 ラウンドの間だけ離脱した人になる。その人の番が来るたびに `StateMachine::zombie` を呼ぶ）、再読み込み（23 手ごとに `getAllDatas` を 2 回・`getArgs` を前後で呼び、同じ値であることを確かめる）。
+- 最後に確かめること: 得点の保存・`player_score_aux` が 31 ビットに収まる・統計 38〜40（`cards_docked`・`deck_abyss`・`strong_amulet_rounds`）の有無と整合・最終のデッキの枚数。
+- 数えるもの（`MJ_PLAYTHROUGH_REPORT=1` のとき標準エラーに出す）: ABYSS の状態（25・26・27・28・54・55）への入場数、状態 27 の要求の種類と `prompt`、ABYSS のカード（A101〜A156）ごとの効果の観測数（効果の選択の要求の発動元・通知の発動元）、通らなかったカード、`[digest abyss]`・`[digest-no-aux abyss]`（全ゲームの全通知と最後の表のハッシュ。ABYSS の挙動を変えないリファクタの前後で一致することを確かめる）。`MJ_PLAYTHROUGH_VERBOSE=1` で 1 ゲームごとの開始を、`MJ_ONLY_SEED=<種>` でその種のゲームだけを流す（失敗した種の再現用）。
+- `RandomHumans` の第 5 引数 `$frugalPercent`（既定 0）: 状態 27 の選択で、無作為に除外・整備すると山札が空になって探査力が出ず、ゲームが終わらなくなる（種 1221 で 430 ラウンド経っても終わらなかった）ので、ABYSS の通しのテストは 90% の確率で「必要な枚数だけ選ぶ・除外を避ける」ほうへ寄せる。0 なら、5B・`LargeTablePlaythroughTest` の既存の選び方のまま（乱数の呼び出しも増やさない）。
+
 ## 単体テスト
 
 `Unit/` は BGA にも DB にも依存しない純粋なロジック（`Flow/RoundFlow` の状態遷移の判定と進行度、`Flow/PrepClassifier` の準備フェイズの分類と開示後の計画、`Flow/ExploreOutput` の探査出力、`Flow/PowerMod` の探査力変動（011 §6 の検証例）、`Flow/ExploreOrder` の探査手番（001 §8-1 の例）、`Flow/ExploreRules` の探査できる対象の判定、`Flow/DrawRules` の解決順の規則、`Flow/CostContext` の探査中の補正と禁止、`Flow/FameModifiers` の名声変動）のテスト。`composer test:integration` が一緒に実行する（DB 接続は使わない）。
