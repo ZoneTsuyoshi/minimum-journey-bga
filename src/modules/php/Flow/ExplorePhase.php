@@ -74,10 +74,11 @@ final class ExplorePhase
             $this->players->setExploreOutput($playerId, $outputs[$playerId]);
         }
 
-        // 探査出力の確定の後・探査手番の決定の前（018 §2-3 S-3）。5A は空
-        ExploreStartEffects::resolve();
+        // 探査出力の確定の後・探査手番の決定の前（018 §2-3 S-3。021 §6-4）。STANDARD には探査開始時の効果がなく、結果は空
+        $outcome = $this->resolveExploreStart($seatOrder);
+        $this->globals->setExploreSuppressed($outcome->suppressed);
 
-        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $this->cards->orderHolder());
+        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $this->cards->orderHolder(), $outcome->firsts);
 
         $this->globals->setPhase(GlobalValues::PHASE_EXPLORE);
         $this->globals->setExploreOrder($order);
@@ -98,12 +99,86 @@ final class ExplorePhase
                 ],
             );
         }
+        foreach ($outcome->events as $event) {
+            $notifications[] = $this->startEffectNotification($event);
+        }
         $notifications[] = new Notification(null, 'exploreOrderDecided', clienttranslate('Turn order: ${order_names}'), [
             'order' => $order,
             'order_names' => implode(', ', array_map($this->playerName, $order)),
         ]);
 
         return new ExploreStepResult('start', $notifications);
+    }
+
+    /**
+     * 探査開始時の効果の源を集めて解決する（021 §6-4）。探査中を止める整備中の効果（A152）の源も、ここで集めて前処理で確定する。
+     *
+     * @param list<int> $seatOrder
+     */
+    private function resolveExploreStart(array $seatOrder): ExploreStartOutcome
+    {
+        $startSources = [];
+        $stoppers = [];
+        foreach ($seatOrder as $playerId) {
+            $found = $this->sources->forPlayer($playerId, Trigger::ExploreStart, null, true);
+            if ($found !== []) {
+                $startSources[$playerId] = $found;
+            }
+            foreach ($this->sources->forPlayer($playerId, Trigger::Exploring, null, true) as $source) {
+                if ($source->effect->kind === EffectKind::SuppressOthers && in_array('exploring', $source->effect->targets ?? [], true)) {
+                    $stoppers[$playerId] ??= $source;
+                }
+            }
+        }
+
+        return ExploreStartEffects::resolve($seatOrder, $this->cards->orderHolder(), $startSources, $stoppers);
+    }
+
+    /**
+     * N `exploreStartEffect`（全員。021 §13-3）。A135・A152 が止めた（kind = suppress）・A124 が手番を先にした（kind = turnOrder）。
+     *
+     * @param array{kind: string, player: int, source: EffectSource, targets: list<int>} $event
+     */
+    private function startEffectNotification(array $event): Notification
+    {
+        $playerId = $event['player'];
+        $source = $event['source'];
+        $args = [
+            'player_id' => $playerId,
+            'player_name' => ($this->playerName)($playerId),
+            'card_name' => DrawEffects::nameOf($source->card->cardNo),
+            'source_card_id' => $source->card->id,
+            'kind' => $event['kind'],
+            'targets' => $event['targets'],
+            'i18n' => ['card_name'],
+        ];
+        if ($event['kind'] === ExploreStartOutcome::KIND_TURN_ORDER) {
+            return new Notification(
+                null,
+                'exploreStartEffect',
+                clienttranslate('${player_name} (${card_name}) goes first among players with the same rig size'),
+                $args,
+            );
+        }
+        $args['target_names'] = implode(', ', array_map($this->playerName, $event['targets']));
+        $stopsStart = in_array('explore-start', $source->effect->targets ?? [], true);
+
+        return new Notification(
+            null,
+            'exploreStartEffect',
+            $stopsStart
+                ? clienttranslate('${player_name} (${card_name}) stops the Explore Start and Exploring effects of ${target_names}')
+                : clienttranslate('${player_name} (${card_name}) stops the Exploring effects of ${target_names}'),
+            $args,
+        );
+    }
+
+    /**
+     * 探査中の効果を止められているか（A135・A152。021 §6-4。止められた人の探査中の効果は読まない）。
+     */
+    public function isSuppressed(int $playerId): bool
+    {
+        return isset($this->globals->exploreSuppressed()[$playerId]);
     }
 
     /**
@@ -184,14 +259,20 @@ final class ExplorePhase
      */
     public function costContext(int $playerId): CostContext
     {
+        if ($this->isSuppressed($playerId)) {
+            return new CostContext(); // 止められた人の探査中の効果（コストの補正・禁止）は読まない（A135・A152）
+        }
         $mods = [];
         $bans = [];
         $prep = $this->cards->list(Zone::Prep, $playerId);
-        foreach ($this->sources->forPlayer($playerId, Trigger::Exploring, ExploringStage::Ongoing) as $source) {
+        // 整備場の探査中の効果（A119・A121・A126。縦・横とも）も読む（021 §6-5）
+        foreach ($this->sources->forPlayer($playerId, Trigger::Exploring, ExploringStage::Ongoing, true) as $source) {
             $effect = $source->effect;
             $params = $effect->params;
             if ($effect->kind === EffectKind::CostModifier) {
-                if (!$this->conditionHolds((string) ($params['condition'] ?? ''), $playerId, $source->host, $prep)) {
+                $holds = $this->conditionHolds((string) ($params['condition'] ?? ''), $playerId, $source->host, $prep)
+                    && $this->dockConditionHolds($effect->condition, $playerId);
+                if (!$holds) {
                     continue;
                 }
                 $filter = $params['symbol_filter'] ?? null;
@@ -212,6 +293,33 @@ final class ExplorePhase
         }
 
         return new CostContext($mods, $bans);
+    }
+
+    /**
+     * 整備場の枚数の条件（A113: 整備場が 0 枚、A116: 整備場の枚数が最多）。コストを読むたびに、そのときの枚数で見る
+     * （手番の間に変わりうる。021 §6-5）。横向きも数える。最多は、同数でも最多（Q380）で、全員（AI を含む）の整備場と比べる。
+     *
+     * @param array<string, mixed>|null $condition EffectDefinition::$condition
+     */
+    private function dockConditionHolds(?array $condition, int $playerId): bool
+    {
+        $rule = $condition['dock'] ?? null;
+        if ($rule === null) {
+            return true;
+        }
+        $mine = $this->cards->count(Zone::Dock, $playerId);
+        if ($rule === 'empty') {
+            return $mine === 0;
+        }
+        if ($rule === 'most') {
+            foreach ($this->globals->exploreOrder() as $other) {
+                if ($other !== $playerId && $this->cards->count(Zone::Dock, $other) > $mine) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -257,8 +365,8 @@ final class ExplorePhase
     public function usableOnExplore(int $playerId): array
     {
         $state = $this->globals->exploreState();
-        if ($state === null || $state['player_id'] !== $playerId) {
-            return [];
+        if ($state === null || $state['player_id'] !== $playerId || $this->isSuppressed($playerId)) {
+            return []; // 止められた人の探査中の効果は読まない（A135・A152）
         }
         $deckCosts = [];
         foreach ($this->globals->exploreCosts() as $cost) {
@@ -395,8 +503,8 @@ final class ExplorePhase
         if ($state === null || $state['player_id'] !== $playerId || $state['explored'] < 1 || $state['additional_done']) {
             return 'done';
         }
-        if (AiSeat::isAi($playerId)) {
-            return 'done'; // AI は任意の効果（012 の追加探査）を使わない（Q636）
+        if (AiSeat::isAi($playerId) || $this->isSuppressed($playerId)) {
+            return 'done'; // AI は任意の効果（012 の追加探査）を使わない（Q636）。止められた人の探査中の効果は読まない
         }
         $has012 = false;
         foreach ($this->sources->forPlayer($playerId, Trigger::Exploring, ExploringStage::Ongoing) as $source) {

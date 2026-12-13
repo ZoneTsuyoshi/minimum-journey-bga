@@ -130,4 +130,46 @@ final class CostContextTest extends TestCase
         $t = ExploreRules::targets(6, $row, null, [], null, 2);
         self::assertSame([21], array_column($t['rowTargets'], 'cardId'));
     }
+
+    // ---- ABYSS（021 §6-5。I-44b1） ----
+
+    public function testTheCostTenPileTopIsAnAbyssCardWithoutEffects(): void
+    {
+        // 016 §4-5: コスト 10 の探査山札の上は、所属が深淵の効果のないカードとして扱う
+        self::assertSame(Symbol::Abyss, CostContext::pileSymbol(10));
+        self::assertSame(Symbol::Laniakea, CostContext::pileSymbol(8));
+    }
+
+    public function testPitchBlackMapLowersLaniakeaAndAbyssButNotTheUnknownBand(): void
+    {
+        // A130: [ラニアケア]/[深淵] のコスト -2。コスト 10 の探査山札の上は [深淵]、コスト 8 の山札の上は [ラニアケア]
+        $c = new CostContext([['amount' => -2, 'symbols' => [Symbol::Laniakea, Symbol::Abyss]]]);
+        $t = ExploreRules::targets(99, [
+            ['cardId' => 51, 'slot' => 0, 'cost' => 8, 'symbols' => [Symbol::Laniakea]],
+            ['cardId' => 1042, 'slot' => 0, 'cost' => 10, 'symbols' => [Symbol::Abyss]],
+            ['cardId' => 36, 'slot' => 0, 'cost' => 6, 'symbols' => [Symbol::VirgoCluster]],
+        ], 56, [8 => 1, 10 => 1], $c);
+        self::assertSame([6, 8, 6], array_column($t['rowTargets'], 'effectiveCost'));
+        self::assertSame([6, 8], array_column($t['deckTargets'], 'effectiveCost'), 'コスト 8・10 の山札の上');
+        self::assertSame(10, $t['unknownTarget']['effectiveCost'] ?? null, 'Unknown は [深淵] ではない');
+    }
+
+    public function testFailingGpsBansTheRowButNotTheUnknownBandOrTheTopOfAPile(): void
+    {
+        // A119（Q437）: 探査列のカードを探査できない（Unknown を除く）。探査山札の上は探査できる
+        $c = new CostContext([], [['scope' => 'ROW', 'max_cost' => null]]);
+        $t = ExploreRules::targets(12, [['cardId' => 5, 'slot' => 0, 'cost' => 2, 'symbols' => [Symbol::SolarSystem]]], 56, [2 => 1, 10 => 1], $c);
+        self::assertSame([], $t['rowTargets']);
+        self::assertSame(10, $t['unknownTarget']['effectiveCost'] ?? null);
+        self::assertSame([2, 10], array_column($t['deckTargets'], 'cost'));
+    }
+
+    public function testBlueFlameGuideMapAndRemoteScopeCancelOut(): void
+    {
+        $c = new CostContext([['amount' => 1, 'symbols' => null], ['amount' => -1, 'symbols' => null]]);
+        self::assertSame(8, $c->effective(8, [Symbol::Laniakea]));
+        $plus = new CostContext([['amount' => 1, 'symbols' => null]]);
+        self::assertSame(11, $plus->effective(10, [Symbol::Abyss]));
+        self::assertSame(11, $plus->effective(10, [Symbol::Unknown]), 'A121 は全部に +1（Unknown も）');
+    }
 }
