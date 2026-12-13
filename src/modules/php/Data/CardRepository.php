@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Data;
 
+use Bga\Games\MinimumJourney\Material\AmuletStrength;
+use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
 
 /**
@@ -257,14 +259,64 @@ final class CardRepository
     }
 
     /**
+     * 場にあるお守りのカード（1〜2 枚。021 §8-1）。強い方が先頭（5A は弱 1 枚だけ。018 §2-3 S-6）。同じ強さは取得順のまま。
+     *
+     * @return list<Card>
+     */
+    public function amuletCards(): array
+    {
+        $cards = $this->list(Zone::Amulet);
+        usort(
+            $cards,
+            static fn(Card $a, Card $b): int => self::amuletRank($a) <=> self::amuletRank($b),
+        );
+        return $cards;
+    }
+
+    /**
+     * （強）のお守りの面か（021 §8-1。カードの定義の `amuletStrength`。表裏とも同じ強さ）。
+     */
+    public static function isStrongAmulet(Card $card): bool
+    {
+        return CardDefinitions::get(sprintf('%03d', $card->cardNo))?->amuletStrength === AmuletStrength::Strong;
+    }
+
+    private static function amuletRank(Card $card): int
+    {
+        return self::isStrongAmulet($card) ? 0 : 1;
+    }
+
+    /**
      * お守りの持ち主（プレイヤー ID）。強い方が先頭（5A は弱 1 枚だけなので 0〜1 人。018 §2-3 S-6）。
-     * 「持ち主から時計回り」などは先頭（強の持ち主）を使う。
+     * 解決の順・探査手番の基準になる持ち主は `orderHolder()`。
      *
      * @return list<int>
      */
     public function amuletHolders(): array
     {
-        return array_map(static fn(Card $c): int => $c->locationArg, $this->list(Zone::Amulet));
+        return array_map(static fn(Card $c): int => $c->locationArg, $this->amuletCards());
+    }
+
+    /**
+     * 解決の順・探査手番の第 3 条件の基準になる持ち主（021 §8-1）。（強）があれば（強）の持ち主、なければ（弱）1 枚の持ち主。
+     * お守りがなければ null。
+     */
+    public function orderHolder(): ?int
+    {
+        return $this->amuletHolders()[0] ?? null;
+    }
+
+    /**
+     * そのプレイヤーが持っているお守りのカード（持っていなければ null。1 人が持てるのは 1 枚。021 §8-3）。
+     */
+    public function heldAmulet(int $playerId): ?Card
+    {
+        foreach ($this->amuletCards() as $card) {
+            if ($card->locationArg === $playerId) {
+                return $card;
+            }
+        }
+        return null;
     }
 
     /**

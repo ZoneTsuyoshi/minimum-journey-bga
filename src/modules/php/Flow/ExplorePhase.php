@@ -16,7 +16,6 @@ use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\ExploringStage;
 use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Material\Trigger;
-use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
  * 探査フェイズ（状態 40〜48。仕様書 006 §6、001 §6）の DB を使う部分。
@@ -35,6 +34,7 @@ final class ExplorePhase
     private $playerName;
     private readonly AcquirePhase $acquire;
     private readonly CardRemoval $removal;
+    private readonly EffectSources $sources;
 
     /**
      * @param callable(int): string $playerName プレイヤー名の取得
@@ -47,6 +47,7 @@ final class ExplorePhase
         callable $playerName,
     ) {
         $this->playerName = $playerName;
+        $this->sources = new EffectSources($cards);
         // 136 の候補がいまのコストの増減を見るために、AcquirePhase へ costContext を渡す
         $this->acquire = new AcquirePhase($cards, $globals, $playerName, $calculator, $this->costContext(...));
         $this->removal = new CardRemoval($cards, $playerName);
@@ -76,7 +77,7 @@ final class ExplorePhase
         // 探査出力の確定の後・探査手番の決定の前（018 §2-3 S-3）。5A は空
         ExploreStartEffects::resolve();
 
-        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $this->cards->amuletHolders()[0] ?? null);
+        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $this->cards->orderHolder());
 
         $this->globals->setPhase(GlobalValues::PHASE_EXPLORE);
         $this->globals->setExploreOrder($order);
@@ -149,7 +150,7 @@ final class ExplorePhase
         $rowCards = [];
         $deckCounts = [];
         $locked = $this->globals->lockedCard();
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
                 if ($locked !== null && $locked['card_id'] === $card->id && $locked['player_id'] !== $playerId) {
                     continue; // 007 が保持した列のカードは、持ち主以外は探査できない（R27）。山札の上の探査は制限しない
@@ -173,28 +174,8 @@ final class ExplorePhase
             $deckCounts,
             $this->costContext($playerId),
             $state['sum_cost'] ?? 0,
+            $unknown === null ? ExploreRules::UNKNOWN_COST : UnknownBand::cost($unknown->cardNo),
         );
-    }
-
-    /**
-     * 探査中の効果が有効なカード: 準備場の表向き（横向きでない）のカードと、その付加カード。
-     * 付加カードは 046 の位置で数える。
-     *
-     * @return list<array{card: Card, host: Card}>
-     */
-    private function activeCards(int $playerId): array
-    {
-        $result = [];
-        foreach ($this->cards->list(Zone::Prep, $playerId) as $host) {
-            if ($host->sideways) {
-                continue;
-            }
-            $result[] = ['card' => $host, 'host' => $host];
-            foreach ($this->cards->attachedTo($host) as $attached) {
-                $result[] = ['card' => $attached, 'host' => $host];
-            }
-        }
-        return $result;
     }
 
     /**
@@ -206,25 +187,23 @@ final class ExplorePhase
         $mods = [];
         $bans = [];
         $prep = $this->cards->list(Zone::Prep, $playerId);
-        foreach ($this->activeCards($playerId) as $entry) {
-            $definition = CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo));
-            foreach ($definition?->effectsFor(Trigger::Exploring, ExploringStage::Ongoing) ?? [] as $effect) {
-                $params = $effect->params;
-                if ($effect->kind === EffectKind::CostModifier) {
-                    if (!$this->conditionHolds((string) ($params['condition'] ?? ''), $playerId, $entry['host'], $prep)) {
-                        continue;
-                    }
-                    $filter = $params['symbol_filter'] ?? null;
-                    $mods[] = [
-                        'amount' => (int) $params['amount'],
-                        'symbols' => is_array($filter) ? array_map(static fn(string $s): Symbol => Symbol::from($s), $filter) : null,
-                    ];
-                } elseif ($effect->kind === EffectKind::ExploreBan) {
-                    $bans[] = [
-                        'scope' => (string) $params['scope'],
-                        'max_cost' => isset($params['max_cost']) ? (int) $params['max_cost'] : null,
-                    ];
+        foreach ($this->sources->forPlayer($playerId, Trigger::Exploring, ExploringStage::Ongoing) as $source) {
+            $effect = $source->effect;
+            $params = $effect->params;
+            if ($effect->kind === EffectKind::CostModifier) {
+                if (!$this->conditionHolds((string) ($params['condition'] ?? ''), $playerId, $source->host, $prep)) {
+                    continue;
                 }
+                $filter = $params['symbol_filter'] ?? null;
+                $mods[] = [
+                    'amount' => (int) $params['amount'],
+                    'symbols' => is_array($filter) ? array_map(static fn(string $s): Symbol => Symbol::from($s), $filter) : null,
+                ];
+            } elseif ($effect->kind === EffectKind::ExploreBan) {
+                $bans[] = [
+                    'scope' => (string) $params['scope'],
+                    'max_cost' => isset($params['max_cost']) ? (int) $params['max_cost'] : null,
+                ];
             }
         }
         $turnMod = $this->globals->exploreState()['cost_mod'] ?? 0;
@@ -282,16 +261,17 @@ final class ExplorePhase
             return [];
         }
         $deckCosts = [];
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             if ($this->cards->count(Zone::ExploreDeck, $cost) > 0) {
                 $deckCosts[] = $cost;
             }
         }
         $candidates = [];
-        foreach ($this->activeCards($playerId) as $entry) {
-            $card = $entry['card'];
-            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::StartAction)[0] ?? null;
-            if ($effect === null || in_array($card->id, $state['used_on_explore'], true)) {
+        foreach ($this->sources->forPlayer($playerId, Trigger::Exploring, ExploringStage::StartAction) as $source) {
+            // 1 枚のカードにつき最初の 1 つだけ（113・115 は 1 つ）
+            $card = $source->card;
+            $effect = $source->effect;
+            if ($source->index !== 0 || in_array($card->id, $state['used_on_explore'], true)) {
                 continue;
             }
             if ($effect->kind === EffectKind::AddPileTopToRow && $deckCosts !== []) {
@@ -358,7 +338,7 @@ final class ExplorePhase
             );
             $notifications[] = new Notification(null, 'countersUpdate', '', ['piles' => [$deckCost => $this->cards->count(Zone::ExploreDeck, $deckCost)]]);
             // 山札を尽きさせた場合も終了条件（006 未確定事項 No.8）。ラウンドは最後まで行う
-            if ($deckCost === GameSetup::farthestCost() && $this->cards->count(Zone::ExploreDeck, $deckCost) === 0) {
+            if ($deckCost === $this->globals->farthestCost() && $this->cards->count(Zone::ExploreDeck, $deckCost) === 0) {
                 array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
             }
             $state['used_on_explore'][] = $cardId;
@@ -419,11 +399,9 @@ final class ExplorePhase
             return 'done'; // AI は任意の効果（012 の追加探査）を使わない（Q636）
         }
         $has012 = false;
-        foreach ($this->activeCards($playerId) as $entry) {
-            foreach (CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::Ongoing) ?? [] as $effect) {
-                if ($effect->kind === EffectKind::AdditionalExplore) {
-                    $has012 = true;
-                }
+        foreach ($this->sources->forPlayer($playerId, Trigger::Exploring, ExploringStage::Ongoing) as $source) {
+            if ($source->effect->kind === EffectKind::AdditionalExplore) {
+                $has012 = true;
             }
         }
         if (!$has012 || ExploreRules::isEmpty($this->targets($playerId))) {
@@ -527,7 +505,7 @@ final class ExplorePhase
             $this->globals->setUnknownAcquirer($playerId);
             array_push($notifications, ...$this->triggerEnd(GlobalValues::END_UNKNOWN, $playerId));
         }
-        if ($pileCost === GameSetup::farthestCost() && $this->cards->count(Zone::ExploreDeck, $pileCost) === 0) {
+        if ($pileCost === $this->globals->farthestCost() && $this->cards->count(Zone::ExploreDeck, $pileCost) === 0) {
             array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
         }
 
@@ -550,7 +528,11 @@ final class ExplorePhase
      */
     public function aiTurn(int $playerId): ExploreStepResult
     {
-        $choice = AiExplorePolicy::choose($this->targets($playerId));
+        $unknown = $this->cards->list(Zone::Unknown)[0] ?? null;
+        $choice = AiExplorePolicy::choose(
+            $this->targets($playerId),
+            $unknown === null ? ExploreRules::UNKNOWN_COST : UnknownBand::cost($unknown->cardNo),
+        );
         if ($choice === null) {
             return new ExploreStepResult('passed', [
                 $this->aiTargetNotification($playerId, AiExplorePolicy::REASON_NONE, null, null),

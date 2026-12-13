@@ -17,12 +17,15 @@ use Bga\Games\MinimumJourney\Material\CardDefinitions;
  */
 final class ExploreOutputCalculator
 {
+    private readonly EffectSources $sources;
+
     public function __construct(
         private readonly CardRepository $cards,
         private readonly GlobalValues $globals,
         /** @var (\Closure(): list<int>)|null 席順（player_no の昇順）のプレイヤー ID。022 の左隣の判定に使う */
         private readonly ?\Closure $seatOrder = null,
     ) {
+        $this->sources = new EffectSources($cards);
     }
 
     /**
@@ -82,8 +85,7 @@ final class ExploreOutputCalculator
      */
     private function heldCharmCardNo(int $playerId): ?int
     {
-        $charm = $this->cards->list(Zone::Amulet)[0] ?? null;
-        return $charm !== null && $charm->locationArg === $playerId ? $charm->cardNo : null;
+        return $this->sources->heldAmulet($playerId)?->cardNo;
     }
 
     /**

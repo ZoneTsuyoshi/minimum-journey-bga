@@ -50,6 +50,9 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
     /** @var array<string, int> */
     private static array $actions = [];
 
+    /** @var list<string> */
+    private static array $digests = [];
+
     private int $rounds = 0;
 
     protected function setUp(): void
@@ -58,6 +61,7 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         self::$totals = [];
         self::$stateEntries = [];
         self::$actions = [];
+        self::$digests = [];
     }
 
     protected function tearDown(): void
@@ -126,6 +130,7 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
             fwrite(STDERR, '[states] ' . json_encode(self::$stateEntries) . "\n");
             fwrite(STDERR, '[unreached states] ' . implode(',', $unreached) . "\n");
             fwrite(STDERR, '[actions] ' . json_encode(self::$actions) . "\n");
+            fwrite(STDERR, '[digest] ' . md5(implode(',', self::$digests)) . "\n");
         }
     }
 
@@ -138,6 +143,9 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         }
         self::assertSame(0, self::$totals['games_with_ai'] ?? 0);
         self::assertSame(0, self::$totals['ai_rolls'] ?? 0);
+        if (getenv('MJ_PLAYTHROUGH_REPORT') !== false) {
+            fwrite(STDERR, '[digest 3-4 players] ' . md5(implode(',', self::$digests)) . "\n");
+        }
     }
 
     public function testTheForcedAiCardsAreMappedToTheRightCardTypes(): void
@@ -263,6 +271,12 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         }
 
         $this->rounds = $machine->entryCounts['RoundStart'] ?? 0;
+        // 挙動が変わっていないことの確かめ用: 全通知と最後のカード・プレイヤーの表を、ゲームごとにハッシュして連ねる
+        self::$digests[] = md5(
+            json_encode($game->bga->notify->log, JSON_THROW_ON_ERROR)
+            . json_encode($this->db->rows('SELECT * FROM `card` ORDER BY `card_id`'), JSON_THROW_ON_ERROR)
+            . json_encode($this->db->rows('SELECT * FROM `player` ORDER BY `player_id`'), JSON_THROW_ON_ERROR),
+        );
         foreach ($checker->counters as $key => $n) {
             self::$totals[$key] = (self::$totals[$key] ?? 0) + $n;
         }

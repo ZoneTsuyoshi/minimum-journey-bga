@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Data;
 
 use Bga\Games\MinimumJourney\Flow\ExploreOutputCalculator;
-use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
  * getAllDatas に載せる盤面（仕様書 007 §8.2 のうち骨格に必要な分）。
@@ -31,7 +30,7 @@ final class BoardView
     {
         $piles = [];
         $rows = [];
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             $piles[$cost] = $this->cards->count(Zone::ExploreDeck, $cost);
             $rows[$cost] = array_map(
                 fn(Card $card): array => ['slot' => $card->order, 'card' => self::cardView($card)],
@@ -40,7 +39,17 @@ final class BoardView
         }
 
         $unknown = $this->cards->list(Zone::Unknown);
-        $charm = $this->cards->list(Zone::Amulet);
+        // お守り（021 §8-1）: charm は（弱）（1 枚だけのときはその 1 枚）、charmStrong は（強）。5A は（弱）1 枚だけ
+        $amulets = $this->cards->amuletCards();
+        $charm = null;
+        $strong = null;
+        foreach ($amulets as $amulet) {
+            if (count($amulets) > 1 && CardRepository::isStrongAmulet($amulet)) {
+                $strong ??= $amulet;
+            } else {
+                $charm ??= $amulet;
+            }
+        }
         $locked = $this->globals->lockedCard();
 
         $finished = $this->players->prepFinishedMap();
@@ -81,7 +90,8 @@ final class BoardView
                 $this->cards->voidCards(),
             ),
             'unknown' => $unknown === [] ? null : self::cardView($unknown[0]),
-            'charm' => $charm === [] ? null : ['card' => self::cardView($charm[0]), 'holder' => $charm[0]->locationArg],
+            'charm' => $charm === null ? null : ['card' => self::cardView($charm), 'holder' => $charm->locationArg],
+            'charmStrong' => $strong === null ? null : ['card' => self::cardView($strong), 'holder' => $strong->locationArg],
             'lockedCard' => $locked === null ? null : ['playerId' => $locked['player_id'], 'cardId' => $locked['card_id']],
             'exploreOrder' => $this->globals->exploreOrder(),
             'exploreIndex' => $this->globals->exploreIndex(),

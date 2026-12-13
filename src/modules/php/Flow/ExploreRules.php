@@ -16,7 +16,7 @@ use Bga\Games\MinimumJourney\Material\Symbol;
  */
 final class ExploreRules
 {
-    /** 未確認帯域の探査コスト（001 §2） */
+    /** 未確認帯域 156（無印）の探査コスト（001 §2）。ゲームで使う Unknown のコストは、そのカードの定義から取る（021 §7-3） */
     public const UNKNOWN_COST = 10;
 
     private function __construct()
@@ -30,6 +30,7 @@ final class ExploreRules
      * @param array<int, int> $deckCounts 探査山札のコスト => 枚数
      * @param CostContext|null $context 探査中効果の補正と禁止（なければ印字のコストのまま）
      * @param int $sumCost これまでに探査したカードの実効コストの合計（012 の追加探査。最初の探査は 0）
+     * @param int $unknownCost 探査場の Unknown のカードの印字のコスト（156 は 10、A153 は 12、A154 は 13）
      * @return Targets
      */
     public static function targets(
@@ -39,6 +40,7 @@ final class ExploreRules
         array $deckCounts,
         ?CostContext $context = null,
         int $sumCost = 0,
+        int $unknownCost = self::UNKNOWN_COST,
     ): array {
         $context ??= new CostContext();
         $rowTargets = [];
@@ -55,7 +57,7 @@ final class ExploreRules
 
         $unknownTarget = null;
         if ($unknownCardId !== null) {
-            $effective = $context->effective(self::UNKNOWN_COST, [Symbol::Unknown]);
+            $effective = $context->effective($unknownCost, [Symbol::Unknown]);
             if (!$context->banned('unknown', $effective) && $sumCost + $effective <= $output) {
                 $unknownTarget = ['cardId' => $unknownCardId, 'effectiveCost' => $effective];
             }

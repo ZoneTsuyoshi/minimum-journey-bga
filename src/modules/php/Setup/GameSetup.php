@@ -29,13 +29,16 @@ final class GameSetup
     public const CHARM_SAFE_PASSAGE = 1;
     public const CHARM_MISFORTUNE_WARDING = 2;
 
-    /** 探査山札のコスト（小さい順。5A は 2・4・6・8。コスト 10 は 5C） */
+    /**
+     * 探査山札のコスト（小さい順）の 5A の既定。コスト 10 は 5C。ゲームの値は `GlobalValues::exploreCosts()` で読む
+     * （`setupNewGame` がこの既定を書く。古いテーブルは値がなく、この既定を返す。021 §7-1）。
+     */
     public const EXPLORE_COSTS = [2, 4, 6, 8];
 
     /**
      * 探査山札の規定枚数（人数 => コスト => 枚数。016 §3-9 の表。018 §2-3 S-7）。
      * 2 人用ルール（AI）は席が 3 つ（人 2 人 + AI）になるので、run() は 3 を受け取り、3 人の列を使う（020 §3-1）。
-     * 2 人の列は 3 人と同じ値だが使わない。コスト 10 は ABYSS（5C）の枚数で、5A・5B は使わない（EXPLORE_COSTS にない）。
+     * 2 人の列は 3 人と同じ値だが使わない。コスト 10 は ABYSS（5C）の枚数で、5A・5B は使わない（既定のコストにない）。
      * run() が受けるのは 3・4 席だけ。
      */
     public const QUOTAS = [
@@ -67,7 +70,7 @@ final class GameSetup
     //   103 = 拡張（STANDARD のみ / + ABYSS）、104 = コスト 10 の段、105 = 漂流カードの選び方、106 = 強いお守りの面
 
     /**
-     * 最も遠い探査山札のコスト（終了条件の判定に使う。5A は 8。018 §2-3 S-5）。
+     * 最も遠い探査山札のコストの 5A の既定（8）。ゲームの値は `GlobalValues::farthestCost()` で読む（018 §2-3 S-5）。
      */
     public static function farthestCost(): int
     {
@@ -115,6 +118,7 @@ final class GameSetup
         }
 
         $this->globals->initialize();
+        $this->globals->setExploreCosts(self::EXPLORE_COSTS);
         $this->createStarterDecks($playerIds);
         $this->createExploreDecks($count);
         $this->createUnknownBandAndCharm($playerIds, self::charmCardNo($charmOption));
@@ -156,7 +160,7 @@ final class GameSetup
     {
         $farthest = 0;
         $total = 0;
-        foreach (self::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             $quota = self::QUOTAS[$playerCount][$cost];
             $definitions = DeckMath::shuffleList(CardDefinitions::byCost($cost), $this->rand);
             if (count($definitions) < $quota) {
@@ -175,7 +179,7 @@ final class GameSetup
 
             $remaining = $this->cards->count(Zone::ExploreDeck, $cost);
             $total += $remaining;
-            if ($cost === self::farthestCost()) {
+            if ($cost === $this->globals->farthestCost()) {
                 $farthest = $remaining;
             }
         }

@@ -35,16 +35,17 @@ final class AiExplorePolicy
 
     /**
      * @param Targets $targets ExplorePhase::targets の結果
+     * @param int $unknownCost 探査場の Unknown のカードの印字のコスト（通知の cost に使う。156 は 10）
      * @return AiExploreChoice|null 選んだ対象（source は ExplorePhase の SOURCE_*、cost は row・deck は段の印刷コスト・Unknown は 10）。パスなら null
      */
-    public static function choose(array $targets): ?array
+    public static function choose(array $targets, int $unknownCost = ExploreRules::UNKNOWN_COST): ?array
     {
         if ($targets['unknownTarget'] !== null) {
             return [
                 'reason' => self::REASON_UNKNOWN,
                 'source' => 'unknown',
                 'cardId' => $targets['unknownTarget']['cardId'],
-                'cost' => ExploreRules::UNKNOWN_COST,
+                'cost' => $unknownCost,
             ];
         }
 

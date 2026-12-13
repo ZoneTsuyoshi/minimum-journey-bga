@@ -7,7 +7,7 @@ namespace Bga\Games\MinimumJourney\Stats;
 use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Flow\Notification;
-use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Flow\UnknownBand;
 
 /**
  * 統計の更新規則（007 §12）。BGA に依存しない。通知の内容から更新を導き、StatStore に書く。
@@ -84,7 +84,7 @@ final class StatsRecorder
                     break;
                 case 'cardAcquired':
                     $this->store->playerInc('cards_acquired', $playerId, 1);
-                    if (CardKey::Unknown->matches((int) ($n->args['card_no'] ?? 0))) {
+                    if (UnknownBand::is((int) ($n->args['card_no'] ?? 0))) {
                         $this->store->playerSet('unknown_acquired', $playerId, true);
                     }
                     break;
@@ -131,7 +131,7 @@ final class StatsRecorder
         switch ($n->name) {
             case 'cardAcquired':
                 $this->store->tableInc('ai_cards_acquired', 1);
-                if (CardKey::Unknown->matches((int) ($n->args['card_no'] ?? 0))) {
+                if (UnknownBand::is((int) ($n->args['card_no'] ?? 0))) {
                     $this->store->tableSet('ai_unknown_acquired', true);
                 }
                 break;

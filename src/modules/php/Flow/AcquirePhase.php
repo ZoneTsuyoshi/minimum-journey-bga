@@ -15,7 +15,6 @@ use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\Trigger;
-use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
  * 獲得時の効果（状態 44〜47。仕様書 008 §5、006 §6）の DB を使う部分。
@@ -221,7 +220,7 @@ final class AcquirePhase
      */
     public function excludePrepOptional(int $playerId, ?int $cardId): ExploreStepResult
     {
-        if (($this->cards->amuletHolders()[0] ?? null) !== $playerId) {
+        if ($this->cards->heldAmulet($playerId) === null) {
             throw new ExploreRuleViolation(ExploreRuleViolation::NOT_YOUR_TURN);
         }
         $notifications = [];
@@ -281,7 +280,7 @@ final class AcquirePhase
         $maxCost = (int) (CardDefinitions::get(CardKey::DustVacuum->cardNo())?->effectsFor(Trigger::Gain)[0]->params['max_cost'] ?? 0);
         $rows = [];
         $decks = [];
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
                 if ($locked !== null && $locked['card_id'] === $card->id && $locked['player_id'] !== $playerId) {
                     continue;
