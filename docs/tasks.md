@@ -85,7 +85,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-31 | AI の準備（`AiDice`・`PrepClassifier`／`PrepPhase::reveal`・N40・統計の記録） | 020 §3-2・§11-2 | I-30 | 完了（#110） |
 | I-32 | AI の探査と獲得（`AiExplorePolicy`・状態 70 `ExploreAiTurn`・N41） | 020 §3-3・§11-2 | I-30 | 未着手 |
 | I-33 | AI の効果（`AiEffectPolicy`・`DrawResolver`／`AcquirePhase` の AI の経路・145 の対象から AI を外す） | 020 §4・§11-2 | I-32 | 未着手 |
-| I-34 | 終了と結果（`AiOutcome`・`FinalScoring`・N42・テーブル統計 15〜19） | 020 §7・§11-2 | I-30 | 未着手 |
+| I-34 | 終了と結果（`AiOutcome`・`FinalScoring`・N42・テーブル統計 15〜19） | 020 §7・§11-2 | I-30 | 完了（#111） |
 | I-35 | 画面（AI の領域・パネル・ダイスの表示・ログ・360 px・プレビューの fixture） | 020 §6-6・§11-2 | I-31、I-32、I-34 | 未着手 |
 | I-36 | 2 人のテーブルを作れるようにする（`gameinfos.jsonc` の `players` を `[2, 3, 4]` に・ルール概要・裁定の対応表・100 ゲームの通し） | 020 §8・§11-2 | I-33、I-34、I-35 | 未着手 |
 | T-021 | ABYSS のエンジン（予定。段階 5C） | `specs/021-*.md` | T-016, T-017 | 未着手（5A の後の次の段階） |

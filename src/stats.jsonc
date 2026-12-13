@@ -6,7 +6,13 @@
         "prep_steps": { "id": 11, "name": "Number of Draw/Stop choices", "type": "int" },
         "solo_draw_rounds": { "id": 12, "name": "Choices where only one player drew", "type": "int" },
         "all_stop_rounds": { "id": 13, "name": "Choices where everyone stopped", "type": "int" },
-        "end_reason": { "id": 14, "name": "Game end condition", "type": "int" }
+        "end_reason": { "id": 14, "name": "Game end condition", "type": "int" },
+        // 2 人用ルールの AI のぶん（人が 2 人のテーブルだけで初期化・記録する。docs/specs/020 §6-7）
+        "ai_fame": { "id": 15, "name": "AI Fame", "type": "int" },
+        "humans_lost_to_ai": { "id": 16, "name": "Both players scored less than the AI", "type": "bool" },
+        "ai_cards_acquired": { "id": 17, "name": "Cards gained by the AI", "type": "int" },
+        "ai_charm_rounds": { "id": 18, "name": "Rounds the AI held the Amulet", "type": "int" },
+        "ai_unknown_acquired": { "id": 19, "name": "AI gained Unknown", "type": "bool" }
     },
 
     "player": {
