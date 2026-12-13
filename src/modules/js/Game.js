@@ -238,6 +238,34 @@ class PrepChoiceLate {
 }
 
 /**
+ * AI の探査手番（状態 70。GAME 状態。020 §6-1・§6-6）。アクティブなプレイヤーはいないので、操作は出さず、
+ * ステータスバーに AI が探査中と出す（強調は exploreTurnStarted の手番の表示が AI の領域に付ける）。
+ * GAME 状態は、サーバーが同じ処理の中で次へ進むので、クライアントが入ることは少ない（再読み込みの途中など）。
+ * 通常は notif_exploreTurnStarted が同じ表示を出す。
+ */
+class ExploreAiTurn {
+    /**
+     * @param {Game} game
+     * @param {Bga} bga
+     */
+    constructor(game, bga) {
+        this.game = game;
+        this.bga = bga;
+    }
+
+    /** @param {unknown} _args */
+    onEnteringState(_args) {
+        this.game.showAiExploring();
+    }
+
+    /**
+     * @param {unknown} _args
+     * @param {boolean} _isCurrentPlayerActive
+     */
+    onLeavingState(_args, _isCurrentPlayerActive) {}
+}
+
+/**
  * 探査手番（状態 43。009 §9.2）。
  * 探査できるカード・未確認帯域・探査山札の上を選択可能にし（判定はサーバーが args で送る）、選ぶ → [Explore] で確定、[Cancel] で選び直す。
  * 山札の上は選んだ時点では公開されない（確定で公開して獲得し、取り消せない）。[Pass] はいつでも押せる。
@@ -1808,6 +1836,29 @@ function voidEntry(raw, by) {
 /** 終了時のデッキ一覧のカード ID を、盤面のカードと重ならないようにするずらし幅 */
 const FINAL_DECK_ID_OFFSET = 1000000;
 
+/** AI のダイスが転がる時間（ms。ガイドライン D.3 の 0.5 秒前後） */
+const AI_DICE_MS = 500;
+
+/**
+ * 席が AI か。AI は BGA のプレイヤーではない仮想のプレイヤーで、ID は負の数（サーバーの AiSeat::ID = -1。020 §5-2）。
+ * ID の真偽判定や > 0 の比較で AI を落とさないよう、判定はこの関数を通す。
+ *
+ * @param {number | string} playerId
+ * @returns {boolean}
+ */
+function isAiId(playerId) {
+    return Number(playerId) < 0;
+}
+
+/**
+ * AI のダイスの 1 回ぶん（N40 aiDiceRolled と gamedatas.ai.lastRoll を、画面で使う形にしたもの）。
+ *
+ * @typedef {object} AiRoll
+ * @property {number} die 出目（1〜6）
+ * @property {number} prepCount 振った時点の AI の準備枚数
+ * @property {'draw' | 'stop'} choice
+ */
+
 // 拡大表示の寸法（014 §2.2。px）
 const ZOOM_MAX_WIDTH = 360; // 画像の幅の上限
 const ZOOM_MIN_IMAGE_WIDTH = 140; // 低い画面で下の欄が高いとき、画像を縮めてよい下限（それでも入らなければ下の欄をスクロールさせる）
@@ -1903,10 +1954,15 @@ export class Game {
         /** @type {number | null} 007 が保持した列のカード */
         this.lockedCardId = null;
         this.playerCount = 0;
+        /** @type {AiRoll | null} AI の直前のダイスの出目（次に振るまで残す。020 §6-6） */
+        this.aiRoll = null;
+        /** @type {{ aiFame: number, bothLost: boolean } | null} ゲーム終了後の AI との勝敗（N42・gamedatas.aiOutcome） */
+        this.aiOutcome = null;
         this.layoutKey = '';
         /** 最終ラウンドのバナーを出し済みか */
         this.lastTurnBannerShown = false;
 
+        this.bga.states.register('ExploreAiTurn', new ExploreAiTurn(this, bga));
         this.bga.states.register('PrepChoice', new PrepChoice(this, bga));
         this.bga.states.register('PrepChoiceLate', new PrepChoiceLate(this, bga));
         this.bga.states.register('ExploreChoose', new ExploreChoose(this, bga));
@@ -1994,11 +2050,18 @@ export class Game {
         this.exploreOrder = (gamedatas.exploreOrder ?? []).map(int);
         this.exploreIndex = int(gamedatas.exploreIndex ?? -1);
 
-        // 領域の並び: 自分を先頭に、席順で続ける。観戦者は席順のまま全員を縮小表示（009 §7.2・§11）
-        const myIndex = playerOrder.indexOf(me);
+        // 領域の並び: 自分を先頭に、席順で続ける。観戦者は席順のまま全員を縮小表示（009 §7.2・§11）。
+        // AI（2 人用）は人の回転に入れず、いつも最後（自分 → もう 1 人の人 → AI。020 §6-6）
+        const humanOrder = playerOrder.filter((id) => !isAiId(id));
+        const myIndex = humanOrder.indexOf(me);
         const ordered = isSpectator || myIndex < 0
             ? playerOrder
-            : [...playerOrder.slice(myIndex), ...playerOrder.slice(0, myIndex)];
+            : [...humanOrder.slice(myIndex), ...humanOrder.slice(0, myIndex), ...playerOrder.filter(isAiId)];
+        // 直前のダイスの出目と、終了後の勝敗を復元する（再読み込み・リプレイ。020 §6-7）
+        this.aiRoll = this.toAiRoll(gamedatas.ai?.lastRoll);
+        if (gamedatas.aiOutcome !== undefined && gamedatas.aiOutcome !== null) {
+            this.aiOutcome = { aiFame: int(gamedatas.aiOutcome.ai_fame), bothLost: gamedatas.aiOutcome.both_lost === true };
+        }
 
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
             <div id="mj-board" class="mj-board" data-mj-layout="narrow">
@@ -2027,6 +2090,9 @@ export class Game {
         this.setupExplore(gamedatas, playerOrder.length);
         this.setupLayout();
         for (const playerId of ordered) {
+            if (isAiId(playerId)) {
+                this.addAiPanel(playerId, gamedatas.players[playerId] ?? {});
+            }
             this.setupPlayerArea(playerId, gamedatas.players[playerId] ?? {});
         }
         this.setupCharm(gamedatas.charm);
@@ -2042,6 +2108,8 @@ export class Game {
         for (const playerId of ordered) {
             this.refreshChips(playerId);
         }
+        this.renderAiDice(false);
+        this.renderAiOutcome();
         if (Array.isArray(gamedatas.myDrawPile) && !isSpectator) {
             this.myDrawPile = gamedatas.myDrawPile;
             this.setupDrawPileViewer(me);
@@ -2121,8 +2189,29 @@ export class Game {
      */
     plainName(playerId) {
         const holder = document.createElement('div');
-        holder.innerHTML = this.bga.players.getFormattedPlayerName(playerId);
+        holder.innerHTML = this.playerNameHtml(playerId);
         return holder.textContent ?? '';
+    }
+
+    /**
+     * 色付きの名前の HTML。AI（BGA のプレイヤーではない）は、getFormattedPlayerName が使えるか分からないので、
+     * gamedatas.players の名前と色から自分で作る。人は BGA の関数のまま。
+     *
+     * @param {number} playerId
+     * @returns {string}
+     */
+    playerNameHtml(playerId) {
+        if (!isAiId(playerId)) {
+            return this.bga.players.getFormattedPlayerName(playerId);
+        }
+        const ai = this.gamedatas?.players?.[playerId];
+        const color = typeof ai?.color === 'string' && /^[0-9a-f]{6}$/i.test(ai.color) ? ` color:#${ai.color};` : '';
+        return `<span class="mj-ai-name" style="font-weight:bold;${color}">${escapeHtml(String(ai?.name ?? 'AI'))}</span>`;
+    }
+
+    /** アニメーションを出してよいか（setup の間と、プレイヤーがアニメーションを切っているときは出さない） */
+    animationsOn() {
+        return !this.inSetup && this.bga.gameui.bgaAnimationsActive();
     }
 
     /**
@@ -2319,7 +2408,7 @@ export class Game {
             item.appendChild(holder);
             list.appendChild(item);
             new BgaCards.LineStock(this.cardsManager, holder, { gap: '0' }).addCard({ ...card, id: VOID_LIST_ID_OFFSET + card.id });
-            if (card.by > 0) {
+            if (card.by !== 0) {
                 const by = document.createElement('span');
                 by.className = 'mj-void-by';
                 by.textContent = fmt(_('Banished by ${name}'), { name: this.plainName(card.by) });
@@ -2365,12 +2454,14 @@ export class Game {
      * @param {any} data getAllDatas の players[pid]
      */
     setupPlayerArea(playerId, data) {
-        const name = this.bga.players.getFormattedPlayerName(playerId);
+        const name = this.playerNameHtml(playerId);
+        const isAi = isAiId(playerId);
         const container = /** @type {HTMLElement} */ (document.getElementById('mj-players'));
-        // 上から: 名前 → 山札・裏向きの山 → 準備場 → お守り → 獲得カード（013 §5.1）。空のものは場所を取らない
+        // 上から: 名前（AI は「AI」のバッジとダイスの出目つき）→ 山札・裏向きの山 → 準備場 → お守り → 獲得カード（013 §5.1）。空のものは場所を取らない
         container.insertAdjacentHTML('beforeend', `
-            <section id="mj-player-${playerId}" class="mj-player mj-mat mj-scope" data-mj-pid="${playerId}" role="group" aria-label="${escapeHtml(this.plainName(playerId))}">
-                <h3 class="mj-player-name${isDimColor(name) ? ' mj-name-dim' : ''}">${name}</h3>
+            <section id="mj-player-${playerId}" class="mj-player mj-mat mj-scope${isAi ? ' mj-player-ai' : ''}" data-mj-pid="${playerId}" role="group" aria-label="${escapeHtml(this.plainName(playerId))}">
+                <h3 class="mj-player-name${isDimColor(name) ? ' mj-name-dim' : ''}">${name}${isAi ? ` <span class="mj-ai-badge">${_('AI')}</span>` : ''}</h3>
+                ${isAi ? `<div id="mj-ai-dice" class="mj-ai-dice" hidden></div>` : ''}
                 <div class="mj-player-piles">
                     <div class="mj-deck-wrap">
                         <div id="mj-deck-${playerId}" class="mj-pile mj-deck"></div>
@@ -2430,8 +2521,12 @@ export class Game {
             fame: data.fame === null || data.fame === undefined ? null : int(data.fame),
         };
 
-        // 数値はパネルだけに出す（013 §4）
-        const panel = this.bga.playerPanels.getElement(playerId);
+        // 数値はパネルだけに出す（013 §4）。AI のパネルの要素が取れなければ、AI の領域の見出しの下に同じ内容を出す（020 §6-6）
+        let panel = this.panelElement(playerId);
+        if (panel === null) {
+            root.querySelector('.mj-player-name')?.insertAdjacentHTML('afterend', `<div class="mj-panel-ai-inline"></div>`);
+            panel = /** @type {HTMLElement} */ (root.querySelector('.mj-panel-ai-inline'));
+        }
         panel.insertAdjacentHTML('beforeend', `<div class="mj-panel">${this.statsHtml(playerId)}</div>`);
         // 数値の説明は BGA のツールチップで出す（title は使わない。014 §3）。要素は setup で 1 度だけ作る
         for (const node of panel.querySelectorAll('.mj-stat[id]')) {
@@ -2443,6 +2538,104 @@ export class Game {
         this.describe(el('mj-acquired'), _('Cards gained this round'), false);
         this.describePiles(playerId);
         this.syncVisibility(playerId);
+    }
+
+    /**
+     * AI のプレイヤーパネルを作る（公式の addAutomataPlayerPanel(id, name, { color, iconClass, score })。020 §1-2・§6-6）。
+     * 公式のページは、この ID で getElement が使えるかを書いていない（panelElement が確かめる）。
+     * 得点（score）は渡さない（公式: 省略すると「-」）。AI は BGA の順位に載らず、作ったパネルの得点を後から更新する方法も
+     * 公式のページに書かれていないので、終了時に古い数字が残らないようにする。AI の名声は、人と同じ数値の欄（statsHtml）に出る。
+     * この関数がない環境では何もしない（パネルの要素が取れないときと同じく、AI の領域の見出しの下に数値を出す）。
+     *
+     * @param {number} playerId
+     * @param {any} data gamedatas.players[AI]（{ id, name, color, score }）
+     */
+    addAiPanel(playerId, data) {
+        const panels = /** @type {any} */ (this.bga.playerPanels);
+        if (typeof panels.addAutomataPlayerPanel !== 'function') {
+            return;
+        }
+        const color = typeof data.color === 'string' && /^[0-9a-f]{6}$/i.test(data.color) ? data.color : '000000';
+        panels.addAutomataPlayerPanel(playerId, String(data.name ?? 'AI'), { color, iconClass: 'mj-ai-avatar' });
+    }
+
+    /**
+     * プレイヤーパネルの中身の要素。AI のパネルで取れなければ null（呼び出し側が代わりの形にする）。
+     *
+     * @param {number} playerId
+     * @returns {HTMLElement | null}
+     */
+    panelElement(playerId) {
+        try {
+            const element = this.bga.playerPanels.getElement(playerId);
+            return element instanceof HTMLElement ? element : null;
+        } catch (error) {
+            if (isAiId(playerId)) {
+                return null;
+            }
+            throw error;
+        }
+    }
+
+    /**
+     * 通知・gamedatas の直前の出目を画面の形にする。形が違えば null。
+     *
+     * @param {any} raw { die, prep_count, choice }
+     * @returns {AiRoll | null}
+     */
+    toAiRoll(raw) {
+        if (raw === undefined || raw === null || (raw.choice !== 'draw' && raw.choice !== 'stop')) {
+            return null;
+        }
+        return { die: int(raw.die), prepCount: int(raw.prep_count), choice: raw.choice };
+    }
+
+    /**
+     * AI の領域のダイスの表示を、直前の出目（this.aiRoll）に合わせる。出目は文字（CSS の四角に数字）、枚数・結果も文字。
+     * 振った直後（animate）だけ、約 0.5 秒転がしてから確定する。まだ振っていなければ場所を取らない。
+     *
+     * @param {boolean} animate
+     */
+    async renderAiDice(animate) {
+        const holder = document.getElementById('mj-ai-dice');
+        const roll = this.aiRoll;
+        if (holder === null) {
+            return;
+        }
+        if (roll === null) {
+            holder.hidden = true;
+            holder.replaceChildren();
+            return;
+        }
+        const choice = roll.choice === 'draw' ? _('Draw') : _('Stop');
+        const text = fmt(_('AI rolled ${die} with ${count} cards in rig: ${choice}'), { die: roll.die, count: roll.prepCount, choice });
+        holder.hidden = false;
+        holder.setAttribute('role', 'group');
+        holder.setAttribute('aria-label', text);
+        holder.innerHTML = `<span class="mj-die" data-mj-die="${roll.die}" aria-hidden="true"><b>${roll.die}</b></span>`
+            + `<span class="mj-ai-dice-rig" aria-hidden="true"><svg class="mj-card-icon" viewBox="0 0 12 17" width="12" height="17"><rect x="1" y="1" width="10" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>${roll.prepCount}</b></span>`
+            + `<span class="mj-ai-dice-choice" data-mj-choice="${roll.choice}" aria-hidden="true">${choice}</span>`;
+        // ツールチップは id のある要素に付ける。付け直すときは前のものを外す
+        /** @type {any} */ (this.bga.gameui).removeTooltip?.('mj-ai-dice');
+        this.bga.gameui.addTooltip('mj-ai-dice', text, '');
+        if (animate && this.animationsOn()) {
+            holder.classList.add('mj-ai-dice-rolling');
+            await new Promise((resolve) => setTimeout(resolve, AI_DICE_MS));
+            holder.classList.remove('mj-ai-dice-rolling');
+        }
+    }
+
+    /**
+     * 「2 人とも AI に負け」を、結果（終了後の領域）の見出しに文で出す。そうでなければ何も出さない（空の領域を作らない）。
+     */
+    renderAiOutcome() {
+        const root = document.getElementById('mj-final');
+        const outcome = this.aiOutcome;
+        document.getElementById('mj-ai-outcome')?.remove();
+        if (root === null || outcome === null || !outcome.bothLost) {
+            return;
+        }
+        root.insertAdjacentHTML('afterbegin', `<h2 id="mj-ai-outcome" class="mj-ai-outcome mj-mat">${escapeHtml(fmt(_('Both players scored less than the AI (${ai_fame} Fame)'), { ai_fame: outcome.aiFame }))}</h2>`);
     }
 
     /**
@@ -2499,7 +2692,7 @@ export class Game {
             return;
         }
         // 卓の下の全幅の段に、プレイヤーごとにまとめる（013 §5.6）
-        const name = this.bga.players.getFormattedPlayerName(playerId);
+        const name = this.playerNameHtml(playerId);
         root.insertAdjacentHTML('beforeend', `
             <section class="mj-final-player mj-mat mj-scope" role="group" aria-label="${escapeHtml(fmt(_('Final cards: ${name}'), { name: this.plainName(playerId) }))}">
                 <div class="mj-final-head">
@@ -4077,9 +4270,34 @@ export class Game {
     async notif_exploreTurnStarted(args) {
         this.exploreIndex = int(args.index);
         this.refreshAllStats();
+        // AI の手番はアクティブなプレイヤーがいない（前の手番の人のまま）。ステータスバーを AI の手番にして、操作を消す
+        if (isAiId(args.player_id) && !this.gameEnded) {
+            this.showAiExploring();
+        }
+    }
+
+    /** AI の探査手番のステータスバー（操作ボタンは出さない） */
+    showAiExploring() {
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.setTitle(_('AI is exploring'));
     }
 
     async notif_explorePassed() {}
+
+    /** AI のダイス（N40）。AI の選択の開示（choiceRevealed）の前に届く。出目を転がして確定し、次に振るまで残す */
+    async notif_aiDiceRolled(/** @type {{ die: number, prep_count: number, choice: string }} */ args) {
+        this.aiRoll = this.toAiRoll(args);
+        await this.renderAiDice(true);
+    }
+
+    /** AI の探査の理由（N41。reason が none のとき cost は null）。盤面は cardAcquired などで動くので、ここはログだけ */
+    async notif_aiTargetChosen() {}
+
+    /** ゲーム終了時の AI との勝敗（N42）。2 人とも負けなら、結果の見出しに文を出す */
+    async notif_aiOutcome(/** @type {{ ai_fame: number, both_lost: boolean }} */ args) {
+        this.aiOutcome = { aiFame: int(args.ai_fame), bothLost: args.both_lost === true };
+        this.renderAiOutcome();
+    }
 
     // ログだけで盤面に反映しない通知（効果の UI は I-09 以降）
     async notif_effectSuppressed() {}

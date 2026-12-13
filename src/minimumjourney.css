@@ -1295,6 +1295,100 @@ body::before {
     overflow: visible;
 }
 
+/* ---- 2 人用の AI（020 §6-6）。領域は人と同じ部品で、違いは見出しの「AI」のバッジとダイスだけ ---- */
+
+/* 「AI」のバッジ: 文字（翻訳の対象）。色だけに頼らないための目印。名前の色には従わず、卓の前景色の枠 */
+.mj-ai-badge {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid currentcolor;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 1.5;
+    text-shadow: none;
+    vertical-align: 1px;
+}
+
+/* ダイス: 直前の出目（次に振るまで残す）。出目・準備枚数・結果は文字、四角は CSS で描く */
+.mj-ai-dice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+    margin: 0 0 8px;
+    font-size: 13px;
+}
+
+.mj-ai-dice[hidden] {
+    display: none;
+}
+
+.mj-die {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--mj-fg);
+    border-radius: 7px;
+    background: var(--mj-badge-fg);
+    color: var(--mj-badge-bg);
+    font-size: 18px;
+    line-height: 1;
+}
+
+.mj-ai-dice-rig {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+}
+
+.mj-ai-dice-choice {
+    font-weight: bold;
+}
+
+.mj-ai-dice-rolling .mj-die {
+    animation: mj-die-roll 0.5s ease-out;
+}
+
+@keyframes mj-die-roll {
+    0% { transform: rotate(-200deg) scale(0.7); }
+    60% { transform: rotate(20deg) scale(1.12); }
+    100% { transform: rotate(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mj-ai-dice-rolling .mj-die {
+        animation: none;
+    }
+}
+
+/* パネルが取れないときの代わりの形: 見出しの下に、人のパネルと同じ数値を出す */
+.mj-panel-ai-inline {
+    margin: -4px 0 8px;
+}
+
+/* 結果の見出し（2 人とも AI に負け）。卓の下の結果の段の先頭 */
+.mj-ai-outcome {
+    margin: 0;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* AI のパネルの絵: 無地の円（文字・画像を焼き込まない。iconClass の要素に当たる） */
+.mj-ai-avatar {
+    border-radius: 50%;
+    background-color: #4b5563;
+    background-image:
+        radial-gradient(circle at 36% 42%, #fff 0 9%, transparent 10%),
+        radial-gradient(circle at 64% 42%, #fff 0 9%, transparent 10%);
+}
+
 /* ---- ダークモード（最後に置く）。拡大表示と山札一覧のオーバーレイだけテーマに従う ---- */
 html[data-theme="dark"] .mj-zoom,
 html[data-theme="dark"] .mj-pile-modal {

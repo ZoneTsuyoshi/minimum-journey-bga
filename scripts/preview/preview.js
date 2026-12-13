@@ -9,6 +9,8 @@ const fixtureName = params.get('fixture') ?? '4p-prep-late';
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
 const spectator = params.get('spectator') === '1';
 const animations = params.get('animations') === '1';
+// automata=noelement: AI のパネルで getElement が使えないときの代わりの形（020 §6-6）を確かめる
+const automataNoElement = params.get('automata') === 'noelement';
 
 const root = document.documentElement;
 root.dataset.theme = theme;
@@ -128,9 +130,12 @@ window.__mjActions = actions;
 
 /** @param {number | string} id */
 function playerNameHtml(id) {
-  const p = meta.players[String(id)];
+  const p = meta.players[String(id)] ?? automata.get(Number(id));
   return p === undefined ? String(id) : `<span class="pv-player-name" style="font-weight:bold;color:#${p.color}">${escapeHtml(p.name)}</span>`;
 }
+
+/** addAutomataPlayerPanel で足した AI のパネル（ID => 名前と色）。公式と同じ引数 @type {Map<number, { name: string, color: string }>} */
+const automata = new Map();
 
 const titleEl = /** @type {HTMLElement} */ (document.getElementById('pv-title'));
 const buttonsEl = /** @type {HTMLElement} */ (document.getElementById('pv-buttons'));
@@ -164,7 +169,15 @@ const bga = {
     getPlayerAvatarUrl: () => 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1 1%22%3E%3Crect width=%221%22 height=%221%22 fill=%22%23888%22/%3E%3C/svg%3E',
   },
   playerPanels: {
-    getElement: (/** @type {number} */ id) => /** @type {HTMLElement} */ (document.getElementById(`pv-panel-body-${id}`)),
+    getElement: (/** @type {number} */ id) => /** @type {HTMLElement} */ (automataNoElement && automata.has(id) ? undefined : document.getElementById(`pv-panel-body-${id}`)),
+    // 公式: addAutomataPlayerPanel(id, name, { color（既定は黒）, iconClass, score（省略は '-'） })
+    addAutomataPlayerPanel(/** @type {number} */ id, /** @type {string} */ name, /** @type {{ color?: string, iconClass?: string, score?: number }} */ options = {}) {
+      automata.set(id, { name, color: options.color ?? '000000' });
+      panelsEl.insertAdjacentHTML('beforeend', `<div class="pv-panel" id="pv-panel-${id}">
+        <div class="pv-panel-name"><span class="pv-avatar ${escapeHtml(options.iconClass ?? '')}"></span>${playerNameHtml(id)} <span class="pv-score">${options.score ?? '-'}</span></div>
+        <div id="pv-panel-body-${id}" class="pv-panel-body"></div>
+      </div>`);
+    },
   },
   statusBar: {
     setTitle(/** @type {string} */ text) {
@@ -220,6 +233,9 @@ const bga = {
   gameui: {
     bgaAnimationsActive: () => animations,
     // 実際のツールチップは BGA の部品。プレビューでは模さず、文を data 属性に控えるだけ（title は使わない。014 §3）
+    removeTooltip(/** @type {string} */ id) {
+      delete document.getElementById(id)?.dataset.pvTooltip;
+    },
     addTooltip(/** @type {string} */ id, /** @type {string} */ help) {
       const element = document.getElementById(id);
       if (element === null) {
@@ -262,7 +278,8 @@ async function main() {
   }
 
   // プレイヤーパネル: 自分を先頭に、席順で続ける（観戦者は席順のまま）
-  const order = /** @type {number[]} */ (gamedatas.playerOrder);
+  // AI のパネルは Game.setup が addAutomataPlayerPanel で足す（いつも最後）
+  const order = /** @type {number[]} */ (gamedatas.playerOrder).filter((id) => id >= 0);
   const myIndex = order.indexOf(meta.me);
   const panelOrder = spectator || myIndex < 0 ? order : [...order.slice(myIndex), ...order.slice(0, myIndex)];
   for (const id of panelOrder) {
