@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiEffectPolicy;
 use Bga\Games\MinimumJourney\Ai\AiSeat;
+use Bga\Games\MinimumJourney\Ai\LiteralAiEffectPolicy;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -30,10 +32,12 @@ final class AcquirePhase
     /** @var (callable(int): CostContext)|null */
     private $costContext;
     private readonly CardRemoval $removal;
+    private readonly AiEffectPolicy $ai;
 
     /**
      * @param callable(int): string $playerName
      * @param (callable(int): CostContext)|null $costContext そのプレイヤーの、いま効いているコストの増減（136 の「コスト 4 以下」の判定用。なければ印字のコスト）
+     * @param AiEffectPolicy|null $ai AI の効果の選び方（020 §6-3。なければ説明書の文面どおり）
      */
     public function __construct(
         private readonly CardRepository $cards,
@@ -41,9 +45,11 @@ final class AcquirePhase
         callable $playerName,
         private readonly ExploreOutputCalculator $calculator,
         ?callable $costContext = null,
+        ?AiEffectPolicy $ai = null,
     ) {
         $this->playerName = $playerName;
         $this->costContext = $costContext;
+        $this->ai = $ai ?? new LiteralAiEffectPolicy();
         $this->removal = new CardRemoval($cards, $playerName);
     }
 
@@ -91,9 +97,12 @@ final class AcquirePhase
     /**
      * 解決待ちの先頭から、選択が要る効果に当たるまで自動で進める。
      * 選択が要るなら遷移（exclude／freeAcquire／blackHole）と手番のプレイヤーを返し、尽きたら finished。
+     * 獲得者が AI なら、選択は AiEffectPolicy の動きでその場で解決して続ける（AI は人の選択の状態に入らない。020 §4）。
+     * そのとき出た通知は、結果の通知に積んで返す。
      */
     public function next(): ExploreStepResult
     {
+        $notifications = [];
         while (($entry = $this->current()) !== null) {
             $card = $this->cards->get($entry['card_id']);
             $player = $entry['player_id'];
@@ -115,48 +124,67 @@ final class AcquirePhase
                         $this->dropCurrent();
                         break;
                     }
-                    return $this->choiceFor('exclude', $player);
+                    if (AiSeat::isAi($player)) {
+                        array_push($notifications, ...$this->resolveAiChoice('exclude', $player));
+                        break;
+                    }
+                    return new ExploreStepResult('exclude', $notifications, $player);
                 case EffectKind::FreeAcquire:
                     $candidates = $this->freeCandidates($player);
                     if ($candidates['rows'] === [] && $candidates['decks'] === []) {
                         $this->dropCurrent();
                         break;
                     }
-                    return $this->choiceFor('freeAcquire', $player);
+                    if (AiSeat::isAi($player)) {
+                        array_push($notifications, ...$this->resolveAiChoice('freeAcquire', $player));
+                        break;
+                    }
+                    return new ExploreStepResult('freeAcquire', $notifications, $player);
                 case EffectKind::ExcludeFromDeck:
                     if ($this->deckCandidates($player) === []) {
                         $this->dropCurrent();
                         break;
                     }
-                    return $this->choiceFor('blackHole', $player);
+                    if (AiSeat::isAi($player)) {
+                        array_push($notifications, ...$this->resolveAiChoice('blackHole', $player));
+                        break;
+                    }
+                    return new ExploreStepResult('blackHole', $notifications, $player);
                 default:
                     $this->dropCurrent();
             }
         }
-        return new ExploreStepResult('finished', []);
+        return new ExploreStepResult('finished', $notifications);
     }
 
     /**
-     * 選択が要る獲得時効果の、選び手ごとの遷移。人は 45・46・47 へ（手番のプレイヤーつき）、AI は resolveAiChoice へ。
-     */
-    private function choiceFor(string $transition, int $player): ExploreStepResult
-    {
-        if (AiSeat::isAi($player)) {
-            $this->resolveAiChoice($transition, $player);
-        }
-        return new ExploreStepResult($transition, [], $player);
-    }
-
-    /**
-     * 【I-33 が差し替える唯一の場所】AI の強制の効果の選択（020 §4-3。107・108・110・136・152・155 など。Q636）。
-     * AI は人の選択の状態（45〜47）に入れず、AI をアクティブにもできない。I-33 の AiEffectPolicy が、
-     * ここで先頭の解決待ちを解決して続ける形に置き換える。それまでは、黙って飛ばさずに止める。
+     * AI の強制の効果の選択を、AiEffectPolicy の動きで解決する（020 §4-3。107・136・155。Q636）。
+     * 解決の適用と通知は、人・ゾンビと同じ経路（excludePrepRequired・freeAcquire・excludeDeck）を通す。
+     * 選べる対象がなければ何もせず、先頭の解決待ちを外す（E-12・E-13）。
      *
      * @param string $transition 人なら向かう遷移（exclude／freeAcquire／blackHole）
+     * @return list<Notification>
      */
-    private function resolveAiChoice(string $transition, int $playerId): never
+    private function resolveAiChoice(string $transition, int $playerId): array
     {
-        throw new \LogicException("I-33: AI forced-effect choice is not implemented yet (transition=$transition, player=$playerId)");
+        switch ($transition) {
+            case 'exclude':
+                $cardId = $this->ai->rigTarget($this->prepCandidates($playerId));
+                if ($cardId === null) {
+                    $this->dropCurrent();
+                    return [];
+                }
+                return $this->excludePrepRequired($playerId, $cardId)->notifications;
+            case 'freeAcquire':
+                $target = $this->ai->freeAcquireTarget($this->freeCandidates($playerId));
+                if ($target === null) {
+                    $this->dropCurrent();
+                    return [];
+                }
+                return $this->freeAcquire($playerId, $target['type'], $target['ref'])->notifications;
+            default:
+                return $this->excludeDeck($playerId, $this->ai->deckExclusion($this->deckCandidates($playerId)))->notifications;
+        }
     }
 
     // ---- 107・158（状態 45・51） ----

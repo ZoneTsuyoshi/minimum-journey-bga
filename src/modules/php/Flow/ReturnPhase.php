@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiEffectPolicy;
 use Bga\Games\MinimumJourney\Ai\AiSeat;
+use Bga\Games\MinimumJourney\Ai\LiteralAiEffectPolicy;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -12,6 +14,7 @@ use Bga\Games\MinimumJourney\Data\PlayerValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
@@ -23,17 +26,21 @@ final class ReturnPhase
 {
     /** @var callable(int): string */
     private $playerName;
+    private readonly AiEffectPolicy $ai;
 
     /**
      * @param callable(int): string $playerName プレイヤー名の取得
+     * @param AiEffectPolicy|null $ai AI の効果の選び方（020 §6-3。なければ説明書の文面どおり）
      */
     public function __construct(
         private readonly CardRepository $cards,
         private readonly PlayerValues $players,
         private readonly GlobalValues $globals,
         callable $playerName,
+        ?AiEffectPolicy $ai = null,
     ) {
         $this->playerName = $playerName;
+        $this->ai = $ai ?? new LiteralAiEffectPolicy();
     }
 
     /**
@@ -88,7 +95,10 @@ final class ReturnPhase
         }
         // 058 の獲得時効果: 新所有者が準備場から最大 1 枚を除外する（所有者が変わらなくても発動。001 §11 No.10）
         $holder = $newHolder ?? $charm->locationArg;
-        if ($charm->is(CardKey::WardCharm) && $this->cards->count(Zone::Prep, $holder) > 0) {
+        // 新所有者が AI なら、任意の獲得時は使わず先へ進む（020 §6-1。Q636。状態 51 に入らず、AI をアクティブにもしない）
+        $ward = $charm->is(CardKey::WardCharm) ? CardDefinitions::get(sprintf('%03d', $charm->cardNo))?->effectsFor(Trigger::Gain)[0] ?? null : null;
+        $aiSkips = AiSeat::isAi($holder) && $ward !== null && $this->ai->skipsOptional($ward);
+        if ($charm->is(CardKey::WardCharm) && !$aiSkips && $this->cards->count(Zone::Prep, $holder) > 0) {
             return new ExploreStepResult('exclude', $notifications, $holder);
         }
         return new ExploreStepResult('next', $notifications);

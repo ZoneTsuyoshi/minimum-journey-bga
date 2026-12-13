@@ -339,16 +339,19 @@ final class AiExplorePhaseTest extends DatabaseTestCase
         self::assertSame('finished', $this->phase->acquirePhase()->next()->transition);
     }
 
-    public function testAForcedChoiceForTheAiIsLeftToI33AndStopsLoudly(): void
+    public function testCard107AForcedChoiceForTheAiIsResolvedInPlaceWithoutAHumanStateQ636(): void
     {
         $this->setRow([]);
         $this->cards->create(CardKey::ColonyCamp->typeId(), 0, Zone::Row, 8, 0);
-        $this->cards->create(CardKey::Crew->typeId(), 0, Zone::Prep, self::AI, 0);
+        $only = $this->cards->create(CardKey::Crew->typeId(), 0, Zone::Prep, self::AI, 0);
         $this->beginAiTurn(8);
         $this->phase->aiTurn(self::AI);
 
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('I-33');
-        $this->phase->acquirePhase()->next();
+        $result = $this->phase->acquirePhase()->next();
+
+        self::assertSame('finished', $result->transition, 'AI は 45 に入らず、その場で解決して続ける');
+        self::assertNull($result->playerId, 'AI はアクティブにならない');
+        self::assertSame(Zone::Void, $this->cards->get($only->id)->zone, '準備場の最後に準備したカードを除外場へ');
+        self::assertSame('cardsRemoved', self::names($result->notifications)[0]);
     }
 }

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiEffectPolicy;
+use Bga\Games\MinimumJourney\Ai\AiSeat;
+use Bga\Games\MinimumJourney\Ai\LiteralAiEffectPolicy;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -32,6 +35,10 @@ use Bga\Games\MinimumJourney\Setup\GameSetup;
  * その場で（次に）解決し、小さければカーソルがそこに来たときに解決する。止める効果（R5。140・153）は、解決した時点で
  * まだ解決していない行だけを止める。あとから足された行にも、解決済みの止める効果（draw_filters）を照らす。
  *
+ * AI（AiSeat::ID。2 人用の席。020）が持ち主の行は、AI をアクティブにせず（できない）、AiEffectPolicy の動きでその場で解決して続ける:
+ * 任意の効果は使わない（138・111・109・112・120・137・149）、強制の効果（108・105・110・152）は AiEffectPolicy で決めた選択を、
+ * 人・ゾンビと同じ適用の経路（chooseLockedCard・DrawEffects::apply）に通す。145 の「他の人」からは AI を外す（D-4）。
+ *
  * @phpstan-import-type Plan from DrawEffects
  */
 final class DrawResolver
@@ -41,6 +48,7 @@ final class DrawResolver
     /** @var callable(): list<int> */
     private $seatOrder;
     private readonly DrawEffects $effects;
+    private readonly AiEffectPolicy $ai;
 
     /**
      * @param callable(int): string $playerName
@@ -54,10 +62,12 @@ final class DrawResolver
         private readonly ExploreOutputCalculator $calculator,
         callable $playerName,
         callable $seatOrder,
+        ?AiEffectPolicy $ai = null,
     ) {
         $this->playerName = $playerName;
         $this->seatOrder = $seatOrder;
         $this->effects = new DrawEffects($cards, $playerName);
+        $this->ai = $ai ?? new LiteralAiEffectPolicy();
     }
 
     // ---- 入口 ----
@@ -160,7 +170,7 @@ final class DrawResolver
             case DrawPriorities::HANDLER_WORMHOLE:
                 return $this->stepWormhole($row, $cursor, $notifications);
             case DrawPriorities::HANDLER_LASER:
-                return $this->stepLaser($row, $cursor);
+                return $this->stepLaser($row, $cursor, $notifications);
             case DrawPriorities::HANDLER_SIMUL:
                 return $this->stepSimul($notifications);
             case DrawPriorities::HANDLER_COPY:
@@ -455,7 +465,7 @@ final class DrawResolver
     }
 
     /**
-     * 145 の対象になる行（持ち主以外で、この回にカードを引いて、まだ戻していない者）。
+     * 145 の対象になる行（持ち主以外の人で、この回にカードを引いて、まだ戻していない者。AI は含めない）。
      *
      * @return list<ResolveEntry>
      */
@@ -466,7 +476,8 @@ final class DrawResolver
             static fn(ResolveEntry $e): bool => $e->origin === ResolveEntry::ORIGIN_DRAWN
                 && $e->status !== ResolveEntry::STATUS_RETURNED
                 && $e->cardId !== null
-                && $e->player !== $pod->player,
+                && $e->player !== $pod->player
+                && !AiSeat::isAi($e->player), // AI は「他の人」だが引き直さない（D-4・E-15）
         ));
     }
 
@@ -698,6 +709,10 @@ final class DrawResolver
         if ($cursor->wait === ResolveCursor::WAIT_WORMHOLE) {
             return new DrawStep('wormhole', [], $row->player);
         }
+        if (AiSeat::isAi($row->player) && $this->ai->skipsOptional(DrawEffects::effectOf($row))) {
+            $this->settle($row); // AI は任意の効果を使わない。山札の上も公開しない（Q636・No.8・E-14）
+            return null;
+        }
         $top = $this->cards->peekTop(Zone::Deck, $row->player, 1)[0] ?? null;
         if ($top === null) {
             $this->settle($row);
@@ -835,8 +850,22 @@ final class DrawResolver
 
     // 108
 
-    private function stepLaser(ResolveEntry $row, ResolveCursor $cursor): ?DrawStep
+    /**
+     * @param list<Notification> $notifications
+     */
+    private function stepLaser(ResolveEntry $row, ResolveCursor $cursor, array &$notifications): ?DrawStep
     {
+        if (AiSeat::isAi($row->player)) {
+            // AI-LOCK（020 §4-2）。選べるカードがなければ何もしない。選んだ予約は人と同じ経路（chooseLockedCard）で適用する
+            $cardId = $this->ai->lockTarget($this->laserCandidates());
+            if ($cardId === null) {
+                $this->settle($row);
+                return null;
+            }
+            $this->setWait(ResolveCursor::WAIT_LASER);
+            array_push($notifications, ...$this->chooseLockedCard($row->player, $cardId)->notifications);
+            return null;
+        }
         if ($cursor->wait !== ResolveCursor::WAIT_LASER && $this->laserCandidates() === []) {
             $this->settle($row);
             return null;
@@ -944,6 +973,10 @@ final class DrawResolver
     {
         $waiting = false;
         foreach ($this->simulGroup() as $entry) {
+            if (AiSeat::isAi($entry->player)) {
+                array_push($notifications, ...$this->resolveAiSimul($entry)); // AI のぶんは待たずに解決する
+                continue;
+            }
             if ($this->effects->plan($entry, $this->anchorOf($entry)) === null) {
                 array_push($notifications, ...$this->effects->auto($entry));
                 $this->settle($entry);
@@ -957,6 +990,31 @@ final class DrawResolver
             return new DrawStep('simul', []);
         }
         return null;
+    }
+
+    /**
+     * AI の同時の組の 1 行。任意の効果は全体を使わない（見る・シャッフルもしない。No.8）。強制の効果（105・110・152）は
+     * AiEffectPolicy の選択を、人と同じ DrawEffects::apply で適用する。
+     *
+     * @return list<Notification>
+     */
+    private function resolveAiSimul(ResolveEntry $entry): array
+    {
+        if ($this->ai->skipsOptional(DrawEffects::effectOf($entry))) {
+            $this->settle($entry);
+            return [];
+        }
+        $anchor = $this->anchorOf($entry);
+        $plan = $this->effects->plan($entry, $anchor);
+        if ($plan === null) {
+            $notifications = $this->effects->auto($entry);
+        } else {
+            [$action, $payload] = $this->ai->peekAction($plan);
+            $notifications = $this->effects->apply($entry, $anchor, $plan, $action, $payload);
+        }
+        $this->settle($entry);
+        $this->syncReturned();
+        return $notifications;
     }
 
     /**
@@ -1016,6 +1074,10 @@ final class DrawResolver
 
     private function stepCopy(ResolveEntry $row, ResolveCursor $cursor): ?DrawStep
     {
+        if (AiSeat::isAi($row->player) && $this->ai->skipsOptional(DrawEffects::effectOf($row))) {
+            $this->settle($row); // AI は観測衛星（任意）を使わない（コピー元を選ばない。Q636）
+            return null;
+        }
         if ($cursor->wait !== ResolveCursor::WAIT_COPY && $this->copyCandidates() === []) {
             $this->settle($row);
             return null;
