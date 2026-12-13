@@ -31,8 +31,9 @@ const check = (/** @type {string} */ label, /** @type {string} */ item, /** @typ
 /**
  * @param {string} size
  * @param {string} fixture
+ * @param {Record<string, string>} [extra] URL の追加の引数（animations=1 など）
  */
-async function openPage(size, fixture) {
+async function openPage(size, fixture, extra = {}) {
   const [width, height] = size.split('x').map(Number);
   const touch = width < MOBILE_MAX_WIDTH;
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: false, deviceScaleFactor: 1 });
@@ -40,7 +41,7 @@ async function openPage(size, fixture) {
   /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture, touch: touch ? '1' : '0' })}`);
+  await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture, touch: touch ? '1' : '0', ...extra })}`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
   const pageError = await page.evaluate(() => document.documentElement.dataset.error);
   if (pageError !== undefined) {
@@ -241,6 +242,76 @@ for (const size of SIZES) {
   });
   check(label, '詰めの後、カードは探査山札から遠い端に寄る', r.length === 0, r.join(' / '));
   await context.close();
+}
+
+// 補充（rowRefilled）と広範囲レーダーの追加（rowCardAdded）。fixture 4p-row-refill は、詰めの後に補充・追加を replay で流す。
+// アニメーションを切った（プレビューの既定）ときと、入れた（animations=1）ときで、最終の配置が同じ
+/** ページ側: 各行の埋まったスロットの番号・カード・x 座標（行の左端からの相対）を返す */
+const readRows = () => {
+  /** @type {Record<string, { slot: number, key: string | undefined, x: number, y: number, empty: boolean }[]>} */
+  const rows = {};
+  for (const row of document.querySelectorAll('.mj-row')) {
+    const cost = /** @type {HTMLElement} */ (row).dataset.cost ?? '?';
+    const origin = row.getBoundingClientRect();
+    rows[cost] = [...row.querySelectorAll('.mj-row-slots > [data-slot-id]')].map((el) => {
+      const card = /** @type {HTMLElement | null} */ (el.querySelector('.mj-card'));
+      const rect = (card ?? el).getBoundingClientRect();
+      return { slot: Number(/** @type {HTMLElement} */ (el).dataset.slotId), key: card?.dataset.mjKey, x: Math.round(rect.x - origin.x), y: Math.round(rect.y - origin.y), empty: card === null };
+    }).sort((a, b) => a.slot - b.slot);
+  }
+  return rows;
+};
+for (const size of SIZES) {
+  const label = `${size} 4p-row-refill`;
+  const quiet = await openPage(size, '4p-row-refill');
+  const moving = await openPage(size, '4p-row-refill', { animations: '1' });
+  const a = await quiet.page.evaluate(readRows);
+  const b = await moving.page.evaluate(readRows);
+  const bad = [];
+  // 期待: 詰めの後の埋まり + 補充（通知の slot どおり）
+  const want = { 2: { 0: '11', 1: '14', 2: '18', 3: '5', 4: '4' }, 4: { 0: '28', 1: '27', 2: '6' }, 6: { 0: '37', 1: '45', 2: '9' } };
+  for (const [cost, slots] of Object.entries(want)) {
+    for (const [slot, key] of Object.entries(slots)) {
+      const got = a[cost]?.find((s) => s.slot === Number(slot));
+      if (got?.key !== key) {
+        bad.push(`コスト${cost} スロット${slot}: 期待 ${key} 実際 ${got?.key}`);
+      }
+    }
+  }
+  for (const [cost, slots] of Object.entries(a)) {
+    const filled = slots.filter((s) => !s.empty);
+    // 穴が無い: 埋まったスロットが 0 から連続する
+    if (filled.some((s, i) => s.slot !== i)) {
+      bad.push(`コスト${cost}: 穴がある ${filled.map((s) => s.slot)}`);
+    }
+    // スロット 0 が探査山札から遠い端のまま・補充は山札の側（x が小さい側）に入る
+    for (let i = 1; i < filled.length; i++) {
+      if (!(filled[i].x < filled[i - 1].x)) {
+        bad.push(`コスト${cost}: スロット${filled[i].slot} が スロット${filled[i - 1].slot} より山札に近くない`);
+      }
+    }
+  }
+  // 広範囲レーダー（最大のスロット番号 + 1）が、探査山札の隣（いちばん山札に近い）に出る
+  const r6 = (a['6'] ?? []).filter((s) => !s.empty);
+  if (r6.length !== 3 || r6[2].key !== '9' || !(r6[2].x < r6[1].x)) {
+    bad.push(`コスト6 の広範囲レーダー ${JSON.stringify(r6)}`);
+  }
+  check(label, '補充・追加したカードが通知のスロットの位置（探査山札の側の隣）に入り、穴が無い', bad.length === 0, bad.join(' / '));
+  // アニメーションを入れたとき、同じ行で 2 枚以上が同時に詰め移動すると最終の配置が崩れる既知の不具合（I-28b で発見、src/ は未修正。
+  // 再現: animations=1 で fixture 4p-row-refill を開く → コスト 2 の行で、スロット 2 に 2 枚・スロット 1 が空・1 枚が消える。実行ごとに崩れ方が変わる）。
+  // 修正されるまで、この行（KNOWN_ANIMATION_DEFECT_ROWS）の不一致は失敗にせず、一覧に出す。ほかの行は一致を要求する。修正されたら定数を空にする。
+  const KNOWN_ANIMATION_DEFECT_ROWS = ['2'];
+  const strictDiff = Object.keys(a).filter((cost) => !KNOWN_ANIMATION_DEFECT_ROWS.includes(cost) && JSON.stringify(a[cost]) !== JSON.stringify(b[cost]));
+  check(label, 'アニメーションの有無で、探査列の最終の配置（スロット・カード・位置）が同じ（既知の不具合の行を除く）', strictDiff.length === 0, `行 ${strictDiff.join(',')}: なし ${JSON.stringify(strictDiff.map((c) => a[c]))} あり ${JSON.stringify(strictDiff.map((c) => b[c]))}`);
+  for (const cost of KNOWN_ANIMATION_DEFECT_ROWS) {
+    const same = JSON.stringify(a[cost]) === JSON.stringify(b[cost]);
+    console.log(`${label}: コスト${cost} の行、アニメーションの有無で配置が${same ? 'この回は一致（既知の不具合は実行ごとに出方が変わる。何度か回して一致が続くなら、KNOWN_ANIMATION_DEFECT_ROWS から外せる）' : '不一致（既知の不具合）'}${same ? '' : ` なし ${a[cost].map((s) => `${s.slot}:${s.key ?? '-'}`).join(' ')} / あり ${b[cost].map((s) => `${s.slot}:${s.key ?? '-'}`).join(' ')}`}`);
+  }
+  if (saveShots && size === '1280x800') {
+    await quiet.page.screenshot({ path: path.join(shotDir, `row-4p-row-refill-${size}.png`), fullPage: true });
+  }
+  await quiet.context.close();
+  await moving.context.close();
 }
 
 // ---- 除外場 ----

@@ -1,4 +1,4 @@
-// カード面の文字の層・拡大表示の下の欄を、全カード × 言語（英語・擬似言語）で機械的に確かめる（019 §10.2）。実行: npm run preview:check（check-zoom.mjs の後に走る）
+// カード面の文字の層・拡大表示の下の欄を、全カード × 言語（英語・擬似言語・日本語）で機械的に確かめる（019 §10.2）。実行: npm run preview:check（check-zoom.mjs の後に走る）
 // Chrome の場所は環境変数 CHROME_PATH。CI には入れない。引数: --shots（拡大表示を scripts/preview/out/check/ に保存）
 import { chromium } from 'playwright-core';
 import { mkdir } from 'node:fs/promises';
@@ -38,7 +38,9 @@ async function pageChecks(/** @type {import('playwright-core').Page} */ page, /*
     /** @type {[string, string][]} */
     const bad = [];
     /** @type {Record<string, number>} */
-    const stat = { cards: 0, fx: 0, fxShrunk: 0, clipped: 0, omittedChecks: 0 };
+    const stat = { cards: 0, fx: 0, fxShrunk: 0, shrunk: 0, clipped: 0, omittedChecks: 0, layers: 0 };
+    /** @type {string[]} */
+    const clippedList = [];
     const cases = [];
     for (const info of Object.values(game.cardInfo)) {
       const arts = Array.isArray(info.flavor) ? info.flavor.map((_, i) => i + 1) : [1];
@@ -63,7 +65,12 @@ async function pageChecks(/** @type {import('playwright-core').Page} */ page, /*
           stat.fx++;
           if (v.f < 1) stat.fxShrunk++;
         }
-        if (v.clipped) stat.clipped++;
+        stat.layers++;
+        if (v.f < 1) stat.shrunk++;
+        if (v.clipped) {
+          stat.clipped++;
+          clippedList.push(`${label} ${k}`);
+        }
       }
       // 規則どおりに省かれる（面の幅ごと）
       for (const w of c.widths) {
@@ -112,9 +119,15 @@ async function pageChecks(/** @type {import('playwright-core').Page} */ page, /*
         const m = norm(t.textContent ?? '').match(/\[\w+\]/);
         if (m !== null) bad.push(['未登録のトークン', `${label} ${m[0]}`]);
       }
+      // 文中のトークン（[Power] など）が、文中アイコンに差し替わる（設計寸法では層は省かれない）
+      info.effects.slice(0, 2).forEach((/** @type {{ text: string }} */ e, /** @type {number} */ i) => {
+        const tokens = e.text.match(/\[\w+\]/g) ?? [];
+        const icons = el.querySelectorAll(`.mj-ft-fx${i + 1} .mj-ti`).length;
+        if (icons !== tokens.length) bad.push(['トークンが文中アイコンになる', `${label} fx${i + 1}: トークン ${tokens.length} 個、アイコン ${icons} 個`]);
+      });
       el.remove();
     }
-    return { bad, stat };
+    return { bad, stat, clippedList };
   }, cfg);
 }
 
@@ -178,7 +191,7 @@ async function zoomChecks(/** @type {import('playwright-core').Page} */ page) {
   });
 }
 
-for (const lang of ['en', 'pseudo']) {
+for (const lang of ['en', 'pseudo', 'ja']) {
   const label = `lang=${lang}`;
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: false, deviceScaleFactor: 1 });
   const page = await context.newPage();
@@ -188,7 +201,7 @@ for (const lang of ['en', 'pseudo']) {
   const open = async (/** @type {string} */ size) => {
     const [w, h] = size.split('x').map(Number);
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture: '4p-explore', touch: '0', ...(lang === 'pseudo' ? { lang } : {}) })}`);
+    await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture: '4p-explore', touch: '0', ...(lang !== 'en' ? { lang } : {}) })}`);
     await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
     const err = await page.evaluate(() => document.documentElement.dataset.error);
     if (err !== undefined) throw new Error(`${label} ${size}: ${err}`);
@@ -199,19 +212,47 @@ for (const lang of ['en', 'pseudo']) {
   await open('1280x800');
   const fontsLoaded = await page.evaluate(() => document.fonts.check('500 16px "barlow semi condensed"') && document.fonts.check('bold 16px "barlow semi condensed"'));
   check(label, '書体（barlow semi condensed）が読み込まれる', fontsLoaded, 'document.fonts.check が偽');
-  const { bad, stat } = await pageChecks(page, { widths: WIDTHS, min: MIN, base: BASE, steps: STEPS });
+  const { bad, stat, clippedList } = await pageChecks(page, { widths: WIDTHS, min: MIN, base: BASE, steps: STEPS });
   for (const [item, message] of bad) {
     // 擬似言語では「枠に収まる」は求めず、省かれても全文が下の欄に出ることを見る（zoomChecks）。ここでの失敗は構造の失敗だけ
     check(label, item, false, message);
   }
-  for (const item of ['縮め方の範囲', '規則どおりに省かれる', '文字が領域に収まる', '2 つの効果段が重ならない', '未登録のトークン', '盤面のカードに文字の層が無い']) {
+  for (const item of ['縮め方の範囲', '規則どおりに省かれる', '文字が領域に収まる', '2 つの効果段が重ならない', '未登録のトークン', 'トークンが文中アイコンになる', '盤面のカードに文字の層が無い']) {
     if (!bad.some(([i]) => i === item)) check(label, item, true, '');
   }
-  console.log(`${label}: 検査したカード × 絵柄 ${stat.cards}、効果文の層 ${stat.fx} のうち縮めた ${stat.fxShrunk}、切れた層 ${stat.clipped}`);
-  if (lang === 'en') {
+  console.log(`${label}: 検査したカード × 絵柄 ${stat.cards}、層 ${stat.layers} のうち縮めた ${stat.shrunk}、切れた ${stat.clipped}（効果文の層 ${stat.fx} のうち縮めた ${stat.fxShrunk}）`);
+  if (lang === 'ja') {
+    // 日本語は「切れた層 0」を求めない（019 の受け入れ条件は「枠に収まる、または省かれて下の欄に全文が出る」）。切れたカード × 層は将来、訳を短くする材料
+    console.log(`${label}: 切れたカード × 層 ${clippedList.length} 件${clippedList.length > 0 ? `\n${clippedList.map((l) => `    ${l}`).join('\n')}` : ''}`);
+    // 検査の結果は、実際に使われた代わりの書体で変わる（macOS と CI の Linux で違う）
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const probe = await page.evaluate(() => {
+      const el = document.createElement('div');
+      el.className = 'mj-face';
+      el.style.cssText = 'position:absolute;left:0;top:0;width:756px;height:1056px';
+      el.innerHTML = '<div class="mj-ft mj-ft-fx1" id="pv-ja-probe"><p><span id="pv-ja-a">あ</span><span id="pv-ja-k">国</span><span id="pv-ja-l">A</span></p></div>';
+      document.body.appendChild(el);
+      const w = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id)).getBoundingClientRect().width;
+      const size = parseFloat(getComputedStyle(/** @type {HTMLElement} */ (document.getElementById('pv-ja-a'))).fontSize);
+      return { size, a: w('pv-ja-a'), k: w('pv-ja-k'), l: w('pv-ja-l') };
+    });
+    const doc = await cdp.send('DOM.getDocument', { depth: -1 });
+    const node = await cdp.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#pv-ja-k' });
+    const fonts = (await cdp.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId })).fonts.map((f) => f.familyName);
+    await page.evaluate(() => document.getElementById('pv-ja-probe')?.parentElement?.remove());
+    console.log(`${label}: 実際に使われた書体（「国」）: ${fonts.join(', ') || '不明'}、字の幅（font-size ${probe.size}px 中）あ ${probe.a.toFixed(1)} / 国 ${probe.k.toFixed(1)} / A ${probe.l.toFixed(1)}。日本語の結果は書体（環境）に依る`);
+    check(label, '日本語の字が実在する書体で描かれる（豆腐でない）', fonts.length > 0 && probe.k >= probe.size * 0.9, `${fonts.join(', ')} 国の幅 ${probe.k}`);
+    check(label, '日本語の文が CSV から入る（未訳が少ない）', await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__mjGame;
+      const all = Object.values(g.cardInfo);
+      return all.filter((/** @type {any} */ i) => /[ぁ-んァ-ヶ一-龠]/.test(i.name)).length >= all.length * 0.9;
+    }), '和文の名前が 9 割に満たない');
+  } else if (lang === 'en') {
     check(label, '英語は切れない（枠に収まる）', stat.clipped === 0, `${stat.clipped} 個の層が最小の段階でも収まりません`);
     check(label, '英語の効果文は縮めないものが多数', stat.fxShrunk <= stat.fx * 0.2, `縮めた ${stat.fxShrunk} / ${stat.fx}`);
-  } else {
+  } else if (lang === 'pseudo') {
     check(label, '擬似言語では縮める段階が働く', stat.fxShrunk > 0 || stat.clipped > 0, '縮めも切りもしていません（擬似言語が効いていない）');
   }
 
