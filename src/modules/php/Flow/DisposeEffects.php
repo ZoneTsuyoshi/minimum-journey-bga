@@ -842,7 +842,7 @@ final class DisposeEffects
         }
         if (self::filterSymbol($effect) === null && !AiSeat::isAi($playerId)) {
             // 山札全体の券面を本人に見せた（本人のクライアントが覚えている ID を使えなくする。007 §7.5・155 と同じ。AI は画面に見せない）
-            $this->cards->hideIds([...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)]);
+            $this->hideDeckIds($playerId, $source);
         }
         $notifications[] = $this->dock->counters([$playerId]);
         return new EffectStep($notifications);
@@ -1436,9 +1436,7 @@ final class DisposeEffects
         $this->cards->shuffleDeck($playerId);
         $this->placeOnTop($playerId, $ids);
         $notifications[] = $this->shuffled($playerId);
-        if (!AiSeat::isAi($playerId)) {
-            $this->cards->hideIds([...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)]);
-        }
+        $this->hideDeckIds($playerId, $source);
         $notifications[] = $this->dock->counters([$playerId]);
         return new EffectStep($notifications);
     }
@@ -1493,7 +1491,7 @@ final class DisposeEffects
         $notifications[] = $this->shuffled($playerId);
         if (!AiSeat::isAi($playerId)) {
             // 山札全体の券面を本人に見せた（A105・A122 と同じ。007 §7.5）
-            $this->cards->hideIds([...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)]);
+            $this->hideDeckIds($playerId, $source);
         }
         $notifications[] = $this->dock->counters([$playerId]);
         return new EffectStep($notifications);
@@ -1568,10 +1566,16 @@ final class DisposeEffects
     /**
      * 本人のクライアントが山札として覚えている ID を使えなくする（山札の券面を候補として見せたあと。007 §7.5・155 と同じ。AI は画面に見せない）。
      */
-    private function hideDeckIds(int $playerId): void
+    private function hideDeckIds(int $playerId, Card $source): void
     {
         if (!AiSeat::isAi($playerId)) {
-            $this->cards->hideIds([...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)]);
+            // 効果の源のカードは付け替えない。準備フェイズに獲得したカード（山札の上や裏向きにある）が源のとき、続きの要求・列の
+            // 出来事が古い ID を指して「card not found」になる（A133 の除外の後半。I-47 の通しのテストで見つかった）。源は公開されたカード
+            $hide = array_filter(
+                [...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)],
+                static fn(Card $c): bool => $c->id !== $source->id,
+            );
+            $this->cards->hideIds(array_values($hide));
         }
     }
 
@@ -1592,7 +1596,7 @@ final class DisposeEffects
             array_push($notifications, ...$this->removal->removeAll($playerId, $cards, DrawEffects::nameOf($source->cardNo), $source));
             $notifications[] = $this->dock->counters([$playerId]);
         }
-        $this->hideDeckIds($playerId);
+        $this->hideDeckIds($playerId, $source);
         return new EffectStep($notifications);
     }
 
@@ -1654,7 +1658,7 @@ final class DisposeEffects
             array_push($notifications, ...$this->dock->dock($playerId, $cards, null, $source));
             $notifications[] = $this->dock->counters([$playerId]);
         }
-        $this->hideDeckIds($playerId);
+        $this->hideDeckIds($playerId, $source);
         return new EffectStep($notifications);
     }
 
@@ -1667,7 +1671,7 @@ final class DisposeEffects
     {
         $ids = is_array($answer) ? array_map('intval', $answer) : [];
         if ($ids === []) {
-            $this->hideDeckIds($playerId);
+            $this->hideDeckIds($playerId, $source);
             return new EffectStep();
         }
         $candidates = [];
@@ -1723,7 +1727,7 @@ final class DisposeEffects
             array_push($notifications, ...$this->dock->dock($playerId, $toDock, null, $source));
         }
         $notifications[] = $this->dock->counters([$playerId]);
-        $this->hideDeckIds($playerId);
+        $this->hideDeckIds($playerId, $source);
         return new EffectStep($notifications);
     }
 

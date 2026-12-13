@@ -35,6 +35,8 @@ final class GameSetup
     public const OPTION_COST10 = 104;
     /** ゲームオプション 105: 探査カードの選び方（1 = 全部から、2 = ABYSS を優先） */
     public const OPTION_CARD_SELECTION = 105;
+    /** ゲームオプション 106: （強）のお守りの面（1 = 門出のお守り A155、2 = 招福のお守り A156。5〜6 人のゲームだけ） */
+    public const OPTION_STRONG_CHARM = 106;
 
     /**
      * ゲームオプション 103〜105（ABYSS）を読むか。gameoptions.jsonc にまだ定義していない間は読まない（STANDARD だけ。
@@ -59,7 +61,7 @@ final class GameSetup
      * 探査山札の規定枚数（人数 => コスト => 枚数。016 §3-9 の表。018 §2-3 S-7）。
      * 2 人用ルール（AI）は席が 3 つ（人 2 人 + AI）になるので、run() は 3 を受け取り、3 人の列を使う（020 §3-1）。
      * 2 人の列は 3 人と同じ値だが使わない。コスト 10 は ABYSS（5C）の枚数で、5A・5B は使わない（既定のコストにない）。
-     * run() が受けるのは 3・4 席だけ。
+     * run() が受けるのは 3〜6 席（5〜6 席は ABYSS・コスト 10 を入れる）。
      */
     public const QUOTAS = [
         2 => [2 => 13, 4 => 13, 6 => 10, 8 => 8, 10 => 6],
@@ -83,10 +85,10 @@ final class GameSetup
     /** 初期カードの絵柄の組の数（国旗 6・乗組員 12・初期探査船 6 種。018 §8-3） */
     public const STARTER_ART_SETS = 6;
 
-    /** run() が受ける席の数（人だけの 3〜4 人、または人 2 人 + AI の 3 席。020 §3-1） */
-    public const SUPPORTED_PLAYER_COUNTS = [3, 4];
+    /** run() が受ける席の数（人だけの 3〜6 人、または人 2 人 + AI の 3 席。020 §3-1） */
+    public const SUPPORTED_PLAYER_COUNTS = [3, 4, 5, 6];
 
-    // 5C 用のゲームオプション番号（一度使った番号は使い回さない。018 §10-2）。103〜105 の値の読み取りは実装した（I-46b）が、
+    // 5C 用のゲームオプション番号（一度使った番号は使い回さない。018 §10-2）。103〜106 の値の読み取りは実装した（I-46b・I-47）が、
     // gameoptions.jsonc にはまだ出さない（卓の設定画面に出すのは、画面と通しのテストがそろった後の別のタスク）:
     //   103 = 拡張（STANDARD のみ / + ABYSS）、104 = コスト 10 の段、105 = 漂流カードの選び方、106 = 強いお守りの面（I-47）
 
@@ -123,6 +125,16 @@ final class GameSetup
     }
 
     /**
+     * （強）のお守りのカード番号（`GameVariant::$strongCharm`。1 = 門出のお守り A155、2 = 招福のお守り A156）。
+     */
+    public static function strongCharmCardNo(int $strongCharm): int
+    {
+        return $strongCharm === GameVariant::STRONG_FORTUNE
+            ? CardKey::FortuneCharm->typeId()
+            : CardKey::SendOffCharm->typeId();
+    }
+
+    /**
      * 準備を行う。card テーブルとグローバル値が空であることを前提にする。
      *
      * 人が 2 人のときは、席順の末尾に AI（AiSeat::ID）を足した 3 席を渡す（020 §3-1）。席が 3 つの 3 人用の準備になり、
@@ -139,6 +151,10 @@ final class GameSetup
         if (!in_array($count, self::SUPPORTED_PLAYER_COUNTS, true)) {
             throw new \InvalidArgumentException("unsupported number of players: $count");
         }
+        if ($count >= GameVariant::ALWAYS_ABYSS_FROM && !($variant->abyss && $variant->cost10)) {
+            // 5〜6 席は ABYSS とコスト 10 が必須（016 §3-9）。呼び出し側（Game::mjGameOptions）が人数で決める
+            throw new \InvalidArgumentException("$count players need ABYSS and cost 10");
+        }
 
         $this->globals->initialize();
         $this->globals->setExploreCosts($variant->cost10 ? [...self::EXPLORE_COSTS, self::COST_ABYSS] : self::EXPLORE_COSTS);
@@ -147,7 +163,7 @@ final class GameSetup
         $this->globals->setCardSelection($variant->cardSelection);
         $this->createStarterDecks($playerIds);
         $this->createExploreDecks($count, $variant);
-        $this->createUnknownBandAndCharm($playerIds, self::charmCardNo($charmOption), self::unknownKey($count, $variant));
+        $this->createUnknownBandAndCharm($playerIds, self::charmCardNo($charmOption), self::unknownKey($count, $variant), $variant);
 
         // 作成順と ID の相関を消す（山の中身を ID から推測させない。007 §7.4）
         $all = [];
@@ -260,16 +276,23 @@ final class GameSetup
 
     /**
      * 未確認帯域（156・A153・A154 のどれか）を探査場に置き、選ばれた面のお守りを初期所持者（人からランダム）に渡す。
-     * 獲得時効果は発動しない（001 Q-4）。
+     * 5〜6 席は（強）のお守りを無作為な人に、（弱）のお守りをその左隣（席順で次の席。末尾の次は先頭。016 §2-3・Q589）に渡す。
+     * 獲得時効果は発動しない（001 Q-4・Q101）。
      *
      * @param list<int> $playerIds
      */
-    private function createUnknownBandAndCharm(array $playerIds, int $charmCardNo, CardKey $unknown): void
+    private function createUnknownBandAndCharm(array $playerIds, int $charmCardNo, CardKey $unknown, GameVariant $variant): void
     {
         $this->cards->create($unknown->typeId(), 0, Zone::Unknown);
         // 人だけから選ぶ（AI のいない 3〜4 人では全員。乱数の呼び出しは従来と同じ）
         $humans = AiSeat::humans($playerIds);
-        $holder = $humans[($this->rand)(0, count($humans) - 1)];
-        $this->cards->create($charmCardNo, 0, Zone::Amulet, $holder);
+        $index = ($this->rand)(0, count($humans) - 1);
+        if (count($playerIds) < GameVariant::ALWAYS_ABYSS_FROM) {
+            $this->cards->create($charmCardNo, 0, Zone::Amulet, $humans[$index]);
+            return;
+        }
+        // 5〜6 席は AI がいないので、$humans は席順そのもの
+        $this->cards->create(self::strongCharmCardNo($variant->strongCharm), 0, Zone::Amulet, $humans[$index]);
+        $this->cards->create($charmCardNo, 0, Zone::Amulet, $humans[($index + 1) % count($humans)]);
     }
 }

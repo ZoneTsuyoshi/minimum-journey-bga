@@ -176,6 +176,10 @@ final class RandomHumans
                 $draw = $args['_private'][$p]['canDraw'] === true && $this->chance($this->drawChance($p));
                 $this->act($p, 'actSelectPrepLate', ['choice' => $draw ? 'draw' : 'stop']);
                 return;
+            case 'DrawSwitchChoice':
+            case 'PrepSwitchChoice':
+                $this->act($p, 'actDecideSwitch', ['doSwitch' => $args['_private'][$p]['canSwitch'] === true && $this->chance(50)]);
+                return;
             case 'ReturnPodDecision':
                 $this->act($p, 'actDecideReturn', ['doReturn' => $this->chance(50)]);
                 return;
@@ -204,9 +208,16 @@ final class RandomHumans
                 $this->act($p, 'actEffectPick', ['cardIds' => array_slice($this->shuffled($ids), 0, $count)]);
                 return;
             case 'assign':
+                // 候補ごとに行けない行き先（noDests）がある。許される行き先の番号から選ぶ
                 $destIndexes = [];
-                foreach ($ids as $_) {
-                    $destIndexes[] = $this->rng->__invoke(0, count($request['dests']) - 1);
+                foreach ($request['candidates'] as $candidate) {
+                    $allowed = [];
+                    foreach ($request['dests'] as $index => $dest) {
+                        if (!in_array($dest, $candidate['noDests'] ?? [], true)) {
+                            $allowed[] = $index;
+                        }
+                    }
+                    $destIndexes[] = $this->pick($allowed);
                 }
                 $this->act($p, 'actEffectAssign', ['cardIds' => $ids, 'destIndexes' => $destIndexes]);
                 return;

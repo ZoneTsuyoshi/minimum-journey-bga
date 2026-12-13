@@ -307,7 +307,7 @@ final class SetupNewGameTest extends DatabaseTestCase
      */
     public static function unsupportedCounts(): iterable
     {
-        foreach ([1, 2, 5, 6, 7] as $count) {
+        foreach ([1, 2, 7] as $count) {
             yield "$count players" => [$count];
         }
     }
@@ -319,6 +319,25 @@ final class SetupNewGameTest extends DatabaseTestCase
         $this->addPlayers($ids);
         $this->expectException(\InvalidArgumentException::class);
         (new GameSetup($this->cards, $this->globals, $this->rand))->run($ids);
+    }
+
+    #[DataProvider('largeCounts')]
+    public function testFiveAndSixSeatsNeedAbyssAndCost10(int $count): void
+    {
+        // 5〜6 席は受け付けるが、ABYSS・コスト 10 の変種がなければ断る（016 §3-9。Game::mjGameOptions が人数で決める）
+        $ids = range(1, $count);
+        $this->addPlayers($ids);
+        $this->expectException(\InvalidArgumentException::class);
+        (new GameSetup($this->cards, $this->globals, $this->rand))->run($ids);
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function largeCounts(): iterable
+    {
+        yield '5 players' => [5];
+        yield '6 players' => [6];
     }
 
     public function testShuffleChangesDeckOrderAcrossSeeds(): void

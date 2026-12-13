@@ -40,7 +40,7 @@ final class StatsRecorder
 
     /**
      * 全ての統計を初期化する（setupNewGame）。AI の統計は、人が 2 人のとき（AI の席があるとき）だけ初期化する。
-     * `cards_docked` は ABYSS、`deck_abyss` はコスト 10 を使うとき、`strong_amulet_rounds` は 5〜6 人のときだけ初期化する。
+     * `cards_docked` は ABYSS、`deck_abyss` はコスト 10 を使うとき、`strong_amulet_rounds` は（強）のお守りがあるゲーム（5〜6 人）だけ初期化する。
      */
     public function init(bool $withAi = false, bool $abyss = false, bool $cost10 = false, bool $strongAmulet = false): void
     {
