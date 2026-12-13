@@ -465,6 +465,11 @@ final class ExplorePhase
         }
         $this->globals->setExploreState($state);
 
+        if ($this->acquire->hasPending()) {
+            // 除外が積んだ除外時などの出来事は、状態 44 で解決する（021 §6-6b）。解決し終えたら 42 へ戻る（グローバル値 acquire_return）。STANDARD では起きない
+            $this->globals->setAcquireReturn(StateId::EXPLORE_ON_EXPLORE_CHOICE);
+            return new ExploreStepResult('drain', $notifications);
+        }
         return new ExploreStepResult($this->hasUsableOnExplore($playerId) ? 'again' : 'done', $notifications);
     }
 
@@ -623,8 +628,8 @@ final class ExplorePhase
         }
         $notifications[] = new Notification(null, 'countersUpdate', '', $counters);
 
-        // 獲得時効果は状態 44 が解決する
-        $this->acquire->enqueue($card->id, $playerId);
+        // 獲得時効果は状態 44 が解決する（払ったコストは、A145 が比べるために ABYSS のゲームの列に残す。Q481）
+        $this->acquire->enqueue($card->id, $playerId, false, $effectiveCost);
 
         return new ExploreStepResult('acquired', $notifications);
     }

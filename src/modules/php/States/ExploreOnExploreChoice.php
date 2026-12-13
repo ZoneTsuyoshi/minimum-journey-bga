@@ -28,6 +28,7 @@ class ExploreOnExploreChoice extends GameState
             transitions: [
                 'again' => StateId::EXPLORE_ON_EXPLORE_CHOICE,
                 'done' => StateId::EXPLORE_CHOOSE,
+                'drain' => StateId::ACQUIRE_DISPATCH,
             ],
         );
     }

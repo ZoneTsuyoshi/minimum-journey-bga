@@ -16,6 +16,7 @@ use Bga\Games\MinimumJourney\Game;
  * 獲得そのもの（獲得エリアへの移動と終了フラグ）は ExplorePhase::explore が済ませ、解決待ちの列に積んである。
  * 先頭から 1 枚ずつ解決し、選択が要る効果（004・034・055）は 45・46・47 へ出て、終わったらここへ戻る。
  * ABYSS の効果（除外時・整備時など。021 §6-6）の選択は 27 EffectChoice（遷移 effect）へ出て、終わったらここへ戻る（戻り先は effect_resume に保存する）。
+ * 手番の初めの行動（42。115 の除外が積んだ除外時などの出来事）から来たときは、解決し終えたら 42 へ戻る（遷移 onExplore。グローバル値 acquire_return）。
  * 全て解決し終えたら、探査フェイズでは追加探査（012）の判定を経て 48 へ。準備フェイズ（036 の入れ替え）では 30 へ戻る。
  */
 class AcquireDispatch extends GameState
@@ -33,6 +34,7 @@ class AcquireDispatch extends GameState
                 'blackHole' => StateId::DECK_EXCLUDE_CHOICE,
                 'effect' => StateId::EFFECT_CHOICE,
                 'additional' => StateId::EXPLORE_CHOOSE,
+                'onExplore' => StateId::EXPLORE_ON_EXPLORE_CHOICE,
                 'done' => StateId::EXPLORE_TURN_END,
                 'resume' => StateId::DRAW_RESOLVE,
             ],
@@ -54,6 +56,11 @@ class AcquireDispatch extends GameState
         }
         if ($this->game->globalValues->phase() !== GlobalValues::PHASE_EXPLORE) {
             return 'resume';
+        }
+        if ($this->game->globalValues->acquireReturn() === StateId::EXPLORE_ON_EXPLORE_CHOICE) {
+            // 手番の初めの行動（42。115 の除外）が積んだ出来事の解決だった。42 へ戻る（残りの行動がなければ 42 が探査の選択へ進める）
+            $this->game->globalValues->setAcquireReturn(null);
+            return 'onExplore';
         }
         $state = $this->game->globalValues->exploreState();
         return $state === null ? 'done' : $this->game->explorePhase->afterAcquisitions($state['player_id']);

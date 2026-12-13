@@ -140,8 +140,8 @@ final class EffectRequests
                 if ($keys !== $expected) {
                     throw new EffectRuleViolation(EffectRuleViolation::NOT_A_TARGET);
                 }
-                foreach ($assigned as $dest) {
-                    if (!in_array($dest, (array) $request['dests'], true)) {
+                foreach ($assigned as $id => $dest) {
+                    if (!in_array($dest, (array) $request['dests'], true) || in_array($dest, self::forbiddenDests($request, $id), true)) {
                         throw new EffectRuleViolation(EffectRuleViolation::BAD_DEST);
                     }
                 }
@@ -188,6 +188,23 @@ final class EffectRequests
             default:
                 return [];
         }
+    }
+
+    /**
+     * その候補だけに選べない行き先（候補の券面の `noDests`。A156 で整備場のカードを整備にできない、など）。
+     *
+     * @param array<string, mixed> $request
+     * @return list<string>
+     */
+    private static function forbiddenDests(array $request, int $id): array
+    {
+        foreach ((array) $request['candidates'] as $candidate) {
+            $candidate = (array) $candidate;
+            if ((int) $candidate['id'] === $id) {
+                return array_map('strval', (array) ($candidate['noDests'] ?? []));
+            }
+        }
+        return [];
     }
 
     /**

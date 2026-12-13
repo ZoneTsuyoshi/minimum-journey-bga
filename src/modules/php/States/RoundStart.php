@@ -42,6 +42,9 @@ class RoundStart extends GameState
         $globals->setExploreIndex(0);
         $globals->setExploreState(null);
         $globals->setLockedCard(null);
+        if ($globals->gainOnceUsed() !== []) {
+            $globals->setGainOnceUsed([]); // 「1 ラウンドに 1 回」（A145）の記録を空にする（ABYSS のときだけ値がある）
+        }
         $this->game->playerValues->resetRoundValues();
 
         $this->bga->notify->all('roundStarted', clienttranslate('Round ${round} begins'), [

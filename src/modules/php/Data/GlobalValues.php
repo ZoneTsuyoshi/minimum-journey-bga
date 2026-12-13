@@ -569,6 +569,39 @@ final class GlobalValues
     }
 
     /**
+     * このラウンドに、「1 ラウンドに 1 回」の効果（A145。021 §6-5c）を使ったカードの ID（グローバル値 `gain_once_used`）。
+     * ラウンドの初め（状態 10 RoundStart）に空にする。値がない古いテーブルは空。
+     *
+     * @return list<int>
+     */
+    public function gainOnceUsed(): array
+    {
+        return $this->intList('gain_once_used');
+    }
+
+    /**
+     * @param list<int> $value
+     */
+    public function setGainOnceUsed(array $value): void
+    {
+        $this->globals->set('gain_once_used', $value);
+    }
+
+    /**
+     * 状態 44（列の解決）が終わったときに戻る状態の ID（グローバル値 `acquire_return`。021 §6-6b）。なければ null（探査フェイズなら追加探査の判定を経て 48 へ。準備フェイズなら 30 へ）。
+     * 状態 44 の外で起きた出来事（探査中の 115 の除外が積んだ除外時など）を解決するために 44 へ出た呼び出し元が書き、44 が読んで消す。
+     */
+    public function acquireReturn(): ?int
+    {
+        return $this->nullableInt('acquire_return');
+    }
+
+    public function setAcquireReturn(?int $stateId): void
+    {
+        $this->globals->set('acquire_return', $stateId);
+    }
+
+    /**
      * @return list<int>
      */
     private function intList(string $name): array
