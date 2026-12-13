@@ -178,8 +178,42 @@ final class RandomHumans
             case 'SimultaneousEffects':
                 $this->simultaneous($p, $args['_private'][$p]);
                 return;
+            case 'EffectChoice':
+                $this->effectChoice($p, $args['_private'][$p]);
+                return;
             default:
                 throw new \LogicException("no human policy for the multiple active player state $name");
+        }
+    }
+
+    /**
+     * 状態 27 の要求（getArgs の _private）から、許される回答を作って本物のアクションを呼ぶ（ABYSS。通しの STANDARD のゲームには出ない）。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function effectChoice(int $p, array $request): void
+    {
+        $ids = $this->ids($request['candidates']);
+        switch ($request['type']) {
+            case 'pick':
+                $count = $this->rng->__invoke($request['min'], min($request['max'], count($ids)));
+                $this->act($p, 'actEffectPick', ['cardIds' => array_slice($this->shuffled($ids), 0, $count)]);
+                return;
+            case 'assign':
+                $destIndexes = [];
+                foreach ($ids as $_) {
+                    $destIndexes[] = $this->rng->__invoke(0, count($request['dests']) - 1);
+                }
+                $this->act($p, 'actEffectAssign', ['cardIds' => $ids, 'destIndexes' => $destIndexes]);
+                return;
+            case 'order':
+                $this->act($p, 'actEffectOrder', ['order' => $this->shuffled($request['items'])]);
+                return;
+            case 'confirm':
+                $this->act($p, 'actEffectConfirm', ['yes' => $this->chance(50)]);
+                return;
+            default:
+                throw new \LogicException('unknown effect request type ' . $request['type']);
         }
     }
 

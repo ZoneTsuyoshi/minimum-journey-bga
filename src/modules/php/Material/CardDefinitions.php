@@ -11,7 +11,7 @@ declare(strict_types=1);
 //   644558fb3b4162d4599f8292bb4ad6d1e39ddfeb1d1156f80cef8dd5bf46e50e  data/en/flavor.csv
 //   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
 //   72e8fda721a8a33f481801b218e013b998b8199bdd6b31a7d856fdb71f769565  data/amulets.csv
-//   beba9e5f16aae662ed8dccd050d887aa90dcb5f0c3d2f36481a01b39d571b742  card-effects.json
+//   67d855342ebfb1bfa5d875ac6244e9a7fb59f817022e676ed81fc87fa185b6cc  card-effects.json
 
 namespace Bga\Games\MinimumJourney\Material;
 
@@ -379,10 +379,10 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'prev', 'count' => 'optional', 'dest' => 'dock', 'then' => ['refill' => 1]], optional: true),
             ], set: CardSet::Abyss),
             self::card(CardKey::DrowsySecondHand, 'A104', 'Drowsy Second Hand', 'まどろみの秒針', [Symbol::SolarSystem], 2, 2, 2, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'DOCK_OR_RETURN']),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'DOCK_OR_RETURN'], choice: ['state' => 27, 'action' => 'actEffectAssign']),
             ], set: CardSet::Abyss),
             self::card(CardKey::MagicHand, 'A105', 'Magic Hand', 'マジックハンド', [Symbol::SolarSystem], 2, 2, 2, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'pile', 'filter' => ['symbol' => 'EARTH'], 'count' => ['exact' => 1], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]]),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'pile', 'filter' => ['symbol' => 'EARTH'], 'count' => ['exact' => 1], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]], choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::EmergencyButton, 'A106', 'Emergency Button', 'エマージェンシーボタン', [Symbol::SolarSystem], 2, 2, 2, [
                 new EffectDefinition(Trigger::Draw, 2, EffectKind::DockMove, ['from' => 'dock', 'to' => 'deckTop', 'count' => ['upTo' => 1]], optional: true),
@@ -397,7 +397,7 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Docked, 2, EffectKind::LookTopAnytime),
             ], set: CardSet::Abyss, returnDock: true),
             self::card(CardKey::SparrowBox, 'A109', 'Sparrow Box', 'スパローボックス', [Symbol::SolarSystem], 2, 2, 2, [
-                new EffectDefinition(Trigger::Banish, 2, EffectKind::GainToTop, ['max_cost' => 6, 'count' => 1, 'from' => 'row_or_pile_top']),
+                new EffectDefinition(Trigger::Banish, 2, EffectKind::GainToTop, ['max_cost' => 6, 'count' => 1, 'from' => 'row_or_pile_top'], choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::MissionarysLastLetter, 'A111', 'Missionary\'s Last Letter', '宣教師の遺筆', [Symbol::SolarSystem], 2, 2, 2, [
                 new EffectDefinition(Trigger::Return, 1, EffectKind::AmuletFlip, ['when' => 'gained'], optional: true),
@@ -411,10 +411,10 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Exploring, 2, EffectKind::CostModifier, ['amount' => 1, 'scope' => 'EXPLORE_FIELD'], exploringStage: ExploringStage::Ongoing, condition: ['dock' => 'empty']),
             ], set: CardSet::Abyss),
             self::card(CardKey::WeaversTear, 'A114', 'Weaver\'s Tear', '織姫の涙', [Symbol::MilkyWay], 4, 2, 1, [
-                new EffectDefinition(Trigger::Dock, 2, EffectKind::GainToTop, ['max_cost' => 4, 'count' => 1, 'from' => 'row_or_pile_top']),
+                new EffectDefinition(Trigger::Dock, 2, EffectKind::GainToTop, ['max_cost' => 4, 'count' => 1, 'from' => 'row_or_pile_top'], choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::MicroGrayHoleMaker, 'A115', 'Micro Gray Hole Maker', '極小グレーホール生成器', [Symbol::MilkyWay], 4, 2, 2, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'BANISH_OR_RETURN']),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'BANISH_OR_RETURN'], choice: ['state' => 27, 'action' => 'actEffectAssign']),
             ], set: CardSet::Abyss),
             self::card(CardKey::VeteransToolkit, 'A116', 'Veteran\'s Toolkit', '熟練の工具キット', [Symbol::MilkyWay], 4, 2, 2, [
                 new EffectDefinition(Trigger::Exploring, 2, EffectKind::CostModifier, ['amount' => -1, 'scope' => 'EXPLORE_FIELD'], exploringStage: ExploringStage::Ongoing, condition: ['dock' => 'most']),
@@ -435,7 +435,7 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Docked, 2, EffectKind::CostModifier, ['amount' => 1, 'scope' => 'EXPLORE_FIELD'], dockedInner: Trigger::Exploring),
             ], set: CardSet::Abyss, returnDock: true),
             self::card(CardKey::AutoMaintenanceBot, 'A122', 'Auto-Maintenance Bot', 'オートメンテナンスロボ', [Symbol::VirgoCluster], 6, 3, 3, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'pile', 'count' => ['exact' => 1], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]]),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'pile', 'count' => ['exact' => 1], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]], choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::SwappingBolt, 'A123', 'Swapping Bolt', 'スワッピングボルト', [Symbol::VirgoCluster], 6, 3, 3, [
                 new EffectDefinition(Trigger::Draw, 2, EffectKind::DockSwapPrep, ['mode' => 'SELF_TO_DOCK'], optional: true),

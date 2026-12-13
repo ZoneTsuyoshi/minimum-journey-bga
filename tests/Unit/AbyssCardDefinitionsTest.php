@@ -22,6 +22,16 @@ use PHPUnit\Framework\TestCase;
  */
 final class AbyssCardDefinitionsTest extends TestCase
 {
+    /** 状態 27 に出る 6 枚（A104・A115 は assign、ほかは pick）。キーはカードの識別子（CardDefinition::id） */
+    private const EFFECT_CHOICE_ACTIONS = [
+        'drowsy_second_hand' => 'actEffectAssign',
+        'magic_hand' => 'actEffectPick',
+        'sparrow_box' => 'actEffectPick',
+        'weavers_tear' => 'actEffectPick',
+        'micro_gray_hole_maker' => 'actEffectAssign',
+        'auto_maintenance_bot' => 'actEffectPick',
+    ];
+
     /** 帰還整備のバッジを持つ 19 枚（017 §3.6） */
     private const RETURN_DOCK_IDS = [
         'A110', 'A112', 'A117', 'A119', 'A120', 'A121', 'A126', 'A128', 'A129', 'A136', 'A137', 'A138', 'A139', 'A140', 'A141',
@@ -251,7 +261,9 @@ final class AbyssCardDefinitionsTest extends TestCase
                 } else {
                     self::assertNull($effect->dockedInner, $definition->id);
                 }
-                self::assertNull($effect->choice, 'ABYSS の選択の状態は後のタスクで割り当てる: ' . $definition->id);
+                // 状態 27 EffectChoice（I-43b）に出る 6 枚だけが choice を持つ。残りの ABYSS の選択の状態は後のタスクで割り当てる
+                $expected = self::EFFECT_CHOICE_ACTIONS[$definition->id] ?? null;
+                self::assertSame($expected === null ? null : ['state' => 27, 'action' => $expected], $effect->choice, $definition->id);
             }
         }
         // 効果のあるカードは 54 枚（A153・A154 は効果なし）、効果の段は 67

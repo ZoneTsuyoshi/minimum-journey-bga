@@ -32,7 +32,7 @@ use MinimumJourneyTests\Support\SeededRandom;
  *   本物の act* を StateMachine::act 経由で呼ぶ（RandomHumans）。
  * - 見張り: PlaythroughChecker が状態に入る直前ごとに、カードの総数・置き場所の不変条件、AI のダイスと探査の規則を確かめる。
  *
- * 【本物とのずれ（把握している範囲）】zombie（離脱）・タイマー・undo は扱わない。setPlayersMultiactive に空の配列を渡したときの
+ * 【本物とのずれ（把握している範囲）】タイマー・undo は扱わない（離脱は StateMachine::zombie で 1 人ずつ呼べる。通しのゲームでは呼ばない）。setPlayersMultiactive に空の配列を渡したときの
  * 即時遷移は記憶による（公式ドキュメントでは確かめられていない）。行の値は本物と同じく文字列で返す。
  */
 final class TwoPlayerPlaythroughTest extends DatabaseTestCase
