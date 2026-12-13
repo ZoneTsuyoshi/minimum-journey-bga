@@ -29,5 +29,6 @@
 | 017 | 改訂版のカードデータ（STANDARD・ABYSS） | Approved（5A の範囲は実装済み） | T-017 |
 | 018 | 改訂版のエンジン（段階 5A: STANDARD・3〜4 人） | Implemented | T-018 |
 | 019 | 改訂版のカード面・アセット・UI（段階 5A） | Implemented | T-019 |
+| 020 | 2 人用 AI ルールの実装方針（段階 5B） | Draft | T-020 |
 
 各仕様書は別ブランチ（`docs/spec-NNN-<slug>`）で作成し、PR のマージで `main` に入る。
