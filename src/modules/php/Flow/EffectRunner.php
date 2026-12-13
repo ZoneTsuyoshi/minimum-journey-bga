@@ -148,6 +148,17 @@ final class EffectRunner
     }
 
     /**
+     * 作った要求をそのまま出す（列を通さない選択。ドロー時の同じ優先度の自分の効果を解決する順の選択。021 §6-2c）。
+     * 選ぶ人は waitingPlayers() に入る。
+     *
+     * @param array<string, mixed> $request EffectRequests::build の要求
+     */
+    public function askDirect(array $request): void
+    {
+        $this->storeRequest($request);
+    }
+
+    /**
      * 列にも要求にも、解決待ちが残っていないか。
      */
     public function isIdle(): bool

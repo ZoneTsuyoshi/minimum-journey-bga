@@ -358,11 +358,33 @@ final class DrawEffects
     public static function effectOf(ResolveEntry $entry): EffectDefinition
     {
         $definition = self::definitionOf($entry->effectNo());
+        if ($entry->origin === ResolveEntry::ORIGIN_DOCKED) {
+            $docked = self::dockedDrawEffect($definition);
+            if ($docked === null) {
+                throw new \LogicException('no docked draw effect for card ' . $entry->effectNo());
+            }
+            return $docked[1];
+        }
         $effect = $definition?->effectsFor(Trigger::Draw)[0] ?? null;
         if ($effect === null) {
             throw new \LogicException('no draw effect for card ' . $entry->effectNo());
         }
         return $effect;
+    }
+
+    /**
+     * 整備中(ドロー時) の効果（Docked で中の発動条件が Draw のもの）と、Docked の効果の中での位置（EffectRunner が trigger = Docked・index で引く）。なければ null。
+     *
+     * @return array{0: int, 1: EffectDefinition}|null
+     */
+    public static function dockedDrawEffect(?CardDefinition $definition): ?array
+    {
+        foreach ($definition?->effectsFor(Trigger::Docked) ?? [] as $index => $effect) {
+            if ($effect->dockedInner === Trigger::Draw) {
+                return [$index, $effect];
+            }
+        }
+        return null;
     }
 
     public static function definitionOf(int $cardNo): ?CardDefinition

@@ -28,6 +28,8 @@ final class DockService
 
     /** dockMoved の to */
     public const TO_DECK_TOP = 'deckTop';
+    /** 山札の下へ置く（A129 の整備場のカード。021 §13-3 の to に足す） */
+    public const TO_DECK_BOTTOM = 'deckBottom';
     public const TO_RIG = 'rig';
     public const TO_ROW_SWAP = 'rowSwap';
 
@@ -160,6 +162,7 @@ final class DockService
     /**
      * 整備場のカードを動かす（整備ではない。dockMoved）。整備した順は、動いた先で意味を持たないので持ち越さない。ただし rowSwap は別。
      *   - deckTop: 山札の上へ置く（縦向き。山札の中の位置は通知に載せない）
+     *   - deckBottom: 山札の下へ置く（A129）
      *   - rig: 準備場の最後尾へ置く（縦向き。準備したのではないのでドロー時などは出ない）
      *   - rowSwap: 探査列のカード $rowCard と入れ替える。探査列のカードは整備場のカードの順と向きをそのまま受け継ぐ（A134。Q389）
      * 動いた後の枚数は counters() で知らせる。
@@ -177,6 +180,9 @@ final class DockService
         switch ($to) {
             case self::TO_DECK_TOP:
                 $this->cards->putOnTop($current, Zone::Deck, $playerId);
+                break;
+            case self::TO_DECK_BOTTOM:
+                $this->cards->putOnBottom($current, Zone::Deck, $playerId);
                 break;
             case self::TO_RIG:
                 $this->cards->move($current, Zone::Prep, $playerId);
@@ -207,6 +213,7 @@ final class DockService
         $args['i18n'] = $source === null ? ['card_name'] : ['card_name', 'source'];
         $message = match ($to) {
             self::TO_DECK_TOP => clienttranslate('${player_name} puts ${card_name} from their dock on top of their deck'),
+            self::TO_DECK_BOTTOM => clienttranslate('${player_name} puts ${card_name} from their dock on the bottom of their deck'),
             self::TO_RIG => clienttranslate('${player_name} moves ${card_name} from their dock to their rig'),
             default => clienttranslate('${player_name} swaps ${card_name} in their dock with a card in the row'),
         };

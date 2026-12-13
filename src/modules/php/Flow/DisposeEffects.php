@@ -78,6 +78,11 @@ final class DisposeEffects
     public const PROMPT_DOCK_GAINED = 'dockGained';
     public const PROMPT_ADDITIONAL_GAIN = 'additionalGain';
     public const PROMPT_GAIN_ORDER = 'gainOrder';
+    public const PROMPT_DRAW_TWICE = 'drawTwice';
+    public const PROMPT_SWAP_SELF = 'swapBoltDock';
+    public const PROMPT_SWAP_DRAWN = 'swapBoltDrawn';
+    public const PROMPT_BOTTOM_REFILL = 'anomalyBottomRefill';
+    public const PROMPT_DRAW_ORDER = 'drawOrder';
 
     /** assign・pick の行き先の値（021 §4-2 の dest） */
     public const DEST_DOCK = 'dock';
@@ -97,6 +102,8 @@ final class DisposeEffects
     public const STAGE_ORDER_BOTTOM = 'orderBottom';
     public const STAGE_FROM_VOID = 'fromVoid';
     public const STAGE_ASSIGN_DEST = 'assignDest';
+    /** 同じ優先度の自分の効果を解決する順の選択（R3。DrawResolver が要求を作り、答えは draw_order に書く） */
+    public const STAGE_DRAW_ORDER = 'drawOrder';
 
     private const V_PEEK = 'peek';
     private const V_PEEK_EACH = 'peekEach';
@@ -116,6 +123,10 @@ final class DisposeEffects
     private const V_DECK_DOCK_BANISH = 'deckDockBanish';
     private const V_GAINED_DOCK = 'gainedDock';
     private const V_ADDITIONAL_GAIN = 'additionalGain';
+    private const V_DRAW_TWICE = 'drawTwice';
+    private const V_SWAP_SELF = 'swapSelf';
+    private const V_SWAP_DRAWN = 'swapDrawn';
+    private const V_BOTTOM_REFILL = 'bottomRefill';
 
     /** @var callable(int): string */
     private $playerName;
@@ -196,6 +207,13 @@ final class DisposeEffects
                 ? self::V_DOCK_TO_TOP
                 : (($params['mode'] ?? '') === 'SWAP_WITH_ROW' ? self::V_DOCK_SWAP_ROW : null),
             EffectKind::DeckSearchToTop => isset($params['count']) ? self::V_SEARCH : null,
+            EffectKind::DrawTwice => self::V_DRAW_TWICE,
+            EffectKind::DockSwapPrep => match ($params['mode'] ?? '') {
+                'SELF_TO_DOCK' => self::V_SWAP_SELF,
+                'DRAWN_TO_DOCK' => self::V_SWAP_DRAWN,
+                default => null,
+            },
+            EffectKind::DeckBottomRefill => self::V_BOTTOM_REFILL,
             default => null,
         };
     }
@@ -240,6 +258,10 @@ final class DisposeEffects
             self::V_DECK_UP_TO => $this->beginDeckUpTo($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_DOCK_TURN => $this->beginDockTurn($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_DOCK_TO_TOP => $this->beginDockToTop($playerId, $source, $trigger, $index, $ctx),
+            self::V_DRAW_TWICE => $this->beginDrawnConfirm($playerId, $source, $trigger, $index, $ctx, self::PROMPT_DRAW_TWICE, false),
+            self::V_SWAP_SELF => $this->beginSwapSelf($playerId, $source, $trigger, $index, $ctx),
+            self::V_SWAP_DRAWN => $this->beginDrawnConfirm($playerId, $source, $trigger, $index, $ctx, self::PROMPT_SWAP_DRAWN, true),
+            self::V_BOTTOM_REFILL => $this->beginDrawnConfirm($playerId, $source, $trigger, $index, $ctx, self::PROMPT_BOTTOM_REFILL, true),
             self::V_DOCK_SWAP_ROW => $this->beginSwapDock($playerId, $source, $trigger, $index, $ctx),
             self::V_SEARCH => $stage === self::STAGE_SEARCH_PICK
                 ? $this->beginSearchPick($playerId, $source, $effect, $trigger, $index, $ctx)
@@ -256,6 +278,9 @@ final class DisposeEffects
      */
     public function apply(array $request, mixed $answer): EffectStep
     {
+        if (self::stageOf(self::ctxOf($request)) === self::STAGE_DRAW_ORDER) {
+            return $this->applyDrawOrder($request, $answer);
+        }
         $source = $this->cards->get((int) $request['card_id']);
         $trigger = Trigger::from((string) $request['trigger']);
         $index = (int) $request['index'];
@@ -289,6 +314,10 @@ final class DisposeEffects
             self::V_PILE => $this->applyPile($playerId, $source, $effect, $answer),
             self::V_PREV => $this->applyPrev($playerId, $source, $request, $answer),
             self::V_TOP_N, self::V_DOCK_TO_TOP => $this->applyDockToTop($playerId, $source, $answer),
+            self::V_DRAW_TWICE => $this->applyDrawTwice($playerId, $answer),
+            self::V_SWAP_SELF => $this->applySwapSelf($playerId, $source, $answer),
+            self::V_SWAP_DRAWN => $this->applySwapDrawn($playerId, $source, $request, $answer),
+            self::V_BOTTOM_REFILL => $this->applyBottomRefill($playerId, $source, $request, $answer),
             self::V_DECK_UP_TO => $this->applyDeckUpTo($playerId, $source, $answer),
             self::V_DOCK_TURN => $this->applyDockTurn($playerId, $source, $answer),
             self::V_DOCK_SWAP_ROW => $stage === self::STAGE_SWAP_ROW
@@ -1734,6 +1763,189 @@ final class DisposeEffects
         ));
         $picked = $this->ai->deckPick($ordered);
         return $picked === null ? [] : [$picked->id];
+    }
+
+
+    // ---- ドロー時の整備中の効果（A117・A123・A129。021 §6-2c） ----
+
+    /**
+     * 引いたカード（ctx の drawn_id。ドローしたときの、持ち主の準備場のカード）。まだ準備場にあるときだけ返す。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function drawnCard(int $playerId, array $ctx): ?Card
+    {
+        $id = $ctx['drawn_id'] ?? null;
+        if (!is_int($id)) {
+            return null;
+        }
+        $card = $this->cards->getMany([$id])[$id] ?? null;
+        return $card !== null && $card->zone === Zone::Prep && $card->locationArg === $playerId ? $card : null;
+    }
+
+    /**
+     * 引いたカードを見せて、する・しないを決める（A117 の 2 回にする・A123 の整備中の入れ替え・A129 の山札の下。任意）。
+     * 整備中の効果は、持ち主の整備場にあるときだけ働く。引いたカードが準備場を離れていたら何もしない（R9）。
+     * $needsDock が false のとき（A117）は整備場のカードかを問わない（検査は呼び出し側）。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginDrawnConfirm(int $playerId, Card $source, Trigger $trigger, int $index, array $ctx, string $prompt, bool $needsDock): EffectStep
+    {
+        $drawn = $this->drawnCard($playerId, $ctx);
+        if ($drawn === null) {
+            return new EffectStep();
+        }
+        if ($needsDock && !$this->inDockOf($source, $playerId)) {
+            return new EffectStep();
+        }
+        return $this->decide(EffectRequests::build(
+            $playerId,
+            EffectRequests::CONFIRM,
+            $source,
+            $trigger,
+            $index,
+            [DrawEffects::cardView($drawn) + ['zone' => Zone::Prep->value]],
+            0,
+            1,
+            [],
+            true,
+            $prompt,
+            null,
+            null,
+            $ctx,
+        ));
+    }
+
+    private function inDockOf(Card $card, int $playerId): bool
+    {
+        $current = $this->cards->get($card->id);
+        return $current->zone === Zone::Dock && $current->locationArg === $playerId;
+    }
+
+    /**
+     * A117: 「2 回にする」と決めたことを記録する。DrawResolver が、状態 27 から戻ったときに、引いたカードの行にもう 1 つ足す（借りた効果と同じ。R8）。
+     */
+    private function applyDrawTwice(int $playerId, mixed $answer): EffectStep
+    {
+        if ($answer === true) {
+            $repeats = $this->globals?->drawRepeats() ?? [];
+            if (!in_array($playerId, $repeats, true)) {
+                $repeats[] = $playerId;
+            }
+            $this->globals?->setDrawRepeats($repeats);
+        }
+        return new EffectStep();
+    }
+
+    /**
+     * A123 のドロー時: このカードを整備して、整備場の 1 枚を準備する（任意。0 枚を選べば使わない）。整備場にほかのカードがなければ何もしない。
+     * 整備場から準備したカードは準備場の最後に並ぶ（Q375）。準備したカードのドロー時は出ない（016 §3-2。E-17）。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginSwapSelf(int $playerId, Card $source, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $current = $this->cards->get($source->id);
+        if ($current->zone !== Zone::Prep || $current->locationArg !== $playerId) {
+            return new EffectStep();
+        }
+        $dockCards = $this->cards->list(Zone::Dock, $playerId);
+        if ($dockCards === []) {
+            return new EffectStep();
+        }
+        return $this->decide(EffectRequests::build(
+            $playerId,
+            EffectRequests::PICK,
+            $source,
+            $trigger,
+            $index,
+            array_map(static fn(Card $c): array => self::dockView($c), $dockCards),
+            0,
+            1,
+            [DockService::TO_RIG],
+            true,
+            self::PROMPT_SWAP_SELF,
+            null,
+            null,
+            $ctx,
+        ));
+    }
+
+    private function applySwapSelf(int $playerId, Card $source, mixed $answer): EffectStep
+    {
+        $ids = is_array($answer) ? array_map('intval', $answer) : [];
+        $current = $this->cards->get($source->id);
+        if ($ids === [] || $current->zone !== Zone::Prep) {
+            return new EffectStep();
+        }
+        $notifications = $this->dock->dock($playerId, [$current], null, $source);
+        $notifications[] = $this->dock->moveOut($playerId, $this->cards->get($ids[0]), DockService::TO_RIG, $source);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * A123 の整備中(ドロー時): 引いたカードを整備して、このカード（整備場）を準備する。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applySwapDrawn(int $playerId, Card $source, array $request, mixed $answer): EffectStep
+    {
+        $drawn = $this->drawnCard($playerId, self::ctxOf($request));
+        if ($answer !== true || $drawn === null || !$this->inDockOf($source, $playerId)) {
+            return new EffectStep();
+        }
+        $notifications = $this->dock->dock($playerId, [$drawn], null, $source);
+        $notifications[] = $this->dock->moveOut($playerId, $this->cards->get($source->id), DockService::TO_RIG, $source);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * A129: 引いたカード（何かの部品の付加カードも一緒。Q400）とこのカードを山札の下に置いて、補充 1。
+     * 山札の下には、引いたカード、このカードの順に置く（このカードがいちばん下。置く順は裁定にない。未確定事項）。補充したカードのドロー時は出ない。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applyBottomRefill(int $playerId, Card $source, array $request, mixed $answer): EffectStep
+    {
+        $drawn = $this->drawnCard($playerId, self::ctxOf($request));
+        if ($answer !== true || $drawn === null || !$this->inDockOf($source, $playerId)) {
+            return new EffectStep();
+        }
+        $attached = array_map(static fn(Card $c): int => $c->id, $this->cards->attachedTo($drawn));
+        $notifications = [$this->drawEffects->returned($playerId, $drawn, $attached[0] ?? null, 'sensor')];
+        $this->cards->putOnBottom($drawn, Zone::Deck, $playerId);
+        $notifications[] = $this->dock->moveOut($playerId, $this->cards->get($source->id), DockService::TO_DECK_BOTTOM, $source);
+        $this->cards->hideIds($this->cards->getMany([$drawn->id, ...$attached, $source->id]));
+        array_push($notifications, ...$this->refill($playerId, $source)->notifications);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * 同じ優先度の自分の効果を解決する順（R3）の回答。要求の ctx の order_rows（カード ID → その順で解決する行の ID）から、
+     * 選んだ順の行の ID の列を作って、グローバル値 draw_order に書く。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applyDrawOrder(array $request, mixed $answer): EffectStep
+    {
+        $ctx = self::ctxOf($request);
+        $rowsOf = is_array($ctx['order_rows'] ?? null) ? $ctx['order_rows'] : [];
+        $rowIds = [];
+        foreach (is_array($answer) ? $answer : [] as $cardId) {
+            foreach (self::intList($rowsOf[(int) $cardId] ?? []) as $rowId) {
+                $rowIds[] = $rowId;
+            }
+        }
+        if ($this->globals !== null) {
+            $order = $this->globals->drawOrder();
+            $order[(int) $request['player_id']] = $rowIds;
+            $this->globals->setDrawOrder($order);
+        }
+        return new EffectStep();
     }
 
     // ---- 通知・補助 ----

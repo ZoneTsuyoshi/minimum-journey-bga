@@ -26,6 +26,7 @@ final class PrepClassifier
      *   128・132・150 の記録は無視する（優先度 6 が先。Q338）。
      * - forceDraw がなければ、準備終了していない人が選択者。128 → ドロー確定、132 → ストップ確定、山札 0 枚 → ストップ確定、
      *   150（山札あり）→ 後選び、それ以外は要選択。山札 0 枚の人は 128 でもドローできずストップ。
+     * - 後選びの人（150 の記録の人と、整備場に A150 を持つ人。複数いれば同時に最後に選ぶ。Q350）は 21 では選ばず、開示の前に後選び（23）で選ぶ。
      * - AI の席（AiSeat::ID。020 §3-2）は人の選択者（need・late）に入れない。強制・準備終了・山札 0 枚のどれでもなければ、
      *   開示（24）でダイスを振って自分で選ぶ（aiRoll）。強制が先（未確定 No.4）。150 は AI には効かない（AI の選択はもともと人の後）。
      * - forceDraw がなく、準備終了している人に 128 の記録があれば、山札があればその回だけドロー確定（Q048。準備終了のまま）。
@@ -35,13 +36,14 @@ final class PrepClassifier
      * @param array<int, bool> $finished プレイヤー ID => 準備終了
      * @param array<int, int> $deckCounts プレイヤー ID => 山札の枚数
      * @param NextChoiceRecords $records
+     * @param list<int> $lateAlways 整備場に A150（整備中(準備中)。準備選択は他の人の後に選ぶ）を持つ人。150 の記録と同じ後選び（Q350。021 §6-1）
      */
-    public static function plan(array $seatOrder, array $finished, array $deckCounts, array $records): PrepPlan
+    public static function plan(array $seatOrder, array $finished, array $deckCounts, array $records, array $lateAlways = []): PrepPlan
     {
         $fixed = [];
         $reasons = [];
         $need = [];
-        $late = null;
+        $lates = [];
         $aiRoll = false;
 
         foreach ($seatOrder as $playerId) {
@@ -77,14 +79,14 @@ final class PrepClassifier
                 $reasons[$playerId] = PrepPlan::REASON_SAFETY_DEVICE;
             } elseif (AiSeat::isAi($playerId)) {
                 $aiRoll = true;
-            } elseif ($records['late'] === $playerId) {
-                $late = $playerId;
+            } elseif ($records['late'] === $playerId || in_array($playerId, $lateAlways, true)) {
+                $lates[] = $playerId;
             } else {
                 $need[] = $playerId;
             }
         }
 
-        return new PrepPlan($fixed, $reasons, $need, $late, $aiRoll);
+        return new PrepPlan($fixed, $reasons, $need, $lates[0] ?? null, $aiRoll, $lates);
     }
 
     /**

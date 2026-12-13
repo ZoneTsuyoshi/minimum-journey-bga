@@ -19,6 +19,13 @@ final class StateId
     public const PREP_CHOICE_LATE = 23;
     public const PREP_REVEAL = 24;
 
+    /** ストップ→ドロー（A136。準備選択の開示の後。多重アクティブ。021 §6-1・§13-1。I-44a2） */
+    public const PREP_SWITCH_CHOICE = 25;
+    /** ストップ→ドロー（A120。ドロー時の解決の優先度 3。多重アクティブ。I-44a2） */
+    public const DRAW_SWITCH_CHOICE = 26;
+    /** 後選びが 2 人以上のときの同時の後選び（多重アクティブ。23 は 1 人のときの 5A の形のまま。I-44a2） */
+    public const PREP_CHOICE_LATE_MULTI = 28;
+
     /** 汎用の効果の選択（多重アクティブ。ABYSS の効果の選択。021 §6-6・§13-1。I-43b） */
     public const EFFECT_CHOICE = 27;
 
