@@ -1066,6 +1066,176 @@ for (const size of ['360x780', '768x1024', '1280x800']) {
   }
 }
 
+// ---- ABYSS の効果の選択（022 §8。I-67） ----
+const ME = '2310001';
+const readChoice = () => ({
+  title: document.getElementById('pv-title')?.innerText ?? '',
+  buttons: [...document.querySelectorAll('#pv-buttons button')].map((b) => ({ text: b.textContent ?? '', disabled: /** @type {HTMLButtonElement} */ (b).disabled, h: b.getBoundingClientRect().height })),
+  highlighted: document.querySelectorAll('.mj-highlight').length,
+  titleAttr: document.querySelectorAll('[title]').length,
+  overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  panelCards: document.querySelectorAll('#mj-choice-cards .mj-card').length,
+  tags: [...document.querySelectorAll('#mj-choice-cards .mj-place-tag')].map((t) => ({ text: t.textContent ?? '', font: parseFloat(getComputedStyle(t).fontSize) })),
+  actions: /** @type {any} */ (window).__mjActions.map((/** @type {any} */ a) => `${a.name}:${JSON.stringify(a.args)}`),
+});
+for (const size of ['1280x800', '360x780']) {
+  const open = async (/** @type {string} */ fixture) => {
+    const o = await openPage(size, fixture);
+    const sel = (/** @type {string} */ css) => o.page.locator(css);
+    return { ...o, sel, read: () => o.page.evaluate(readChoice) };
+  };
+  const shot = async (/** @type {any} */ o, /** @type {string} */ fixture) => { if (saveShots) await o.page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true }); };
+
+  // 整備場から選ぶ（縦向きだけが候補・任意）
+  {
+    const f = '4p-abyss-select-dock';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択: 文・ボタン（≤4・32 px 以上）・title 属性なし', /may turn upright cards in your dock sideways/.test(r.title) && r.buttons.length === 2 && r.buttons[0].disabled && !r.buttons[1].disabled && r.buttons.every((b) => b.h >= 32) && r.titleAttr === 0, JSON.stringify(r));
+    const nSel = await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-selectable)`).count();
+    const nUn = await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-unselectable)`).count();
+    check(label, '効果の選択: 整備場の縦向き 2 枚が選べて、横向き 2 枚は選べない見た目', nSel === 2 && nUn === 2, `${nSel}/${nUn}`);
+    check(label, '効果の選択: 発動元のカードが強調される', r.highlighted >= 1, String(r.highlighted));
+    await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-selectable)`).first().click();
+    const r2 = await o.read();
+    check(label, '効果の選択: 1 枚選ぶと確定のボタンが押せる', !r2.buttons[0].disabled, JSON.stringify(r2.buttons));
+    await shot(o, f);
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const r3 = await o.read();
+    check(label, '効果の選択: actEffectPick に選んだ ID を送り、待ちの文になる', r3.actions.length === 1 && /^actEffectPick:\{"cardIds":\[200[14]\]\}$/.test(r3.actions[0]) && /Waiting for the other players/.test(r3.title) && r3.buttons.length === 0, JSON.stringify(r3));
+    check(label, '効果の選択: 横にはみ出さない・エラーが無い（整備場）', r.overflow <= 0 && o.errors.length === 0, `${r.overflow} ${o.errors.join(' / ')}`);
+    await o.context.close();
+    const o2 = await open(f);
+    await o2.sel('#pv-buttons button').nth(1).click();
+    await o2.page.waitForTimeout(100);
+    const s = await o2.read();
+    check(label, '効果の選択: 「しない」は空の cardIds を送る', s.actions[0] === 'actEffectPick:{"cardIds":[]}', JSON.stringify(s.actions));
+    await o2.context.close();
+  }
+  // 整備場が 9 枚（畳まずに全部並ぶ・選び終えたら畳み直す）
+  {
+    const f = '4p-abyss-select-dock-many';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const n = await o.sel(`#mj-dock-${ME} .mj-card`).count();
+    const more = await o.sel(`#mj-dock-${ME} .mj-dock-more`).count();
+    const nSel = await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-selectable)`).count();
+    check(label, '効果の選択: 整備場 9 枚が全部並び（「+N」なし）、全部選べる', n === 9 && more === 0 && nSel === 9, `${n}/${more}/${nSel}`);
+    await shot(o, f);
+    await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-selectable)`).nth(7).click();
+    await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-selectable)`).nth(3).click();
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const after = await o.sel(`#mj-dock-${ME} .mj-card`).count();
+    const moreAfter = await o.sel(`#mj-dock-${ME} .mj-dock-more`).count();
+    const r = await o.read();
+    check(label, '効果の選択: max 1 は 1 枚だけ送り、終わったら整備場が畳み直る', r.actions.length === 1 && /^actEffectPick:\{"cardIds":\[\d+\]\}$/.test(r.actions[0]) && after === 5 && moreAfter === 1, `${r.actions.join(',')} ${after}/${moreAfter}`);
+    await o.context.close();
+  }
+  // 準備場から選ぶ（知らないキーは既定の文）。最大 3 枚
+  {
+    const f = '4p-abyss-select-rig';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択: 知らない prompt は既定の文（may resolve）', /may resolve .*: choose cards/.test(r.title) && r.buttons.length === 2, r.title);
+    const cards = o.sel(`#mj-prep-${ME} .mj-card:has(.mj-card-front.bga-cards_selectable-card)`);
+    const n = await cards.count();
+    const cardIds = await cards.evaluateAll((els) => els.map((el) => el.id));
+    for (const id of cardIds) await o.sel(`#${id}`).dispatchEvent('click'); // 準備場の積みは重なるので、要素に直接 click を送る
+    await o.page.waitForTimeout(50);
+    const picked = await o.sel(`#mj-prep-${ME} .mj-card:has(.mj-card-front.bga-cards_selected-card)`).count();
+    await shot(o, f);
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const r2 = await o.read();
+    const ids = r2.actions[0] ? JSON.parse(r2.actions[0].replace('actEffectPick:', '')).cardIds : [];
+    check(label, '効果の選択: 準備場の 4 枚が選べ、3 枚（max）までしか選べない', n === 4 && picked === 3 && ids.length === 3, `${n}/${picked}/${ids}`);
+    await o.context.close();
+  }
+  // デッキ全体（山札・準備場・整備場・獲得）から: 選択パネル + 場所の札
+  {
+    const f = '4p-abyss-select-deck';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    const tagTexts = r.tags.map((t) => t.text).sort();
+    check(label, '効果の選択: 候補 8 枚が選択パネルに並び、場所の札（文字・11 px 以上）が付く', r.panelCards === 8 && tagTexts.join('|') === ['Gained', 'In deck', 'In deck', 'In deck', 'In dock', 'In dock · Sideways', 'In rig', 'In rig'].sort().join('|') && r.tags.every((t) => t.font >= 11), JSON.stringify(r.tags));
+    check(label, '効果の選択: 文が「up to 5」で、盤面の整備場は選べない', /may banish up to 5 of your cards/.test(r.title) && (await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-selectable)`).count()) === 0, r.title);
+    const cards = o.sel('#mj-choice-cards .mj-card');
+    for (let i = 0; i < 7; i++) await cards.nth(i).click();
+    await shot(o, f);
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const r2 = await o.read();
+    const ids = r2.actions[0] ? JSON.parse(r2.actions[0].replace('actEffectPick:', '')).cardIds : [];
+    check(label, '効果の選択: 5 枚までしか選べない（元の ID で送る）', ids.length === 5 && ids.every((/** @type {number} */ id) => [3001, 3002, 3003, 202, 101, 2002, 2001, 3101].includes(id)), JSON.stringify(ids));
+    check(label, '効果の選択: 横にはみ出さない・エラーが無い（パネル）', r.overflow <= 0 && o.errors.length === 0, `${r.overflow} ${o.errors.join(' / ')}`);
+    await o.context.close();
+  }
+  // 除外場から（ちょうど 2 枚・強制）
+  {
+    const f = '4p-abyss-select-void';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択: 除外場の 4 枚がパネルにあり、札は In the void。強制なので「しない」が無い', r.panelCards === 4 && r.tags.every((t) => t.text === 'In the void') && r.buttons.length === 1 && /dock 2 card\(s\) from the void/.test(r.title), JSON.stringify(r));
+    const cards = o.sel('#mj-choice-cards .mj-card');
+    await cards.nth(0).click();
+    const one = await o.read();
+    await cards.nth(2).click();
+    const two = await o.read();
+    check(label, '効果の選択: 2 枚そろうまで確定が押せない', one.buttons[0].disabled && !two.buttons[0].disabled, `${one.buttons[0].disabled}/${two.buttons[0].disabled}`);
+    await shot(o, f);
+    await o.context.close();
+  }
+  // 探査列と探査山札の上（1 枚。領域をまたいで 1 つだけ）
+  {
+    const f = '4p-abyss-select-gain';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const rows = o.sel('.mj-row-slots .mj-card:has(.mj-card-front.mj-selectable)');
+    const piles = o.sel('.mj-explore-deck.mj-selectable');
+    check(label, '効果の選択: 列の 2 枚と山 2 つが選べる', (await rows.count()) === 2 && (await piles.count()) === 2, `${await rows.count()}/${await piles.count()}`);
+    await rows.first().click();
+    await piles.nth(1).click();
+    const selectedRows = await o.sel('.mj-row-slots .mj-card:has(.mj-card-front.mj-selected)').count();
+    const selectedPiles = await o.sel('.mj-explore-deck.mj-selected').count();
+    check(label, '効果の選択: 列から山へ選び直すと、選びは 1 つだけ', selectedRows === 0 && selectedPiles === 1, `${selectedRows}/${selectedPiles}`);
+    await shot(o, f);
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const r = await o.read();
+    check(label, '効果の選択: 探査山札の上は -コストで送る', r.actions.length === 1 && /^actEffectPick:\{"cardIds":\[-[46]\]\}$/.test(r.actions[0]), JSON.stringify(r.actions));
+    await o.context.close();
+  }
+  // する・しない
+  {
+    const f = '4p-abyss-select-confirm';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択: 確認は 2 つのボタンで、対象のカードを強調する', r.buttons.length === 2 && r.buttons.every((b) => !b.disabled && b.h >= 32) && r.highlighted >= 1 && /may dock the previous card/.test(r.title), JSON.stringify(r));
+    await shot(o, f);
+    await o.sel('#pv-buttons button').nth(1).click();
+    await o.page.waitForTimeout(100);
+    const r2 = await o.read();
+    check(label, '効果の選択: 「しない」は actEffectConfirm の yes=false', r2.actions[0] === 'actEffectConfirm:{"yes":false}', JSON.stringify(r2.actions));
+    await o.context.close();
+  }
+  // 他の人を待つ
+  for (const [f, re, n] of /** @type {[string, RegExp, number][]} */ ([['4p-abyss-select-wait', /Waiting for Ben, Chika to resolve their card effects/, 2], ['4p-abyss-select-wait-one', /Waiting for Chika to resolve /, 1]])) {
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択: 待ちの文に待つ人の名前が出て、ボタンは無く、発動元のカードを強調する', re.test(r.title) && r.buttons.length === 0 && r.highlighted >= 1 && r.highlighted <= n, JSON.stringify(r));
+    await shot(o, f);
+    await o.context.close();
+  }
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 // ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）

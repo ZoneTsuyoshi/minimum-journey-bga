@@ -1280,6 +1280,460 @@ class SimultaneousEffects {
     }
 }
 
+/**
+ * 効果の選択の要求（状態 27 の `args._private`。サーバーの EffectRequests::view の形。021 §6-6c）。
+ *
+ * @typedef {object} EffectRequest
+ * @property {string} type 要求の種類（pick・confirm のほか、assign・order は I-68）
+ * @property {{ id: number, cardNo: number }} source 発動元のカード
+ * @property {{ id: number | string, cardNo: number, art: number, zone: string, sideways?: boolean, cost?: number }[]} candidates
+ *   候補。zone は rig の `prep`・整備場の `dock`・探査列の `row`・探査山札の上の `pile`（id は -コスト）・`deck`・`acquired`・`facedown`・`void`
+ * @property {number} min
+ * @property {number} max
+ * @property {string[]} dests
+ * @property {(number | string)[] | null} items
+ * @property {boolean} optional
+ * @property {string} prompt 文言のキー（Flow/DisposeEffects.php の PROMPT_*。知らないキーは、種類ごとの既定の文にする）
+ */
+
+/** 盤面の領域の中で直接選べる候補の zone（これ以外の zone が混じるときは、選択パネルで選ぶ。022 §8-1） */
+const EFFECT_DIRECT_ZONES = new Set(['prep', 'dock', 'row', 'pile']);
+
+/**
+ * 効果の選択（pick・confirm）の、ステータスバーの文とボタンの文。キーはサーバーの `prompt`（022 §8-3b）。
+ * 文は `${you}`（BGA が置き換える）・`${card}`（発動元のカード名）・`${count}`（pick の最大枚数）を使う。
+ * 知らないキーは種類ごとの既定の文（`default`）にする。`_()` は実行時に呼ぶ（翻訳が読み込まれた後）。
+ *
+ * @param {EffectRequest} request
+ * @returns {{ title: string, button: string, skip: string }}
+ */
+function effectPromptTexts(request) {
+    const optional = request.optional === true || int(request.min) === 0;
+    const all = request.candidates.length > 0 && int(request.max) >= request.candidates.length;
+    switch (request.prompt) {
+        // ---- pick ----
+        case 'pileDock':
+            return { title: optional ? _('${you} may dock up to ${count} card(s) from your deck') : _('${you} must dock ${count} card(s) from your deck'), button: _('Dock the selected cards'), skip: _('Do not dock') };
+        case 'deckDock':
+            return { title: _('${you} may dock up to ${count} of your cards'), button: _('Dock the selected cards'), skip: _('Do not dock') };
+        case 'deckBanish':
+            return { title: all ? _('${you} may banish any number of your cards') : _('${you} may banish up to ${count} of your cards'), button: _('Banish the selected cards'), skip: _('Do not banish') };
+        case 'deckDockOrBanish':
+            return { title: _('${you} may choose up to ${count} of your cards to dock or banish'), button: _('Choose the selected cards'), skip: _('Do not choose') };
+        case 'voidDock':
+            return { title: _('${you} must dock ${count} card(s) from the void'), button: _('Dock the selected cards'), skip: _('Do not dock') };
+        case 'searchToTop':
+            return { title: _('${you} must choose ${count} card(s) in your deck to put on top'), button: _('Put the selected cards on top of your deck'), skip: _('Do not choose') };
+        case 'dockToDeckTop':
+            return { title: _('${you} may put 1 card from your dock on top of your deck'), button: _('Put the selected card on top of your deck'), skip: _('Do not put') };
+        case 'dockTurn':
+            return { title: _('${you} may turn upright cards in your dock sideways'), button: _('Turn the selected cards in your dock sideways'), skip: _('Do not turn') };
+        case 'swapDockCard':
+            return { title: _('${you} may swap 1 card in your dock with a card of the same Cost in the row'), button: _('Swap the selected card'), skip: _('Do not swap') };
+        case 'swapRowCard':
+            return { title: _('${you} must choose a card of the same Cost in the row'), button: _('Swap with the selected card'), skip: _('Do not swap') };
+        case 'swapBoltDock':
+            return { title: _('${you} may dock ${card} and move 1 card from your dock to your rig'), button: _('Move the selected card to your rig'), skip: _('Do not swap') };
+        case 'gainToTop':
+            return { title: _('${you} must choose a card to gain on top of your deck'), button: _('Gain the selected card on top of your deck'), skip: _('Do not gain') };
+        case 'additionalGain':
+            return { title: _('${you} must choose another card to gain (${card})'), button: _('Gain the selected card'), skip: _('Do not gain') };
+        // ---- confirm ----
+        case 'dockPrevious':
+            return { title: _('${you} may dock the previous card in your rig'), button: _('Dock it'), skip: _('Do not dock') };
+        case 'dockGained':
+            return { title: _('${you} may dock the card you gained'), button: _('Dock it'), skip: _('Do not dock') };
+        case 'searchConfirm':
+            return { title: _('${you} may search your deck for cards to put on top'), button: _('Search'), skip: _('Do not search') };
+        case 'drawTwice':
+            return { title: _('${you} may trigger the On Draw effects of the card you drew twice'), button: _('Trigger twice'), skip: _('Do not trigger twice') };
+        case 'swapBoltDrawn':
+            return { title: _('${you} may dock the card you drew and move ${card} to your rig'), button: _('Swap'), skip: _('Do not swap') };
+        case 'anomalyBottomRefill':
+            return { title: _('${you} may put the card you drew and ${card} on the bottom of your deck, then refill 1 card'), button: _('Put them on the bottom'), skip: _('Do not put') };
+        default:
+            break;
+    }
+    // 知らないキー: 種類ごとの既定の文
+    if (request.type === 'confirm') {
+        return { title: _('${you} may resolve ${card}'), button: _('Use the effect'), skip: _('Do not use') };
+    }
+    return {
+        title: optional ? _('${you} may resolve ${card}: choose cards') : _('${you} must resolve ${card}: choose cards'),
+        button: _('Choose the selected cards'),
+        skip: _('Do not choose'),
+    };
+}
+
+/**
+ * 汎用の効果の選択（状態 27。多重アクティブ。ABYSS の効果。022 §8・I-67）。
+ * 自分に要求があるとき（`args._private`）は、種類ごとの画面を出す。pick はカードのある場所で部品を分け（盤面に見えるカード =
+ * 準備場・整備場・探査列・探査山札の上は領域の中で直接、見えないカード = 山札・デッキ全体・除外場は選択パネルで）、confirm は「する・しない」の 2 つのボタン。
+ * 要求のない人・他の人には、誰を待っているか（公開の `pending`）を文と発動元のカードの強調で示す。
+ * 1 つ答えると同じ人に次の要求が出ることがあるので、要求の中身（署名）が変わったら画面を作り直す。
+ * assign・order は I-68 が `build…` を足す（知らない種類の要求は、文だけを出して操作は出さない）。
+ */
+class EffectChoice {
+    /**
+     * @param {Game} game
+     * @param {Bga} bga
+     */
+    constructor(game, bga) {
+        this.game = game;
+        this.bga = bga;
+        /** @type {{ pending?: { playerId: number, sourceCardId: number, sourceCardNo: number }[], _private?: EffectRequest } | null} */
+        this.args = null;
+        /** いま画面に出している要求の署名（JSON）。空なら何も出していない */
+        this.signature = '';
+        /** 答えを送り終えた要求の署名。同じ要求の args が来ても、作り直さない */
+        this.answered = '';
+        /** @type {EffectRequest | null} */
+        this.request = null;
+        /** @type {number[]} 選んだカード（pick。探査山札の上は -コスト） */
+        this.selected = [];
+        /** @type {Record<string, number[]>} 領域ごとの選び（prep・dock・row・pile） */
+        this.groups = {};
+        /** @type {(() => void)[]} 画面を片付ける処理 */
+        this.cleanups = [];
+        /** @type {Record<string, () => void>} 領域ごとの「選びを外す」処理（max が 1 のとき、別の領域を選んだら外す） */
+        this.clearers = {};
+    }
+
+    /**
+     * @param {{ pending?: { playerId: number, sourceCardId: number, sourceCardNo: number }[], _private?: EffectRequest }} args
+     * @param {boolean} isCurrentPlayerActive
+     */
+    onEnteringState(args, isCurrentPlayerActive) {
+        this.args = args;
+        this.render(isCurrentPlayerActive);
+    }
+
+    /**
+     * 状態に入った直後は、サーバーがまだ本人をアクティブにしていないことがある（setPlayersMultiactive は入場後）。
+     * 同じ人に次の要求が出たときも、新しい args でここ（または onEnteringState）が呼ばれる。
+     *
+     * @param {{ pending?: { playerId: number, sourceCardId: number, sourceCardNo: number }[], _private?: EffectRequest } | undefined} args
+     * @param {boolean} isCurrentPlayerActive
+     */
+    onPlayerActivationChange(args, isCurrentPlayerActive) {
+        if (args !== undefined && args !== null && (args.pending !== undefined || args._private !== undefined)) {
+            this.args = args;
+        }
+        this.render(isCurrentPlayerActive);
+    }
+
+    /**
+     * @param {unknown} _args
+     * @param {boolean} _isCurrentPlayerActive
+     */
+    onLeavingState(_args, _isCurrentPlayerActive) {
+        this.teardown();
+        this.signature = '';
+        this.answered = '';
+        this.args = null;
+    }
+
+    /** @param {boolean} active */
+    render(active) {
+        const mine = this.args?._private;
+        const request = mine !== undefined && mine !== null && typeof mine.type === 'string' ? mine : null;
+        if (active && request !== null) {
+            const signature = JSON.stringify(request);
+            if (signature === this.answered) {
+                return;
+            }
+            if (signature === this.signature) {
+                return;
+            }
+            this.teardown();
+            this.signature = signature;
+            this.request = request;
+            this.build(request);
+            return;
+        }
+        this.teardown();
+        this.signature = '';
+        this.showOthers();
+    }
+
+    /** 要求のない人・他の人: 誰を待っているか（公開の pending）を文と発動元のカードの強調で示す */
+    showOthers() {
+        const me = int(this.bga.players.getCurrentPlayerId());
+        const others = (this.args?.pending ?? []).filter((p) => int(p.playerId) !== me);
+        if (others.length === 0) {
+            this.bga.statusBar.setTitle(_('Waiting for the other players'));
+            return;
+        }
+        this.game.highlightCards(others.map((p) => int(p.sourceCardId)));
+        if (others.length === 1) {
+            this.bga.statusBar.setTitle(fmt(_('Waiting for ${player} to resolve ${card}'), {
+                player: this.game.playerNameHtml(int(others[0].playerId)),
+                card: this.game.cardNameOf(int(others[0].sourceCardNo)),
+            }));
+            return;
+        }
+        this.bga.statusBar.setTitle(fmt(_('Waiting for ${players} to resolve their card effects'), {
+            players: others.map((p) => this.game.playerNameHtml(int(p.playerId))).join(', '),
+        }));
+    }
+
+    /** @param {EffectRequest} request */
+    build(request) {
+        this.selected = [];
+        this.groups = {};
+        switch (request.type) {
+            case 'pick':
+                this.buildPick(request);
+                break;
+            case 'confirm':
+                this.buildConfirm(request);
+                break;
+            default:
+                this.buildUnsupported(request);
+        }
+    }
+
+    /**
+     * 文を作ってステータスバーに出す。`${card}`・`${count}` を置き換え、`${you}` は BGA が置き換える。
+     *
+     * @param {EffectRequest} request
+     * @returns {{ title: string, button: string, skip: string }}
+     */
+    showTexts(request) {
+        const texts = effectPromptTexts(request);
+        this.bga.statusBar.setTitle(fmt(texts.title, { card: this.game.cardNameOf(int(request.source.cardNo)), count: int(request.max) }));
+        return texts;
+    }
+
+    /**
+     * 知らない種類の要求（assign・order は I-68）: 文と発動元の強調だけ。操作は出さない。
+     *
+     * @param {EffectRequest} request
+     */
+    buildUnsupported(request) {
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.setTitle(fmt(_('${you} must resolve ${card}'), { card: this.game.cardNameOf(int(request.source.cardNo)) }));
+        this.game.highlightCards([int(request.source.id)]);
+    }
+
+    /**
+     * 「する・しない」。対象のカード（候補。なければ発動元）を強調する。
+     *
+     * @param {EffectRequest} request
+     */
+    buildConfirm(request) {
+        const texts = this.showTexts(request);
+        const targets = request.candidates.length > 0 ? request.candidates.map((c) => int(c.id)) : [int(request.source.id)];
+        this.game.highlightCards(targets);
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.addActionButton(texts.button, () => this.send('actEffectConfirm', { yes: true }), { color: 'primary' });
+        this.bga.statusBar.addActionButton(texts.skip, () => this.send('actEffectConfirm', { yes: false }), { color: 'secondary' });
+    }
+
+    /**
+     * 候補からカードを選ぶ。盤面に見えるカードだけなら領域の中で、見えないカードがあれば選択パネルで選ぶ。
+     *
+     * @param {EffectRequest} request
+     */
+    buildPick(request) {
+        this.showTexts(request);
+        const candidates = request.candidates;
+        const max = Math.max(1, int(request.max));
+        if (candidates.length > 0 && candidates.every((c) => EFFECT_DIRECT_ZONES.has(c.zone))) {
+            this.game.highlightCards(candidates.some((c) => int(c.id) === int(request.source.id)) ? [] : [int(request.source.id)]);
+            this.pickDirect(request, max);
+        } else {
+            this.game.highlightCards([int(request.source.id)]);
+            this.pickInPanel(request, max);
+        }
+        this.renderPickButtons();
+    }
+
+    /**
+     * 領域の中で直接選ぶ（準備場・整備場・探査列・探査山札の上）。max が 1 のときは単一の選択で、別の領域を選んだら前の選びを外す。
+     *
+     * @param {EffectRequest} request
+     * @param {number} max
+     */
+    pickDirect(request, max) {
+        const me = int(this.bga.players.getCurrentPlayerId());
+        const area = this.game.areas[me];
+        /** @type {Record<string, number[]>} */
+        const byZone = {};
+        for (const c of request.candidates) {
+            (byZone[c.zone] ??= []).push(int(c.id));
+        }
+        /** 領域の選びが変わった。max が 1 なら、ほかの領域の選びを外す。 @param {string} zone @param {number[]} ids */
+        const changed = (zone, ids) => {
+            this.groups[zone] = ids;
+            if (max === 1 && ids.length > 0) {
+                for (const [other, clear] of Object.entries(this.clearers)) {
+                    if (other !== zone) {
+                        clear();
+                        this.groups[other] = [];
+                    }
+                }
+            }
+            this.selected = Object.values(this.groups).flat();
+            this.renderPickButtons();
+        };
+        for (const zone of ['prep', 'dock']) {
+            const ids = byZone[zone];
+            const stock = zone === 'prep' ? area?.prep : area?.dock;
+            if (ids === undefined || stock === undefined) {
+                continue;
+            }
+            if (zone === 'dock') {
+                // 選べないカードが畳みで隠れないよう、整備場を全部並べる（022 §4-5）。終わったら畳み直す
+                this.game.setDockExpanded(true);
+                this.cleanups.push(() => this.game.setDockExpanded(false));
+            }
+            this.game.enableStockSelection(stock, ids, max, (selection) => changed(zone, selection));
+            this.clearers[zone] = () => stock.unselectAll(true);
+            this.cleanups.push(() => this.game.disableStockSelection(stock));
+        }
+        if (byZone.row !== undefined) {
+            this.game.enableRowSelection(byZone.row, (id) => changed('row', id === null ? [] : [id]));
+            this.clearers.row = () => {
+                for (const stock of Object.values(this.game.rowStocks)) {
+                    stock.unselectAll(true);
+                }
+            };
+            this.cleanups.push(() => this.game.disableRowSelection());
+        }
+        if (byZone.pile !== undefined) {
+            const costs = new Set(byZone.pile.map((id) => -id));
+            /** @type {{ element: HTMLElement, handler: () => void }[]} */
+            const handlers = [];
+            const paint = (/** @type {number | null} */ chosen) => {
+                for (const cost of COSTS) {
+                    setPileState(this.game, cost, cost === chosen ? 'selected' : costs.has(cost) ? 'selectable' : 'unselectable');
+                }
+            };
+            paint(null);
+            for (const cost of costs) {
+                const element = this.game.exploreDecks[cost]?.getElement();
+                if (element === undefined) {
+                    continue;
+                }
+                const handler = () => {
+                    const already = this.groups.pile?.[0] === -cost;
+                    paint(already ? null : cost);
+                    changed('pile', already ? [] : [-cost]);
+                };
+                element.addEventListener('click', handler);
+                handlers.push({ element, handler });
+            }
+            this.clearers.pile = () => paint(null);
+            this.cleanups.push(() => {
+                for (const { element, handler } of handlers) {
+                    element.removeEventListener('click', handler);
+                }
+                clearPileStates(this.game);
+            });
+        }
+    }
+
+    /**
+     * 見えないカード（山札・デッキ全体・除外場）を、選択パネルに並べて選ぶ。候補ごとに場所の札（文字）を付ける（022 §8-2 の M02）。
+     *
+     * @param {EffectRequest} request
+     * @param {number} max
+     */
+    pickInPanel(request, max) {
+        const zones = new Set(request.candidates.map((c) => c.zone));
+        const label = zones.size === 1 && zones.has('void') ? _('The void') : zones.size === 1 && zones.has('deck') ? _('Cards in your deck') : _('Your cards');
+        this.game.showPickPanel(label, request.candidates.map((c) => ({ id: int(c.id), cardNo: int(c.cardNo), art: int(c.art), tag: this.placeTag(c) })), max, (ids) => {
+            this.selected = ids;
+            this.renderPickButtons();
+        });
+        this.cleanups.push(() => this.game.hideChoicePanel());
+    }
+
+    /**
+     * 選択パネルの候補の「場所の札」（文字。色だけにしない）。
+     *
+     * @param {{ zone: string, sideways?: boolean }} candidate
+     * @returns {string}
+     */
+    placeTag(candidate) {
+        switch (candidate.zone) {
+            case 'deck':
+                return _('In deck');
+            case 'prep':
+                return _('In rig');
+            case 'dock':
+                return candidate.sideways === true ? _('In dock · Sideways') : _('In dock');
+            case 'acquired':
+                return _('Gained');
+            case 'facedown':
+                return _('Face down');
+            case 'void':
+                return _('In the void');
+            default:
+                return '';
+        }
+    }
+
+    /** pick のボタン: 確定（選んだ枚数が条件を満たすまで灰）と、任意のとき「しない」（0 枚） */
+    renderPickButtons() {
+        const request = this.request;
+        if (request === null) {
+            return;
+        }
+        const texts = effectPromptTexts(request);
+        const min = int(request.min);
+        const max = Math.max(1, int(request.max));
+        const skippable = request.optional === true || min === 0;
+        const count = this.selected.length;
+        const enough = Math.max(1, min);
+        const ok = count >= enough && count <= max;
+        const cardIds = [...this.selected];
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.addActionButton(
+            texts.button,
+            () => {
+                if (ok) {
+                    return this.send('actEffectPick', { cardIds });
+                }
+            },
+            { color: 'primary', disabled: !ok, tooltip: ok ? undefined : enough > 1 ? fmt(_('Select ${count} cards first'), { count: enough }) : _('Select a card first') },
+        );
+        if (skippable) {
+            this.bga.statusBar.addActionButton(texts.skip, () => this.send('actEffectPick', { cardIds: [] }), { color: 'secondary' });
+        }
+    }
+
+    /**
+     * 答えを送る。成功したら、その要求の画面を片付けて待ちの文にする（同じ人に次の要求が出たら、新しい args で作り直す）。
+     *
+     * @param {string} action
+     * @param {Record<string, unknown>} params
+     */
+    async send(action, params) {
+        const signature = this.signature;
+        await this.bga.actions.performAction(action, params);
+        this.answered = signature;
+        this.teardown();
+        this.signature = '';
+        this.bga.statusBar.setTitle(_('Waiting for the other players'));
+    }
+
+    /** 画面に出したもの（選択・パネル・強調・ボタン・整備場の展開）を全部片付ける */
+    teardown() {
+        for (const cleanup of this.cleanups.splice(0)) {
+            cleanup();
+        }
+        this.clearers = {};
+        this.groups = {};
+        this.selected = [];
+        this.request = null;
+        this.bga.statusBar.removeActionButtons();
+        this.game.hideChoicePanel();
+        this.game.highlightCards([]);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 盤面の描画（I-08。仕様書 009 §7〜§11、007 §8・§10）
 // ---------------------------------------------------------------------------
@@ -2192,6 +2646,7 @@ export class Game {
         }));
         this.bga.states.register('FreeAcquireChoice', new FreeAcquireChoice(this, bga));
         this.bga.states.register('DeckExcludeChoice', new DeckExcludeChoice(this, bga));
+        this.bga.states.register('EffectChoice', new EffectChoice(this, bga));
         this.bga.states.register('AmuletExcludeChoice', new PrepExcludeChoice(this, bga, {
             title: _('${you} may banish a card from your rig'),
             others: _('${actplayer} may banish a card from their rig'),
@@ -4615,6 +5070,33 @@ export class Game {
     }
 
     /**
+     * 準備場・整備場の stock のカードを、max 枚まで選べるようにする（ABYSS の効果の選択。022 §8）。max が 1 なら単一の選択。
+     * 選べないカードは bga-cards が選べない見た目（mj-unselectable）にする。上限を超えた選びは、あとから選んだものを外す。
+     *
+     * @param {any} stock
+     * @param {number[]} ids 選べるカードの ID
+     * @param {number} max
+     * @param {(ids: number[]) => void} onChange 選びが変わったとき（選んだ ID の一覧）
+     */
+    enableStockSelection(stock, ids, max, onChange) {
+        const selectable = new Set(ids);
+        stock.setSelectionMode(max > 1 ? 'multiple' : 'single', stock.getCards().filter((/** @type {MjCard} */ c) => selectable.has(int(c.id))));
+        stock.onSelectionChange = (/** @type {MjCard[]} */ selection) => {
+            while (max > 1 && selection.length > max) {
+                stock.unselectCard(/** @type {MjCard} */ (selection.pop()), true);
+            }
+            onChange(selection.map((c) => int(c.id)));
+        };
+    }
+
+    /** @param {any} stock */
+    disableStockSelection(stock) {
+        stock.unselectAll(true);
+        stock.setSelectionMode('none');
+        stock.onSelectionChange = undefined;
+    }
+
+    /**
      * 盤面に無いカード（山札の上など、本人にだけ見せるカード）を一時的に並べる。onSelect を渡すと 1 枚選べる。
      *
      * @param {string} label
@@ -4655,12 +5137,47 @@ export class Game {
     }
 
     /**
+     * 効果の選択（状態 27）の選択パネル。候補ごとに場所の札（文字）を付け、max 枚まで選ばせる（max が 1 なら単一の選択）。
+     * 盤面に同じカードがあっても要素が重ならないよう、パネル用の別の ID で並べ、選択は元の ID で返す。
+     *
+     * @param {string} label
+     * @param {{ id: number, cardNo: number, art: number, tag: string }[]} cards
+     * @param {number} max
+     * @param {(ids: number[]) => void} onChange
+     */
+    showPickPanel(label, cards, max, onChange) {
+        this.openChoicePanel(label, cards.map((c) => /** @type {MjCard} */ ({ ...this.toCard(c), id: `pick-${int(c.id)}` })), true);
+        const stock = this.choiceStock;
+        if (stock === null) {
+            return;
+        }
+        for (const c of cards) {
+            const card = stock.getCards().find((/** @type {MjCard} */ x) => x.id === `pick-${int(c.id)}`);
+            const element = card === undefined ? null : stock.getCardElement(card);
+            if (element !== null && element !== undefined && c.tag !== '') {
+                const tag = document.createElement('span');
+                tag.className = 'mj-place-tag';
+                tag.textContent = c.tag;
+                element.appendChild(tag);
+            }
+        }
+        stock.setSelectionMode(max > 1 ? 'multiple' : 'single');
+        stock.onSelectionChange = (/** @type {MjCard[]} */ selection) => {
+            while (max > 1 && selection.length > max) {
+                stock.unselectCard(/** @type {MjCard} */ (selection.pop()), true);
+            }
+            onChange(selection.map((c) => int(String(c.id).replace('pick-', ''))));
+        };
+    }
+
+    /**
      * 解決の選択用のパネルを開いて、カードを並べる。
      *
      * @param {string} label
      * @param {MjCard[]} cards
+     * @param {boolean} [marked] 選べる・選べない・選んだ見た目を、盤面の選択と同じ枠にする（効果の選択。既存の選択は既定のまま）
      */
-    openChoicePanel(label, cards) {
+    openChoicePanel(label, cards, marked = false) {
         this.hideChoicePanel();
         const root = document.getElementById('mj-choice');
         const holder = document.getElementById('mj-choice-cards');
@@ -4672,7 +5189,15 @@ export class Game {
             labelEl.textContent = label;
         }
         root.hidden = false;
-        this.choiceStock = new BgaCards.LineStock(this.cardsManager, holder, { gap: '8px', wrap: 'wrap' });
+        this.choiceStock = new BgaCards.LineStock(this.cardsManager, holder, marked
+            ? {
+                gap: '8px',
+                wrap: 'wrap',
+                selectableCardStyle: { class: 'mj-selectable' },
+                unselectableCardStyle: { class: 'mj-unselectable' },
+                selectedCardStyle: { class: 'mj-selected' },
+            }
+            : { gap: '8px', wrap: 'wrap' });
         this.choiceStock.addCards(cards);
         this.scrollToChoicePanel();
     }

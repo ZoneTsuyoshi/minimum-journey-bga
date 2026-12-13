@@ -420,6 +420,27 @@ body::before {
     margin-top: 4px;
 }
 
+/*
+ * 選択パネルの候補の「場所の札」（In deck・In rig・In dock・In the void など。022 §8-2 の M02）。文字で場所を示す（色だけに頼らない）。
+ * カードの下端に重ねる。押せる記号「+」は札の上に出す。
+ */
+.mj-place-tag {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    box-sizing: border-box;
+    padding: 2px 3px;
+    background: rgb(0 0 0 / 75%);
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 1.2;
+    text-align: center;
+    pointer-events: none;
+}
+
 /* ---- 山・列・スロット ---- */
 .mj-pile,
 .mj-unknown,
@@ -939,6 +960,12 @@ body::before {
 .mj-sideways.mj-selectable::after {
     right: calc((var(--mj-w) - var(--mj-h)) / 2 + 2px);
     bottom: calc((var(--mj-h) - var(--mj-w)) / 2 + 2px);
+}
+
+/* 選択パネルでは「+」を場所の札の上に出す */
+.mj-choice-cards .mj-selectable::after {
+    bottom: 28px;
+    z-index: 5;
 }
 
 .mj-unselectable {
