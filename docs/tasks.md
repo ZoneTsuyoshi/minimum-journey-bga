@@ -98,6 +98,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-43a | 効果の実行の土台（`Flow/EffectRunner`・列 `effect_queue`・獲得／除外／整備の出来事の入れ子・選択の要求と回答・動かす効果 `CARD_DISPOSE`・最小の 6 枚 A104・A105・A109・A114・A115・A122・AI の動き。**状態クラスより下の層だけ**。状態 27 は I-43b） | 021 §6-5・§6-6・§6-6b | I-42 | 完了（#125。通しのテストの全ゲームのハッシュが変更の前後で一致） |
 | I-60・I-61 | ABYSS のスプライト（56 面。`src/img/abyss/` に 4 枚・約 4.4 MB）と、ABYSS を使う卓だけで読み込む仕組み（`gamedatas.options.abyss`。**本物のゲームではまだ読み込まれない**） | 022 §3・§15 | I-40 | 完了（#124。STANDARD のスプライトは変えていない。Studio でサブフォルダの画像が読めるかは I-46 の後に確かめる） |
 | I-62 | ABYSS のカード面の文字（拡大表示のカード名・効果文・所属名・語、凡例（整備中は 2 つ組）、帰還整備の印の行、`cardInfo` に ABYSS を足せる形、`check-faces` に 56 枚、日本語の文の一覧に ABYSS のぶん） | 022 §3-4〜§3-6・§9 | I-40, I-60 | 完了（#126。STANDARD の画面と `getAllDatas` は変えていない） |
+| I-63 | コスト 10 の段と Unknown II・III の画面（探査コストの段を `gamedatas` から作る・5 段目・Unknown の説明のコスト・最終ラウンドのバナー・fixture `4p-abyss-row10` ほか） | 022 §5・§15 | I-60, I-62 | 完了（#127。コスト 10 を使わない卓の画面は変えていない） |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
 | T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 完了（#86） |
 | I-29a | 統合ブランチ向けの CI・CD のうち `main` に入れる分（`bga-sync.yml` の手動同期のブランチの条件と Summary の step、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。`main` に入れた後、`main` を統合用のブランチに取り込む） | 005 §14.2・§14.4 | T-023 | 完了（#89） |

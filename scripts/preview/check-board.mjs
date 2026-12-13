@@ -417,6 +417,108 @@ for (const size of SIZES) {
   }
 }
 
+// ---- コスト 10 の段・Unknown II（022 §5。I-63） ----
+const ROW10_SIZES = ['360x780', '768x1024', '1280x800'];
+for (const size of ROW10_SIZES) {
+  const label = `${size} 4p-abyss-row10`;
+  const { page, context, errors } = await openPage(size, '4p-abyss-row10');
+  const r = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#mj-explore .mj-row')];
+    const costs = rows.map((row) => Number(/** @type {HTMLElement} */ (row).dataset.cost));
+    const tops = rows.map((row) => row.getBoundingClientRect().top);
+    const row10 = document.getElementById('mj-row-10');
+    const deck10 = document.getElementById('mj-explore-deck-10');
+    const token = rows.at(-1)?.querySelector('.mj-cost-token')?.textContent?.trim() ?? '';
+    const unknown = document.getElementById('mj-unknown');
+    const small = [...document.querySelectorAll('#mj-explore .mj-explore-deck, #mj-explore .mj-card')]
+      .filter((el) => /** @type {HTMLElement} */ (el).checkVisibility())
+      .map((el) => el.getBoundingClientRect())
+      .filter((rect) => rect.width < 32 || rect.height < 32).length;
+    const board = document.getElementById('mj-board');
+    return {
+      costs,
+      ordered: tops.every((top, i) => i === 0 || top > tops[i - 1]),
+      cards10: row10?.querySelectorAll('.mj-card[data-mj-key]').length ?? 0,
+      deck10: deck10?.getAttribute('aria-label') ?? '',
+      count10: deck10?.querySelector('.mj-count')?.textContent?.trim() ?? '',
+      token,
+      unknownLabel: unknown?.getAttribute('aria-label') ?? '',
+      unknownText: unknown?.textContent ?? '',
+      unknownCardLabel: unknown?.querySelector('.mj-card')?.getAttribute('aria-label') ?? '',
+      small,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      boardOverflow: board === null ? 0 : board.scrollWidth - board.clientWidth,
+    };
+  });
+  check(label, 'コスト 10 を使う卓は探査場が 5 段（2・4・6・8・10。上から順）', r.costs.join(',') === '2,4,6,8,10' && r.ordered, `${r.costs.join(',')} 並び ${r.ordered}`);
+  check(label, '5 段目の探査山札に見出し（コストの札「10」と「Supply pile: Cost 10」の名前・枚数 5）がある', r.token === '10' && r.deck10.includes('Cost 10') && r.count10 === '5', JSON.stringify({ token: r.token, deck: r.deck10, count: r.count10 }));
+  check(label, '5 段目の探査列にカードが 2 枚ある', r.cards10 === 2, `${r.cards10} 枚`);
+  check(label, 'Unknown II の説明にコスト 12 が出る（10 の決め打ちでない）', r.unknownLabel.includes('Cost 12') && !r.unknownLabel.includes('Cost 10'), r.unknownLabel);
+  check(label, 'Unknown II のカード名が出る', `${r.unknownText} ${r.unknownCardLabel}`.includes('Unknown II'), JSON.stringify({ text: r.unknownText, label: r.unknownCardLabel }));
+  check(label, '探査場の山札・カードが 32 px 以上', r.small === 0, `${r.small} 個`);
+  check(label, 'ページ・盤面が横にはみ出さない（5 段）', r.overflow <= 0 && r.boardOverflow <= 0, `ページ ${r.overflow}px、盤面 ${r.boardOverflow}px`);
+  check(label, 'ページのエラーが無い（コスト 10）', errors.length === 0, errors.join(' / '));
+  if (saveShots) {
+    await page.screenshot({ path: path.join(shotDir, `row10-${size}.png`), fullPage: true });
+  }
+  await context.close();
+}
+// コスト 10 の段の通知（詰める・補充・広範囲レーダーの追加）と、コスト 10 の山が尽きたときのバナー
+for (const size of ROW10_SIZES) {
+  {
+    const label = `${size} 4p-abyss-row10-refill`;
+    const { page, context, errors } = await openPage(size, '4p-abyss-row10-refill');
+    const r = await page.evaluate(() => {
+      const slots = [...document.querySelectorAll('#mj-row-10 > [data-slot-id]')]
+        .map((el) => ({ id: Number(/** @type {HTMLElement} */ (el).dataset.slotId), key: el.querySelector('.mj-card')?.getAttribute('data-mj-key') ?? null }))
+        .sort((a, b) => a.id - b.id);
+      return { slots, count: document.querySelector('#mj-explore-deck-10 .mj-count')?.textContent?.trim() };
+    });
+    check(label, 'コスト 10 の列: 詰める・補充・追加の後、スロット 0〜2 が埋まる', r.slots.length === 3 && r.slots.every((slot) => slot.key !== null), JSON.stringify(r.slots));
+    check(label, 'ページのエラーが無い（コスト 10 の通知）', errors.length === 0, errors.join(' / '));
+    await context.close();
+  }
+  {
+    const label = `${size} 4p-abyss-row10-empty`;
+    const { page, context, errors } = await openPage(size, '4p-abyss-row10-empty');
+    const r = await page.evaluate(() => ({
+      banner: document.getElementById('pv-lastturn')?.textContent ?? '',
+      empty: document.getElementById('mj-explore-deck-10')?.classList.contains('mj-empty') === true,
+      empty8: document.getElementById('mj-explore-deck-8')?.classList.contains('mj-empty') === true,
+    }));
+    check(label, 'コスト 10 の山が尽きると、最終ラウンドのバナーが「Cost 10」で出る', r.banner.includes('Cost 10 supply pile') && r.empty && !r.empty8, JSON.stringify(r));
+    check(label, 'ページのエラーが無い（コスト 10 の山が尽きた）', errors.length === 0, errors.join(' / '));
+    await context.close();
+  }
+}
+{
+  // 通知 gameEndTriggered の reason: 想定の pile10 と、unknown。コスト 10 を使う卓で pile8 が来ても（旧値）最も遠い山の文にはしない
+  const { page, context } = await openPage('1280x800', '4p-abyss-row10');
+  const r = await page.evaluate(async () => {
+    const game = /** @type {any} */ (window).__mjGame;
+    await game.notif_gameEndTriggered({ reason: 'pile10' });
+    return document.getElementById('pv-lastturn')?.textContent ?? '';
+  });
+  check('1280x800 4p-abyss-row10 notif', '通知 gameEndTriggered（reason = pile10）のバナーが Cost 10', r.includes('Cost 10 supply pile'), r);
+  await context.close();
+}
+// コスト 10 を使わない卓（STANDARD。ABYSS だけの卓も）には 5 段目がなく、Unknown の説明はコスト 10 のまま
+for (const size of ['360x780', '1280x800']) {
+  for (const fixture of ['4p-explore', '4p-pile8-empty', '3p-prep-mid', '4p-abyss-faces', '4p-end']) {
+    const label = `${size} ${fixture}`;
+    const { page, context } = await openPage(size, fixture);
+    const r = await page.evaluate(() => ({
+      costs: [...document.querySelectorAll('#mj-explore .mj-row')].map((row) => Number(/** @type {HTMLElement} */ (row).dataset.cost)),
+      row10: document.getElementById('mj-row-10') !== null || document.getElementById('mj-explore-deck-10') !== null,
+      unknown: document.getElementById('mj-unknown')?.getAttribute('aria-label') ?? '',
+      banner: document.getElementById('pv-lastturn')?.textContent ?? '',
+    }));
+    check(label, 'コスト 10 を使わない卓には 5 段目がない（4 段のまま）', r.costs.join(',') === '2,4,6,8' && !r.row10, JSON.stringify(r));
+    check(label, 'コスト 10 を使わない卓の Unknown の説明はコスト 10・バナーはコスト 8', r.unknown.includes('Cost 10') && (r.banner === '' || r.banner.includes('Cost 8')), JSON.stringify(r));
+    await context.close();
+  }
+}
+
 // ---- 2 人用の AI の領域・目印・ダイス・結果（020 §6-6・§10） ----
 const AI_FIXTURES = ['2p-prep-ai', '2p-explore-ai', '2p-end-ai-lost'];
 for (const size of ['360x780', '768x1024', '1280x800']) {
