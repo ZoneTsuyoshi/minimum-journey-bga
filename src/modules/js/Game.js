@@ -1600,6 +1600,48 @@ function termHtml(key, withLabel = true) {
     return withLabel ? `<span class="mj-term">${icon}${label}</span>` : icon;
 }
 
+/**
+ * 同点処理の内訳（`finalSummaries[id]` と、通知 finalScore の値から組む）。深淵の枚数は ABYSS の卓だけ。
+ *
+ * @typedef {object} TieSummary
+ * @property {boolean} unknown
+ * @property {number} laniakea
+ * @property {number} virgo
+ * @property {number} milkyWay
+ * @property {number} solar
+ * @property {number} earth
+ * @property {number} [abyss] 深淵を持つカードの枚数（少ない人が上。021 §6-8。まだサーバーが届けないときは undefined）
+ */
+
+/**
+ * `finalSummaries[id]` を画面の形にする。深淵の枚数は、平らな `abyss` と、`symbols.abyss`（021 §16 の書き方）のどちらでも受ける。
+ *
+ * @param {any} raw
+ * @returns {TieSummary | undefined}
+ */
+function toTieSummary(raw) {
+    if (raw === undefined || raw === null) {
+        return undefined;
+    }
+    const abyss = raw.abyss ?? raw.symbols?.abyss;
+    const symbol = (/** @type {string} */ key) => int(raw[key] ?? raw.symbols?.[key] ?? 0);
+    return {
+        unknown: raw.unknown === true,
+        laniakea: symbol('laniakea'),
+        virgo: symbol('virgo'),
+        milkyWay: symbol('milkyWay'),
+        solar: symbol('solar'),
+        earth: symbol('earth'),
+        ...(abyss === undefined || abyss === null ? {} : { abyss: int(abyss) }),
+    };
+}
+
+/** 深淵のアイコン（文中アイコンの面。読み上げの名前つき） */
+function abyssIconHtml() {
+    const label = escapeHtml(termLabels().abyss);
+    return `<span class="mj-ti mj-ti-abyss" role="img" aria-label="${label}"></span>`;
+}
+
 /** トークン名 → CSS のクラス名（PowerChange → power-change。sprite-layout.mjs の inlineIconClass と同じ） */
 function faceTokenClass(/** @type {string} */ token) {
     return token.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -2266,7 +2308,7 @@ export class Game {
         }
         this.setupAmulets(gamedatas.charm, gamedatas.charmStrong);
         for (const [pid, cards] of Object.entries(gamedatas.finalDecks ?? {})) {
-            this.showFinalDeck(int(pid), /** @type {any[]} */ (cards), gamedatas.finalSummaries?.[pid]);
+            this.showFinalDeck(int(pid), /** @type {any[]} */ (cards), toTieSummary(gamedatas.finalSummaries?.[pid]));
         }
         if (gamedatas.lockedCard !== null && gamedatas.lockedCard !== undefined) {
             this.lockedCardId = int(gamedatas.lockedCard.cardId);
@@ -2904,7 +2946,7 @@ export class Game {
      *
      * @param {number} playerId
      * @param {{ id: number, cardNo: number, art: number }[]} cards カード番号の昇順
-     * @param {{ unknown: boolean, laniakea: number, virgo: number, milkyWay: number, solar: number, earth: number } | undefined} [summary] 同点処理の内訳
+     * @param {TieSummary | undefined} [summary] 同点処理の内訳
      */
     showFinalDeck(playerId, cards, summary) {
         const root = document.getElementById('mj-final');
@@ -2923,17 +2965,29 @@ export class Game {
                 <div id="mj-final-deck-${playerId}" class="mj-final-deck"></div>
             </section>`);
         if (summary !== undefined) {
-            this.bga.gameui.addTooltip(`mj-tie-summary-${playerId}`, _('Tie-breakers, in order: Unknown gained, then fewer Laniakea, Virgo Cluster, Milky Way, Solar System cards owned'), '');
+            this.bga.gameui.addTooltip(`mj-tie-summary-${playerId}`, this.showsAbyssTie(summary)
+                ? _('Tie-breakers, in order: Unknown gained, then fewer Abyss, Laniakea, Virgo Cluster, Milky Way, Solar System cards owned')
+                : _('Tie-breakers, in order: Unknown gained, then fewer Laniakea, Virgo Cluster, Milky Way, Solar System cards owned'), '');
         }
         const stock = new BgaCards.LineStock(this.cardsManager, document.getElementById(`mj-final-deck-${playerId}`), { gap: '4px', wrap: 'wrap' });
         stock.addCards(cards.map((c) => this.toCard({ ...c, id: FINAL_DECK_ID_OFFSET + int(c.id) })));
     }
 
     /**
+     * 同点処理の欄に深淵の枚数を出すか（ABYSS を使う卓で、サーバーが枚数を届けたとき。届かなければ 0 と決めつけない。022 §12-1）。
+     *
+     * @param {TieSummary} summary
+     * @returns {summary is TieSummary & { abyss: number }}
+     */
+    showsAbyssTie(summary) {
+        return abyssEnabled && summary.abyss !== undefined;
+    }
+
+    /**
      * 同点処理の内訳（未確認帯域の獲得と、デッキの各シンボルの枚数。001 §9-3 の優先順）。地球は同点処理に使わないので薄く表示する。
      *
      * @param {number} playerId
-     * @param {{ unknown: boolean, laniakea: number, virgo: number, milkyWay: number, solar: number, earth: number } | undefined} summary
+     * @param {TieSummary | undefined} summary
      * @returns {string}
      */
     tieSummaryHtml(playerId, summary) {
@@ -2942,8 +2996,13 @@ export class Game {
         }
         const item = (/** @type {string} */ key, /** @type {string} */ value, unused = false) =>
             `<span class="mj-tie-item${unused ? ' mj-tie-unused' : ''}">${termHtml(key, false)}<b>${value}</b></span>`;
+        // 深淵のカードの枚数（少ないほうが上。Unknown の次。016 §3-8・022 §12）は、ABYSS を使う卓で、サーバーが値を届けたときだけ出す
+        const abyss = this.showsAbyssTie(summary)
+            ? `<span class="mj-tie-item">${abyssIconHtml()}<b>${summary.abyss}</b></span>`
+            : '';
         return `<div id="mj-tie-summary-${playerId}" class="mj-tie-summary">`
             + item('unknown', summary.unknown ? '✓' : '–')
+            + abyss
             + item('laniakea', String(summary.laniakea))
             + item('virgo', String(summary.virgo))
             + item('milky', String(summary.milkyWay))
@@ -5144,10 +5203,14 @@ export class Game {
     }
 
     /** 最終得点（N35）。終了時は全員に公開する */
-    async notif_finalScore(/** @type {{ player_id: number, fame: number, deck_cards?: any[] }} */ args) {
+    async notif_finalScore(/** @type {{ player_id: number, fame: number, deck_cards?: any[], unknown_acquired?: boolean, symbols?: Record<string, number>, earth?: number }} */ args) {
         this.gameEnded = true;
         if (args.deck_cards !== undefined) {
-            this.showFinalDeck(int(args.player_id), args.deck_cards);
+            // ABYSS を使う卓だけ、通知の値から同点処理の欄も出す（再読み込みと同じ形にする。使わない卓は従来どおり欄を出さない）
+            const summary = abyssEnabled && args.symbols !== undefined
+                ? toTieSummary({ fame: args.fame, unknown: args.unknown_acquired, ...args.symbols, earth: args.earth })
+                : undefined;
+            this.showFinalDeck(int(args.player_id), args.deck_cards, summary);
         }
         const s = this.stats[int(args.player_id)];
         if (s !== undefined) {

@@ -945,6 +945,127 @@ for (const fixture of ['5p-abyss', '6p-abyss']) {
   await context.close();
 }
 
+// ---- 2 人 + AI + ABYSS・結果（022 §10・§12。I-69） ----
+for (const size of ['360x780', '768x1024', '1280x800']) {
+  // AI の整備場（8 枚。畳み・向き・一覧・状態の文）
+  {
+    const label = `${size} 2p-explore-ai-abyss`;
+    const { page, context, errors } = await openPage(size, '2p-explore-ai-abyss');
+    const d = await page.evaluate(readDocks);
+    const ai = d['-1'];
+    check(label, 'AI の整備場が出る（8 枚。左から 5 枚 + 「+3」。見出しの枚数と横向きの文字）', ai.exists && ai.cards.length === 5 && ai.more?.text === '+3' && ai.count === '8' && ai.note === '3 sideways', JSON.stringify({ n: ai.cards.length, more: ai.more, count: ai.count, note: ai.note }));
+    const all = Object.values(d).flatMap((x) => x.cards);
+    check(label, 'AI を含む整備場のカード・「+N」の札が 32 px 以上', all.every((c) => c.w >= 31.5 && c.h >= 31.5) && ai.more !== null && ai.more.w >= 31.5 && ai.more.h >= 31.5, all.map((c) => c.w.toFixed(1)).join(','));
+    check(label, 'AI の整備場が AI の領域の幅の内側にある・ページが横にはみ出さない', Object.values(d).every((x) => x.right <= 0.5) && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0), JSON.stringify(Object.values(d).map((x) => x.right)));
+    check(label, 'AI の横向きのカードに斜線と aria-label（dock of AI の名前 · Sideways）がある', await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('#mj-player--1 .mj-dock > .mj-card.mj-sideways')];
+      return cards.length > 0 && cards.every((el) => el.querySelector(':scope > .mj-sideways-mark') !== null && /In the dock of AI · Sideways/.test(el.getAttribute('aria-label') ?? ''));
+    }), '手がかりが揃っていません');
+    check(label, '整備場が AI の名札・ダイスと重ならない（見出し・ダイスより下にある）', await page.evaluate(() => {
+      const root = document.getElementById('mj-player--1');
+      const dock = root?.querySelector('.mj-dock-wrap')?.getBoundingClientRect();
+      const head = root?.querySelector('.mj-player-name')?.getBoundingClientRect();
+      const dice = document.getElementById('mj-ai-dice')?.getBoundingClientRect();
+      return dock !== undefined && head !== undefined && dock.top >= head.bottom - 1 && (dice === undefined || dock.top >= dice.bottom - 1);
+    }), '重なっています');
+    check(label, 'AI の名札（バッジ）・ダイスが残る', await page.evaluate(() => document.querySelector('#mj-player--1 .mj-ai-badge')?.textContent === 'AI' && document.getElementById('mj-ai-dice')?.hidden === false), 'AI の部品が消えています');
+    await page.locator('#mj-player--1 .mj-dock-more').click();
+    await page.waitForTimeout(150);
+    const list = await page.evaluate(() => {
+      const modal = document.getElementById('mj-dock-modal');
+      return {
+        open: modal !== null && !modal.hidden,
+        title: modal?.querySelector('.mj-label')?.textContent ?? '',
+        n: modal?.querySelectorAll('.mj-dock-item .mj-card').length ?? 0,
+        states: [...(modal?.querySelectorAll('.mj-dock-item-state') ?? [])].map((el) => el.textContent).join(','),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    check(label, 'AI の「+N」を押すと一覧が開き、8 枚が向きの文字つきで並ぶ（題に AI の名前）', list.open && list.n === 8 && list.title.includes('AI') && list.states === 'Upright,Sideways,Upright,Sideways,Upright,Sideways,Upright,Upright' && list.overflow <= 0, JSON.stringify(list));
+    await page.locator('#mj-dock-close').click();
+    if (!(Number(size.split('x')[0]) < MOBILE_MAX_WIDTH)) {
+      const box = await page.locator('#mj-player--1 .mj-dock > .mj-card.mj-sideways').first().boundingBox();
+      if (box !== null) {
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(650);
+        const text = await page.evaluate(() => (document.getElementById('mj-zoom')?.hidden === false ? document.getElementById('mj-zoom-text')?.textContent ?? '' : null));
+        check(label, 'AI の整備場のカードの拡大表示に「In the dock of AI · Sideways」が出る', text !== null && /In the dock of AI · Sideways: not shuffled into their deck/.test(text), String(text));
+        await page.mouse.move(2, 2);
+      }
+    }
+    check(label, 'ページのエラーが無い（AI + ABYSS）', errors.length === 0, errors.join(' / '));
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `ai-abyss-${size}.png`), fullPage: true });
+    await context.close();
+  }
+  // 結果（ABYSS の卓。深淵の枚数の欄・整備場のカードを含む券面・バナーの食い違い）
+  for (const [fixture, wantAbyss, wantDeck] of /** @type {[string, Record<string, string>, Record<string, number>][]} */ ([
+    ['2p-end-ai-abyss', { 2310001: '2', 2310002: '1', '-1': '3' }, { 2310001: 13, 2310002: 13, '-1': 16 }],
+    ['4p-abyss-end', { 2310001: '3', 2310002: '1', 2310003: '2', 2310004: '0' }, { 2310001: 16, 2310002: 13, 2310003: 14, 2310004: 11 }],
+  ])) {
+    const label = `${size} ${fixture}`;
+    const { page, context, errors } = await openPage(size, fixture);
+    const r = await page.evaluate(() => {
+      const items = (/** @type {string} */ pid) => [...document.querySelectorAll(`#mj-tie-summary-${pid} .mj-tie-item`)];
+      /** @type {Record<string, any>} */
+      const out = {};
+      for (const sec of document.querySelectorAll('.mj-final-player')) {
+        const id = sec.querySelector('.mj-final-deck')?.id.replace('mj-final-deck-', '') ?? '';
+        const its = items(id);
+        out[id] = {
+          labels: its.map((el) => el.querySelector('[role="img"]')?.getAttribute('aria-label') ?? ''),
+          values: its.map((el) => el.querySelector('b')?.textContent ?? ''),
+          deck: sec.querySelectorAll('.mj-final-deck .mj-card').length,
+          count: sec.querySelector('.mj-final-deck-count')?.textContent ?? '',
+          right: sec.getBoundingClientRect().right - document.documentElement.clientWidth,
+          tipHtml: document.getElementById(`mj-tie-summary-${id}`)?.outerHTML.includes('title=') ?? false,
+        };
+      }
+      return {
+        out,
+        banner: document.querySelector('.bga-last-turn-banner, #last-turn-banner, [class*="last-turn"]') !== null,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        outcome: document.getElementById('mj-ai-outcome')?.textContent ?? null,
+        farthest: (/** @type {any} */ (window).__mjGame).pileCounts[10],
+      };
+    });
+    const ids = Object.keys(wantAbyss);
+    check(label, '同点処理の欄の順が Unknown → Abyss → Laniakea → …（深淵のアイコンに名前がある）', ids.every((id) => r.out[id]?.labels.join(',') === 'Unknown,Abyss,Laniakea,Virgo Cluster,Milky Way,Solar System,Earth'), JSON.stringify(ids.map((id) => r.out[id]?.labels)));
+    check(label, '深淵の枚数が finalSummaries のとおり', ids.every((id) => r.out[id]?.values[1] === wantAbyss[id]), JSON.stringify(ids.map((id) => r.out[id]?.values)));
+    check(label, '券面に整備場のカードも入り、枚数が見出しと一致する', ids.every((id) => r.out[id]?.deck === wantDeck[id] && r.out[id]?.count === `(${wantDeck[id]})`), JSON.stringify(ids.map((id) => [r.out[id]?.deck, r.out[id]?.count])));
+    check(label, '結果の欄が幅の内側・ページが横にはみ出さない・title が無い', ids.every((id) => r.out[id]?.right <= 0.5 && !r.out[id]?.tipHtml) && r.overflow <= 0, JSON.stringify({ o: r.overflow, right: ids.map((id) => r.out[id]?.right) }));
+    check(label, 'コスト 10 が尽きた終了で、終了後にバナーを出し直さない（理由の文と食い違わない）', r.farthest === 0 && !r.banner, `山 ${r.farthest}、バナー ${r.banner}`);
+    if (fixture === '2p-end-ai-abyss') {
+      check(label, 'AI の勝敗の文が出る（2 人とも AI に負け）', (r.outcome ?? '').includes('Both players scored less than the AI (31 Fame)'), String(r.outcome));
+    }
+    check(label, 'ページのエラーが無い（ABYSS の結果）', errors.length === 0, errors.join(' / '));
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true });
+    await context.close();
+  }
+}
+{
+  // 通知 finalScore（symbols.abyss）でも、再読み込みと同じ欄が出る
+  const { page, context, errors } = await openPage('1280x800', '4p-abyss-dock');
+  const r = await page.evaluate(async () => {
+    const game = /** @type {any} */ (window).__mjGame;
+    document.getElementById('mj-final')?.replaceChildren();
+    await game.notif_finalScore({ player_id: 2310001, fame: 20, deck_cards: [{ id: 9901, cardNo: 1, art: 1 }], unknown_acquired: false, symbols: { laniakea: 0, virgo: 1, milkyWay: 2, solar: 3, abyss: 4 }, earth: 5 });
+    const live = [...document.querySelectorAll('#mj-tie-summary-2310001 .mj-tie-item b')].map((el) => el.textContent).join(',');
+    return { live };
+  });
+  check('1280x800 4p-abyss-dock notif', '通知 finalScore から同点処理の欄（Unknown・Abyss・…・Earth）を出す', r.live === '–,4,0,1,2,3,5', r.live);
+  check('1280x800 4p-abyss-dock notif', 'ページのエラーが無い（finalScore）', errors.length === 0, errors.join(' / '));
+  await context.close();
+}
+{
+  // 使わない卓（既存の終了の fixture）: 欄に深淵が増えない
+  for (const fixture of ['4p-end', '2p-end-ai-lost']) {
+    const { page, context } = await openPage('1280x800', fixture);
+    const r = await page.evaluate(() => [...document.querySelectorAll('.mj-tie-summary')].map((el) => [...el.querySelectorAll('[role="img"]')].map((i) => i.getAttribute('aria-label')).join(',')));
+    check(`1280x800 ${fixture}`, 'ABYSS を使わない卓の同点処理の欄に深淵が増えない', r.length > 0 && r.every((x) => x === 'Unknown,Laniakea,Virgo Cluster,Milky Way,Solar System,Earth'), JSON.stringify(r));
+    await context.close();
+  }
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 // ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）
