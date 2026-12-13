@@ -57,6 +57,55 @@ export const SHEET_PLAN = {
   },
 };
 
+// ---- ABYSS（5C。022 §3-2）。STANDARD の face index・シート・faceCell の規則は変えず、追記だけにする（019 §3.8） ----
+
+/** ABYSS の face index は 80 から 56 面（A101〜A156。登録簿の ABYSS の順＝typeId 1001〜1056 の順） */
+export const ABYSS_FACE_FIRST = 80;
+export const ABYSS_FACE_COUNT = 56;
+export const ABYSS_TYPE_FIRST = 1001;
+/** typeId → face index の割り当て（ABYSS。1 枚 1 面） */
+export const ABYSS_FACE_RANGES = Array.from({ length: ABYSS_FACE_COUNT }, (_, i) => ({
+  typeId: ABYSS_TYPE_FIRST + i, key: '', first: ABYSS_FACE_FIRST + i, count: 1,
+}));
+
+/**
+ * ABYSS のシート。`img/abyss/`（サブフォルダは BGA が先読みしない。022 §3-3）。base・zoom とも 2 枚（7 列×4 行）。
+ * 1 枚 2 MB 以下の目安のため、56 面を 28 面ずつに分ける。
+ */
+export const ABYSS_SHEET_PLAN = {
+  base: {
+    cell: CELLS.base,
+    sheets: [
+      { name: 'abyss_a', set: 'abyss', file: 'abyss/cards_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
+      { name: 'abyss_b', set: 'abyss', file: 'abyss/cards_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
+    ],
+  },
+  zoom: {
+    cell: CELLS.zoom,
+    sheets: [
+      { name: 'abyss_a', set: 'abyss', file: 'abyss/cards_zoom_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
+      { name: 'abyss_b', set: 'abyss', file: 'abyss/cards_zoom_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
+    ],
+  },
+};
+
+/**
+ * ABYSS の face index → シート・列・行。範囲外は例外。
+ * @param {number} faceIndex
+ * @param {'base'|'zoom'} tier
+ */
+export function abyssFaceCell(faceIndex, tier) {
+  const plan = ABYSS_SHEET_PLAN[tier];
+  if (plan === undefined) throw new Error(`未知の解像度: ${tier}`);
+  for (const sheet of plan.sheets) {
+    if (faceIndex >= sheet.first && faceIndex < sheet.first + sheet.count) {
+      const n = faceIndex - sheet.first;
+      return { sheet: sheet.name, file: sheet.file, col: n % sheet.cols, row: Math.floor(n / sheet.cols) };
+    }
+  }
+  throw new Error(`未知の ABYSS の face index: ${faceIndex}`);
+}
+
 /** シートの寸法（px） */
 export function sheetSize(tier, sheet) {
   const cell = SHEET_PLAN[tier].cell;

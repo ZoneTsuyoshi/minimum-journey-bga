@@ -1318,27 +1318,48 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  */
 
 /**
- * スプライトの寸法（scripts/lib/sprite-layout.mjs の SHEET_PLAN と同じ値。019 §3.4。check-sprites.mjs が突き合わせる）。
+ * スプライトの寸法（scripts/lib/sprite-layout.mjs の SHEET_PLAN・ABYSS_SHEET_PLAN と同じ値。019 §3.4・022 §3-2。check-sprites.mjs が突き合わせる）。
  * 各シートは face index の範囲 [first, first + count) を、cols 列で左上から行ごとに詰める。
+ * `set: 'abyss'` のシートは `img/abyss/` にあり（BGA は先読みしない）、ABYSS を使う卓（`gamedatas.options.abyss`）のときだけ読み込む（022 §3-3）。
  */
 const SHEETS = {
     base: {
         cell: { w: 300, h: 419 },
         sheets: [
-            { file: 'cards_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
-            { file: 'cards_drift_a.webp', first: 28, count: 26, cols: 13, rows: 2 },
-            { file: 'cards_drift_b.webp', first: 54, count: 26, cols: 13, rows: 2 },
+            { set: 'standard', file: 'cards_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+            { set: 'standard', file: 'cards_drift_a.webp', first: 28, count: 26, cols: 13, rows: 2 },
+            { set: 'standard', file: 'cards_drift_b.webp', first: 54, count: 26, cols: 13, rows: 2 },
+            { set: 'abyss', file: 'abyss/cards_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
+            { set: 'abyss', file: 'abyss/cards_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
         ],
     },
     zoom: {
         cell: { w: 400, h: 559 },
         sheets: [
-            { file: 'cards_zoom_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
-            { file: 'cards_zoom_drift_a.webp', first: 28, count: 26, cols: 6, rows: 5 },
-            { file: 'cards_zoom_drift_b.webp', first: 54, count: 26, cols: 6, rows: 5 },
+            { set: 'standard', file: 'cards_zoom_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+            { set: 'standard', file: 'cards_zoom_drift_a.webp', first: 28, count: 26, cols: 6, rows: 5 },
+            { set: 'standard', file: 'cards_zoom_drift_b.webp', first: 54, count: 26, cols: 6, rows: 5 },
+            { set: 'abyss', file: 'abyss/cards_zoom_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
+            { set: 'abyss', file: 'abyss/cards_zoom_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
         ],
     },
 };
+
+/**
+ * ABYSS を使う卓か（`gamedatas.options.abyss === true`。setup が決める。021 §16）。使わない卓では ABYSS のシートを 1 枚も読み込まず、
+ * ABYSS の face index のカードは裏面にする（022 §3-3）。サーバーが `options.abyss` を返すのは 021 の I-46 から（それまでは常に false）。
+ */
+let abyssEnabled = false;
+
+/**
+ * いま使うシート（ABYSS のシートは ABYSS を使う卓のときだけ）。
+ *
+ * @param {'base' | 'zoom'} tier
+ * @param {'standard' | 'abyss'} [set] 指定すると、その set のシートだけ
+ */
+function activeSheets(tier, set) {
+    return SHEETS[tier].sheets.filter((s) => (set === undefined || s.set === set) && (s.set !== 'abyss' || abyssEnabled));
+}
 
 /** 裏面の face index（019 §3.2） */
 /**
@@ -1699,7 +1720,7 @@ const int = (/** @type {unknown} */ v) => Number(v);
  * @returns {{ file: string, cols: number, rows: number, col: number, row: number }}
  */
 function faceCell(faceIndex, tier) {
-    const sheets = SHEETS[tier].sheets;
+    const sheets = activeSheets(tier);
     const found = sheets.find((s) => faceIndex >= s.first && faceIndex < s.first + s.count)
         ?? sheets.find((s) => FACE_BACK >= s.first && FACE_BACK < s.first + s.count) ?? sheets[0];
     const n = (faceIndex >= found.first && faceIndex < found.first + found.count ? faceIndex : FACE_BACK) - found.first;
@@ -2009,8 +2030,17 @@ export class Game {
         this.inSetup = true;
         this.gamedatas = gamedatas;
         this.cardInfo = gamedatas.cardInfo ?? {};
-        // 拡大用のシートは使うまで読み込まない（009 §3.3）
-        this.bga.images.dontPreloadImages(SHEETS.zoom.sheets.map((s) => s.file));
+        abyssEnabled = gamedatas.options?.abyss === true;
+        // 拡大用のシートは使うまで読み込まない（009 §3.3）。ABYSS のシートは `img/abyss/` にあって BGA が先読みしないので、dontPreload は要らない
+        this.bga.images.dontPreloadImages(activeSheets('zoom', 'standard').map((s) => s.file));
+        if (abyssEnabled) {
+            // ABYSS を使う卓だけ、base のシートを先に読む（サブフォルダの画像は preloadImages で。公式の「Images」の使い方）。zoom は起動後のアイドル時間（下の preload）
+            // この関数がない環境では何もしない（面の画像は、カードの要素ができたときにブラウザが読む。先読みがないだけ）
+            const images = /** @type {any} */ (this.bga.images);
+            if (typeof images.preloadImages === 'function') {
+                images.preloadImages(activeSheets('base', 'abyss').map((s) => s.file));
+            }
+        }
         // カード面の書体（src/fonts/）を先に読み込む。読み込みが終わったら、収まりの測定結果を捨てて測り直す（019 §4.4）
         const fonts = document.fonts;
         if (fonts !== undefined) {
@@ -3455,7 +3485,7 @@ export class Game {
 
         // 拡大用シートの先読みは、初期表示が終わってからアイドル時間に行う
         const preload = () => {
-            for (const sheet of SHEETS.zoom.sheets) {
+            for (const sheet of activeSheets('zoom')) {
                 const image = new Image();
                 image.onload = () => {
                     this.zoomReady[sheet.file] = true;

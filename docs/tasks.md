@@ -95,6 +95,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-41 | ABYSS のための土台の整理（挙動を変えない。探査コストの一覧をゲームの設定から取る・Unknown を区分で判定・お守りの複数枚化・効果の源の統一 `EffectSources`・古い形のグローバル値のテスト） | 021 §6-0・§7・§8・§15-2 | I-40 | 完了（#121。通しのテストの全ゲームのハッシュが変更の前後で一致） |
 | I-41b | `player` テーブルに触れない形に直す（挙動を変えない。準備の値 4 つを席ごとのテーブル `seat_values` に移す・`dbmodel.sql` の `ALTER TABLE player` をやめる・席順と色を `loadPlayersBasicInfos()` から取る。作者の決定 2026-12-13「直して」） | 021 未確定 No.14・§13-2 | I-41 | 完了（#122。通しのテストの全ゲームのハッシュが変更の前後で一致。この変更の前に作られた進行中のテーブルは続けられない） |
 | I-42 | 整備場の土台（`Zone::Dock`・`Flow/DockService`（整備する・向きを変える・動かす）・通知 `cardDocked`・`dockTurned`・`dockMoved`・`cardLeftVoid`・`getAllDatas` の `dock`・デッキに整備場を数える・`EffectSources` の整備場の源。**本物のゲームでは整備場はまだ空**） | 021 §5・§13-3・§16 | I-41 | 完了（#123。通しのテストの全ゲームのハッシュが変更の前後で一致） |
+| I-60・I-61 | ABYSS のスプライト（56 面。`src/img/abyss/` に 4 枚・約 4.4 MB）と、ABYSS を使う卓だけで読み込む仕組み（`gamedatas.options.abyss`。**本物のゲームではまだ読み込まれない**） | 022 §3・§15 | I-40 | 完了（#124。STANDARD のスプライトは変えていない。Studio でサブフォルダの画像が読めるかは I-46 の後に確かめる） |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
 | T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 完了（#86） |
 | I-29a | 統合ブランチ向けの CI・CD のうち `main` に入れる分（`bga-sync.yml` の手動同期のブランチの条件と Summary の step、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。`main` に入れた後、`main` を統合用のブランチに取り込む） | 005 §14.2・§14.4 | T-023 | 完了（#89） |

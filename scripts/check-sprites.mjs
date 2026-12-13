@@ -10,9 +10,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
-  SHEET_PLAN, FACE_COUNT, FACE_BACK, FACE_RANGES, ICON_FILE, ICON_SHEET, INLINE_ICON_FILE, INLINE_ICON_SHEET,
+  SHEET_PLAN, ABYSS_SHEET_PLAN, ABYSS_FACE_COUNT, ABYSS_FACE_FIRST, ABYSS_FACE_RANGES, FACE_COUNT, FACE_BACK, FACE_RANGES, ICON_FILE, ICON_SHEET, INLINE_ICON_FILE, INLINE_ICON_SHEET,
   INLINE_ICON_NAMES, INLINE_ICON_COLS, INLINE_ICON_ROWS, INLINE_ICON_CELL, CELLS,
-  faceCell, sheetSize, inlineIconCells, FACE_DESIGN,
+  faceCell, abyssFaceCell, sheetSize, inlineIconCells, FACE_DESIGN,
 } from './lib/sprite-layout.mjs';
 import { checkFonts } from './subset-fonts.mjs';
 import { CSS_FILE, extractIconCss, generateIconCss } from './gen-icon-css.mjs';
@@ -24,12 +24,14 @@ const FACE_CELLS_PHP = path.join(ROOT, 'src/modules/php/Material/FaceCells.php')
 const GAME_JS = path.join(ROOT, 'src/modules/js/Game.js');
 const MAX_FILE_BYTES = 2_000_000; // 1 ファイル 2 MB（自分たちで決めた基準。004 §2.9。GameArt の目安は 2 MB）
 const MAX_TOTAL_BYTES = 15_000_000; // 総量 15 MB（009 §1.1 の Checklist）
-const WARN_TOTAL_BYTES = 10_000_000; // 5A の目標 10 MB（019 §3.5。5C を足した後は 14 MB に直す）
+const WARN_TOTAL_BYTES = 14_000_000; // 目標 14 MB（5A は 10 MB。ABYSS のシート約 4.6 MB を足した後は 14 MB。022 §3-3・019 §3.5）
 const MAX_DIM = 4096; // GameArt: モバイルで動かなくなる
 const BACKGROUND_FILE = 'background.webp';
 const WARN_BACKGROUND_BYTES = 300_000; // 背景は毎回読み込むので 300 KB 以下が目安
 const WARN_FILE_COUNT = 12; // GameArt の「12 個」の目安（019 §3.5）
-const ALLOWED_SUBDIRS = ['abyss']; // 019 §3.8: 5C の ABYSS のシートの置き場（先読みされない）
+const ALLOWED_SUBDIRS = ['abyss']; // 019 §3.8・022 §3-3: ABYSS のシートの置き場（サブフォルダは BGA が先読みしない）
+/** カードのシートの全部（STANDARD は img/ 直下、ABYSS は img/abyss/）。[解像度, シート] */
+const ALL_PLANS = [['standard', SHEET_PLAN], ['abyss', ABYSS_SHEET_PLAN]];
 const NAME_RE = /^[A-Za-z0-9_]+\.webp$/;
 const IMAGE_EXT_RE = /\.(webp|png|jpe?g|gif|svg)$/i;
 
@@ -75,9 +77,9 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   const warnings = [];
   const rows = [];
 
-  // 期待するファイル（カードのシート 6 枚、icons.webp、icons_inline.webp、background.webp）
+  // 期待するファイル（カードのシート 6 枚 + ABYSS の 4 枚、icons.webp、icons_inline.webp、background.webp）
   const expected = [];
-  for (const t of Object.values(SHEET_PLAN)) for (const s of t.sheets) expected.push(s.file);
+  for (const [, plan] of ALL_PLANS) for (const t of Object.values(plan)) for (const s of t.sheets) expected.push(s.file);
   expected.push(ICON_FILE, INLINE_ICON_FILE, BACKGROUND_FILE);
 
   let m = null;
@@ -93,13 +95,12 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   const generatedLike = (f) => /(^|\/)cards_[^/]*\.webp$/.test(f) || f === ICON_FILE || f === INLINE_ICON_FILE || f === BACKGROUND_FILE;
   for (const f of present) {
     if (expected.includes(f) || !IMAGE_EXT_RE.test(f)) continue;
-    if (f.startsWith('abyss/')) continue; // 5C が足す（019 §3.8）
     if (generatedLike(f)) errors.push(`余計な生成物があります: ${f}`);
     else warnings.push(`想定外の画像があります（手書き画像なら問題なし）: ${f}`);
   }
   for (const f of present) {
-    if (!IMAGE_EXT_RE.test(f) || f.startsWith('abyss/')) continue;
-    const ok = !f.includes('/') && NAME_RE.test(f);
+    if (!IMAGE_EXT_RE.test(f)) continue;
+    const ok = (!f.includes('/') || /^abyss\/[^/]+$/.test(f)) && NAME_RE.test(f.replace(/^abyss\//, ''));
     if (!ok && generatedLike(f)) errors.push(`ファイル名が規則に合いません: ${f}`);
   }
 
@@ -135,7 +136,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   const dims = new Map(rows.map((r) => [r.f, r]));
 
   // シートの実寸と、各セルが空でないこと（used は不透明、未使用は透明）
-  for (const [tierName, tier] of Object.entries(SHEET_PLAN)) {
+  for (const [tierName, tier] of ALL_PLANS.flatMap(([, plan]) => Object.entries(plan))) {
     for (const sheet of tier.sheets) {
       const size = sheetSize(tierName, sheet);
       const d = dims.get(sheet.file);
@@ -183,6 +184,19 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
       seen.add(id);
     }
   }
+  for (let face = ABYSS_FACE_FIRST; face < ABYSS_FACE_FIRST + ABYSS_FACE_COUNT; face++) {
+    for (const tierName of Object.keys(ABYSS_SHEET_PLAN)) {
+      const pos = abyssFaceCell(face, tierName);
+      const sheet = ABYSS_SHEET_PLAN[tierName].sheets.find((s) => s.name === pos.sheet);
+      if (!sheet || pos.col < 0 || pos.col >= sheet.cols || pos.row < 0 || pos.row >= sheet.rows) errors.push(`face ${face}（${tierName}）がシートの範囲外です`);
+      const id = `abyss/${tierName}/${pos.sheet}/${pos.col}/${pos.row}`;
+      if (seen.has(id)) errors.push(`セルが重複しています: ${id}（face ${face}）`);
+      seen.add(id);
+    }
+  }
+  for (const tierName of Object.keys(ABYSS_SHEET_PLAN)) {
+    if (ABYSS_SHEET_PLAN[tierName].sheets.reduce((n, s) => n + s.count, 0) !== ABYSS_FACE_COUNT) errors.push(`ABYSS のシート（${tierName}）の収録数の合計が ${ABYSS_FACE_COUNT} と一致しません`);
+  }
   const covered = SHEET_PLAN.base.sheets.reduce((n, s) => n + s.count, 0);
   if (covered !== FACE_COUNT || SHEET_PLAN.zoom.sheets.reduce((n, s) => n + s.count, 0) !== FACE_COUNT) errors.push(`シートの収録数の合計が FACE_COUNT（${FACE_COUNT}）と一致しません`);
   const rangeCount = FACE_RANGES.reduce((n, r) => n + r.count, 0) + 1; // + 裏面
@@ -216,6 +230,28 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
         }
       }
     }
+    const ma = m.abyss;
+    if (!ma) errors.push('manifest.abyss がありません');
+    else {
+      if (ma.source?.first !== ABYSS_FACE_FIRST || ma.source?.count !== ABYSS_FACE_COUNT) errors.push('manifest.abyss.source が規則と違います');
+      for (const [tierName, tier] of Object.entries(ABYSS_SHEET_PLAN)) {
+        for (const sheet of tier.sheets) {
+          const ms = ma.tiers?.[tierName]?.sheets?.[sheet.name];
+          const size = sheetSize(tierName, sheet);
+          if (!ms || ms.file !== sheet.file || ms.cols !== sheet.cols || ms.rows !== sheet.rows || ms.first !== sheet.first || ms.count !== sheet.count || ms.w !== size.w || ms.h !== size.h) {
+            errors.push(`manifest.abyss.tiers.${tierName}.sheets.${sheet.name} が規則と違います`);
+          }
+        }
+      }
+      if (Object.keys(ma.faces ?? {}).length !== ABYSS_FACE_COUNT) errors.push(`manifest.abyss.faces のキーが ${ABYSS_FACE_COUNT} 個ではありません`);
+      for (let face = ABYSS_FACE_FIRST; face < ABYSS_FACE_FIRST + ABYSS_FACE_COUNT; face++) {
+        for (const tierName of Object.keys(ABYSS_SHEET_PLAN)) {
+          const exp = abyssFaceCell(face, tierName);
+          const got = ma.faces?.[face]?.[tierName];
+          if (!got || got.sheet !== exp.sheet || got.col !== exp.col || got.row !== exp.row) errors.push(`manifest.abyss.faces.${face}.${tierName} が並び順の規則（sprite-layout）と一致しません`);
+        }
+      }
+    }
     const mi = m.inlineIcons;
     if (!mi) errors.push('manifest.inlineIcons がありません');
     else {
@@ -236,7 +272,8 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
       const js1 = sheets?.[tierName];
       if (!js1) { errors.push(`Game.js の SHEETS.${tierName} がありません`); continue; }
       if (js1.cell?.w !== tier.cell.w || js1.cell?.h !== tier.cell.h) errors.push(`Game.js の SHEETS.${tierName}.cell が sprite-layout と違います`);
-      const want = tier.sheets.map((s) => ({ file: s.file, first: s.first, count: s.count, cols: s.cols, rows: s.rows }));
+      // STANDARD の並びのあとに ABYSS を足した形（set で区別。ABYSS は卓のオプションのときだけ使う）
+      const want = [...tier.sheets, ...ABYSS_SHEET_PLAN[tierName].sheets].map((s) => ({ set: s.set, file: s.file, first: s.first, count: s.count, cols: s.cols, rows: s.rows }));
       if (JSON.stringify(js1.sheets) !== JSON.stringify(want)) errors.push(`Game.js の SHEETS.${tierName}.sheets が sprite-layout の SHEET_PLAN と違います`);
     }
     // 文字の層（019 §4.3・§4.9）: 位置・書式・設計寸法・トークン表
@@ -287,6 +324,12 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
     const sets = src.sets?.standard;
     if (!sets) errors.push('revised-source.json に sets.standard がありません');
     else if (sets.faces?.length !== FACE_COUNT) errors.push(`revised-source.json の sets.standard.faces が ${FACE_COUNT} 件ではありません: ${sets.faces?.length}`);
+    const abyss = src.sets?.abyss;
+    if (!abyss) errors.push('revised-source.json に sets.abyss がありません');
+    else {
+      if (!/^[0-9a-f]{40}$/.test(abyss.source?.commit ?? '')) errors.push('revised-source.json の sets.abyss.source.commit が 40 桁の 16 進数ではありません');
+      if (abyss.faces?.length !== ABYSS_FACE_COUNT) errors.push(`revised-source.json の sets.abyss.faces が ${ABYSS_FACE_COUNT} 件ではありません: ${abyss.faces?.length}`);
+    }
   } catch (e) {
     errors.push(`revised-source.json を読めません: ${e.message}`);
   }
@@ -294,8 +337,9 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
     const php = await readFile(FACE_CELLS_PHP, 'utf8');
     const block = /private const FACES = \[([\s\S]*?)\];/.exec(php)?.[1] ?? '';
     const got = new Map([...block.matchAll(/(\d+) => (\d+),/g)].map((x) => [Number(x[1]), Number(x[2])]));
-    if (got.size !== FACE_RANGES.length) errors.push(`FaceCells.php の FACES が ${FACE_RANGES.length} 件ではありません: ${got.size}`);
-    for (const r of FACE_RANGES) {
+    const allRanges = [...FACE_RANGES, ...ABYSS_FACE_RANGES];
+    if (got.size !== allRanges.length) errors.push(`FaceCells.php の FACES が ${allRanges.length} 件（STANDARD ${FACE_RANGES.length} + ABYSS ${ABYSS_FACE_RANGES.length}）ではありません: ${got.size}`);
+    for (const r of allRanges) {
       if (got.get(r.typeId) !== r.first) errors.push(`FaceCells.php の typeId ${r.typeId} の face（${got.get(r.typeId)}）が sprite-layout（${r.first}）と違います`);
     }
     if (!new RegExp(`const BACK = ${FACE_BACK};`).test(php)) errors.push(`FaceCells.php の BACK が ${FACE_BACK} ではありません`);

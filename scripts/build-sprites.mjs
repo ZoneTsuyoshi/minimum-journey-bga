@@ -11,9 +11,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
-  SHEET_PLAN, ICON_FILE, ICON_DENSITY, ICON_SHEET, FACE_COUNT,
+  SHEET_PLAN, ABYSS_SHEET_PLAN, ABYSS_FACE_FIRST, ABYSS_FACE_COUNT, ICON_FILE, ICON_DENSITY, ICON_SHEET, FACE_COUNT,
   INLINE_ICON_CELL, INLINE_ICON_FILE, INLINE_ICON_SHEET,
-  faceCell, sheetSize, iconCells, inlineIconCells,
+  faceCell, abyssFaceCell, sheetSize, iconCells, inlineIconCells,
 } from './lib/sprite-layout.mjs';
 import { checkSprites } from './check-sprites.mjs';
 
@@ -83,13 +83,38 @@ export async function buildFaceSprites(faceFiles, outDir, quality) {
   for (let i = 0; i < FACE_COUNT; i++) {
     if (!faceFiles.has(i)) throw new Error(`face index ${i} の入力がありません`);
   }
+  return buildSheets(SHEET_PLAN, faceCell, faceFiles, outDir, quality);
+}
+
+/**
+ * ABYSS のシートを作る（022 §3-2。`outDir/abyss/` に 4 枚。STANDARD のシートには触らない）。
+ * @param {Map<number, string>} faceFiles face index（80〜135）→ 入力の PNG（756×1056）
+ * @param {string} outDir
+ * @param {number} quality
+ */
+export async function buildAbyssSprites(faceFiles, outDir, quality) {
+  for (let i = ABYSS_FACE_FIRST; i < ABYSS_FACE_FIRST + ABYSS_FACE_COUNT; i++) {
+    if (!faceFiles.has(i)) throw new Error(`face index ${i} の入力がありません`);
+  }
+  return buildSheets(ABYSS_SHEET_PLAN, abyssFaceCell, faceFiles, outDir, quality);
+}
+
+/**
+ * @param {Record<string, any>} plan SHEET_PLAN か ABYSS_SHEET_PLAN
+ * @param {(face: number, tier: 'base'|'zoom') => { col: number, row: number }} cellOf
+ * @param {Map<number, string>} faceFiles
+ * @param {string} outDir
+ * @param {number} quality
+ * @returns {Promise<Record<string, any>>}
+ */
+async function buildSheets(plan, cellOf, faceFiles, outDir, quality) {
   /** @type {Record<string, any>} */
   const manifestTiers = {};
-  for (const [tierName, tier] of Object.entries(SHEET_PLAN)) {
+  for (const [tierName, tier] of Object.entries(plan)) {
     const { w: cw, h: ch } = tier.cell;
     manifestTiers[tierName] = { cell: { w: cw, h: ch }, sheets: {} };
     for (const sheet of tier.sheets) {
-      const size = sheetSize(tierName, sheet);
+      const size = sheetSize(/** @type {'base'|'zoom'} */ (tierName), sheet);
       const composites = [];
       for (let face = sheet.first; face < sheet.first + sheet.count; face++) {
         // 1 枚ずつ縮小して raw バッファにする（メモリを抑える）
@@ -98,7 +123,7 @@ export async function buildFaceSprites(faceFiles, outDir, quality) {
           .ensureAlpha()
           .raw()
           .toBuffer({ resolveWithObject: true });
-        const pos = faceCell(face, tierName);
+        const pos = cellOf(face, /** @type {'base'|'zoom'} */ (tierName));
         composites.push({
           input: data,
           raw: { width: info.width, height: info.height, channels: 4 },

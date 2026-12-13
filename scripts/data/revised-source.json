@@ -249,6 +249,105 @@
           }
         }
       }
+    },
+    "abyss": {
+      "source": {
+        "commit": "07b9518b2bb7bbf024189158dc0947a21713e7d8",
+        "importedAt": "2026-12-13"
+      },
+      "faces": [
+        "11b8df0e4dd10c160f5108ea301cfb70e6812bbf0fcecd20d8db788e176a25b1  abyss/A101.png",
+        "4a4f96bfeb69b4aa1f8c1af194620eb649e4868b3513e21cc81b8b7c75b1e900  abyss/A102.png",
+        "97cf1400291770a907c87ace38223c60d3859daacebf4f6d936b45501594ee2e  abyss/A103.png",
+        "48b4d1835dc82c0f6549f1c3ec818ef68209e5142aef63cbd229d1786d3afbc4  abyss/A104.png",
+        "4938dc6cde12af02ee9ff9e15820776043f8457b7e1edc32a79cb48ccd3277e9  abyss/A105.png",
+        "39e8a96e791b3e0b598919ff7a8306a603964cb877bdf3d9fb6d01aa4d2c4567  abyss/A106.png",
+        "c3a341d3d952bce266491428493b3e807be53cc539ecde092f587e41c9f577c3  abyss/A107.png",
+        "088c2f3206a09158cb38d3279c0f1b25cc7fe9ab18be2afde928349f5095db4d  abyss/A108.png",
+        "00177f5d427b35eb5ed4362fcbcbee1fec4d743e79bf316fcb5365cff6e6cff3  abyss/A110.png",
+        "636c5c170110740407b6f5dea0e303b21560a23a52b636924d5ab2443a0d50f0  abyss/A109.png",
+        "365fefde4faee31f4420c5a5d123c60288adb101f12241726d225430ea5423a6  abyss/A111.png",
+        "4551b614eef147493d34014716256f3deb23ab381ed0f637cfe23147404ca38f  abyss/A112.png",
+        "fccad3eef63a833977411839c59b7a2d87ab0a3e5e171f10aaade75d163f5b75  abyss/A113.png",
+        "75a6edae5dd50532544f20f91587ea2a1be9a218d5a0cfa138094176782f5d48  abyss/A114.png",
+        "ea471d98999041fb914fd25d5a70a39b0e9ce6adbd476eae9f7651f5f1f172e8  abyss/A115.png",
+        "f77bc99346d347225e6523031afc2af14dedb385c15c06f4d73f8d83970fafcc  abyss/A116.png",
+        "34f69f2195e5872bbf3537b03e1dd26fd1ed0f318bfeca76a9e8cde61cd0d2e0  abyss/A118.png",
+        "badb83d9d13632de7bf95506bd20188427616010385844b012cb573647ae4294  abyss/A120.png",
+        "c559537cfd18d6253511d9249bb8dbcb5cb07600921c0bf3fb614592c88abc81  abyss/A117.png",
+        "a93db0905fbff03928751d5e4aff5533a184c180f606496a226aa7a3511fe0a4  abyss/A119.png",
+        "f49ee32718564c1110a5fcfc31f326c35791dc4b2b68fdea3069a370b6c5c9a9  abyss/A121.png",
+        "abb743ddd50476aa33f9c853ea65e3ba62be0a2c0fea91f32e2be05aa2faaf57  abyss/A122.png",
+        "9f699078546184ae6fc0c4f95bbaf9156bd7f57b16cf80b1e9baa0a665e27941  abyss/A123.png",
+        "134270c7d0288f904224cc8e6dca24c077a0bebe9b904c957241d311b69c1111  abyss/A124.png",
+        "23eba61920ba3e340acb72090d14b91a355705cd3f63d9751f59a18fcc78b392  abyss/A125.png",
+        "8d9f7fb73de0f419145c48e046f88f75d51f118f6095c7f3d0b56b20a220ec1f  abyss/A129.png",
+        "d6f8aeb0d2b1cfee3d57e886f84e13893a701f2d124efdf50c94403f3fd78845  abyss/A126.png",
+        "ab7bb7bfbf54274d15a299d6ee4e16e0dfdd95e97215f5c19b9f5131e0493b39  abyss/A127.png",
+        "f011e0d9a45ff2f519b8b740dbabba97f861fe69720675e0025e252de4f5cd4c  abyss/A128.png",
+        "009513b6b6dd8dc55558565d138e0c40f0b514cc2bbd1c1a36069af395ebec58  abyss/A130.png",
+        "3613cc9cd24d5842c45033975a75d9fdae9424a68e97704971b96eb956f360fc  abyss/A132.png",
+        "a689d79b5ccb3a5892c157e643d573aa8edcfe4c5eb445cd0526833b45bae04b  abyss/A131.png",
+        "eb26fc755182b04a97d4cc5420ac46dc5b63db973d21574d979f9ddeea21e8b5  abyss/A133.png",
+        "3d2401314e61b1adb60f8fbb43d2efd8316110eed0c041723d47a4ad6d3e9021  abyss/A134.png",
+        "17c7cc6b9c4d34487a101d19642a7a6636b3aea2f2e3b434fec854ab6dc19cef  abyss/A135.png",
+        "113d08092b3bb0a6d57abf59e6e4c0bd4b45a51d39a2d58406b9a32cea4fdf19  abyss/A136.png",
+        "a42c82c79f709b1c9e96cdf4b7ecc2f1ec8e6ad6f1fd1047bed9e027d218d36c  abyss/A142.png",
+        "0c4ca9c0de6d4e76915b19acf91123404cd448caf818f53bdb693b8099de751c  abyss/A141.png",
+        "7fad8f909ae910788ea405fac3182cd981aa9bffdd349876e1c033d8577eb81b  abyss/A140.png",
+        "a365d07d8b36b9abae12e1d3275bee683cae1b9f7fd6d4ac46c1ad85ac632dd2  abyss/A137.png",
+        "426fb8c2ad1e91b856461daa4b2d9493f2d3b27fb2fe1c9ef1c111d91a0fb6e0  abyss/A138.png",
+        "45488715aafa603d07a7ebf9a19f7b3b3812ea72906f371858619b1610bd5a27  abyss/A139.png",
+        "dd1475c08db4df68834610212877520755cc609abfe76758133d9ba8098f7da2  abyss/A150.png",
+        "91b74cfac90bf6ec54a398302a0ec423f9987a93b40286108e528c2d35bb1678  abyss/A145.png",
+        "3fb4dec46443ef392b5059a496f8f4878952425e4e508256de6c33a495253028  abyss/A144.png",
+        "5b1ce9749d35306698b4ad4305e7fe766e53d1b76a8894e5bd4039c774876b6b  abyss/A146.png",
+        "036f1726904ce5038a5fe161052dea9a546e27b1e5bc07b404966cee5c5a1832  abyss/A147.png",
+        "717045412f0a19c286994ce9756d0c9be6c9c90a5e336815fc1011f0406027cd  abyss/A149.png",
+        "0ec1cc7cdde086eed71fac7fc387736173d41c987379559e3f30b27753bba143  abyss/A151.png",
+        "58be0ce128d0f10b7f681af37da4a9aeb272c89536f1dd2f21001069f66a45a4  abyss/A143.png",
+        "4cfc1e9515aed968086341c4fa216aaecd844741f1b778679f4d2d20a25c4e47  abyss/A148.png",
+        "4dbc3ccc809630a9c07bafc04535c039b43a8cc5e123c1cd766f977e1a979e63  abyss/A152.png",
+        "a2d52974bd3f8075a13f5b9aa540c2f707b946c3e3ee196863c842536f651942  abyss/A153.png",
+        "317dc1d3457d5f01221716d75df2547df53cd5e90857866a115499735c0b77ee  abyss/A154.png",
+        "e87f5cdbf5290636c73a005b9133bfba33c23a303c19e23ea0505441869725e5  abyss/A155.png",
+        "1c7aa45d0f3e195e1e39db29fc941d1ca6d8942b32c123c1e589f4967fbbd247  abyss/A156.png"
+      ],
+      "layout": [
+        "de0a881da2022aac0ea796bf5e5dc57c555ef2a49976f535fc69d5ef7402597b  layout.json"
+      ],
+      "layoutCommon": {
+        "affColors": {
+          "SOLAR SYSTEM": {
+            "color": "#120E18",
+            "halo": "#EE5739"
+          },
+          "MILKY WAY": {
+            "color": "#120E18",
+            "halo": "#EFC02B"
+          },
+          "VIRGO CLUSTER": {
+            "color": "#120E18",
+            "halo": "#1EC789"
+          },
+          "LANIAKEA": {
+            "color": "#120E18",
+            "halo": "#9777FB"
+          },
+          "ABYSS": {
+            "color": "#120E18",
+            "halo": "#CD864B"
+          },
+          "UNKNOWN": {
+            "color": "#DBD5C9",
+            "halo": "#2D2C34"
+          },
+          "AMULET": {
+            "color": "#120E18",
+            "halo": "#EDECE8"
+          }
+        }
+      }
     }
   }
 }
