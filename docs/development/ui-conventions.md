@@ -85,6 +85,8 @@ UI を変える PR の前に読む文書です。原則と手順の要約で、�
 - 選択パネルの候補には、場所の札（文字。`In deck`・`In rig`・`In dock`・`In the void` など。11 px 以上、色だけに頼らない）を付ける。向きは `In dock · Sideways`。
 - 整備場から直接選ぶ間は `setDockExpanded(true)` で全部並べ、終わったら畳み直す。選べないカードは `mj-unselectable`。
 - 要求の `prompt` ごとの文は `effectPromptTexts`（`Game.js`）に置く。知らないキーでも動くよう、種類ごとの既定の文を持つ。要求の中身（`_private`）が変わったら画面を作り直す。他の人には、待つ人の名前と発動元のカードの強調だけを出す。
+- 同じ人への続きの要求は、通知 `effectRequest`（本人）・`effectPending`（全員）で届く。`assign`（行き先）は 1 枚ずつ聞き、最後に 1 回だけ送る（ボタンは `dests` の順に最大 4 つ。その候補に選べない行き先は押せなくする）。`order` は 1 回に 1 つ選ばせ、最後の 1 つは自動、順の全体を 1 回だけ送る。サーバーの `prompt` の定数（`PROMPT_*`）を足したら、`effectPromptTexts` にも足す（`check-board.mjs` が対応を検査する）。
+- ストップ → ドロー（状態 25・26）は `StopSwitchChoice`、後選びが 2 人以上（状態 28）は `PrepChoiceLate` の `multi`。サーバーが送る通知の名前には、必ず `notif_<名前>` を作る（`check-board.mjs` が検査する）。
 
 ## 4. 画像・スプライト
 

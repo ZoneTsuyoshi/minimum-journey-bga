@@ -585,6 +585,55 @@ A111 は強弱の同じ面の裏表（航路安全 ⇔ 厄除け。A155 ⇔ A156
 - **確認用の fixture**: `4p-abyss-select-dock`（§14-1）・`-dock-many`（9 枚が全部並ぶ）・`-rig`（準備場。知らない `prompt` の既定の文）・`-deck`（山札・準備場・整備場・獲得が混ざるパネル）・`-void`・`-gain`（探査列と探査山札の上）・`-confirm`・`-wait`・`-wait-one`。検査は `check-board.mjs` の「ABYSS の効果の選択」。
 - **I-68 が足す所**: `EffectChoice.build` の `switch`（種類）に `assign`・`order` の `build…` を足し、`effectPromptTexts` に `prompt` を足す。選択・ボタン・片付けの部品（`pickDirect`・`pickInPanel`・`send`・`teardown`）は共有する。
 
+### 8-3c. 実装（I-68）で決まったこと
+
+状態 27 の残り（`assign`・`order` と、続きの要求の届け方）、状態 25・26・28、通知の受け口の残りを入れた。
+
+- **続きの要求の届け方（サーバーの修正）**: 1 つ答えると同じ人に次の要求が出る（A134・A143・A133・A147・A156 など）とき、サーバーは `States/EffectChoice.php` の `mjLeave` で、本人だけへの通知 **`effectRequest`**（引数 `request` = `getArgs` の `_private[playerId]` と同じ形）と、全員への通知 **`effectPending`**（引数 `pending` = `getArgs` の `pending` と同じ形）を送る（ログの文は空）。続きがないときは送らない。画面は `notif_effectRequest` で `EffectChoice.onNewRequest`（署名が変われば作り直す）、`notif_effectPending` で `onNewPending`（待ちの文を更新）を呼ぶ。答えの応答より先に通知が届いても、新しい画面を壊さない（`send` が、署名が変わっていたら片付けない）。021 §6-6c の「Studio で新しい引数が届くか未確認」は、この通知で解消する（`onPlayerActivationChange` の経路も残してある）。テスト: `EffectChoiceStateTest::testAContinuingRequestForTheSamePlayerIsSentByEffectRequestAndEffectPending`。
+- **`assign`（`buildAssign`）**: 候補を 1 枚ずつ順に聞き、全部決めたら `actEffectAssign(cardIds, destIndexes)` を 1 回だけ送る（U-09 の暫定案どおり）。ステータスバーの文に聞いている 1 枚の名前（`${card}`）と何枚目か（`${position} of ${total}`）、ボタンは `dests` の順に最大 4 つ（`Dock`・`Banish`・`Top of deck`・`Bottom of deck`）。聞いている 1 枚は選択パネル（`#mj-choice`）に、場所の札つきで見せる（本人にだけ届く `_private`。選択の操作は無効）。候補ごとの `noDests`（A156 で整備場のカードは整備にできない）は、そのボタンを押せなくする（隠さない）。`Banish` だけ警告色。1 枚だけの assign（A104・A115・A132）も同じ部品（押すとすぐ送る）。
+- **`order`（`buildOrder`）**: `items` は**カードの ID**（どの `order` も。`candidates` の `id` と同じ）。1 回に 1 つ選ばせ（U-09 の暫定案どおり）、選べるカードを pick と同じ部品で出す（準備場・整備場・探査列は盤面で直接、山札のカードは選択パネルで。`In deck` の札）。選んだものは選べる候補から外れ、「`card ${position} of ${total}`」と文に出す。残りが 1 つになったら自動で最後にして、順の全体を `actEffectOrder(order)` で 1 回だけ送る（途中で選び直す UI は作らない）。**順の向きはサーバーの実装で違う**ので、文に書く: `orderOnTop` は先頭が山札の一番上、`orderOnBottom` は最後が一番下、`returnTopOrder` は**最後に選んだものが一番上**（`applyTopOrder` が順に上へ積むため）、`gainOrder`・`drawOrder` は先頭から解決する。
+- **状態 25・26（`StopSwitchChoice`）**: A136・A120。本人の `_private` は `{canSwitch, source, myDecision}`（裏向きのカードの券面は届かない）。`ReturnPodDecision` と同じ形で、ボタンは `Switch to Draw`・`Stay stopped`。裏向きのカードがなく変えられない人（`canSwitch` が偽）は、`Switch to Draw` が押せず `Stay stopped` だけ押す（全員が決めるまで状態が進まないため）。押した時点で確定し、待ちの文（`You chose … Waiting for the other players`）にする。発動元（`source`）を強調する。
+- **状態 28（`PrepChoiceLateMulti`）**: 状態 23 の `PrepChoiceLate` に引数 `multi` を足して共有する（状態 23 の画面と動きは変えない）。本人の `_private.canDraw` を読み、`Draw`・`Stop`、山札の押下も同じ。選んだ後は `You chose … Waiting for the other players`。選んでいない他の人の画面は `Other players must choose: Draw or Stop`（状態 23 の `${actplayer}` は多重アクティブでは使えないため）。
+- **`prompt` の定数と文の対応**（`Flow/DisposeEffects.php` の `PROMPT_*` 34 個。全部、`effectPromptTexts` に `case` がある。`check-board.mjs` が数と対応を検査する）。I-67 が入れた 19 個は §8-3b の表。残り 15 個:
+
+| 定数 | `prompt` | 種類 | 文 | ボタン / しない |
+| --- | --- | --- | --- | --- |
+| `PROMPT_PEEK_DOCK` | `peekDockOrReturn` | assign | `${you} may dock ${card} or put it back on top of your deck` | Dock / Top of deck |
+| `PROMPT_PEEK_BANISH` | `peekBanishOrReturn` | assign | `${you} may banish ${card} or put it back on top of your deck` | Banish / Top of deck |
+| `PROMPT_PEEK_BANISH_GAIN` | `peekBanishThenGain` | assign | `${you} may banish ${card} to gain a card, or put it back on top of your deck` | Banish / Top of deck |
+| `PROMPT_PEEK_EACH` | `peekEach` | assign | `${you} must choose where to put ${card} (${position} of ${total})` | Dock / Banish / Top of deck / Bottom of deck |
+| `PROMPT_ASSIGN_DOCK_BANISH` | `assignDockOrBanish` | assign | `${you} must choose whether to dock or banish ${card} (${position} of ${total})` | Dock / Banish |
+| `PROMPT_ORDER_TOP` | `orderOnTop` | order | `${you} must choose card ${position} of ${total} from the top of your deck` | Put it there |
+| `PROMPT_ORDER_BOTTOM` | `orderOnBottom` | order | `${you} must choose card ${position} of ${total} to put on the bottom of your deck (the last one goes lowest)` | Put it there |
+| `PROMPT_TOP_ORDER` | `returnTopOrder` | order | `${you} must choose card ${position} of ${total} to put on top of your deck (the last one ends up on top)` | Put it there |
+| `PROMPT_GAIN_ORDER` | `gainOrder` | order | `${you} must choose which effect to resolve next` | Resolve this effect |
+| `PROMPT_DRAW_ORDER` | `drawOrder` | order | 同上 | Resolve this effect |
+| `PROMPT_RIG_DOCK` | `rigDock` | pick | `${you} may dock up to ${count} card(s) from your rig`（強制は `must dock`） | Dock the selected cards / Do not dock |
+| `PROMPT_DOCK_KEEP` | `dockKeep` | pick | `${you} may choose up to ${count} card(s) in your dock to keep as they are` | Keep the selected cards / Do not keep |
+| `PROMPT_RETURN_NEXT` | `returnNext` | pick | `${you} must choose which Return effect to resolve next` | Resolve this effect |
+| `PROMPT_RETURN_DOCK` | `returnDock` | confirm | `${you} may dock ${card} at Return` | Dock it / Do not dock |
+| `PROMPT_FLIP_AMULET` | `flipAmulet` | confirm | `${you} may flip the Amulet` | Flip it / Do not flip |
+
+  I-67 の 19 個（`pileDock`・`gainToTop`・`dockPrevious`・`dockToDeckTop`・`deckDock`・`dockTurn`・`swapDockCard`・`swapRowCard`・`searchConfirm`・`searchToTop`・`deckBanish`・`voidDock`・`deckDockOrBanish`・`dockGained`・`additionalGain`・`drawTwice`・`swapBoltDock`・`swapBoltDrawn`・`anomalyBottomRefill`）と合わせて 34。知らないキーの既定の文は、`assign`（`${you} must choose where to put ${card}`）と `order`（`card ${position} of ${total} to resolve next`）も足した。
+
+- **通知の名前と受け口**: サーバーが送る通知（`Flow/`・`States/`・`Game.php` の `new Notification(`・`notify->`）は 54 種類で、**すべて `Game.js` に `notif_<名前>` がある**（`check-board.mjs` が検査する）。I-68 で足した受け口は次のとおり。残りは 5A・5B・I-64〜I-67 までの受け口（盤面を動かすもの・パネルの数字を更新するもの・ログだけのもの）。
+
+| 通知 | 送る所 | 受け口の動き |
+| --- | --- | --- |
+| `effectRequest`（本人だけ） | `States/EffectChoice` | 状態 27 の画面を新しい要求で作り直す |
+| `effectPending`（全員） | `States/EffectChoice` | 待ちの文を更新する |
+| `stopSwitched` | `Flow/StopSwitch` | 裏向きの山から準備場へカードが飛ぶ（裏向き -1・準備 +1）。準備終了の印を外す |
+| `switchDecided` | `Flow/DrawResolver` | 何もしない（決めた内容は載らない。全員が決めるまで非公開） |
+| `exploreStartEffect` | `Flow/ExplorePhase` | `kind` が `suppress` のとき、止められた人（`targets`）のパネルに `✕ Effects stopped` の印（ABYSS の卓だけの要素。`gamedatas.exploreSuppressed` で再読み込みでも復元。ラウンドの始めに消す）。`turnOrder`（A124）は手番の順が `exploreOrderDecided` で更新されるので何もしない |
+| `dockMoved` の `to: 'deckBottom'` | `Flow/DockService` | `deckTop` と同じに山札へ飛ばす（枚数 +1） |
+| `cardDocked` に付加カードが別々に載る | `Flow/DockService` | 受け口は `cards` を 1 枚ずつ扱うので、付加カードも別の 1 枚として整備場に入る（準備場の付加カードは枚数に数えない）。変更なし |
+
+  それ以外の通知で I-68 以前から受け口があるものは、`notif_dockUprighted`（画面側の予備。サーバーはまだ送らない）以外すべて、サーバーが実際に送る名前に対応する。
+
+- **仕様書から変えた点**: (1) §8-2 の `EffectOrderChoice` の「全部選ぶ前に一覧する UI は作らない」・「残りが 1 つになったら自動」はそのまま。ボタンの文は「Resolve this effect」を効果の順にだけ使い、山札に置く順は「Put it there」にした（効果ではなくカードを置く順のため）。(2) `TopCardsChoice` は 1 枚ずつの選び直し（戻る）を作らない（ボタンが 4 つで上限に当たるため。U-09 の暫定案）。(3) 止められた人の印は、プレイヤーパネルの小さな印（`mj-stat`。文字つき）にした（新しい箱・浮いた部品は作らない）。
+- **既存の fixture の直し**: `4p-abyss-select-rig`（I-67。知らない `prompt` の既定の文を確かめる）は `prompt` が `rigDock` だった。`rigDock` に文を足したので、本当に知らないキー `unknownPrompt` に変えた（検査の期待値は変えない）。
+- **確認用の fixture**: `4p-abyss-select-top`（A147 の 3 枚）・`-select-assign`（`noDests`）・`-select-peek`（1 枚）・`4p-abyss-order`（準備場の 3 枚）・`-order-top`（山札の 3 枚）・`-switch`（状態 25）・`-switch-none`（状態 26。変えられない）・`-late-multi`（状態 28）・`-notifs`（`replay` で `exploreStartEffect`・`stopSwitched`・`dockMoved` の `deckBottom`・`switchDecided`）。続きの要求は、`4p-abyss-select-confirm` に `notif_effectRequest` を流して確かめる。検査は `check-board.mjs` の「ABYSS の効果の選択 2」。
+
 ### 8-4. 私的情報の扱い
 
 山札の中身を見る選択（A104・A115・A147・A105・A122・A143）は、**本人にだけ**カードの情報を送る（`_private`。5A の `SimultaneousEffects` と同じ）。他の人のステータスバーは文だけ。整備場・除外場・準備場は公開。021 が漏れない形で送る（R-10）。

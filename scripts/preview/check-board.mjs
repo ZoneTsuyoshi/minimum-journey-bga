@@ -1236,6 +1236,220 @@ for (const size of ['1280x800', '360x780']) {
   }
 }
 
+// ---- ABYSS の効果の選択 2（022 §8。I-68） ----
+for (const size of ['1280x800', '360x780']) {
+  const open = async (/** @type {string} */ fixture) => {
+    const o = await openPage(size, fixture);
+    const sel = (/** @type {string} */ css) => o.page.locator(css);
+    return { ...o, sel, read: () => o.page.evaluate(readChoice) };
+  };
+  const shot = async (/** @type {any} */ o, /** @type {string} */ fixture) => { if (saveShots) await o.page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true }); };
+  const btn = (/** @type {any} */ o, /** @type {number} */ i) => o.sel('#pv-buttons button').nth(i);
+  const prepSelectable = `#mj-prep-${ME} .mj-card:has(.mj-card-front.bga-cards_selectable-card)`;
+
+  // assign: A147。1 枚ずつ 4 つの行き先を聞き、最後に 1 回だけ送る
+  {
+    const f = '4p-abyss-select-top';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択 2: assign は 1 枚目の文・4 つの行き先のボタン（32 px 以上）・本人だけのカード 1 枚をパネルに出す', /where to put .* \(1 of 3\)/.test(r.title) && r.buttons.map((b) => b.text).join('|') === 'Dock|Banish|Top of deck|Bottom of deck' && r.buttons.every((b) => !b.disabled && b.h >= 32) && r.panelCards === 1 && r.tags[0]?.text === 'In deck' && r.titleAttr === 0, JSON.stringify(r));
+    await shot(o, f);
+    await btn(o, 0).click();
+    const r2 = await o.read();
+    check(label, '効果の選択 2: 1 枚決めても送らず、2 枚目を聞く', r2.actions.length === 0 && /\(2 of 3\)/.test(r2.title) && r2.buttons.length === 4, JSON.stringify(r2));
+    await btn(o, 1).click();
+    await btn(o, 3).click();
+    await o.page.waitForTimeout(100);
+    const r3 = await o.read();
+    check(label, '効果の選択 2: 3 枚決めたら actEffectAssign に ID と行き先の番号を 1 回だけ送り、待ちの文になる', r3.actions.length === 1 && r3.actions[0] === 'actEffectAssign:{"cardIds":[3001,3002,3003],"destIndexes":[0,1,3]}' && /Waiting for the other players/.test(r3.title) && r3.buttons.length === 0, JSON.stringify(r3));
+    check(label, '効果の選択 2: 横にはみ出さない・エラーが無い（assign）', r.overflow <= 0 && o.errors.length === 0, `${r.overflow} ${o.errors.join(' / ')}`);
+    await o.context.close();
+  }
+  // assign: 候補ごとに選べない行き先（A156）
+  {
+    const f = '4p-abyss-select-assign';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択 2: 整備場のカードは「Dock」が押せず「Banish」だけ押せる', r.buttons.length === 2 && r.buttons[0].disabled && !r.buttons[1].disabled && r.tags[0]?.text === 'In dock', JSON.stringify(r));
+    await shot(o, f);
+    await btn(o, 1).click();
+    const r2 = await o.read();
+    check(label, '効果の選択 2: 次の 1 枚（山札のカード）は両方押せる', r2.buttons.length === 2 && !r2.buttons[0].disabled && r2.tags[0]?.text === 'In deck', JSON.stringify(r2));
+    await btn(o, 0).click();
+    await o.page.waitForTimeout(100);
+    const r3 = await o.read();
+    check(label, '効果の選択 2: 行き先は dests の番号で送る', r3.actions[0] === 'actEffectAssign:{"cardIds":[2001,3001],"destIndexes":[1,0]}', JSON.stringify(r3.actions));
+    await o.context.close();
+  }
+  // assign: 1 枚だけ（A104）は、その場で送る
+  {
+    const f = '4p-abyss-select-peek';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択 2: 1 枚の assign は 2 つのボタン（Dock・Top of deck）', r.buttons.map((b) => b.text).join('|') === 'Dock|Top of deck' && /may dock .* or put it back on top/.test(r.title), JSON.stringify(r));
+    await btn(o, 1).click();
+    await o.page.waitForTimeout(100);
+    const r2 = await o.read();
+    check(label, '効果の選択 2: 押すとすぐ actEffectAssign（山札の上 = 番号 1）を送る', r2.actions[0] === 'actEffectAssign:{"cardIds":[3001],"destIndexes":[1]}', JSON.stringify(r2.actions));
+    await o.context.close();
+  }
+  // order: 準備場の 3 枚から、1 回に 1 つ選ぶ。最後の 1 つは自動
+  {
+    const f = '4p-abyss-order';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    const nSel = await o.sel(prepSelectable).count();
+    check(label, '効果の選択 2: order は準備場の 3 枚が選べ、確定のボタンは 1 つ（選ぶまで灰）', /which effect to resolve next/.test(r.title) && nSel === 3 && r.buttons.length === 1 && r.buttons[0].disabled && r.buttons[0].h >= 32, `${nSel} ${JSON.stringify(r)}`);
+    await shot(o, f);
+    await o.sel(prepSelectable).first().dispatchEvent('click');
+    const picked = await o.read();
+    check(label, '効果の選択 2: 1 つ選ぶと確定が押せる', !picked.buttons[0].disabled, JSON.stringify(picked.buttons));
+    await btn(o, 0).click();
+    const mid = await o.read();
+    const nSel2 = await o.sel(prepSelectable).count();
+    check(label, '効果の選択 2: 選んだ 1 つを除いた 2 つから次を選ぶ（まだ送らない）', mid.actions.length === 0 && nSel2 === 2 && mid.buttons[0].disabled, `${nSel2} ${JSON.stringify(mid)}`);
+    await o.sel(prepSelectable).nth(1).dispatchEvent('click');
+    await btn(o, 0).click();
+    await o.page.waitForTimeout(100);
+    const end = await o.read();
+    const order = end.actions[0] ? JSON.parse(end.actions[0].replace('actEffectOrder:', '')).order : [];
+    check(label, '効果の選択 2: 残りが 1 つになったら自動で最後にして、順を 1 回だけ送る', end.actions.length === 1 && order.length === 3 && new Set(order).size === 3 && /Waiting for the other players/.test(end.title), JSON.stringify(end.actions));
+    await o.context.close();
+  }
+  // order: 山札の 3 枚（選択パネル）。位置を文で示す
+  {
+    const f = '4p-abyss-order-top';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '効果の選択 2: 山札のカードの order は、パネルに 3 枚・札 In deck・「1 of 3」の文', r.panelCards === 3 && r.tags.every((t) => t.text === 'In deck') && /card 1 of 3 from the top/.test(r.title), JSON.stringify(r));
+    await shot(o, f);
+    await o.sel('#mj-choice-cards .mj-card').nth(2).click();
+    await btn(o, 0).click();
+    const mid = await o.read();
+    check(label, '効果の選択 2: 2 つ目は「2 of 3」で、パネルは残り 2 枚', /card 2 of 3/.test(mid.title) && mid.panelCards === 2, JSON.stringify(mid));
+    await o.sel('#mj-choice-cards .mj-card').nth(0).click();
+    await btn(o, 0).click();
+    await o.page.waitForTimeout(100);
+    const end = await o.read();
+    check(label, '効果の選択 2: 選んだ順（3003, 3001）の後に残りの 3002 を足して送る', end.actions[0] === 'actEffectOrder:{"order":[3003,3001,3002]}', JSON.stringify(end.actions));
+    await o.context.close();
+  }
+  // 続きの要求（通知 effectRequest・effectPending）
+  {
+    const f = '4p-abyss-select-confirm';
+    const label = `${size} continuing request`;
+    const o = await open(f);
+    const r = await o.read();
+    await o.page.evaluate(async () => {
+      const game = /** @type {any} */ (window).__mjGame;
+      await game.notif_effectRequest({ request: { type: 'assign', source: { id: 1007, cardNo: 1003 }, candidates: [{ id: 3001, cardNo: 5, art: 0, zone: 'deck' }], min: 1, max: 1, dests: ['dock', 'deckTop'], items: null, optional: true, prompt: 'peekDockOrReturn' } });
+      await game.notif_effectPending({ pending: [{ playerId: 2310001, sourceCardId: 1007, sourceCardNo: 1003 }] });
+    });
+    const r2 = await o.read();
+    check(label, '続きの要求: 通知 effectRequest で、確認の画面が assign の画面（文・ボタン・パネル）に切り替わる', /or put it back/.test(r2.title) && r2.buttons.map((b) => b.text).join('|') === 'Dock|Top of deck' && r2.panelCards === 1 && /previous card/.test(r.title), `${r.title} -> ${JSON.stringify(r2)}`);
+    await shot(o, '4p-abyss-select-confirm-continued');
+    await o.page.evaluate(async () => {
+      const game = /** @type {any} */ (window).__mjGame;
+      await game.notif_effectRequest({ request: { type: 'pick', source: { id: 1007, cardNo: 1003 }, candidates: [{ id: 101, cardNo: 1, art: 1, zone: 'prep' }], min: 1, max: 1, dests: ['dock'], items: null, optional: false, prompt: 'pileDock' } });
+    });
+    const r3 = await o.read();
+    check(label, '続きの要求: 2 回続けて届いても、前の画面（パネル）が残らない', r3.panelCards === 0 && /dock 1 card/.test(r3.title) && r3.buttons.length === 1, JSON.stringify(r3));
+    check(label, '続きの要求: 横にはみ出さない・エラーが無い', r3.overflow <= 0 && o.errors.length === 0, `${r3.overflow} ${o.errors.join(' / ')}`);
+    await o.context.close();
+    // 待っている人に、待ちの一覧の更新（effectPending）が届く
+    const w = await open('4p-abyss-select-wait-one');
+    await w.page.evaluate(async () => {
+      const game = /** @type {any} */ (window).__mjGame;
+      await game.notif_effectPending({ pending: [{ playerId: 2310002, sourceCardId: 1018, sourceCardNo: 1001 }] });
+    });
+    const wr = await w.read();
+    check(label, '続きの要求: effectPending で、待ちの文が更新される', /Waiting for Ben to resolve /.test(wr.title), wr.title);
+    await w.context.close();
+  }
+  // ストップ → ドロー（状態 25・26）
+  for (const [f, canSwitch] of /** @type {[string, boolean][]} */ ([['4p-abyss-switch', true], ['4p-abyss-switch-none', false]])) {
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, `ストップ→ドロー: 文・2 つのボタン（32 px 以上）・発動元の強調${canSwitch ? '' : '・「Switch to Draw」は押せない'}`, /may switch from Stop to Draw \(/.test(r.title) && r.buttons.map((b) => b.text).join('|') === 'Switch to Draw|Stay stopped' && r.buttons[0].disabled === !canSwitch && !r.buttons[1].disabled && r.buttons.every((b) => b.h >= 32) && r.highlighted >= 1 && r.titleAttr === 0, JSON.stringify(r));
+    await shot(o, f);
+    await btn(o, canSwitch ? 0 : 1).click();
+    await o.page.waitForTimeout(100);
+    const r2 = await o.read();
+    check(label, 'ストップ→ドロー: actDecideSwitch を送り、待ちの文になる', r2.actions.length === 1 && r2.actions[0] === `actDecideSwitch:{"doSwitch":${canSwitch}}` && /Waiting for the other players/.test(r2.title) && r2.buttons.length === 0, JSON.stringify(r2));
+    check(label, 'ストップ→ドロー: 横にはみ出さない・エラーが無い', r.overflow <= 0 && o.errors.length === 0, `${r.overflow} ${o.errors.join(' / ')}`);
+    await o.context.close();
+  }
+  // 後選びが 2 人以上（状態 28）
+  {
+    const f = '4p-abyss-late-multi';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, '後選び（複数）: 状態 23 と同じ文・Draw と Stop のボタン', /must choose: Draw or Stop/.test(r.title) && r.buttons.map((b) => b.text).join('|') === 'Draw|Stop' && r.buttons.every((b) => !b.disabled && b.h >= 32), JSON.stringify(r));
+    await shot(o, f);
+    await btn(o, 1).click();
+    await o.page.waitForTimeout(100);
+    const r2 = await o.read();
+    check(label, '後選び（複数）: actSelectPrepLate を送り、他の人を待つ文になる', r2.actions[0] === 'actSelectPrepLate:{"choice":"stop"}' && /Waiting for the other players/.test(r2.title) && r2.buttons.length === 0, JSON.stringify(r2));
+    await o.context.close();
+  }
+  // 通知の受け口（stopSwitched・exploreStartEffect・dockMoved の deckBottom・switchDecided）
+  {
+    const f = '4p-abyss-notifs';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.page.evaluate((me) => {
+      const game = /** @type {any} */ (window).__mjGame;
+      const chip = (/** @type {string} */ pid) => /** @type {HTMLElement | null} */ (document.querySelector(`[data-mj-pid="${pid}"][data-mj-stat="suppressed"]`));
+      return {
+        suppressedBen: chip('2310002') !== null && !(/** @type {HTMLElement} */ (chip('2310002'))).hidden,
+        suppressedAiko: chip(String(me)) !== null && !(/** @type {HTMLElement} */ (chip(String(me)))).hidden,
+        chipText: chip('2310002')?.textContent?.trim() ?? '',
+        inPrep: game.areas[me].prep.getCards().some((/** @type {any} */ c) => c.id === 9001),
+        stats: { prep: game.stats[me].prepCount, facedown: game.stats[me].facedownCount, deck: game.stats[me].deckCount, finished: game.stats[me].prepFinished },
+        docked2001: game.locate(2001) !== null,
+      };
+    }, Number(ME));
+    check(label, '通知の受け口: exploreStartEffect で止められた人（Ben）のパネルに印が出て、ほかの人には出ない', r.suppressedBen && !r.suppressedAiko && /Effects stopped/.test(r.chipText), JSON.stringify(r));
+    check(label, '通知の受け口: stopSwitched で裏向きのカードが準備場に入り、準備終了でなくなる（裏向き 1→0・準備 7→8）', r.inPrep && r.stats.prep === 8 && r.stats.facedown === 0 && r.stats.finished === false, JSON.stringify(r.stats));
+    check(label, '通知の受け口: dockMoved の deckBottom で整備場から消え、山札が 1 枚増える（7→8）', !r.docked2001 && r.stats.deck === 8, JSON.stringify(r));
+    await shot(o, f);
+    check(label, '通知の受け口: エラーが無い', o.errors.length === 0, o.errors.join(' / '));
+    await o.context.close();
+  }
+}
+// サーバーの prompt の定数（Flow/DisposeEffects.php の PROMPT_*）と、effectPromptTexts の case が全部そろっている。通知の名前と受け口（notif_*）も全部そろっている
+{
+  const php = await readFile(path.join(here, '../../src/modules/php/Flow/DisposeEffects.php'), 'utf8');
+  const js = await readFile(path.join(here, '../../src/modules/js/Game.js'), 'utf8');
+  const prompts = [...php.matchAll(/const PROMPT_\w+ = '(\w+)'/g)].map((m) => m[1]);
+  const missing = prompts.filter((key) => !js.includes(`case '${key}':`));
+  check('prompt', '効果の選択 2: PROMPT_* の定数 34 個すべてに effectPromptTexts の文がある', prompts.length === 34 && missing.length === 0, `${prompts.length} 個。足りない: ${missing.join(', ')}`);
+  const phpFiles = [...(await readdir(path.join(here, '../../src/modules/php/Flow'))).map((n) => `Flow/${n}`), ...(await readdir(path.join(here, '../../src/modules/php/States'))).map((n) => `States/${n}`), 'Game.php'];
+  /** @type {Set<string>} */
+  const names = new Set();
+  for (const file of phpFiles) {
+    const text = await readFile(path.join(here, '../../src/modules/php', file), 'utf8');
+    for (const m of text.matchAll(/new Notification\(\s*[^,]+,\s*'(\w+)'/g)) names.add(m[1]);
+    for (const m of text.matchAll(/notify->(?:all|player)\(\s*(?:[^,]+,\s*)?'(\w+)'/g)) names.add(m[1]);
+  }
+  const noAcceptor = [...names].filter((name) => !new RegExp(`async notif_${name}\\(`).test(js));
+  check('notifications', '効果の選択 2: サーバーが送る通知の名前すべてに、画面の受け口（notif_）がある', names.size >= 50 && noAcceptor.length === 0, `${names.size} 個。受け口なし: ${noAcceptor.join(', ')}`);
+}
+// 使わない卓（ABYSS でない fixture）: パネルに「止められた」の印の要素が増えない
+{
+  const o = await openPage('1280x800', '4p-explore');
+  const n = await o.page.evaluate(() => document.querySelectorAll('[data-mj-stat="suppressed"]').length);
+  check('1280x800 4p-explore', '効果の選択 2: ABYSS を使わない卓の DOM に「止められた」の印が増えない', n === 0, String(n));
+  await o.context.close();
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 // ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）

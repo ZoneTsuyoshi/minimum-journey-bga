@@ -247,6 +247,44 @@ final class EffectChoiceStateTest extends DatabaseTestCase
         self::assertSame(2, $this->game->gamestate->entryCounts['EffectChoice']);
     }
 
+    // ---- (c2) 同じ人への続きの要求は、通知で届く（I-68） ----
+
+    public function testAContinuingRequestForTheSamePlayerIsSentByEffectRequestAndEffectPending(): void
+    {
+        $this->newGame();
+        // A134: 整備場の 1 枚を選ぶ → 同じコストの探査列の 1 枚を選ぶ（同じ人への続きの要求）
+        $a134 = $this->mk(CardKey::MassSyncGate, Zone::Prep, self::A);
+        $docked = $this->mk(CardKey::VeteransToolkit, Zone::Dock, self::A, 1);
+        $row = $this->mk(CardKey::WeaversTear, Zone::Row, 4, 0);
+        $this->runner()->enqueueEffect(self::A, $a134, Trigger::Draw, 0);
+        $this->begin();
+        self::assertSame('EffectChoice', $this->stateName());
+        self::assertSame('swapDockCard', $this->args()['_private'][self::A]['prompt']);
+        $before = count($this->game->bga->notify->log);
+
+        $this->act(self::A, 'actEffectPick', ['cardIds' => [$docked->id]]);
+
+        $sent = array_slice($this->game->bga->notify->log, $before);
+        $byName = [];
+        foreach ($sent as $entry) {
+            $byName[$entry['name']][] = $entry;
+        }
+        self::assertCount(1, $byName['effectRequest'] ?? [], '本人への次の要求');
+        self::assertCount(1, $byName['effectPending'] ?? [], '全員への待ちの一覧');
+        $args = $this->args();
+        $request = $byName['effectRequest'][0]['args']['request'];
+        self::assertSame($args['_private'][self::A], $request, '要求は getArgs の _private と同じ形');
+        self::assertSame('swapRowCard', $request['prompt']);
+        self::assertSame($args['pending'], $byName['effectPending'][0]['args']['pending']);
+        self::assertSame('', $byName['effectRequest'][0]['message'] ?? '');
+        self::assertSame('EffectChoice', $this->stateName(), '同じ状態の中で続く');
+
+        $before = count($this->game->bga->notify->log);
+        $this->act(self::A, 'actEffectPick', ['cardIds' => [$row->id]]);
+        $names = array_column(array_slice($this->game->bga->notify->log, $before), 'name');
+        self::assertNotContains('effectRequest', $names, '続きがなければ送らない');
+    }
+
     // ---- (d) 2 人が同時に要求を持つ ----
 
     public function testTwoPlayersWithRequestsAnswerIndependentlyAndTheLastOneMovesOn(): void

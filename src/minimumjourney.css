@@ -1029,7 +1029,8 @@ body::before {
     align-items: center;
 }
 
-.mj-stat[data-mj-stat="prepDone"] {
+.mj-stat[data-mj-stat="prepDone"],
+.mj-stat[data-mj-stat="suppressed"] {
     padding: 0 6px;
     border: 1px solid currentcolor;
     border-radius: 10px;

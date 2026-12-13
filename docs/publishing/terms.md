@@ -72,6 +72,7 @@
 | 整備場の一覧 | — | `Dock of ${name}`・`In the order they were docked, from the left.`・`Show all ${count} cards in the dock`・`Docked effects work while the cards are here.` | 案 | 「+N」の札から開く一覧と、見出しのツールチップ | 整備場 |
 | 効果の選択の場所の札 | — | `In deck`・`In rig`・`In dock`・`In dock · Sideways`・`Gained`・`Face down`・`In the void` | 案 | 状態 27 の選択パネルの候補の下に重ねる文字。dock の向きは「dock · Sideways」の形だけ（古い用語の検査が許す） | 選択パネル |
 | 効果の選択の文 | — | `${you} may dock up to ${count} card(s) from your deck`・`Waiting for ${player} to resolve ${card}` など | 案 | 一覧は 022 §8-3b | ステータスバー |
+| 効果の選択の行き先・順（I-68） | — | `Dock`・`Banish`・`Top of deck`・`Bottom of deck`・`Put it there`・`Resolve this effect`・`Switch to Draw`・`Stay stopped`・`Effects stopped` | 案 | `assign` のボタン・`order` の確定・ストップ → ドロー・止められた人の印。一覧は 022 §8-3c | ステータスバー・プレイヤーパネル |
 | 帰還整備 | 帰還整備 | Return Dock | 決定 | そのまま。凡例・状態の行（`Return Dock: moves to your dock at the start of the Return phase`。案） | 拡大表示の下の欄 |
 | 帰還時 | 帰還時 | On Return | 決定 | そのまま | 拡大表示の凡例 |
 | 整備時 | 整備時 | On Dock | 決定 | そのまま | 同上 |
