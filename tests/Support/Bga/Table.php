@@ -131,6 +131,22 @@ abstract class Table
         return (string) $name;
     }
 
+    /**
+     * 公式: player_id をキーにした配列。各要素に player_name・player_color・player_no を含む（型は保証されない。ここでは本物と同じく文字列で返す）。
+     *
+     * @return array<int, array<string, string>>
+     */
+    public function loadPlayersBasicInfos(): array
+    {
+        self::log('SELECT player_id, player_no, player_name, player_color FROM player');
+        $infos = [];
+        $rows = Environment::db()->rows('SELECT `player_id`, `player_no`, `player_name`, `player_color` FROM `player` ORDER BY `player_id`');
+        foreach ($rows as $row) {
+            $infos[(int) $row['player_id']] = array_map(static fn(mixed $v): string => (string) $v, $row);
+        }
+        return $infos;
+    }
+
     public function getCurrentPlayerId(): int
     {
         return Environment::$currentPlayerId;

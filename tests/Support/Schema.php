@@ -11,7 +11,7 @@ final class Schema
 {
     public static function reset(PdoDatabase $db): void
     {
-        foreach (['resolve_entry', 'card', 'playerextra', 'player'] as $table) {
+        foreach (['resolve_entry', 'card', 'seat_values', 'playerextra', 'player'] as $table) {
             $db->execute("DROP TABLE IF EXISTS `$table`");
         }
         // BGA が作る player テーブルの、データ層が使う列だけ

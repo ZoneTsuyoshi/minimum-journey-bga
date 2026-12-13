@@ -74,7 +74,7 @@ class Game extends \Bga\GameFramework\Table
         $this->cards = new CardRepository($database);
         $this->globalValues = new GlobalValues($this->bga->globals);
         $this->aiRepository = new AiRepository($database, fn(): bool => $this->mjIsAiEnabled());
-        $this->playerValues = new PlayerValues($database, $this->aiRepository);
+        $this->playerValues = new PlayerValues($database);
         $this->outputCalculator = new ExploreOutputCalculator($this->cards, $this->globalValues, fn(): array => $this->mjSeatOrder());
         $this->prepPhase = new PrepPhase(
             $this->cards,
@@ -216,8 +216,13 @@ class Game extends \Bga\GameFramework\Table
      */
     public function mjHumanOrder(): array
     {
-        $ids = $this->getObjectListFromDB('SELECT `player_id` FROM `player` ORDER BY `player_no`', true);
-        return array_map(static fn(mixed $id): int => (int) $id, array_values($ids));
+        // 公式: loadPlayersBasicInfos() は player_id をキーにした配列（player_no を含む）を返す。型は保証されないので整数にそろえる
+        $numbers = [];
+        foreach ($this->loadPlayersBasicInfos() as $playerId => $info) {
+            $numbers[(int) $playerId] = (int) $info['player_no'];
+        }
+        asort($numbers);
+        return array_keys($numbers);
     }
 
     /**
@@ -350,6 +355,8 @@ class Game extends \Bga\GameFramework\Table
         // AI の席を持つテーブル（人が 2 人）は gameinfos の players に 2 を足す I-36 の後にしか作れず、そのテーブルは
         // dbmodel.sql の新しいスキーマ（playerextra あり、resolve_entry.entry_player は符号あり）で作られる。
         // 古いスキーマのテーブルが AI の席を持つことはなく、3〜4 人のテーブルは playerextra に触れないので、ここでは何もしない。
+        // I-41b で、席ごとの値を player の追加列から専用の seat_values テーブルに移した（BGA の内部のテーブルのスキーマは変えない）。
+        // 移行は書かない: これより前に作られた進行中のテーブルは、seat_values が無いので続けられない（作者は了承済み。021 未確定 No.14）。
         // 公開後にスキーマを変えるときは、ここに `DBPREFIX_` を付けた SQL を applyDbUpgradeToAllDB で足すこと。
     }
 
@@ -366,6 +373,8 @@ class Game extends \Bga\GameFramework\Table
         // 閲覧者に見せてよい情報だけを返す（山札・探査山札は枚数のみ。007 §8）
         $result = [];
 
+        // BGA が生成したひな形のまま残す（公式 player-score のページ: getAllDatas の各プレイヤーに score を入れる。
+        // 公式 getAllDatas の記述: 生成された players の構造を保ち、ゲームの項目を足す）。player の標準の列だけを読む。
         $result["players"] = $this->getCollectionFromDb(
             "SELECT `player_id` AS `id`, `player_score` AS `score` FROM `player`"
         );
@@ -444,9 +453,7 @@ class Game extends \Bga\GameFramework\Table
         }
 
         // Create players based on generic information.
-        //
-        // NOTE: You can add extra field on player table in the database (see dbmodel.sql) and initialize
-        // additional fields directly here.
+        // BGA が生成したひな形のまま残す（player テーブルへの登録は公式の手順。席ごとの値は seat_values に持つ）。
         static::DbQuery(
             sprintf(
                 "INSERT INTO `player` (`player_id`, `player_color`, `player_name`) VALUES %s",
@@ -463,12 +470,14 @@ class Game extends \Bga\GameFramework\Table
         $seatIds = array_keys($players);
         if (AiSeat::enabled(count($seatIds))) {
             $humanColors = array_map(
-                static fn(mixed $c): string => (string) $c,
-                $this->getObjectListFromDB('SELECT `player_color` FROM `player`', true),
+                static fn(array $info): string => (string) $info['player_color'],
+                array_values($this->loadPlayersBasicInfos()),
             );
-            $this->aiRepository->create(AiSeat::NAME, AiSeat::pickColor($gameinfos['player_colors'], array_values($humanColors)));
+            $this->aiRepository->create(AiSeat::NAME, AiSeat::pickColor($gameinfos['player_colors'], $humanColors));
             $seatIds[] = AiSeat::ID;
         }
+        // 席ごとの値の行（人の全員と、2 人のときは AI）
+        $this->playerValues->createSeats(array_map(static fn(mixed $id): int => (int) $id, $seatIds));
         (new GameSetup($this->cards, $this->globalValues))->run(
             $seatIds,
             $this->bga->tableOptions->get(GameSetup::OPTION_CHARM_SIDE),

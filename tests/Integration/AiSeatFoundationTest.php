@@ -33,7 +33,7 @@ final class AiSeatFoundationTest extends DatabaseTestCase
         parent::setUp();
         // AI が有効（人がちょうど 2 人）のテーブルとして組み立てる。3〜4 人は DatabaseTestCase の既定（無効）
         $this->ai = new AiRepository($this->db, static fn(): bool => true);
-        $this->players = new PlayerValues($this->db, $this->ai);
+        $this->players = new PlayerValues($this->db);
     }
 
     /**
@@ -43,6 +43,7 @@ final class AiSeatFoundationTest extends DatabaseTestCase
     {
         $this->addPlayers(self::HUMANS);
         $this->ai->create(AiSeat::NAME, '0000ff');
+        $this->players->createSeats([AiSeat::ID]);
         $seats = [...self::HUMANS, self::AI];
         $rand = new SeededRandom($seed);
         $this->cards = new CardRepository($this->db, $rand);
@@ -63,6 +64,7 @@ final class AiSeatFoundationTest extends DatabaseTestCase
     public function testAiRowCarriesNameColorAndScore(): void
     {
         $this->ai->create("A'I", '0000ff');
+        $this->players->createSeats([AiSeat::ID]);
         self::assertTrue($this->ai->enabled());
         self::assertSame("A'I", $this->ai->name());
         self::assertSame(['id' => self::AI, 'score' => 0, 'color' => '0000ff', 'name' => "A'I"], $this->ai->view());
@@ -72,10 +74,11 @@ final class AiSeatFoundationTest extends DatabaseTestCase
         self::assertSame(AiSeat::SEAT_NO, (int) $this->db->value('SELECT `player_no` FROM `playerextra`'));
     }
 
-    public function testPlayerValuesReadAndWriteTheAiRowInPlayerextra(): void
+    public function testPlayerValuesReadAndWriteTheAiRowInSeatValues(): void
     {
         $this->addPlayers(self::HUMANS);
         $this->ai->create(AiSeat::NAME, '0000ff');
+        $this->players->createSeats([AiSeat::ID]);
 
         self::assertFalse($this->players->prepFinished(self::AI));
         self::assertNull($this->players->prepChoice(self::AI));
@@ -91,12 +94,12 @@ final class AiSeatFoundationTest extends DatabaseTestCase
         self::assertSame(PrepChoice::Draw, $this->players->prepChoice(self::AI));
         self::assertTrue($this->players->isHalved(self::AI));
         self::assertSame(7, $this->players->exploreOutput(self::AI));
-        // 人の行（player）は変わらない
+        // 人の行は変わらない
         foreach (self::HUMANS as $id) {
             self::assertFalse($this->players->prepFinished($id));
             self::assertNull($this->players->prepChoice($id));
         }
-        self::assertSame(7, (int) $this->db->value('SELECT `explore_output` FROM `playerextra`'));
+        self::assertSame(7, (int) $this->db->value('SELECT `explore_output` FROM `seat_values` WHERE `player_id` = ' . self::AI));
 
         $map = $this->players->prepFinishedMap();
         self::assertSame([self::HUMANS[0] => false, self::HUMANS[1] => false, self::AI => true], $map);

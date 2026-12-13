@@ -303,6 +303,8 @@ AI のデッキに入りうるカードは、初期カード（国旗 101・乗�
 
 **スキーマの移行（I-30 で決めた）**: 進行中のテーブルを `upgradeTableDb` で直すことはしない。AI の席を持つテーブル（人が 2 人）は、`gameinfos.jsonc` の `players` に 2 を足す I-36 の後にしか作れず、そのテーブルは新しい `dbmodel.sql`（`playerextra` あり・`resolve_entry.entry_player` は符号あり）で作られる。古いスキーマのまま進行中の 3〜4 人のテーブルは、AI の ID を書かず、`playerextra` を読み書きしない（AI がいるかどうかは人の人数だけで決める。`Game::mjIsAiEnabled()`・`AiRepository::enabled()`。`tests/Integration/NoPlayerextraTest.php` が、`playerextra` のないスキーマで 3 人のゲームが通ることを確かめる）。`upgradeTableDb` に渡る版の番号の決まりを公式のページで確かめていないことも、使わない理由【未確認】。公開後に進行中のテーブルのスキーマを変える必要が出たら、そのときに公式のページを確かめて `upgradeTableDb` を書く。
 
+**2026-12-13 の変更（仕様書 021 の I-41b）**: ラウンドごとの値 4 つ（`prep_finished`・`prep_choice`・`is_halved`・`explore_output`）は、人のぶんも AI のぶんも、新しいテーブル `seat_values` に移した。`playerextra` は、AI の名前・色・席・得点（`player_name`・`player_color`・`player_no`・`player_score`・`player_score_aux`）だけを持つ形になり、`PlayerValues` の「AI の ID のときだけ `playerextra` を見る」切り替えはなくなった。3〜4 人のゲームが `playerextra` に触れないことは変わらない。この変更の前に作られた進行中のテーブルは、続けられない（作者は了承済み。021 未確定 No.14）。
+
 ##### 名前・色
 
 - 名前は英語の `AI`（`clienttranslate`。日本語も「AI」）。通知の `player_name` と画面の名前に使う。**`i18n` に実プレイヤー名を入れてはいけない**ので、AI の名前を `i18n` に入れてよいかは Studio で確かめる【未確認】。確かめるまでは `player_name` に英語の `AI` の文字列を渡し、ログの翻訳はしない（日本語訳も同じ字なので差は出ない）。

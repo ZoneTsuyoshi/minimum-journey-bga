@@ -275,7 +275,11 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         self::$digests[] = md5(
             json_encode($game->bga->notify->log, JSON_THROW_ON_ERROR)
             . json_encode($this->db->rows('SELECT * FROM `card` ORDER BY `card_id`'), JSON_THROW_ON_ERROR)
-            . json_encode($this->db->rows('SELECT * FROM `player` ORDER BY `player_id`'), JSON_THROW_ON_ERROR),
+            // 席ごとの値は player の追加列から seat_values に移した（I-41b）。ハッシュは同じ入力（player の列に 4 つの値を続けた行）から作る
+            . json_encode($this->db->rows(
+                'SELECT p.*, s.`prep_finished`, s.`prep_choice`, s.`is_halved`, s.`explore_output` '
+                . 'FROM `player` p JOIN `seat_values` s ON s.`player_id` = p.`player_id` ORDER BY p.`player_id`',
+            ), JSON_THROW_ON_ERROR),
         );
         foreach ($checker->counters as $key => $n) {
             self::$totals[$key] = (self::$totals[$key] ?? 0) + $n;

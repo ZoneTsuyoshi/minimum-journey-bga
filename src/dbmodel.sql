@@ -56,8 +56,7 @@ CREATE TABLE IF NOT EXISTS `resolve_entry` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 AUTO_INCREMENT=1;
 
 -- 2 人用ルールの AI の席（仕様書 020 §5-2）。BGA のプレイヤーではない仮想のプレイヤー（player_id は負の値）の
--- 色・名前・得点と、ラウンドごとの値（player の追加列と同じ名前・同じ意味）を持つ。人が 2 人のときだけ 1 行。
--- BGA 公式の bot のページの形。player_id は負の値を入れるので符号あり。
+-- 色・名前・得点を持つ。人が 2 人のときだけ 1 行。BGA 公式の bot のページの形。player_id は負の値を入れるので符号あり。
 CREATE TABLE IF NOT EXISTS `playerextra` (
   `player_id` INT NOT NULL,
   `player_name` VARCHAR(32) NOT NULL,
@@ -65,14 +64,17 @@ CREATE TABLE IF NOT EXISTS `playerextra` (
   `player_no` INT NOT NULL,
   `player_score` INT NOT NULL DEFAULT 0,
   `player_score_aux` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`player_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 席ごとのラウンドの値（仕様書 007 §4.1、021 I-41b）。BGA の player テーブルには列を足さず（公式: 内部のテーブルのスキーマは変えない）、
+-- 専用のテーブルに持つ。人の全員と、2 人のときは AI（player_id は負の値なので符号あり）に 1 行ずつ。
+-- prep_choice は確定まで本人以外に送らない。この行をそのまま JSON にして返さないこと。
+CREATE TABLE IF NOT EXISTS `seat_values` (
+  `player_id` INT NOT NULL,
   `prep_finished` TINYINT(1) NOT NULL DEFAULT 0,
   `prep_choice` VARCHAR(4) NULL DEFAULT NULL,
   `is_halved` TINYINT(1) NOT NULL DEFAULT 0,
   `explore_output` INT NULL DEFAULT NULL,
   PRIMARY KEY (`player_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-ALTER TABLE `player` ADD `prep_finished` TINYINT(1) NOT NULL DEFAULT 0;
-ALTER TABLE `player` ADD `prep_choice` VARCHAR(4) NULL DEFAULT NULL;
-ALTER TABLE `player` ADD `is_halved` TINYINT(1) NOT NULL DEFAULT 0;
-ALTER TABLE `player` ADD `explore_output` INT NULL DEFAULT NULL;

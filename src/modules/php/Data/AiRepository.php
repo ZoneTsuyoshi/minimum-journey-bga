@@ -7,7 +7,7 @@ namespace Bga\Games\MinimumJourney\Data;
 use Bga\Games\MinimumJourney\Ai\AiSeat;
 
 /**
- * playerextra テーブル（AI の席の色・名前・得点・ラウンドごとの値。仕様書 020 §5-2、BGA 公式の bot のページの形）の読み書き。
+ * playerextra テーブル（AI の席の色・名前・得点。仕様書 020 §5-2、BGA 公式の bot のページの形）の読み書き。
  * 行は人が 2 人のときだけ 1 行。AI が有効か（enabled。人がちょうど 2 人か）は 1 か所で決まり、
  * 3〜4 人のテーブルでは playerextra への SQL を 1 本も発行しない（進行中の古いテーブルに playerextra が無くても壊れない）。
  */
@@ -81,26 +81,5 @@ final class AiRepository
         $this->db->execute(
             "UPDATE `playerextra` SET `player_score` = $score, `player_score_aux` = $aux WHERE `player_id` = " . self::ID,
         );
-    }
-
-    /**
-     * PlayerValues が AI のラウンドごとの値を読む口（列名は PlayerValues が固定の値だけを渡す）。
-     */
-    public function column(string $column): mixed
-    {
-        return $this->db->value("SELECT `$column` FROM `playerextra` WHERE `player_id` = " . self::ID);
-    }
-
-    public function update(string $assignment): void
-    {
-        $this->db->execute("UPDATE `playerextra` SET $assignment WHERE `player_id` = " . self::ID);
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public function rows(string $columns): array
-    {
-        return $this->db->rows("SELECT `player_id`, $columns FROM `playerextra`");
     }
 }

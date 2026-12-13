@@ -37,9 +37,10 @@ final class AiExplorePhaseTest extends DatabaseTestCase
     {
         parent::setUp();
         $ai = new AiRepository($this->db, static fn(): bool => true);
-        $this->players = new PlayerValues($this->db, $ai);
+        $this->players = new PlayerValues($this->db);
         $this->addPlayers(self::HUMANS);
         $ai->create(AiSeat::NAME, '0000ff');
+        $this->players->createSeats([AiSeat::ID]);
         $this->seats = [...self::HUMANS, self::AI];
         $rand = new SeededRandom(5);
         $this->cards = new CardRepository($this->db, $rand);

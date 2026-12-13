@@ -4,20 +4,30 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Data;
 
-use Bga\Games\MinimumJourney\Ai\AiSeat;
-
 /**
- * player テーブルの追加列（仕様書 007 §4.1）のアクセサ。
- * prep_choice は確定まで本人以外に送らない。player 行をそのまま JSON にして返さないこと。
- * AI の席（AiSeat::ID。仕様書 020 §5-2）の値は player ではなく playerextra の同名の列に持つ。人の ID のときの SQL は変えない。
+ * seat_values テーブル（席ごとのラウンドの値。仕様書 007 §4.1、021 I-41b）のアクセサ。
+ * BGA の player テーブルには列を足さず、人も AI（AiSeat::ID。負の ID）も同じこのテーブルに 1 行ずつ持つ。
+ * seat_values への SQL はこのクラスだけが発行する。
+ * prep_choice は確定まで本人以外に送らない。行をそのまま JSON にして返さないこと。
  */
 final class PlayerValues
 {
-    private readonly AiRepository $ai;
-
-    public function __construct(private readonly Database $db, ?AiRepository $ai = null)
+    public function __construct(private readonly Database $db)
     {
-        $this->ai = $ai ?? new AiRepository($db);
+    }
+
+    /**
+     * 席の行を作る（setupNewGame。人の全員と、2 人のときは AI）。値は既定（準備終了なし・選択なし・半減なし・探査出力なし）。
+     *
+     * @param list<int> $playerIds
+     */
+    public function createSeats(array $playerIds): void
+    {
+        if ($playerIds === []) {
+            return;
+        }
+        $values = array_map(static fn(int $id): string => "($id)", $playerIds);
+        $this->db->execute('INSERT INTO `seat_values` (`player_id`) VALUES ' . implode(', ', $values));
     }
 
     public function prepFinished(int $playerId): bool
@@ -68,11 +78,8 @@ final class PlayerValues
     public function resetRoundValues(): void
     {
         $this->db->execute(
-            'UPDATE `player` SET `prep_finished` = 0, `prep_choice` = NULL, `is_halved` = 0, `explore_output` = NULL',
+            'UPDATE `seat_values` SET `prep_finished` = 0, `prep_choice` = NULL, `is_halved` = 0, `explore_output` = NULL',
         );
-        if ($this->ai->enabled()) {
-            $this->ai->update('`prep_finished` = 0, `prep_choice` = NULL, `is_halved` = 0, `explore_output` = NULL');
-        }
     }
 
     /**
@@ -80,64 +87,44 @@ final class PlayerValues
      */
     public function clearPrepChoices(): void
     {
-        $this->db->execute('UPDATE `player` SET `prep_choice` = NULL');
-        if ($this->ai->enabled()) {
-            $this->ai->update('`prep_choice` = NULL');
-        }
+        $this->db->execute('UPDATE `seat_values` SET `prep_choice` = NULL');
     }
 
     /**
-     * 公開してよい「準備終了」の一覧。
+     * 公開してよい「準備終了」の一覧。人が先、AI（負の ID）が最後。
      *
      * @return array<int, bool> プレイヤー ID => 準備終了
      */
     public function prepFinishedMap(): array
     {
         $map = [];
-        foreach ($this->db->rows('SELECT `player_id`, `prep_finished` FROM `player`') as $row) {
+        foreach ($this->db->rows('SELECT `player_id`, `prep_finished` FROM `seat_values` ORDER BY (`player_id` < 0), `player_id`') as $row) {
             $map[(int) $row['player_id']] = (int) $row['prep_finished'] === 1;
-        }
-        if ($this->ai->enabled()) {
-            foreach ($this->ai->rows('`prep_finished`') as $row) {
-                $map[(int) $row['player_id']] = (int) $row['prep_finished'] === 1;
-            }
         }
         return $map;
     }
 
     /**
-     * 公開してよい「選択済みか」の一覧（内容は含まない）。
+     * 公開してよい「選択済みか」の一覧（内容は含まない）。人が先、AI（負の ID）が最後。
      *
      * @return array<int, bool> プレイヤー ID => 選択済み
      */
     public function prepChosenMap(): array
     {
         $map = [];
-        foreach ($this->db->rows('SELECT `player_id`, `prep_choice` FROM `player`') as $row) {
+        foreach ($this->db->rows('SELECT `player_id`, `prep_choice` FROM `seat_values` ORDER BY (`player_id` < 0), `player_id`') as $row) {
             $map[(int) $row['player_id']] = $row['prep_choice'] !== null;
-        }
-        if ($this->ai->enabled()) {
-            foreach ($this->ai->rows('`prep_choice`') as $row) {
-                $map[(int) $row['player_id']] = $row['prep_choice'] !== null;
-            }
         }
         return $map;
     }
 
     private function column(int $playerId, string $column): mixed
     {
-        if (AiSeat::isAi($playerId)) {
-            return $this->ai->column($column);
-        }
-        return $this->db->value("SELECT `$column` FROM `player` WHERE `player_id` = $playerId");
+        return $this->db->value("SELECT `$column` FROM `seat_values` WHERE `player_id` = $playerId");
     }
 
     private function update(int $playerId, string $assignment): void
     {
-        if (AiSeat::isAi($playerId)) {
-            $this->ai->update($assignment);
-            return;
-        }
-        $this->db->execute("UPDATE `player` SET $assignment WHERE `player_id` = $playerId");
+        $this->db->execute("UPDATE `seat_values` SET $assignment WHERE `player_id` = $playerId");
     }
 }

@@ -42,6 +42,8 @@ abstract class DatabaseTestCase extends TestCase
     }
 
     /**
+     * player テーブルと seat_values に人の席を作る。AI の席は、AiRepository::create のあとに $this->players->createSeats([AiSeat::ID])。
+     *
      * @param list<int> $ids
      */
     protected function addPlayers(array $ids): void
@@ -49,6 +51,7 @@ abstract class DatabaseTestCase extends TestCase
         foreach ($ids as $no => $id) {
             $this->db->execute("INSERT INTO `player` (`player_id`, `player_no`) VALUES ($id, " . ($no + 1) . ')');
         }
+        $this->players->createSeats($ids);
     }
 
     protected function countAll(): int
