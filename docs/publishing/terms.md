@@ -64,6 +64,9 @@
 | 優先度 | 優先度 | priority | 案 | 暫定で採用（拡大表示の凡例の Priority N） | 拡大表示の凡例 |
 | 勝利（Unknown 獲得） | 勝利 | gain / win | 決定 | 同点処理は「Unknown gained」 | gameinfos、統計 |
 | 全員 | 全員 | everyone | 決定 | そのまま | ログ |
+| AI（2 人用の 3 人目の席） | AI | AI | 案 | そのまま。名前は AI、見出しのバッジも AI（020 §5-2・§6-6）。文は「AI is exploring」「AI rolled ${die} with ${count} cards in rig: ${choice}」 | 見出し、パネル、状態の説明、ログ、ダイスの説明 |
+| ダイス・出目 | ダイス・出目 | die・roll（rolls） | 案 | AI のダイスの表示（出目は数字）。ログは `${player_name} rolls ${die} (${prep_count} cards in rig): ${choice_label}` | ログ、ダイスの aria-label・ツールチップ |
+| 2 人とも AI に負け | 両者が AI に負け | Both players scored less than the AI | 案 | 結果の段の見出しとログ（`${ai_fame} Fame` を添える） | 結果、ログ |
 | 国家など（5C・DUAL・CREW の語） | — | 5A の画面に出ない | 案 | 使わない | なし |
 
 ## カード名を引数にする文

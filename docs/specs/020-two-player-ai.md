@@ -420,6 +420,16 @@ AI は GAME 状態の中だけで動くので、時間切れ・`giveExtraTime`�
 
 JS の変更点: `getFormattedPlayerName`・`playerPanels.getElement`・`getCurrentPlayerId` との比較を AI の ID で壊れないよう包む。`gamedatas.players[-1]` が `{id, name, color, score}` を持つ（公式）。DOM の id（`mj-deck--1` など）・`data-mj-pid="-1"` は有効な値。
 
+**実装（I-35）で決めたこと**【どれも Studio の実機では未確認】:
+
+- 領域の並びは、人だけを回転して（自分が先頭）、AI をいつも最後に付ける。
+- 見出しの「AI」のバッジは、名前が「AI」でも常に出す（名前は `gamedatas.players[-1]` から取り、決め打ちしない）。
+- パネル: `addAutomataPlayerPanel` に `score` は渡さない（公式: 省略すると「-」）。AI は順位に載らず、作ったパネルの得点を後から更新する方法が公式のページにないので、終了時に古い数字を残さない。AI の名声は、人と同じ数値の欄に出る。`getElement(-1)` で要素が取れれば人と同じ数値の欄を足し、取れなければ（または `addAutomataPlayerPanel` がなければ）AI の領域の見出しの下に同じ内容を出す。パネルの絵は無地の円（CSS。文字・画像なし）。
+- ダイス: AI の領域の見出しの下の 1 行（32 px の四角に出目の数字・準備枚数・Draw／Stop の文字）。説明の文「AI rolled ${die} with ${count} cards in rig: ${choice}」を `aria-label` とツールチップに入れる。
+- AI の手番の表示（ステータスバーの「AI is exploring」・操作ボタンなし）は、状態 70 に入ったときに加えて、通知 `exploreTurnStarted`（AI のとき）でも出す。状態 70 は GAME 状態で、クライアントがその状態に入らないまま次へ進むことが多いため。
+- 「2 人とも AI に負け」の文は、結果の段の先頭の見出しに、負けのときだけ出す（負けでなければ何も出さない）。
+- 除外場の「Banished by」は、AI が除外したカードにも出す（`by > 0` の判定を直した）。
+
 #### 6-7. `getAllDatas`・進行度・統計
 
 | 項目 | 内容 |

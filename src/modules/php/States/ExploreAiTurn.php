@@ -23,6 +23,7 @@ class ExploreAiTurn extends GameState
             $game,
             id: StateId::EXPLORE_AI_TURN,
             type: StateType::GAME,
+            description: clienttranslate('AI is exploring'),
             transitions: [
                 'acquired' => StateId::ACQUIRE_DISPATCH,
                 'passed' => StateId::EXPLORE_TURN_END,

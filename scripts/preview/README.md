@@ -20,7 +20,7 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 - 拡大表示だけを撮る: `npm run preview:shots -- --zoom 8,38,1:3 --zoom-width 360,300,250 --lang en,pseudo`（typeId。初期カードは `typeId:絵柄`）。出力は `out/zoom/`。
 - `card-info.json` は `node scripts/preview/build-card-info.mjs`（Docker の PHP で `CardInfoView::build` を呼ぶ。`--check` で一致の確認）で作る。
-- URL の引数: `lang=pseudo`（英文の各語を 1.4 倍に伸ばす擬似言語。文字の層の収まりの確認用）、`lang=ja`（`docs/publishing/card-text-ja.csv` の和文をカード名・効果文・フレーバー・`_()` に当てる。`<html lang="ja">` にする。CSV に無い文字列は英語のまま。プレビューだけで、`src/` に日本語のデータは入れない）、`fixture`（固定データの名前）、`theme`（`light` / `dark`）、`spectator=1`（観戦者）、`animations=1`（アニメーションを有効に。既定は無効）、`touch=0/1`（タッチ端末の扱いを固定）。
+- URL の引数: `lang=pseudo`（英文の各語を 1.4 倍に伸ばす擬似言語。文字の層の収まりの確認用）、`lang=ja`（`docs/publishing/card-text-ja.csv` の和文をカード名・効果文・フレーバー・`_()` に当てる。`<html lang="ja">` にする。CSV に無い文字列は英語のまま。プレビューだけで、`src/` に日本語のデータは入れない）、`fixture`（固定データの名前）、`theme`（`light` / `dark`）、`spectator=1`（観戦者）、`animations=1`（アニメーションを有効に。既定は無効）、`touch=0/1`（タッチ端末の扱いを固定）、`automata=noelement`（AI のパネルで `getElement` が使えないときの代わりの形を確かめる。020 §6-6）。
 - `preview:shots` の引数は `--fixture` / `--size` / `--theme`（いずれもカンマ区切りで複数可）と `--spectator`。サイズは 360x780、390x844、768x1024、1024x768、1280x800、1366x768、1440x900、1920x1080、2560x1440。
 - 出力は `scripts/preview/out/<fixture>/<W>x<H>-<theme>.png`（見えている範囲）と `...-full.png`（ページ全体）。`out/` は `.gitignore` 済み。
 - ページのエラー（`pageerror`、`console.error`、リクエスト失敗、`data-error`）があると一覧を出して終了コード 1 になる。読み込みが終わると `<html data-ready="1">` が立つ。
@@ -51,6 +51,9 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 | `4p-prep-long` | 4 人、準備の後半。自分の準備場が 8 枚（`rigCards` つき。効果で値が変わったカードを含む。019 §9.1） |
 | `4p-void` | 4 人、探査フェイズ。除外場に 3 枚（019 §9.3） |
 | `4p-end` | 4 人、ゲーム終了（`finalDecks`・`finalSummaries`） |
+| `2p-prep-ai` | 2 人用（人 2 人と AI。ID `-1`）、準備の途中。`ai.lastRoll`（直前のダイスの出目）つき |
+| `2p-explore-ai` | 2 人用、探査フェイズ。AI の手番（状態 `ExploreAiTurn`。アクティブなプレイヤーなし）。お守りは AI |
+| `2p-end-ai-lost` | 2 人用、ゲーム終了。2 人とも AI に負け（`aiOutcome`・`finalDecks`・`finalSummaries` に AI のぶん） |
 
 ## BGA の画面との違い
 
@@ -78,3 +81,5 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 - 所属名・語（`Game.js` の `_()` が持つもの）は CSV に無いので英語のまま。
 
 `check-board.mjs` の探査列の補充の検査（`4p-row-refill`）: 補充・追加したカードが通知の `slot` の位置（探査山札の側の隣）に入る、列に穴が無い、スロット 0 が遠い端のまま、広範囲レーダーの追加が最大のスロット番号 + 1（探査山札のいちばん隣）に出る。アニメーションを切った（既定）ときと `animations=1` のときで、各行の最終の配置（スロット・カード・位置）が同じことを比べる。崩れ方が実行ごとに変わる不具合（I-26c。`setup()` の animation が走ったまま `rowCompacted` が同じカードを動かす）があったので、アニメーションありの比較は `--repeat N` 回（既定 3）くり返し、全ての行で一致を要求する。
+
+`check-board.mjs` の 2 人用の AI の検査（`2p-prep-ai`・`2p-explore-ai`・`2p-end-ai-lost`。360・768・1280 px）: AI の領域がある（いつも最後）、「AI」のバッジの文字、AI のパネルに数値、ページ・盤面が横にはみ出さない、ダイスの出目の文字（1〜6）と 32 px、AI の手番の強調が AI の領域だけで、ステータスバーが「AI is exploring」で操作ボタンなし、「Both players scored less than the AI」の文。通知（N40・N42）での更新、`automata=noelement` の代わりの形、3〜4 人に AI の部品が出ないことも確かめる。

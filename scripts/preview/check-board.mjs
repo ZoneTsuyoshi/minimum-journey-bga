@@ -417,6 +417,93 @@ for (const size of SIZES) {
   }
 }
 
+// ---- 2 人用の AI の領域・目印・ダイス・結果（020 §6-6・§10） ----
+const AI_FIXTURES = ['2p-prep-ai', '2p-explore-ai', '2p-end-ai-lost'];
+for (const size of ['360x780', '768x1024', '1280x800']) {
+  for (const fixture of AI_FIXTURES) {
+    const label = `${size} ${fixture}`;
+    const { page, context, errors } = await openPage(size, fixture);
+    const r = await page.evaluate(() => {
+      const area = document.getElementById('mj-player--1');
+      const areas = [...document.querySelectorAll('#mj-players > .mj-player')];
+      const die = document.querySelector('#mj-ai-dice .mj-die b')?.textContent ?? null;
+      const title = document.getElementById('pv-title')?.textContent ?? '';
+      return {
+        hasArea: area !== null,
+        last: areas.at(-1) === area,
+        badge: area?.querySelector('.mj-ai-badge')?.textContent ?? null,
+        panel: document.querySelector('#pv-panel-body--1 .mj-stat') !== null,
+        die,
+        diceVisible: document.getElementById('mj-ai-dice')?.hidden === false,
+        diceRect: document.querySelector('#mj-ai-dice .mj-die')?.getBoundingClientRect().height ?? 0,
+        outcome: document.getElementById('mj-ai-outcome')?.textContent ?? null,
+        active: area?.classList.contains('mj-active-turn') === true,
+        humanActive: [...document.querySelectorAll('.mj-player.mj-active-turn')].filter((el) => el !== area).length,
+        title,
+        buttons: document.querySelectorAll('#pv-buttons button').length,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        boardOverflow: (() => {
+          const board = document.getElementById('mj-board');
+          return board === null ? 0 : board.scrollWidth - board.clientWidth;
+        })(),
+      };
+    });
+    check(label, 'AI の領域がある（いつも最後）', r.hasArea && r.last, `領域 ${r.hasArea}、最後 ${r.last}`);
+    check(label, 'AI の目印の文字（バッジ）がある', r.badge === 'AI', `バッジ ${JSON.stringify(r.badge)}`);
+    check(label, 'AI のパネルに数値が入る', r.panel, '取れません');
+    check(label, 'ページが横にはみ出さない（AI）', r.overflow <= 0 && r.boardOverflow <= 0, `ページ ${r.overflow}px、盤面 ${r.boardOverflow}px`);
+    if (fixture !== '2p-end-ai-lost') {
+      check(label, 'ダイスの出目の文字がある', r.diceVisible && /^[1-6]$/.test(r.die ?? ''), `出目 ${JSON.stringify(r.die)}`);
+      check(label, 'ダイスが 32px 以上', r.diceRect >= 32, `${r.diceRect}px`);
+    } else {
+      check(label, '「2 人とも負け」の文がある', (r.outcome ?? '').includes('Both players scored less than the AI'), `文 ${JSON.stringify(r.outcome)}`);
+    }
+    if (fixture === '2p-explore-ai') {
+      check(label, 'AI の手番の強調が AI の領域だけに付く', r.active && r.humanActive === 0, `AI ${r.active}、人 ${r.humanActive}`);
+      check(label, 'ステータスバーに「AI is exploring」・操作ボタンなし', r.title.includes('AI is exploring') && r.buttons === 0, `${r.title} / ボタン ${r.buttons}`);
+    }
+    check(label, 'ページのエラーが無い（AI）', errors.length === 0, errors.join(' / '));
+    await context.close();
+  }
+}
+{
+  // 通知: N40 でダイスが替わり、N42 で「2 人とも負け」の文が出る。パネルが取れないときは見出しの下に同じ数値を出す。3〜4 人には AI の部品が出ない
+  const label = '1280x800 2p-prep-ai notif';
+  const { page, context, errors } = await openPage('1280x800', '2p-prep-ai');
+  const r = await page.evaluate(async () => {
+    const game = /** @type {any} */ (window).__mjGame;
+    await game.notif_aiDiceRolled({ player_id: -1, die: 6, prep_count: 3, choice: 'draw' });
+    const text = document.getElementById('mj-ai-dice')?.textContent ?? '';
+    const aria = document.getElementById('mj-ai-dice')?.getAttribute('aria-label') ?? '';
+    await game.notif_aiTargetChosen({ player_id: -1, reason: 'none', cost: null });
+    await game.notif_aiOutcome({ ai_fame: 20, humans: [], both_lost: true });
+    return { text, aria, outcome: document.getElementById('mj-ai-outcome')?.textContent ?? '' };
+  });
+  // fixture の直前の出目は 1・準備枚数 2・Stop。通知の後は 6・3・Draw に替わる
+  check(label, 'N40 でダイスの出目と結果が替わる', r.text.includes('6') && r.text.includes('3') && r.text.includes('Draw') && !r.text.includes('Stop') && r.aria.includes('Draw'), JSON.stringify(r));
+  check(label, 'N42 で「2 人とも負け」の文が出る', r.outcome.includes('(20 Fame)'), r.outcome);
+  check(label, 'ページのエラーが無い（AI の通知）', errors.length === 0, errors.join(' / '));
+  await context.close();
+}
+for (const size of ['360x780', '1280x800']) {
+  const label = `${size} 2p-prep-ai automata=noelement`;
+  const { page, context, errors } = await openPage(size, '2p-prep-ai', { automata: 'noelement' });
+  const r = await page.evaluate(() => ({
+    inline: document.querySelectorAll('#mj-player--1 .mj-panel-ai-inline .mj-stat').length,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  check(label, 'パネルが取れないとき AI の見出しの下に数値を出す', r.inline >= 2 && r.overflow <= 0, JSON.stringify(r));
+  check(label, 'ページのエラーが無い（代わりの形）', errors.length === 0, errors.join(' / '));
+  await context.close();
+}
+{
+  const label = '1280x800 4p-explore（AI なし）';
+  const { page, context } = await openPage('1280x800', '4p-explore');
+  const n = await page.evaluate(() => document.querySelectorAll('.mj-ai-badge, .mj-ai-dice, .mj-ai-outcome, #mj-player--1').length);
+  check(label, '3〜4 人には AI の部品が出ない', n === 0, `${n} 個`);
+  await context.close();
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 const OLD_TERMS = /Unknown Region|When Drawn|When Acquired|Exploration (Power|power|Cost|cost|output|Output|pile|field|turn|order)|from the game|Prepared cards|(?<!Voyage |Ward )\bCharm\b|\b[Ee]xclude|\b[Aa]cquir(e|es|ed)\b|[Ss]ideways|prep area|explore output|draw pile/;

@@ -198,3 +198,18 @@ html[data-theme="dark"] .pv-panel {
 .mobile_version .pv-panel {
     margin-bottom: 0;
 }
+
+.pv-avatar {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background-color: #888;
+    vertical-align: middle;
+}
+
+.pv-score {
+    float: right;
+    font-weight: normal;
+}
