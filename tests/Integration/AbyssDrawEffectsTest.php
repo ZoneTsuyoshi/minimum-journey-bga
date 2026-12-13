@@ -68,6 +68,7 @@ final class AbyssDrawEffectsTest extends DatabaseTestCase
         $game->frameworkSetup($players, $options);
         $this->db->execute('DELETE FROM `card`');
         $game->globalValues->setAbyss(true);
+        $game->stats->init(false, true); // setupNewGame は abyss が false のまま（I-46b まで）。ABYSS の統計をここで初期化する
         $game->globalValues->setRoundNo(2);
         $game->globalValues->setPhase(GlobalValues::PHASE_PREP);
         $this->adopt($game);

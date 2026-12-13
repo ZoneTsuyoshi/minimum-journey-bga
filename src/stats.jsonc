@@ -1,6 +1,6 @@
 {
     // MINIMUM JOURNEY の統計（docs/specs/007-data-model.md §12。ID は作者了承済みで、公開後は変更しない）
-    // テーブル統計 10〜19、プレイヤー統計 20〜39
+    // テーブル統計 10〜19、プレイヤー統計 20〜40
     "table": {
         "rounds_played": { "id": 10, "name": "Number of rounds", "type": "int" },
         "prep_steps": { "id": 11, "name": "Number of Draw/Stop choices", "type": "int" },
@@ -33,11 +33,15 @@
         "deck_solar_system": { "id": 34, "name": "Cards with Solar System", "type": "int" },
         "deck_milky_way": { "id": 35, "name": "Cards with Milky Way", "type": "int" },
         "deck_virgo": { "id": 36, "name": "Cards with Virgo Cluster", "type": "int" },
-        "deck_laniakea": { "id": 37, "name": "Cards with Laniakea", "type": "int" }
+        "deck_laniakea": { "id": 37, "name": "Cards with Laniakea", "type": "int" },
+        // 変種でだけ初期化・記録する（docs/specs/021-abyss-engine.md §13-4）。38: ABYSS、39: コスト 10、40: 5〜6 人
+        "cards_docked": { "id": 38, "name": "Cards docked", "type": "int" },
+        "deck_abyss": { "id": 39, "name": "Cards with Abyss", "type": "int" },
+        "strong_amulet_rounds": { "id": 40, "name": "Rounds holding the Strong Amulet", "type": "int" }
     },
 
     // end_reason の表示名（値 0 は終了条件が成立しなかった場合）
     "value_labels": {
-        "14": ["-", "Unknown was gained", "The Cost 8 supply pile ran out"]
+        "14": ["-", "Unknown was gained", "The Cost 8 supply pile ran out", "The Cost 10 supply pile ran out"]
     }
 }

@@ -59,6 +59,8 @@ final class AbyssReturnAmuletTest extends DatabaseTestCase
         $game->frameworkSetup([self::A => ['player_name' => 'A'], self::B => ['player_name' => 'B']], $options);
         $this->db->execute('DELETE FROM `card`');
         $game->globalValues->setAbyss($abyss);
+        // setupNewGame は abyss が false のまま（I-46b まで）。ABYSS の統計と、（強）のお守りの統計（5〜6 人のゲームだけ。I-47）をここで初期化する
+        $game->stats->init(false, $abyss, false, $abyss);
         $game->globalValues->setRoundNo(2);
         $this->adopt($game);
     }

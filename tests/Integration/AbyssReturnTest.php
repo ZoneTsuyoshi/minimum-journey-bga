@@ -59,6 +59,7 @@ final class AbyssReturnTest extends DatabaseTestCase
         $game->frameworkSetup([self::A => ['player_name' => 'A'], self::B => ['player_name' => 'B']], $options);
         $this->db->execute('DELETE FROM `card`');
         $game->globalValues->setAbyss($abyss);
+        $game->stats->init(false, $abyss); // setupNewGame は abyss が false のまま（I-46b まで）。ABYSS の統計をここで初期化する
         $game->globalValues->setRoundNo(2);
         $this->adopt($game);
     }

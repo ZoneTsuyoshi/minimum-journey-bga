@@ -134,7 +134,12 @@ class Game extends \Bga\GameFramework\Table
      */
     public function mjSendNotifications(array $notifications): void
     {
-        $this->stats->recordNotifications($notifications, $this->globalValues->roundNo());
+        $this->stats->recordNotifications(
+            $notifications,
+            $this->globalValues->roundNo(),
+            $this->globalValues->isAbyss(),
+            $this->globalValues->farthestCost() >= 10,
+        );
         foreach ($notifications as $n) {
             if ($n->to === null) {
                 $this->bga->notify->all($n->name, $n->message, $n->args);
@@ -518,7 +523,12 @@ class Game extends \Bga\GameFramework\Table
         );
 
         // 統計の初期化（007 §12。定義は stats.jsonc）
-        $this->stats->init(AiSeat::enabled(count($players)));
+        $this->stats->init(
+            AiSeat::enabled(count($players)),
+            $this->globalValues->isAbyss(),
+            $this->globalValues->farthestCost() >= 10,
+            count($players) >= 5,
+        );
 
         // 最初の状態は GAME 状態のラウンド開始（006 §2.1）
         return RoundStart::class;

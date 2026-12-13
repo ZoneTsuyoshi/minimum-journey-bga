@@ -447,7 +447,7 @@ final class ExplorePhase
             $notifications[] = new Notification(null, 'countersUpdate', '', ['piles' => [$deckCost => $this->cards->count(Zone::ExploreDeck, $deckCost)]]);
             // 山札を尽きさせた場合も終了条件（006 未確定事項 No.8）。ラウンドは最後まで行う
             if ($deckCost === $this->globals->farthestCost() && $this->cards->count(Zone::ExploreDeck, $deckCost) === 0) {
-                array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
+                array_push($notifications, ...$this->triggerEnd($this->globals->farthestPileReason(), 0));
             }
             $state['used_on_explore'][] = $cardId;
         } else {
@@ -619,7 +619,7 @@ final class ExplorePhase
             array_push($notifications, ...$this->triggerEnd(GlobalValues::END_UNKNOWN, $playerId));
         }
         if ($pileCost === $this->globals->farthestCost() && $this->cards->count(Zone::ExploreDeck, $pileCost) === 0) {
-            array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
+            array_push($notifications, ...$this->triggerEnd($this->globals->farthestPileReason(), 0));
         }
 
         $counters = ['players' => [$playerId => ['acquiredCount' => $this->cards->count(Zone::Acquired, $playerId)]]];

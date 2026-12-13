@@ -43,10 +43,12 @@ class ReturnAmulet extends GameState
             ? $this->game->returnAmuletPhase->advanceAmulet($this->game->mjSeatOrder())
             : $this->game->returnPhase->moveCharmStep($this->game->mjSeatOrder());
         $this->game->mjSendNotifications($result->notifications);
-        // 統計「お守りを持っていたラウンド」は（弱）のお守りの持ち主に数える（5A は 1 枚だけ。（強）の統計は 5C で足す。021 §13-4）
+        // 統計「お守りを持っていたラウンド」は（弱）のお守りの持ち主に、「（強）のお守りを持っていたラウンド」は（強）の持ち主に数える（021 §13-4）
         if ($first) {
             foreach ($this->game->cards->amuletCards() as $charm) {
-                if (!CardRepository::isStrongAmulet($charm)) {
+                if (CardRepository::isStrongAmulet($charm)) {
+                    $this->game->stats->recordStrongAmuletHolder($charm->locationArg);
+                } else {
                     $this->game->stats->recordCharmHolder($charm->locationArg);
                 }
             }

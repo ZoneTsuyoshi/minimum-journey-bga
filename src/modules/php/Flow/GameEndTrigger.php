@@ -35,9 +35,11 @@ final class GameEndTrigger
             clienttranslate('The game ends at the end of this round (${reason_label})'),
             [
                 'reason' => $reason,
-                'reason_label' => $reason === GlobalValues::END_UNKNOWN
-                    ? clienttranslate('Unknown was gained')
-                    : clienttranslate('the Cost 8 supply pile is empty'),
+                'reason_label' => match ($reason) {
+                    GlobalValues::END_UNKNOWN => clienttranslate('Unknown was gained'),
+                    GlobalValues::END_FARTHEST_PILE_10 => clienttranslate('the Cost 10 supply pile is empty'),
+                    default => clienttranslate('the Cost 8 supply pile is empty'),
+                },
                 'player_id' => $playerId,
                 'player_name' => $playerId === 0 ? '' : $playerName($playerId),
                 'i18n' => ['reason_label'],

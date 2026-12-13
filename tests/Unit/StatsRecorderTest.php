@@ -206,4 +206,66 @@ final class StatsRecorderTest extends TestCase
         $this->recorder->recordNotifications([self::n('gameEndTriggered', ['reason' => 'unknown', 'player_id' => -1])], 3);
         self::assertSame(StatsRecorder::END_REASON_UNKNOWN, $this->store->table['end_reason']);
     }
+
+    public function testCost10EndReasonIsRecordedAsValue3(): void
+    {
+        $this->recorder->recordNotifications([self::n('gameEndTriggered', ['reason' => 'pile10'])], 3);
+        self::assertSame(3, $this->store->table['end_reason']);
+        self::assertSame(StatsRecorder::END_REASON_PILE10, $this->store->table['end_reason']);
+    }
+
+    public function testVariantStatsAreInitializedOnlyForTheirVariant(): void
+    {
+        $standard = new ArrayStatStore();
+        (new StatsRecorder($standard))->init();
+        foreach (['cards_docked', 'deck_abyss', 'strong_amulet_rounds'] as $name) {
+            self::assertArrayNotHasKey($name, $standard->player, $name);
+        }
+        $abyss = new ArrayStatStore();
+        (new StatsRecorder($abyss))->init(false, true);
+        self::assertArrayHasKey('cards_docked', $abyss->player);
+        self::assertArrayNotHasKey('deck_abyss', $abyss->player);
+        self::assertArrayNotHasKey('strong_amulet_rounds', $abyss->player);
+        $all = new ArrayStatStore();
+        (new StatsRecorder($all))->init(false, true, true, true);
+        foreach (['cards_docked', 'deck_abyss', 'strong_amulet_rounds'] as $name) {
+            self::assertArrayHasKey($name, $all->player, $name);
+        }
+    }
+
+    public function testDockedCardsAreCountedExceptMovesWithinTheDock(): void
+    {
+        $this->recorder->recordNotifications([
+            self::n('cardDocked', ['player_id' => 1, 'from' => 'rig', 'cards' => [['id' => 1], ['id' => 2]]]),
+            self::n('cardDocked', ['player_id' => 1, 'from' => 'deckTop', 'cards' => [['id' => 3]]]),
+            self::n('cardDocked', ['player_id' => 1, 'from' => 'dock', 'cards' => [['id' => 4]]]),
+        ], 3, true);
+        self::assertSame(3, $this->store->player['cards_docked'][1]);
+    }
+
+    public function testDeckAbyssIsWrittenFromTheFinalScore(): void
+    {
+        $this->recorder->recordNotifications([self::n('finalScore', [
+            'player_id' => 1, 'deck_size' => 20, 'earth' => 0,
+            'symbols' => ['laniakea' => 0, 'virgo' => 0, 'milkyWay' => 0, 'solar' => 0, 'abyss' => 4],
+        ])], 9, true, true);
+        self::assertSame(4, $this->store->player['deck_abyss'][1]);
+    }
+
+    public function testVariantStatsAreNotRecordedOutsideTheirVariant(): void
+    {
+        $this->recorder->recordNotifications([
+            self::n('cardDocked', ['player_id' => 1, 'from' => 'rig', 'cards' => [['id' => 1]]]),
+            self::n('finalScore', ['player_id' => 1, 'deck_size' => 9, 'earth' => 0, 'symbols' => ['solar' => 1, 'abyss' => 2]]),
+        ], 3);
+        self::assertArrayNotHasKey('cards_docked', $this->store->player);
+        self::assertArrayNotHasKey('deck_abyss', $this->store->player);
+    }
+
+    public function testStrongAmuletRounds(): void
+    {
+        $this->recorder->recordStrongAmuletHolder(2);
+        $this->recorder->recordStrongAmuletHolder(2);
+        self::assertSame(2, $this->store->player['strong_amulet_rounds'][2]);
+    }
 }

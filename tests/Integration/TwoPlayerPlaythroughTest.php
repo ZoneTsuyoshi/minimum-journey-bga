@@ -53,6 +53,9 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
     /** @var list<string> */
     private static array $digests = [];
 
+    /** @var list<string> `player_score_aux` を除いたハッシュ（同点処理の符号化を直した前後で、ほかが変わらないことの確かめ。I-46a） */
+    private static array $digestsNoAux = [];
+
     private int $rounds = 0;
 
     protected function setUp(): void
@@ -62,6 +65,7 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         self::$stateEntries = [];
         self::$actions = [];
         self::$digests = [];
+        self::$digestsNoAux = [];
     }
 
     protected function tearDown(): void
@@ -131,6 +135,7 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
             fwrite(STDERR, '[unreached states] ' . implode(',', $unreached) . "\n");
             fwrite(STDERR, '[actions] ' . json_encode(self::$actions) . "\n");
             fwrite(STDERR, '[digest] ' . md5(implode(',', self::$digests)) . "\n");
+            fwrite(STDERR, '[digest-no-aux] ' . md5(implode(',', self::$digestsNoAux)) . "\n");
         }
     }
 
@@ -145,6 +150,7 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         self::assertSame(0, self::$totals['ai_rolls'] ?? 0);
         if (getenv('MJ_PLAYTHROUGH_REPORT') !== false) {
             fwrite(STDERR, '[digest 3-4 players] ' . md5(implode(',', self::$digests)) . "\n");
+            fwrite(STDERR, '[digest-no-aux 3-4 players] ' . md5(implode(',', self::$digestsNoAux)) . "\n");
         }
     }
 
@@ -272,15 +278,19 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
 
         $this->rounds = $machine->entryCounts['RoundStart'] ?? 0;
         // 挙動が変わっていないことの確かめ用: 全通知と最後のカード・プレイヤーの表を、ゲームごとにハッシュして連ねる
-        self::$digests[] = md5(
-            json_encode($game->bga->notify->log, JSON_THROW_ON_ERROR)
-            . json_encode($this->db->rows('SELECT * FROM `card` ORDER BY `card_id`'), JSON_THROW_ON_ERROR)
-            // 席ごとの値は player の追加列から seat_values に移した（I-41b）。ハッシュは同じ入力（player の列に 4 つの値を続けた行）から作る
-            . json_encode($this->db->rows(
-                'SELECT p.*, s.`prep_finished`, s.`prep_choice`, s.`is_halved`, s.`explore_output` '
-                . 'FROM `player` p JOIN `seat_values` s ON s.`player_id` = p.`player_id` ORDER BY p.`player_id`',
-            ), JSON_THROW_ON_ERROR),
+        $notifyJson = json_encode($game->bga->notify->log, JSON_THROW_ON_ERROR);
+        $cardsJson = json_encode($this->db->rows('SELECT * FROM `card` ORDER BY `card_id`'), JSON_THROW_ON_ERROR);
+        // 席ごとの値は player の追加列から seat_values に移した（I-41b）。ハッシュは同じ入力（player の列に 4 つの値を続けた行）から作る
+        $playerRows = $this->db->rows(
+            'SELECT p.*, s.`prep_finished`, s.`prep_choice`, s.`is_halved`, s.`explore_output` '
+            . 'FROM `player` p JOIN `seat_values` s ON s.`player_id` = p.`player_id` ORDER BY p.`player_id`',
         );
+        self::$digests[] = md5($notifyJson . $cardsJson . json_encode($playerRows, JSON_THROW_ON_ERROR));
+        $withoutAux = array_map(static function (array $row): array {
+            unset($row['player_score_aux']);
+            return $row;
+        }, $playerRows);
+        self::$digestsNoAux[] = md5($notifyJson . $cardsJson . json_encode($withoutAux, JSON_THROW_ON_ERROR));
         foreach ($checker->counters as $key => $n) {
             self::$totals[$key] = (self::$totals[$key] ?? 0) + $n;
         }
