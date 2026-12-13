@@ -18,7 +18,8 @@ final class Schema
         $db->execute(
             'CREATE TABLE `player` ('
             . '`player_id` INT UNSIGNED NOT NULL, `player_no` INT NOT NULL DEFAULT 0, '
-            . '`player_name` VARCHAR(100) NOT NULL DEFAULT \'\', PRIMARY KEY (`player_id`)'
+            . '`player_name` VARCHAR(100) NOT NULL DEFAULT \'\', `player_color` VARCHAR(6) NOT NULL DEFAULT \'\', '
+            . '`player_score` INT NOT NULL DEFAULT 0, `player_score_aux` INT NOT NULL DEFAULT 0, PRIMARY KEY (`player_id`)'
             . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
         );
         foreach (self::statements(dirname(__DIR__, 2) . '/src/dbmodel.sql') as $sql) {
