@@ -48,6 +48,17 @@ UI を変える PR の前に読む文書です。原則と手順の要約で、�
 - AI の探査手番（状態 70）は、強調（枠）を AI の領域に付け、ステータスバーは「AI is exploring」。操作は出さない。
 - 結果: 2 人とも AI に負けのときだけ、結果の段の先頭に文で出す（再読み込みでも出る）。AI のデッキの券面は人と同じ形。
 
+## 3b. 整備場（ABYSS。022 §4）
+
+参照: [022 §4](../specs/022-abyss-ui.md)。
+
+- 整備場は、各プレイヤーの領域の中・準備場の下の小さな並び（`mj-dock`。カード幅 `max(32px, 0.45c)`）。見出し（「Dock」＋枚数。横向きがあるときは「N sideways」の文字）の下に、整備した順に左から折り返して並べる。新しい箱・パネルを作らない。
+- 0 枚のときは見出しも含めて隠して場所を取らない。ABYSS を使わない卓には、要素（`mj-dock-wrap`・一覧・帰還整備のマーク）を DOM にも作らない。
+- 見える枚数は 6 枚まで。7 枚以上は左から 5 枚と「+N」の札（カードと同じ大きさ。32 px 以上のボタン）にして、押すと整備場の一覧（山札・除外場の一覧と同じ部品。整備した順・向きの文字つき）を開く。スクロールを新しく作らない。整備場から選ぶ状態では `setDockExpanded(true)` で全部並べ、終わったら畳み直す。
+- 向きは、回転だけに頼らず、斜線（`mj-sideways-mark`）と文字（`aria-label`・拡大表示の状態の行「In your dock · Sideways: …」）で示す。整備場の Sideways / Upright は、準備失敗の Bust とは別の状態（必ず「dock」を前置する）。
+- 整備場のカードに数字のチップは付けない。帰還整備の印を持つ準備場の表向きのカードに、小さな帰還整備のマーク（`mj-return-dock`。押せない飾り。準備失敗で横向きのカードには出さない）を重ねる。
+- 通知（`cardDocked`・`dockTurned`・`dockMoved`・`cardLeftVoid`・`cardsRemoved` の `from: 'dock'`・`cardsGatheredToDecks` の `fromDock`）の受け口は、整備場の真実（`dockEntries`）を先に更新し、animation を `await` してから `renderDock` で整合させる。向きの変更は `updateCardInformations`（クラスの切り替え）だけで、同じ stock の再配置を起こさない。
+
 ## 4. 画像・スプライト
 
 参照: [019 §2・§3](../specs/019-revised-card-faces-ui.md)。

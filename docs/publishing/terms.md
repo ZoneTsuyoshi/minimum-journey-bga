@@ -68,6 +68,8 @@
 | ダイス・出目 | ダイス・出目 | die・roll（rolls） | 案 | AI のダイスの表示（出目は数字）。ログは `${player_name} rolls ${die} (${prep_count} cards in rig): ${choice_label}` | ログ、ダイスの aria-label・ツールチップ |
 | 2 人とも AI に負け | 両者が AI に負け | Both players scored less than the AI | 案 | 結果の段の見出しとログ（`${ai_fame} Fame` を添える） | 結果、ログ |
 | 整備場・整備 | 整備場・整備 | dock（名詞・動詞） | 決定 | そのまま（ABYSS のカードの効果文に出る。画面の文言は I-64 から） | カードの効果文 |
+| 整備場の見出し・向き | 整備場・縦向き・横向き | Dock・Upright・Sideways | 案 | 見出し `Dock`＋枚数、`N sideways`。状態の行は `In your dock · Sideways: not shuffled into your deck this Return phase`／`In your dock · Upright: will be shuffled into your deck at the next Return phase`（他人の整備場は `In the dock of ${name} · …`。翻訳の文字列にアポストロフィを入れない）。準備失敗の Bust とは別の状態で、必ず「dock」を前置する。古い用語の検査（`check-board.mjs`）は、この形の Sideways / Upright だけを許す | 整備場・一覧・拡大表示・aria-label |
+| 整備場の一覧 | — | `Dock of ${name}`・`In the order they were docked, from the left.`・`Show all ${count} cards in the dock`・`Docked effects work while the cards are here.` | 案 | 「+N」の札から開く一覧と、見出しのツールチップ | 整備場 |
 | 帰還整備 | 帰還整備 | Return Dock | 決定 | そのまま。凡例・状態の行（`Return Dock: moves to your dock at the start of the Return phase`。案） | 拡大表示の下の欄 |
 | 帰還時 | 帰還時 | On Return | 決定 | そのまま | 拡大表示の凡例 |
 | 整備時 | 整備時 | On Dock | 決定 | そのまま | 同上 |

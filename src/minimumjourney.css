@@ -1390,6 +1390,148 @@ body::before {
         radial-gradient(circle at 64% 42%, #fff 0 9%, transparent 10%);
 }
 
+/*
+ * 整備場（ABYSS。022 §4）。領域の中・準備場の下に、小さなカード（幅 max(32px, 0.45c)）を整備した順に左から折り返して並べる。
+ * 0 枚のときは見出しも含めて場所を取らない（hidden）。ABYSS を使わない卓には、要素そのものを作らない。
+ * カードの大きさは、裏向きの山・除外場と同じく、その要素の中だけで --mj-w と --mj-h の両方を定義し直して小さくする。
+ */
+.mj-dock-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    margin-top: 10px;
+}
+
+.mj-dock-wrap[hidden] {
+    display: none;
+}
+
+.mj-dock-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    align-items: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.mj-dock-note {
+    font-weight: normal;
+}
+
+.mj-dock-note[hidden] {
+    display: none;
+}
+
+.mj-dock {
+    --mj-w: max(32px, calc(var(--mj-cw) * 0.45));
+    --mj-h: calc(var(--mj-w) * 419 / 300);
+}
+
+/* 左詰め・折り返し・間隔 4px（押し間違いを避ける）。bga-cards の中央寄せと間隔に、詳細度で勝つ */
+.mj-scope .mj-dock.line-stock,
+.mj-scope .mj-dock.line-stock[data-center] {
+    gap: 4px;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* 横向き（整備場）: 90 度回すので、左右に (高さ − 幅) / 2 ずつはみ出す。そのぶん余白を取り、上下は見た目の高さ（幅）に詰めて、折り返しの行が崩れないようにする */
+.mj-dock .mj-sideways,
+.mj-dock-item .mj-sideways {
+    margin-inline: calc((var(--mj-h) - var(--mj-w)) / 2);
+    margin-block: calc((var(--mj-w) - var(--mj-h)) / 2);
+}
+
+/* 小さいカードの斜線は細く */
+.mj-dock .mj-sideways-mark {
+    background: repeating-linear-gradient(
+        135deg,
+        rgb(0 0 0 / 0%) 0 4px,
+        rgb(0 0 0 / 40%) 4px 6px
+    );
+}
+
+/* 回転は bga-cards の transition。向きが変わる時間を 0.3 秒にする（ガイドライン D.3。Game.js の DOCK_TURN_MS） */
+
+/* stylelint-disable-next-line selector-class-pattern -- bga-cards のクラス名 */
+.mj-dock .mj-card > .bga-cards_card-sides {
+    transition: rotate 0.3s, transform 0.3s;
+}
+
+/* 畳んだときの「+N」の札: カードと同じ大きさ（32 px 以上。押すと整備場の一覧を開く） */
+.mj-dock-more {
+    box-sizing: border-box;
+    flex: none;
+    width: var(--mj-w);
+    height: var(--mj-h);
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 2px dashed var(--mj-slot-border);
+    border-radius: 6px;
+    background: var(--mj-slot-bg);
+    color: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.mj-dock-more:hover,
+.mj-dock-more:focus-visible {
+    outline: 2px solid var(--mj-accent);
+}
+
+/* 整備場の一覧: 山札・除外場の一覧と同じ部品。スクロールは一覧の 1 つだけ。向きは文字でも添える */
+.mj-dock-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.mj-dock-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    min-width: var(--mj-h);
+}
+
+.mj-dock-item-state {
+    font-size: 12px;
+    text-align: center;
+}
+
+/* 帰還整備のマーク（準備場の表向きのカードの左下。画像の緑のバッジは盤面では読めない。022 §4-7）。押せない飾り */
+.mj-return-dock {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    z-index: 5;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #c9ced8;
+    border-radius: 50%;
+    background: #272c38;
+    pointer-events: none;
+}
+
+.mj-return-dock > .mj-ti {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    vertical-align: 0;
+}
+
 /* ---- ダークモード（最後に置く）。拡大表示と山札一覧のオーバーレイだけテーマに従う ---- */
 html[data-theme="dark"] .mj-zoom,
 html[data-theme="dark"] .mj-pile-modal {
