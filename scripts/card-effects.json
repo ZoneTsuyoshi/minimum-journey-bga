@@ -790,6 +790,10 @@
         "params": {
           "n": 1,
           "mode": "DOCK_OR_RETURN"
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectAssign"
         }
       }
     ],
@@ -810,6 +814,10 @@
           "then": {
             "shuffleDeck": true
           }
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
         }
       }
     ],
@@ -868,6 +876,10 @@
           "max_cost": 6,
           "count": 1,
           "from": "row_or_pile_top"
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
         }
       }
     ],
@@ -941,6 +953,10 @@
           "max_cost": 4,
           "count": 1,
           "from": "row_or_pile_top"
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
         }
       }
     ],
@@ -952,6 +968,10 @@
         "params": {
           "n": 1,
           "mode": "BANISH_OR_RETURN"
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectAssign"
         }
       }
     ],
@@ -1037,6 +1057,10 @@
           "then": {
             "shuffleDeck": true
           }
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
         }
       }
     ],

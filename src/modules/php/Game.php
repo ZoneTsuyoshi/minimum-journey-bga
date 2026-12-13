@@ -35,6 +35,7 @@ use Bga\Games\MinimumJourney\Flow\AiOutcome;
 use Bga\Games\MinimumJourney\Flow\DrawPileView;
 use Bga\Games\MinimumJourney\Flow\DrawResolver;
 use Bga\Games\MinimumJourney\Flow\DrawRuleViolation;
+use Bga\Games\MinimumJourney\Flow\EffectRuleViolation;
 use Bga\Games\MinimumJourney\Flow\ExploreOutputCalculator;
 use Bga\Games\MinimumJourney\Flow\ExplorePhase;
 use Bga\Games\MinimumJourney\Flow\FameTotals;
@@ -204,6 +205,20 @@ class Game extends \Bga\GameFramework\Table
         $message = match ($violation->reason) {
             DrawRuleViolation::INVALID_TARGET => $this->_('You cannot choose that'),
             DrawRuleViolation::ALREADY_DECIDED => $this->_('You have already decided'),
+            default => $this->_('You cannot choose now'),
+        };
+        return new UserException($message);
+    }
+
+    /**
+     * 効果の選択（状態 27）の規則違反を、翻訳つきのユーザー向けエラーにする。
+     */
+    public function mjEffectError(EffectRuleViolation $violation): UserException
+    {
+        $message = match ($violation->reason) {
+            EffectRuleViolation::NOT_A_TARGET => $this->_('You cannot choose that'),
+            EffectRuleViolation::BAD_COUNT => $this->_('You chose the wrong number of cards'),
+            EffectRuleViolation::BAD_DEST => $this->_('You cannot send a card there'),
             default => $this->_('You cannot choose now'),
         };
         return new UserException($message);

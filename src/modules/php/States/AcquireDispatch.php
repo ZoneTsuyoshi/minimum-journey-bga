@@ -7,6 +7,7 @@ namespace Bga\Games\MinimumJourney\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
+use Bga\Games\MinimumJourney\Flow\EffectRunner;
 use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
@@ -14,6 +15,7 @@ use Bga\Games\MinimumJourney\Game;
  * 獲得時効果の振り分け（006 §2.4、008 §5.3）。
  * 獲得そのもの（獲得エリアへの移動と終了フラグ）は ExplorePhase::explore が済ませ、解決待ちの列に積んである。
  * 先頭から 1 枚ずつ解決し、選択が要る効果（004・034・055）は 45・46・47 へ出て、終わったらここへ戻る。
+ * ABYSS の効果（除外時・整備時など。021 §6-6）の選択は 27 EffectChoice（遷移 effect）へ出て、終わったらここへ戻る（戻り先は effect_resume に保存する）。
  * 全て解決し終えたら、探査フェイズでは追加探査（012）の判定を経て 48 へ。準備フェイズ（036 の入れ替え）では 30 へ戻る。
  */
 class AcquireDispatch extends GameState
@@ -29,6 +31,7 @@ class AcquireDispatch extends GameState
                 'exclude' => StateId::ACQUIRE_EXCLUDE_CHOICE,
                 'freeAcquire' => StateId::FREE_ACQUIRE_CHOICE,
                 'blackHole' => StateId::DECK_EXCLUDE_CHOICE,
+                'effect' => StateId::EFFECT_CHOICE,
                 'additional' => StateId::EXPLORE_CHOOSE,
                 'done' => StateId::EXPLORE_TURN_END,
                 'resume' => StateId::DRAW_RESOLVE,
@@ -40,6 +43,11 @@ class AcquireDispatch extends GameState
     {
         $result = $this->game->explorePhase->acquirePhase()->next();
         $this->game->mjSendNotifications($result->notifications);
+        if ($result->transition === EffectRunner::WAIT) {
+            // 状態 27 は多重アクティブ（選ぶ人は 27 が決める。AI は人の選択の状態に入らない）。戻り先はここ
+            $this->game->explorePhase->acquirePhase()->effectRunner()->setResumeState(StateId::ACQUIRE_DISPATCH);
+            return EffectRunner::WAIT;
+        }
         if ($result->transition !== 'finished') {
             $this->game->mjChangeActivePlayer((int) $result->playerId);
             return (string) $result->transition;

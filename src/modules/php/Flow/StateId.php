@@ -19,6 +19,9 @@ final class StateId
     public const PREP_CHOICE_LATE = 23;
     public const PREP_REVEAL = 24;
 
+    /** 汎用の効果の選択（多重アクティブ。ABYSS の効果の選択。021 §6-6・§13-1。I-43b） */
+    public const EFFECT_CHOICE = 27;
+
     public const DRAW_RESOLVE = 30;
     public const RETURN_POD_DECISION = 31;
     public const COPY_SOURCE_CHOICE = 32;

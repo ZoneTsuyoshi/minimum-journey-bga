@@ -26,7 +26,7 @@ use Bga\GameFramework\Table;
  * 本物との違い（把握している範囲）:
  * - 遷移は本物では setPlayerNonMultiactive の中で入れ子に起きる。ここでは、メソッドが戻ってから行う（呼ぶ側はそのあと何もしない作りなので同じ）。
  * - setPlayersMultiactive に空の配列を渡すと、その場で nextState へ遷移する（本物の動きは記憶による。公式ドキュメントでは確かめられていない）。
- * - 離脱（zombie）、タイマー、undo、private state は扱わない。
+ * - 離脱は zombie() で 1 人ずつ呼べる（タイマーは扱わない）。undo、private state は扱わない。
  */
 final class StateMachine
 {
@@ -207,6 +207,27 @@ final class StateMachine
         }
         Environment::$currentPlayerId = $playerId;
         $next = $this->invoke($state, $ref, $args);
+        if ($next !== null) {
+            $this->go($next);
+        }
+    }
+
+    /**
+     * 離脱したプレイヤーの zombie を呼ぶ（待っている人（アクティブな人）に対してだけ。本物はタイマー切れ・離脱のときに呼ぶ）。
+     */
+    public function zombie(int $playerId): void
+    {
+        $state = $this->current();
+        $waiting = match ($state->frameworkType()) {
+            StateType::ACTIVE_PLAYER => $this->activePlayerId === $playerId,
+            StateType::MULTIPLE_ACTIVE_PLAYER => in_array($playerId, $this->activePlayers, true),
+            StateType::GAME => false,
+        };
+        if (!$waiting) {
+            throw new \LogicException("zombie($playerId) was called for a player who is not waiting in " . $state::class);
+        }
+        Environment::$currentPlayerId = $playerId;
+        $next = $this->invoke($state, new \ReflectionMethod($state, 'zombie'), ['playerId' => $playerId]);
         if ($next !== null) {
             $this->go($next);
         }

@@ -360,6 +360,18 @@ I-43 は 2 つに分けた。**I-43a は状態クラスより下の層（`Flow/`
 - AI（§11-2）: `AiEffectPolicy` に `topAssignment`（上に戻す）・`deckPick`（山札の上から最初の候補）・`disposeCount`（0。§17 の `count()` にあたる）・`dockTarget`（整備した順が最小）を足した。AI の要求は選択待ちにせず、その場で解決する。
 - ゾンビ: 何も選ばない・動かさない・しない（A105 のように山札を見た効果は、シャッフルだけする）。
 
+#### 6-6c. 実装（I-43b）で決まったこと
+
+- **状態 27 `EffectChoice`**（多重アクティブ）。入るとき、`EffectRunner::waitingPlayers()` の人（AI は含まない）をアクティブにする。全員が答えたら、呼び出し元へ戻る。
+- **`getArgs`**: 全員に渡すのは `pending: [{playerId, sourceCardId, sourceCardNo}]`（誰が・どのカードの効果で選んでいるか）だけ。要求の中身（候補・山札の中身）は、本人の `_private[playerId]` にだけ渡す（形は §16 の状態 27 の行。`type`・`source`・`candidates`・`min`・`max`・`dests`・`items`・`optional`・`prompt`）。
+- **アクション**（アクティブな人だけ）: `actEffectPick(?array $cardIds)`、`actEffectAssign(array $cardIds, array $destIndexes)`（`cardIds[i]` の行き先が、要求の `dests` の `destIndexes[i]` 番目。0 始まり。全部の候補に必要）、`actEffectOrder(array $order)`、`actEffectConfirm(bool $yes)`。要求の種類と合わないアクション、候補にないカード・枚数・行き先の違反は、翻訳つきのエラーになる。`assign` の行き先を番号で受けるのは、文字列の配列の引数の受け方を公式のページで確かめられなかったため【未確認】。
+- `effectChoiceRecorded`（§13-3）は送らない（要求は `effect_request` から再計算できる。5A の状態 31・35 も確認の通知を送らない）。回答で起きた通知だけを送る。
+- **戻り先**: 呼び出し元が、状態 27 に出る前に `EffectRunner::setResumeState(自分の状態 ID)` を書く。27 は、表 `EffectChoice::RESUME_TRANSITIONS`（状態 ID → 遷移名）から戻る。いまの呼び出し元は 44 `AcquireDispatch`（遷移 `effect` → 27、戻りは `toAcquireDispatch`）だけ。**呼び出し元を足す手順**（I-44a の 30、I-45 の 54・55・52）: (1) 呼び出し元の `transitions` に `'effect' => StateId::EFFECT_CHOICE` を足す。(2) `drain()` が `effect` を返したら、`setResumeState` を書いて `'effect'` を返す。(3) `RESUME_TRANSITIONS` に 1 行足す。(4) 戻ってきたら `drain()` を続ける。
+- 同じ人に続きの要求が出たときは、その人をアクティブのままにする（画面に新しい引数が届くかは Studio で未確認。続きの要求を出すカードは、いまの 6 枚にはない）。
+- ゾンビ: その人に要求がある間、`EffectRunner::zombie()` を繰り返す。
+- 6 枚の `choice`: A104・A115 は `actEffectAssign`、A105・A122・A109・A114 は `actEffectPick`（どれも状態 27）。
+- **後のタスクで直すこと**: (a) `EffectRequests::validate` は `optional` を見ていない（任意の効果で 0 枚を返すと枚数の違反になる）。任意の効果を入れるタスク（I-44）で、任意なら最小を 0 にする。(b) `drain()` は 1 人の要求で止まる。複数の人が同時に要求を持つ形（ドロー時の優先度 2 など）は、I-44a で決める。(c) `prompt` は文言のキー。画面（022 の I-67）が、キーから文を作る。
+
 #### 6-7. 帰還フェイズ（ABYSS を入れるとき）
 
 016 §3-7 の手順を、状態に落とす（この節の「順」は下の表の番号。お守りの後の優先度 1 の帰還時を別の順にした分、016 の手順の番号とずれる）。ABYSS を入れないゲームでは、**今の遷移（48 → 50 → 52 → 53）のまま**で、新しい状態に入らない（§15-3）。
