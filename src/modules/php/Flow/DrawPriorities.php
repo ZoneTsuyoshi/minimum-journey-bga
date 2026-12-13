@@ -37,6 +37,8 @@ final class DrawPriorities
     public const HANDLER_SIMUL = 'simul';
     /** コピー元を選んで借りる（111。状態 32） */
     public const HANDLER_COPY = 'copy';
+    /** ABYSS の、カードを動かす効果を 1 つずつ解決する（A132・A134。EffectRunner。状態 44 → 27。021 §6-2） */
+    public const HANDLER_EFFECT = 'effect';
 
     private function __construct()
     {
@@ -60,12 +62,19 @@ final class DrawPriorities
                 EffectKind::ExtraPrepareFinished->value => self::HANDLER_EXTRA_PREPARE,
                 EffectKind::SwapRowWithDeckTop->value => self::HANDLER_WORMHOLE,
                 EffectKind::LockRowCard->value => self::HANDLER_LASER,
+                // ABYSS（探査場にかかわる優先度 3。A132・A134）。STANDARD に優先度 3 の山札を見る効果・整備場を動かす効果はない
+                EffectKind::DeckTopPeek->value => self::HANDLER_EFFECT,
+                EffectKind::DockMove->value => self::HANDLER_EFFECT,
             ],
             2 => [
                 EffectKind::DeckTopPeek->value => self::HANDLER_SIMUL,
                 EffectKind::ReturnAndRedraw->value => self::HANDLER_SIMUL,
                 EffectKind::DeckSearchToTop->value => self::HANDLER_SIMUL,
                 EffectKind::CopyDrawEffect->value => self::HANDLER_COPY,
+                // ABYSS（自分だけに作用する優先度 2。STANDARD と同じ同時の組に入り、実行は EffectRunner。DrawResolver::runsOnRunner が分ける）
+                EffectKind::CardDispose->value => self::HANDLER_SIMUL,
+                EffectKind::DockTurn->value => self::HANDLER_SIMUL,
+                EffectKind::DockMove->value => self::HANDLER_SIMUL,
             ],
             1 => [EffectKind::NextChoiceRestriction->value => self::HANDLER_RECORD],
         ];

@@ -109,13 +109,16 @@ final class EffectQueue
 
     /**
      * 直接動かす効果の要素（効果を持つカードの、その発動条件の index 番目の効果）。
+     * $extra は ctx に足す項目: effect_no（効果の定義を持つカード番号。観測衛星が借りた効果など、card_id のカードと違うとき）・
+     * anchor_id（「直前」などの基準になるカードの ID。付加カード・借りた効果は付け先・借りた側）・stage（効果の続き。DisposeEffects が使う）。
      *
+     * @param array<string, mixed> $extra
      * @return EffectEntry
      */
-    public static function effect(int $playerId, Card $card, Trigger $trigger, int $index): array
+    public static function effect(int $playerId, Card $card, Trigger $trigger, int $index, array $extra = []): array
     {
         $entry = self::event(self::EFFECT, $playerId, $card);
-        $entry['ctx'] = ['trigger' => $trigger->value, 'index' => $index];
+        $entry['ctx'] = [...$extra, 'trigger' => $trigger->value, 'index' => $index];
         return $entry;
     }
 }

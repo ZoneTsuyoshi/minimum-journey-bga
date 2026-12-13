@@ -58,6 +58,29 @@ final class EffectRequestsTest extends TestCase
         }
     }
 
+    public function testAnOptionalPickCanChooseZeroCardsEvenWhenItsMinimumIsOne(): void
+    {
+        // 任意の効果（「してよい」）は、使わない（0 枚）を選べる（021 §6-6c (a)）。選ぶなら最小〜最大の枚数
+        $optional = EffectRequests::build(
+            1,
+            EffectRequests::PICK,
+            self::source(),
+            Trigger::Draw,
+            0,
+            [['id' => 10, 'cardNo' => 1, 'art' => 0, 'zone' => 'deck'], ['id' => 11, 'cardNo' => 1, 'art' => 0, 'zone' => 'deck']],
+            2,
+            2,
+            ['deckTop'],
+            true,
+            'prompt',
+        );
+        self::assertSame([], EffectRequests::validate($optional, []));
+        self::assertSame([10, 11], EffectRequests::validate($optional, [10, 11]));
+        self::assertSame(EffectRuleViolation::BAD_COUNT, self::reasonOf($optional, [10]), '選ぶなら 2 枚');
+        // 任意でなければ、0 枚は最小の枚数の違反
+        self::assertSame(EffectRuleViolation::BAD_COUNT, self::reasonOf(self::request('pick', [10, 11], 2, 2), []));
+    }
+
     public function testPickAcceptsAnyUniqueSubsetOfTheCandidatesWithinTheCounts(): void
     {
         $request = self::request('pick', [10, 11, 12], 1, 2);

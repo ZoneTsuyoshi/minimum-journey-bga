@@ -10,7 +10,7 @@ declare(strict_types=1);
 //   644558fb3b4162d4599f8292bb4ad6d1e39ddfeb1d1156f80cef8dd5bf46e50e  data/en/flavor.csv
 //   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
 //   72e8fda721a8a33f481801b218e013b998b8199bdd6b31a7d856fdb71f769565  data/amulets.csv
-//   67d855342ebfb1bfa5d875ac6244e9a7fb59f817022e676ed81fc87fa185b6cc  card-effects.json
+//   329ce178ac0a3bfa7206091cf2f7c8612aca9afd29a9afa7de21a6dcfeb76b42  card-effects.json
 
 namespace Bga\Games\MinimumJourney\Material;
 

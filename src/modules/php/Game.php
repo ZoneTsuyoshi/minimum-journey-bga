@@ -99,6 +99,8 @@ class Game extends \Bga\GameFramework\Table
             $this->outputCalculator,
             fn(int $playerId): string => $this->mjPlayerName($playerId),
             fn(): array => $this->mjSeatOrder(),
+            null,
+            $this->explorePhase->acquirePhase()->effectRunner(),
         );
         $this->returnPhase = new ReturnPhase(
             $this->cards,

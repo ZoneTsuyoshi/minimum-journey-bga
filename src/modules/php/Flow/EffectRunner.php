@@ -19,6 +19,8 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  *   選択が要る効果に当たったら、要求（グローバル値 `effect_request`。人ごと）を保存して「選択待ち」（遷移名 'effect'）を返す。
  *   解決する効果は、解決を始める前に列から外す（`step` を進める）ので、要求を保存した時点で列に残っているのは、まだ始めていない効果だけ。
  *   したがって状態は列と要求だけで決まり、再読み込み・リプレイで復元できる。
+ * - beginSimultaneous(): 列を通さずに、複数の人の効果をいっぺんに始める（ドロー時の優先度 2 の同時の解決。人ごとの要求を同時に持てる。021 §6-2・§13-1）。
+ *   drain() は 1 人の要求で止まる（列は 1 つずつ解決する。優先度 3 以下の効果・整備時・除外時・獲得時）。複数の人の要求を持つのは、ここで始めたときだけ。
  * - answer(): 選択を受けて適用する（候補にないカード・枚数・行き先の違反は EffectRuleViolation）。要求が残っていなければ 'resume'
  *   （呼び出し元の状態へ戻って drain() を続ける）、残っていれば 'wait'。
  * - zombie(): 選択待ちの人がゾンビのときの動き（何も選ばない・動かさない・しない）。
@@ -57,10 +59,13 @@ final class EffectRunner
 
     /**
      * 直接動かす効果（ドロー時など、出来事ではない発動条件の効果）を列に積む。$front なら先頭（入れ子）。
+     * $ctx は EffectQueue::effect の $extra（effect_no・anchor_id。借りた効果・付加カードのとき）。
+     *
+     * @param array<string, mixed> $ctx
      */
-    public function enqueueEffect(int $playerId, Card $source, Trigger $trigger, int $index, bool $front = false): void
+    public function enqueueEffect(int $playerId, Card $source, Trigger $trigger, int $index, bool $front = false, array $ctx = []): void
     {
-        $entry = EffectQueue::effect($playerId, $source, $trigger, $index);
+        $entry = EffectQueue::effect($playerId, $source, $trigger, $index, $ctx);
         if ($front) {
             $this->queue->pushFront([$entry]);
         } else {
@@ -82,7 +87,7 @@ final class EffectRunner
         while (($entry = $this->queue->head()) !== null) {
             $card = $this->cards->get($entry['card_id']);
             [$trigger, $index] = self::locate($entry);
-            $effects = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor($trigger) ?? [];
+            $effects = CardDefinitions::get(sprintf('%03d', self::definitionNo($entry, $card)))?->effectsFor($trigger) ?? [];
             $effect = $effects[$index] ?? null;
             if ($effect === null) {
                 $this->queue->pop();
@@ -105,7 +110,7 @@ final class EffectRunner
             } else {
                 $this->queue->advanceStep();
             }
-            $step = $this->actions->begin($entry['player_id'], $card, $effect, $trigger, $index);
+            $step = $this->actions->begin($entry['player_id'], $card, $effect, $trigger, $index, $entry['ctx']);
             array_push($notifications, ...$step->notifications);
             if ($step->request !== null) {
                 $this->storeRequest($step->request);
@@ -113,6 +118,41 @@ final class EffectRunner
             }
         }
         return new ExploreStepResult(self::FINISHED, $notifications);
+    }
+
+    /**
+     * 直接動かす効果を、列を通さずに全部いっぺんに始める（ドロー時の優先度 2 の、自分だけに作用する効果の同時の解決。021 §6-2・§13-1）。
+     * 渡した順（R2 の順）に始め、選択が要る人の要求を保存する（人ごとに 1 つ。drain() と違い、複数の人が同時に要求を持てる）。
+     * 始めた効果が積んだ新しい出来事は列に残る（要求がすべて解決した後に、呼び出し元が drain() で解決する）。
+     * 要求があれば 'effect'（状態 27 へ。選ぶ人は waitingPlayers()）、なければ 'finished'。
+     *
+     * @param list<array{player_id: int, card: Card, trigger: Trigger, index: int, ctx: array<string, mixed>}> $starts
+     */
+    public function beginSimultaneous(array $starts): ExploreStepResult
+    {
+        $notifications = [];
+        foreach ($starts as $start) {
+            $card = $start['card'];
+            $defNo = (int) ($start['ctx']['effect_no'] ?? $card->cardNo);
+            $effect = CardDefinitions::get(sprintf('%03d', $defNo))?->effectsFor($start['trigger'])[$start['index']] ?? null;
+            if ($effect === null || !DisposeEffects::supports($effect)) {
+                throw new \LogicException('effect not supported: ' . $card->cardNo);
+            }
+            $step = $this->actions->begin($start['player_id'], $card, $effect, $start['trigger'], $start['index'], $start['ctx']);
+            array_push($notifications, ...$step->notifications);
+            if ($step->request !== null) {
+                $this->storeRequest($step->request);
+            }
+        }
+        return $this->hasRequests() ? $this->waiting($notifications) : new ExploreStepResult(self::FINISHED, $notifications);
+    }
+
+    /**
+     * 列にも要求にも、解決待ちが残っていないか。
+     */
+    public function isIdle(): bool
+    {
+        return $this->queue->isEmpty() && !$this->hasRequests();
     }
 
     // ---- 選択の要求と回答 ----
@@ -221,6 +261,16 @@ final class EffectRunner
     private function waiting(array $notifications): ExploreStepResult
     {
         return new ExploreStepResult(self::WAIT, $notifications, $this->waitingPlayers()[0] ?? null);
+    }
+
+    /**
+     * 効果の定義を持つカードの番号（観測衛星が借りた効果は、card_id のカードではなく、借りた元のカード。ctx の effect_no）。
+     *
+     * @param EffectEntry $entry
+     */
+    private static function definitionNo(array $entry, Card $card): int
+    {
+        return (int) ($entry['ctx']['effect_no'] ?? $card->cardNo);
     }
 
     /**

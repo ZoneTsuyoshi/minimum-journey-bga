@@ -15,8 +15,10 @@ final class ResolveCursor
     public const WAIT_WORMHOLE = 'wormhole';
     public const WAIT_LASER = 'laser';
     public const WAIT_SIMUL = 'simul';
+    /** ABYSS の効果を EffectRunner に渡して、戻ってくるのを待っている（状態 44・27 から戻ったら、列は空。021 §6-2） */
+    public const WAIT_EFFECT = 'effect';
 
-    private const WAITS = [self::WAIT_POD, self::WAIT_COPY, self::WAIT_WORMHOLE, self::WAIT_LASER, self::WAIT_SIMUL];
+    private const WAITS = [self::WAIT_POD, self::WAIT_COPY, self::WAIT_WORMHOLE, self::WAIT_LASER, self::WAIT_SIMUL, self::WAIT_EFFECT];
 
     public function __construct(
         public readonly int $p,

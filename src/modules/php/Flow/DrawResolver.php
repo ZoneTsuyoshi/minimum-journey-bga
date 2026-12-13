@@ -30,6 +30,11 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  * （'pod' 31／'copy' 32／'wormhole' 33／'laser' 34／'simul' 35）を返す。
  * 割り込み状態のアクションは、このクラスの対応するメソッドを呼んで状態 30 に戻る。
  *
+ * ABYSS の、カードを動かす効果（DisposeEffects::supports。021 §6-2・§9）は、EffectRunner（状態 27・44 の実行系）に渡して解決する。
+ * 優先度 2（自分だけに作用する効果）は STANDARD と同じ同時の組に入り、人ごとの要求を同時に出す（状態 27。遷移 effect）。優先度 3（A132・A134。探査場にかかわる）は
+ * 1 つずつ列に積み、状態 44（遷移 acquire）で解決する。整備時・除外時・獲得時の効果は、列の中で入れ子に解決してから、ここに戻る。
+ * 同じ組に STANDARD の同時の効果を持つ人がいるときは、STANDARD の同時の解決（状態 35）を先に済ませてから ABYSS を始める（自分だけの効果なので、結果は変わらない）。
+ *
  * 借りた効果（R8。146 の付加カード・111 のコピー元）は、行を足す。借りた効果の優先度が、いま解決している優先度以上なら
  * その場で（次に）解決し、小さければカーソルがそこに来たときに解決する。止める効果（R5。140・153）は、解決した時点で
  * まだ解決していない行だけを止める。あとから足された行にも、解決済みの止める効果（draw_filters）を照らす。
@@ -62,6 +67,7 @@ final class DrawResolver
         callable $playerName,
         callable $seatOrder,
         ?AiEffectPolicy $ai = null,
+        private readonly ?EffectRunner $runner = null,
     ) {
         $this->playerName = $playerName;
         $this->seatOrder = $seatOrder;
@@ -103,6 +109,13 @@ final class DrawResolver
             if ($cursor->p === 0) {
                 $cursor = $cursor->withP(DrawPriorities::ORDER[0]);
                 $this->globals->setResolveCursor($cursor);
+            }
+            if ($this->runner !== null && $cursor->wait === ResolveCursor::WAIT_EFFECT) {
+                $back = $this->takeBack();
+                if ($back !== null) {
+                    return $this->finish($back->transition, $notifications);
+                }
+                continue;
             }
             $row = $this->pendingRows($cursor->p)[0] ?? null;
             if ($row === null) {
@@ -174,6 +187,8 @@ final class DrawResolver
                 return $this->stepSimul($notifications);
             case DrawPriorities::HANDLER_COPY:
                 return $this->stepCopy($row, $cursor);
+            case DrawPriorities::HANDLER_EFFECT:
+                return $this->stepEffect($row);
             default:
                 $this->settle($row); // 表にない組み合わせは何もしない（S-2）
                 return null;
@@ -966,7 +981,12 @@ final class DrawResolver
     private function stepSimul(array &$notifications): ?DrawStep
     {
         $waiting = false;
+        $abyss = [];
         foreach ($this->simulGroup() as $entry) {
+            if (DisposeEffects::supports(DrawEffects::effectOf($entry))) {
+                $abyss[] = $entry; // ABYSS の効果は、STANDARD の同時の解決を済ませてから始める（EffectRunner）
+                continue;
+            }
             if (AiSeat::isAi($entry->player)) {
                 array_push($notifications, ...$this->resolveAiSimul($entry)); // AI のぶんは待たずに解決する
                 continue;
@@ -983,7 +1003,7 @@ final class DrawResolver
             $this->setWait(ResolveCursor::WAIT_SIMUL);
             return new DrawStep('simul', []);
         }
-        return null;
+        return $abyss === [] ? null : $this->startAbyssGroup($abyss, $notifications);
     }
 
     /**
@@ -1023,6 +1043,9 @@ final class DrawResolver
         }
         $result = [];
         foreach ($this->simulGroup() as $entry) {
+            if (DisposeEffects::supports(DrawEffects::effectOf($entry))) {
+                continue; // ABYSS の効果は状態 27（EffectRunner）で解決する
+            }
             $anchor = $this->anchorOf($entry);
             $plan = $this->effects->plan($entry, $anchor);
             if ($plan !== null && !isset($result[$entry->player])) {
@@ -1062,6 +1085,98 @@ final class DrawResolver
         }
         [$action, $payload] = $this->effects->zombieAction($request['plan']);
         return $this->simulAction($playerId, $action, $payload);
+    }
+
+    // ---- ABYSS: カードを動かす効果（EffectRunner。021 §6-2） ----
+
+    /**
+     * 優先度 2 の同時の組にいる ABYSS の効果を、まとめて始める。人ごとの要求を同時に出す（遷移 effect → 状態 27。選ぶ人は 27 が決める）。
+     * 要求がなく、整備時・除外時・獲得時の列が残ったときは、列の解決を状態 44（遷移 acquire）に渡す。どちらもなければ続ける。
+     * 組は R2 の順（お守りの持ち主から時計回り）。AI の任意の効果は始めない（見る・シャッフルもしない。No.8）。
+     * 行は始める前に解決済みにする（効果は、始めたら列と要求だけで進み、この行には戻らない）。
+     *
+     * @param list<ResolveEntry> $entries
+     * @param list<Notification> $notifications
+     */
+    private function startAbyssGroup(array $entries, array &$notifications): ?DrawStep
+    {
+        $starts = [];
+        $started = [];
+        foreach ($entries as $entry) {
+            if (isset($started[$entry->player])) {
+                continue; // 同じ人の 2 つ目以降は、1 つ目が終わった後の組で解決する（人ごとの要求は 1 つ。35 と同じ）
+            }
+            $started[$entry->player] = true;
+            $effect = DrawEffects::effectOf($entry);
+            $this->settle($entry);
+            if ($this->runner === null || (AiSeat::isAi($entry->player) && $this->ai->skipsOptional($effect))) {
+                continue;
+            }
+            $starts[] = [
+                'player_id' => $entry->player,
+                'card' => $this->cards->get((int) $entry->cardId),
+                'trigger' => Trigger::Draw,
+                'index' => 0,
+                'ctx' => $this->effectCtx($entry),
+            ];
+        }
+        if ($starts === [] || $this->runner === null) {
+            return null;
+        }
+        $result = $this->runner->beginSimultaneous($starts);
+        array_push($notifications, ...$result->notifications);
+        $this->setWait(ResolveCursor::WAIT_EFFECT);
+        if ($result->transition === EffectRunner::WAIT) {
+            $this->runner->setResumeState(StateId::DRAW_RESOLVE);
+            return new DrawStep('effect', []);
+        }
+        return $this->runner->isIdle() ? null : new DrawStep('acquire', []);
+    }
+
+    /**
+     * 優先度 3 の ABYSS の効果（A132・A134）を 1 つ、列に積んで、列の解決を状態 44（遷移 acquire）に渡す。AI の任意の効果は始めない。
+     */
+    private function stepEffect(ResolveEntry $row): ?DrawStep
+    {
+        $effect = DrawEffects::effectOf($row);
+        $this->settle($row);
+        if ($this->runner === null || (AiSeat::isAi($row->player) && $this->ai->skipsOptional($effect))) {
+            return null;
+        }
+        $this->runner->enqueueEffect($row->player, $this->cards->get((int) $row->cardId), Trigger::Draw, 0, false, $this->effectCtx($row));
+        $this->setWait(ResolveCursor::WAIT_EFFECT);
+        return new DrawStep('acquire', []);
+    }
+
+    /**
+     * 状態 44・27 から戻ってきたとき（待ち = effect）。列に残りがあれば、また渡す。なければ待ちを終えて、解決前に準備場を離れた行を外す（R9）。
+     * 渡すときは DrawStep（遷移 effect か acquire）、続けてよいときは null。
+     */
+    private function takeBack(): ?DrawStep
+    {
+        if ($this->runner === null) {
+            return null;
+        }
+        if ($this->runner->hasRequests()) {
+            $this->runner->setResumeState(StateId::DRAW_RESOLVE);
+            return new DrawStep('effect', []);
+        }
+        if (!$this->runner->isIdle()) {
+            return new DrawStep('acquire', []);
+        }
+        $this->setWait(null);
+        $this->syncReturned();
+        return null;
+    }
+
+    /**
+     * 列に積む効果の ctx。借りた効果は効果の定義を持つカード（effect_no）、付加カード・借りた効果は「直前」の基準のカード（anchor_id）を持つ。
+     *
+     * @return array<string, mixed>
+     */
+    private function effectCtx(ResolveEntry $row): array
+    {
+        return ['effect_no' => $row->effectNo(), 'anchor_id' => $this->anchorOf($row)->id];
     }
 
     // ---- 111: 観測衛星 ----
