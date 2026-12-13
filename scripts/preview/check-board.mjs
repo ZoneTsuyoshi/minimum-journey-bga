@@ -342,6 +342,7 @@ for (const size of SIZES) {
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 const OLD_TERMS = /Unknown Region|When Drawn|When Acquired|Exploration (Power|power|Cost|cost|output|Output|pile|field|turn|order)|from the game|Prepared cards|(?<!Voyage |Ward )\bCharm\b|\b[Ee]xclude|\b[Aa]cquir(e|es|ed)\b|[Ss]ideways|prep area|explore output|draw pile/;
+const LOWER_TERMS = /\b(?:fame|power|cost|output|amulet)\b/;
 const fixtureNames = (await readdir(path.join(here, 'fixtures'))).filter((name) => name.endsWith('.json') && name !== 'card-info.json').map((name) => name.replace('.json', ''));
 for (const fixture of fixtureNames) {
   const label = `1280x800 ${fixture}`;
@@ -368,6 +369,9 @@ for (const file of sourceFiles) {
   const names = file.endsWith('.jsonc') ? [...text.matchAll(/"(?:name|tmdisplay|tie_breaker_description)": "([^"]*)"/g)].map((m) => m[1]) : [];
   const old = [...strings, ...names].filter((value) => OLD_TERMS.test(value));
   check(file, 'ソースの文言に古い用語が無い', old.length === 0, old.join(' / '));
+  // 設定ファイルの表示名では、用語 Power・Cost・Fame・Output・Amulet を大文字で始める（terms.md）。コードの文言は引数名があるので見ない
+  const lower = names.map((value) => LOWER_TERMS.exec(value)?.[0]).filter((word) => word !== undefined);
+  check(file, '設定の表示名で用語が大文字で始まる', lower.length === 0, lower.join(', '));
 }
 
 await browser.close();

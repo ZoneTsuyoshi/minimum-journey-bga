@@ -7,7 +7,7 @@ BGA のゲームページと対局画面に表示される「ルール概要（R
 - <https://en.doc.boardgamearena.com/Help>（wiki のヘルプ一覧）
 - <https://en.doc.boardgamearena.com/Wiki_formatting>（wiki の書式）
 
-ルールの内容は、改訂版（段階 5A）の仕様書 [016](../specs/016-revised-rules.md)・[017](../specs/017-revised-card-data.md)・[018](../specs/018-revised-engine.md)（作者の裁定と Q&A を含む）に基づく（初版の [001](../specs/001-game-rules.md) は記録）。英語の用語は revision の `data/en/terms.csv`（rig・banish・the void・gain・Power・Cost・Fame・Output・Amulet・Unknown・bust など。「決定」を優先し、「案」は暫定）と、`src/modules/php/Material/CardTexts.php` のカード名・効果文に合わせている。ゲームオプションの表示名は `src/gameoptions.jsonc`（英語の用語の置き換え I-27 の後に、この文面のオプション名を合わせる。要確認）。
+ルールの内容は、改訂版（段階 5A）の仕様書 [016](../specs/016-revised-rules.md)・[017](../specs/017-revised-card-data.md)・[018](../specs/018-revised-engine.md)（作者の裁定と Q&A を含む）に基づく（初版の [001](../specs/001-game-rules.md) は記録）。英語の用語は、リポジトリ内の表 [terms.md](terms.md) と、その一次情報の revision の `data/en/terms.csv`（rig・banish・the void・gain・Power・Cost・Fame・Output・Amulet・Unknown・bust など。「決定」を優先し、「案」は暫定）と、`src/modules/php/Material/CardTexts.php` のカード名・効果文に合わせている。ゲームオプションの表示名は `src/gameoptions.jsonc` と一致させる。
 
 ## 載せる場所
 
