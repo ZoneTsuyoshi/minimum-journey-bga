@@ -1377,8 +1377,29 @@ const CARD_TYPE_ID = Object.freeze({
 
 const FACE_BACK = 27;
 
-/** 探査山札・列のコスト */
-const COSTS = [2, 4, 6, 8];
+/**
+ * 探査山札・列のコスト（昇順）。サーバーが返す `gamedatas.piles`・`rows` のキーから `setup` で決める（022 §5-1。R-01）。
+ * コスト 10 を使わない卓は `[2, 4, 6, 8]` のまま（STANDARD と同じ 4 段）。
+ *
+ * @type {number[]}
+ */
+let COSTS = [2, 4, 6, 8];
+
+/**
+ * `gamedatas` の `piles`・`rows` のキーから、探査コストの一覧（昇順）を作る。キーが無い（古い形）ときは STANDARD の 4 段。
+ *
+ * @param {any} gamedatas
+ * @returns {number[]}
+ */
+function exploreCostsOf(gamedatas) {
+    const keys = new Set([...Object.keys(gamedatas.piles ?? {}), ...Object.keys(gamedatas.rows ?? {})].map(int).filter((c) => c > 0));
+    return keys.size === 0 ? [2, 4, 6, 8] : [...keys].sort((a, b) => a - b);
+}
+
+/** 最も遠い探査山札のコスト（終了条件。STANDARD は 8、コスト 10 を使う卓は 10）。 */
+function farthestCost() {
+    return COSTS[COSTS.length - 1];
+}
 
 /**
  * 探査山札の選択状態の見た目を 1 つに決める（冪等）。他の状態のクラスは必ず外す。
@@ -1775,7 +1796,7 @@ function faceCell(faceIndex, tier) {
  * @returns {Record<number, number>}
  */
 function defaultRowQuota(playerCount) {
-    return { 2: playerCount >= 4 ? 4 : 3, 4: 3, 6: 2, 8: 2 };
+    return { 2: playerCount >= 4 ? 4 : 3, 4: 3, 6: 2, 8: 2, 10: 2 };
 }
 
 /**
@@ -1828,13 +1849,15 @@ const CARD_MIN_NARROW = 48;
  * @param {number} height 見えている高さ（px）
  * @param {number} players 人数
  * @param {number} slots 探査場の 1 段の最大スロット数
+ * @param {number} [costRows] 探査コストの段の数（既定 4。コスト 10 を使う卓は 5。022 §5-3）
  * @returns {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number }}
  */
-function computeLayout(width, height, players, slots) {
+function computeLayout(width, height, players, slots, costRows = 4) {
     const exploreWidth = (/** @type {number} */ c) => (1 + slots) * c + slots * SLOT_GAP + MAT_CHROME;
     const playersWidth = (/** @type {number} */ c, /** @type {number} */ k) => k * (1.5 * c + PLAYER_EXTRA) + (k - 1) * PLAYER_GAP;
-    // 探査場の高さ（未確認帯域と 4 段の 5 行）が見えている高さに収まる最大のカード幅
-    const heightLimit = Math.floor(((height - 4 * ROW_GAP - MAT_CHROME) * 300) / (5 * 419));
+    // 探査場の高さ（未確認帯域の行と探査コストの段）が見えている高さに収まる最大のカード幅
+    const lines = costRows + 1;
+    const heightLimit = Math.floor(((height - (lines - 1) * ROW_GAP - MAT_CHROME) * 300) / (lines * 419));
     const wideMax = Math.min(CARD_MAX, Math.max(CARD_MIN_WIDE, heightLimit));
     for (let c = wideMax; c >= CARD_MIN_WIDE; c--) {
         if (exploreWidth(c) + TABLE_GAP + playersWidth(c, players) <= width) {
@@ -2072,6 +2095,7 @@ export class Game {
         this.gamedatas = gamedatas;
         this.cardInfo = gamedatas.cardInfo ?? {};
         abyssEnabled = gamedatas.options?.abyss === true;
+        COSTS = exploreCostsOf(gamedatas);
         // 拡大用のシートは使うまで読み込まない（009 §3.3）。ABYSS のシートは `img/abyss/` にあって BGA が先読みしないので、dontPreload は要らない
         this.bga.images.dontPreloadImages(activeSheets('zoom', 'standard').map((s) => s.file));
         if (abyssEnabled) {
@@ -2227,13 +2251,13 @@ export class Game {
         // ページ上端からゲーム領域までの高さ（トップバー・ステータスバーなど）を引いた、見えている高さ
         const height = window.innerHeight - (area.getBoundingClientRect().top + window.scrollY);
         const slots = Math.max(1, ...COSTS.map((cost) => this.rowStocks[cost]?.getSlotsIds().length ?? this.rowQuota[cost] ?? 0));
-        let { layout, cardWidth } = computeLayout(rawWidth, height, this.playerCount, slots);
+        let { layout, cardWidth } = computeLayout(rawWidth, height, this.playerCount, slots, COSTS.length);
         // ヒステリシス: 大きい配置・大きいカード幅へ変えるのは、幅が 24px 狭くても同じ結果になるときだけ。小さい方へはすぐ変える
         const current = this.layoutKey === '' ? null : { layout: /** @type {'wide' | 'standard' | 'narrow'} */ (this.layoutKey.split('-')[0]), cardWidth: Number(this.layoutKey.split('-')[1]) };
         if (current !== null) {
             const bigger = LAYOUT_RANK[layout] > LAYOUT_RANK[current.layout] || (layout === current.layout && cardWidth > current.cardWidth);
             if (bigger) {
-                const safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots);
+                const safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots, COSTS.length);
                 if (safe.layout !== layout || safe.cardWidth !== cardWidth) {
                     ({ layout, cardWidth } = current);
                     // 現在の配置が今の幅でも収まるかを確かめる（収まらなければ、安全な方へ）
@@ -2286,7 +2310,9 @@ export class Game {
     }
 
     /**
-     * 最終ラウンドのバナー（BGA 標準）。reason は通知 gameEndTriggered の reason（unknown / pile8）。
+     * 最終ラウンドのバナー（BGA 標準）。reason は通知 gameEndTriggered の reason（unknown / pile8。
+     * コスト 10 を使う卓は最も遠い山のコスト 10 が尽きたときの値で、名前は 021 §13-4 の確定待ち。想定は pile10。
+     * unknown と pile8 以外は、最も遠い探査山札が尽きた理由として出す。022 §13 R-15）。
      *
      * @param {string} reason
      */
@@ -2295,19 +2321,25 @@ export class Game {
             return;
         }
         this.lastTurnBannerShown = true;
-        const message = reason === 'unknown'
-            ? _('This is the last round: Unknown has been gained')
-            : _('This is the last round: the Cost 8 supply pile is empty');
+        let message;
+        if (reason === 'unknown') {
+            message = _('This is the last round: Unknown has been gained');
+        } else if (reason === 'pile8' || farthestCost() === 8) {
+            message = _('This is the last round: the Cost 8 supply pile is empty');
+        } else {
+            message = fmt(_('This is the last round: the Cost ${cost} supply pile is empty'), { cost: farthestCost() });
+        }
         this.bga.gameArea.addLastTurnBanner(message);
     }
 
-    /** ページ読み込み時、ゲーム終了前でコスト 8 の山が尽きている／未確認帯域が場にないなら、バナーを出す */
+    /** ページ読み込み時、ゲーム終了前で最も遠い探査山札（コスト 8、コスト 10 を使う卓は 10）が尽きている／未確認帯域が場にないなら、バナーを出す */
     showLastTurnBannerOnLoad() {
         if (this.gameEnded) {
             return;
         }
-        if (this.pileCounts[8] === 0) {
-            this.showLastTurnBanner('pile8');
+        const farthest = farthestCost();
+        if (this.pileCounts[farthest] === 0) {
+            this.showLastTurnBanner(`pile${farthest}`);
         } else if (this.gamedatas.unknown === null || this.gamedatas.unknown === undefined) {
             this.showLastTurnBanner('unknown');
         }
@@ -2362,7 +2394,9 @@ export class Game {
                 </div>
             </div>
             ${rowsHtml}`;
-        this.describe(document.getElementById('mj-unknown'), fmt(_('Unknown: Cost ${cost}'), { cost: 10 }), false);
+        // 使う Unknown のカード（Unknown は 10、II は 12、III は 13）のコスト。場に無いときは標準の 10
+        const unknownCost = int(this.cardInfo[gamedatas.unknown?.cardNo]?.cost ?? 10);
+        this.describe(document.getElementById('mj-unknown'), fmt(_('Unknown: Cost ${cost}'), { cost: unknownCost }), false);
 
         const stockStyles = {
             selectableCardStyle: { class: 'mj-selectable' },
