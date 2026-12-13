@@ -13,6 +13,7 @@ use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\Trigger;
 
@@ -20,9 +21,11 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  * 獲得時の効果（状態 44〜47。仕様書 008 §5、006 §6）の DB を使う部分。
  * BGA の Table には依存せず、送る通知は戻り値で返す。結合テストで直接動かす。
  *
- * 獲得したカードを解決待ちの列（globals の acquire_queue）に積み、状態 44 が先頭から 1 枚ずつ解決する。
+ * 獲得したカードを解決待ちの列（globals の effect_queue。5A の acquire_queue を獲得の出来事として読み替えたもの。021 §6-6）に積み、
+ * 状態 44 が EffectRunner::drain() で先頭から 1 つずつ解決する。
  * 選択が要る効果（107・136・155）は先頭を残したまま状態 45・46・47 へ出て、アクションで先頭を取り除く。
  * 136 の無料獲得は、新しい獲得を先頭に挿入する（入れ子。136 の処理の中で即時に解決する）。
+ * ABYSS の効果（除外時・整備時など）は同じ列で解決し、選択が要るときは状態 27（I-43b）へ出る。その動きは EffectRunner・DisposeEffects。
  */
 final class AcquirePhase
 {
@@ -32,6 +35,8 @@ final class AcquirePhase
     private $costContext;
     private readonly CardRemoval $removal;
     private readonly AiEffectPolicy $ai;
+    private readonly EffectQueue $queue;
+    private readonly EffectRunner $runner;
 
     /**
      * @param callable(int): string $playerName
@@ -49,111 +54,139 @@ final class AcquirePhase
         $this->playerName = $playerName;
         $this->costContext = $costContext;
         $this->ai = $ai ?? new LiteralAiEffectPolicy();
-        $this->removal = new CardRemoval($cards, $playerName);
+        $this->queue = new EffectQueue($globals);
+        $this->removal = new CardRemoval($cards, $playerName, $this->queue);
+        $this->runner = new EffectRunner(
+            $cards,
+            $globals,
+            $this->queue,
+            new DisposeEffects(
+                $cards,
+                $playerName,
+                new DockService($cards, $playerName, $this->queue),
+                $this->removal,
+                $this->queue,
+                $this->ai,
+                $this->freeCandidates(...),
+            ),
+            $this->resolveStandardGain(...),
+        );
+    }
+
+    /**
+     * 効果の実行の入口（ABYSS の効果の列・選択の要求と回答。状態 27 が使う。021 §6-6）。
+     */
+    public function effectRunner(): EffectRunner
+    {
+        return $this->runner;
     }
 
     // ---- 列 ----
 
     /**
-     * 獲得したカードの獲得時効果を解決待ちに積む。$front なら先頭（入れ子）。
+     * 獲得したカードの獲得時効果を解決待ち（獲得の出来事）に積む。$front なら先頭（入れ子）。
      */
     public function enqueue(int $cardId, int $playerId, bool $front = false): void
     {
-        $queue = $this->globals->acquireQueue();
-        $entry = ['card_id' => $cardId, 'player_id' => $playerId];
+        $entry = EffectQueue::event(EffectQueue::GAIN, $playerId, $this->cards->get($cardId));
         if ($front) {
-            array_unshift($queue, $entry);
+            $this->queue->pushFront([$entry]);
         } else {
-            $queue[] = $entry;
+            $this->queue->pushBack([$entry]);
         }
-        $this->globals->setAcquireQueue($queue);
     }
 
     public function hasPending(): bool
     {
-        return $this->globals->acquireQueue() !== [];
+        return !$this->queue->isEmpty();
     }
 
     /**
-     * 先頭の解決待ち（なければ null）。
+     * 先頭の解決待ち（獲得の出来事。なければ null）。
      *
      * @return array{card_id: int, player_id: int}|null
      */
     public function current(): ?array
     {
-        return $this->globals->acquireQueue()[0] ?? null;
+        $head = $this->queue->head();
+        if ($head === null || $head['kind'] !== EffectQueue::GAIN) {
+            return null;
+        }
+        return ['card_id' => $head['card_id'], 'player_id' => $head['player_id']];
     }
 
     private function dropCurrent(): void
     {
-        $queue = $this->globals->acquireQueue();
-        array_shift($queue);
-        $this->globals->setAcquireQueue($queue);
+        $this->queue->pop();
     }
 
     // ---- 状態 44 ----
 
     /**
-     * 解決待ちの先頭から、選択が要る効果に当たるまで自動で進める。
-     * 選択が要るなら遷移（exclude／freeAcquire／blackHole）と手番のプレイヤーを返し、尽きたら finished。
+     * 解決待ちの先頭から、選択が要る効果に当たるまで自動で進める（EffectRunner::drain）。
+     * 選択が要るなら遷移（exclude／freeAcquire／blackHole。ABYSS の効果は effect）と手番のプレイヤーを返し、尽きたら finished。
      * 獲得者が AI なら、選択は AiEffectPolicy の動きでその場で解決して続ける（AI は人の選択の状態に入らない。020 §4）。
      * そのとき出た通知は、結果の通知に積んで返す。
      */
     public function next(): ExploreStepResult
     {
+        return $this->runner->drain();
+    }
+
+    /**
+     * 獲得の出来事の、STANDARD の効果 1 つの解決（EffectRunner が呼ぶ。5A の状態 44 の動き）。
+     * 選択が要る人に向かう遷移（exclude／freeAcquire／blackHole）と手番のプレイヤーを返す。続けるなら遷移名は null。
+     *
+     * @param array{kind: string, player_id: int, card_id: int, card_no: int, origin: string, step: int, ctx: array<string, mixed>} $entry
+     */
+    private function resolveStandardGain(array $entry, EffectDefinition $effect): ExploreStepResult
+    {
+        $card = $this->cards->get($entry['card_id']);
+        $player = $entry['player_id'];
         $notifications = [];
-        while (($entry = $this->current()) !== null) {
-            $card = $this->cards->get($entry['card_id']);
-            $player = $entry['player_id'];
-            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Gain)[0] ?? null;
-            if ($effect === null) {
+        switch ($effect->kind) {
+            case EffectKind::MarkTopAfterShuffle:
+                // 143: 獲得したら記録する（017 U-08 の (a)。`only_phase` は外した）。138 の入れ替えは獲得ではないので、準備フェイズでは記録が起きない
+                $records = $this->globals->topAfterShuffle();
+                $records[] = ['player_id' => $player, 'card_no' => $card->cardNo];
+                $this->globals->setTopAfterShuffle($records);
                 $this->dropCurrent();
-                continue;
-            }
-            switch ($effect->kind) {
-                case EffectKind::MarkTopAfterShuffle:
-                    // 143: 獲得したら記録する（017 U-08 の (a)。`only_phase` は外した）。138 の入れ替えは獲得ではないので、準備フェイズでは記録が起きない
-                    $records = $this->globals->topAfterShuffle();
-                    $records[] = ['player_id' => $player, 'card_no' => $card->cardNo];
-                    $this->globals->setTopAfterShuffle($records);
+                break;
+            case EffectKind::AcquireExcludePrep:
+                if ($this->prepCandidates($player) === []) {
                     $this->dropCurrent();
                     break;
-                case EffectKind::AcquireExcludePrep:
-                    if ($this->prepCandidates($player) === []) {
-                        $this->dropCurrent();
-                        break;
-                    }
-                    if (AiSeat::isAi($player)) {
-                        array_push($notifications, ...$this->resolveAiChoice('exclude', $player));
-                        break;
-                    }
-                    return new ExploreStepResult('exclude', $notifications, $player);
-                case EffectKind::FreeAcquire:
-                    $candidates = $this->freeCandidates($player);
-                    if ($candidates['rows'] === [] && $candidates['decks'] === []) {
-                        $this->dropCurrent();
-                        break;
-                    }
-                    if (AiSeat::isAi($player)) {
-                        array_push($notifications, ...$this->resolveAiChoice('freeAcquire', $player));
-                        break;
-                    }
-                    return new ExploreStepResult('freeAcquire', $notifications, $player);
-                case EffectKind::ExcludeFromDeck:
-                    if ($this->deckCandidates($player) === []) {
-                        $this->dropCurrent();
-                        break;
-                    }
-                    if (AiSeat::isAi($player)) {
-                        array_push($notifications, ...$this->resolveAiChoice('blackHole', $player));
-                        break;
-                    }
-                    return new ExploreStepResult('blackHole', $notifications, $player);
-                default:
+                }
+                if (AiSeat::isAi($player)) {
+                    array_push($notifications, ...$this->resolveAiChoice('exclude', $player));
+                    break;
+                }
+                return new ExploreStepResult('exclude', $notifications, $player);
+            case EffectKind::FreeAcquire:
+                $candidates = $this->freeCandidates($player);
+                if ($candidates['rows'] === [] && $candidates['decks'] === []) {
                     $this->dropCurrent();
-            }
+                    break;
+                }
+                if (AiSeat::isAi($player)) {
+                    array_push($notifications, ...$this->resolveAiChoice('freeAcquire', $player));
+                    break;
+                }
+                return new ExploreStepResult('freeAcquire', $notifications, $player);
+            case EffectKind::ExcludeFromDeck:
+                if ($this->deckCandidates($player) === []) {
+                    $this->dropCurrent();
+                    break;
+                }
+                if (AiSeat::isAi($player)) {
+                    array_push($notifications, ...$this->resolveAiChoice('blackHole', $player));
+                    break;
+                }
+                return new ExploreStepResult('blackHole', $notifications, $player);
+            default:
+                $this->dropCurrent();
         }
-        return new ExploreStepResult('finished', $notifications);
+        return new ExploreStepResult(null, $notifications);
     }
 
     /**
@@ -207,8 +240,8 @@ final class AcquirePhase
     {
         $this->assertCurrent($playerId, CardKey::ColonyCamp);
         $card = $this->pickPrep($playerId, $cardId);
+        $this->dropCurrent(); // 除外が積む除外時の出来事（ABYSS）が、この解決待ちの前（先頭）に並ぶように、先に外す
         $notifications = [$this->removal->remove($playerId, $card, 'Colony Camp'), $this->prepCount($playerId)];
-        $this->dropCurrent();
 
         return new ExploreStepResult('done', $notifications);
     }
@@ -270,14 +303,16 @@ final class AcquirePhase
      * 136 の候補: 実効コスト 4 以下（`max_cost`）の探査場のカード。列のカード（他のプレイヤーが 108 で予約したものは除く。Q125）と、
      * 探査山札の上。[未確認帯域] はコスト 10 なので入らない。コストは、いま効いているコストの増減を反映した後の値で見る（Q319）。
      * 129・130 の探査禁止は、効果による獲得を止めない（Q134）ので見ない。
+     * ABYSS の A109・A114（獲得して山札の上へ）は、同じ候補をコスト上限（max_cost）だけ変えて使う。
      *
+     * @param int|null $maxCost コスト上限（null なら 136 の上限）
      * @return array{rows: list<Card>, decks: list<int>}
      */
-    public function freeCandidates(int $playerId): array
+    public function freeCandidates(int $playerId, ?int $maxCost = null): array
     {
         $locked = $this->globals->lockedCard();
         $context = $this->costContext === null ? new CostContext() : ($this->costContext)($playerId);
-        $maxCost = (int) (CardDefinitions::get(CardKey::DustVacuum->cardNo())?->effectsFor(Trigger::Gain)[0]->params['max_cost'] ?? 0);
+        $maxCost ??= (int) (CardDefinitions::get(CardKey::DustVacuum->cardNo())?->effectsFor(Trigger::Gain)[0]->params['max_cost'] ?? 0);
         $rows = [];
         $decks = [];
         foreach ($this->globals->exploreCosts() as $cost) {
@@ -444,17 +479,14 @@ final class AcquirePhase
             $chosen[] = $candidates[$id];
         }
 
-        $notifications = [];
-        foreach ($chosen as $card) {
-            $notifications[] = $this->removal->remove($playerId, $card, 'Black Hole Generator');
-        }
+        $this->dropCurrent(); // 除外が積む除外時の出来事（ABYSS）が、この解決待ちの前（先頭）に並ぶように、先に外す
+        $notifications = $this->removal->removeAll($playerId, $chosen, 'Black Hole Generator');
         if ($chosen !== []) {
             // 解決後は本人のクライアントが覚えている山札・別置き場の ID を使えなくする（007 §7.5）
             $hidden = [...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)];
             $this->cards->hideIds($hidden);
             $notifications[] = $this->prepCount($playerId);
         }
-        $this->dropCurrent();
 
         return new ExploreStepResult('done', $notifications);
     }

@@ -16,6 +16,9 @@ use Bga\Games\MinimumJourney\Setup\GameSetup;
  * @phpstan-type ExploreState array{player_id: int, sum_cost: int, explored: int, used_on_explore: list<int>,
  *     additional_done: bool, cost_mod: int}
  * @phpstan-type LockedCard array{player_id: int, card_id: int}
+ * @phpstan-type EffectEntry array{kind: string, player_id: int, card_id: int, card_no: int, origin: string, step: int,
+ *     ctx: array<string, mixed>}
+ * @phpstan-type EffectRequest array<string, mixed>
  */
 final class GlobalValues
 {
@@ -408,7 +411,89 @@ final class GlobalValues
     }
 
     /**
-     * 獲得時効果の解決待ち（008 §5.3）。先頭から解決する。
+     * 効果の解決待ちの列（021 §6-6。グローバル値 `effect_queue`）。先頭から解決する。要素は出来事（gain・banish・dock）か、直接動かす効果（effect）。
+     * 値がなく 5A の `acquire_queue`（獲得時の解決待ち）だけを持つ古いテーブルは、その要素を獲得の出来事として読み替える（E-20）。
+     * `effect_queue` が書かれた後は、そちらだけを読む。
+     *
+     * @return list<EffectEntry>
+     */
+    public function effectQueue(): array
+    {
+        $v = $this->globals->get('effect_queue');
+        if ($v === null) {
+            $v = $this->globals->get('acquire_queue', []);
+        }
+        $result = [];
+        foreach (is_array($v) ? $v : [] as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $result[] = [
+                'kind' => (string) ($row['kind'] ?? 'gain'),
+                'player_id' => (int) ($row['player_id'] ?? 0),
+                'card_id' => (int) ($row['card_id'] ?? 0),
+                'card_no' => (int) ($row['card_no'] ?? 0),
+                'origin' => (string) ($row['origin'] ?? ''),
+                'step' => (int) ($row['step'] ?? 0),
+                'ctx' => is_array($row['ctx'] ?? null) ? $row['ctx'] : [],
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * @param list<EffectEntry> $value
+     */
+    public function setEffectQueue(array $value): void
+    {
+        $this->globals->set('effect_queue', $value);
+        $legacy = $this->globals->get('acquire_queue');
+        if (is_array($legacy) && $legacy !== []) {
+            $this->globals->set('acquire_queue', []); // 古い形の値は、読み替えて書き直した後は使わない
+        }
+    }
+
+    /**
+     * 選択待ちの要求（021 §6-6。グローバル値 `effect_request`）。選ぶ人のプレイヤー ID → 要求（人ごと。同時に複数の人が持てる）。
+     * 要求の形は `Flow/EffectRequests`。
+     *
+     * @return array<int, EffectRequest>
+     */
+    public function effectRequests(): array
+    {
+        $v = $this->globals->get('effect_request', []);
+        $result = [];
+        foreach (is_array($v) ? $v : [] as $playerId => $request) {
+            if (is_array($request)) {
+                $result[(int) $playerId] = $request;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * @param array<int, EffectRequest> $value
+     */
+    public function setEffectRequests(array $value): void
+    {
+        $this->globals->set('effect_request', $value);
+    }
+
+    /**
+     * 選択の状態（27）が終わったときに戻る状態の ID（021 §6-6。グローバル値 `effect_resume`）。なければ null。
+     */
+    public function effectResume(): ?int
+    {
+        return $this->nullableInt('effect_resume');
+    }
+
+    public function setEffectResume(?int $stateId): void
+    {
+        $this->globals->set('effect_resume', $stateId);
+    }
+
+    /**
+     * 獲得時効果の解決待ち（008 §5.3）。5A の古い形の値（`effect_queue` に読み替える前のもの）。新しいコードは `effectQueue()` を使う。
      *
      * @return list<array{card_id: int, player_id: int}>
      */
