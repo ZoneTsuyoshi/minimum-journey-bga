@@ -15,7 +15,7 @@ const TOUCH_SIZES = ['390x844', '768x1024'];
 // 準備場の横スクロールの検査に使う幅（shoot.mjs の SIZES と同じ）
 const ALL_SIZES = ['360x780', '390x844', '768x1024', '1024x768', '1280x800', '1366x768', '1440x900', '1920x1080', '2560x1440'];
 const MOBILE_MAX_WIDTH = 980;
-const FIXTURES = ['4p-explore', '4p-prep-late', '4p-prep-long', '4p-void'];
+const FIXTURES = ['4p-explore', '4p-prep-late', '4p-prep-long', '4p-void', '4p-abyss-faces'];
 // 画面の寸法ごとの検査（準備場・title・横はみ出し）に使う fixture
 const SIZE_FIXTURES = ['4p-prep-late', '4p-prep-long', '4p-void'];
 
@@ -83,12 +83,16 @@ async function openPage(b, size, touch, fixture) {
   }
   await page.waitForLoadState('networkidle').catch(() => {});
   // 全カードの効果文を最長の英文にする（showZoom は cardInfo を開くたびに読む）
-  await page.evaluate((text) => {
+  // ABYSS の fixture（022 I-62）は、凡例がいちばん高くなる形にする: 整備中（中の発動条件つき）の 2 段の効果 + 帰還整備の印（下の欄の行が増える）
+  await page.evaluate(([text, abyss]) => {
     const game = /** @type {any} */ (window).__mjGame;
     for (const info of Object.values(game.cardInfo)) {
-      /** @type {any} */ (info).effects = [{ trigger: 'draw', priority: 2, text }];
+      /** @type {any} */ (info).effects = abyss === 'abyss'
+        ? [{ trigger: 'maintaining', dockedInner: 'power-change', priority: 2, text }, { trigger: 'fame-change', dockedInner: null, priority: 2, text }]
+        : [{ trigger: 'draw', priority: 2, text }];
+      if (abyss === 'abyss') /** @type {any} */ (info).returnDock = true;
     }
-  }, LONGEST);
+  }, [LONGEST, fixture === '4p-abyss-faces' ? 'abyss' : 'standard']);
   // 下に届いた click を、bubble のリスナーで記録する
   await page.evaluate(() => {
     const w = /** @type {any} */ (window);

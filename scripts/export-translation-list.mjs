@@ -6,13 +6,14 @@
 // Beta のとき作者（日本語の翻訳者）が貼れるよう、英文と和文を 1 行に対にした CSV を出す。画面には日本語を出さない（019 U-20）。
 //
 // 入力（読み取りだけ。revision のリポジトリには書き込まない）:
-//   <source>/data/cards_v2.csv   和文（STANDARD = ext が BASE の 58 種。name・e1・e2）
+//   <source>/data/cards_v2.csv   和文（STANDARD = ext が BASE の 58 種、ABYSS = ext が ABYSS の 56 種。name・e1・e2）
 //   <source>/data/en/cards.csv   英文（name・e1・e2。印刷の ID で結ぶ）
 //   <source>/data/flavor.csv・data/en/flavor.csv   フレーバー（key で結ぶ）
 //   <source>/data/icon_tokens.csv   和文のトークン（`[探査力]`）→ 英語のトークン（`[Power]`）
 // 出力の列: key, kind, en, ja
 //   key  = カード名・効果文は `<ID>:name`・`<ID>:e1`・`<ID>:e2`、フレーバーは `<ID>-<絵柄>:flavor`
 //   kind = name / effect / flavor
+// 行の並びは、STANDARD（名前・効果文・フレーバー）の後に ABYSS（同じ並び）。ABYSS を足しても STANDARD の行は変わらない（022 I-62）。
 // 和文のトークンは英語のトークンに直す（翻訳ツールに貼れば、そのまま使える形）。
 // revision の再取り込みのたびに作り直す。CI では検査しない（revision が読めない）。
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -47,7 +48,9 @@ function readCsv(rel) {
   return parseCsvObjects(readFileSync(file, 'utf8'));
 }
 
-const jaCards = readCsv('data/cards_v2.csv').filter((r) => r.ext === 'BASE');
+const allCards = readCsv('data/cards_v2.csv');
+/** 出力するセット（ext の値）の順。STANDARD の行を ABYSS が動かさないよう、ABYSS は後ろに足す */
+const SETS = ['BASE', 'ABYSS'];
 const enCards = new Map(readCsv('data/en/cards.csv').map((r) => [r.id, r]));
 const jaFlavor = new Map(readCsv('data/flavor.csv').map((r) => [r.key, r.flavor]));
 const enFlavor = new Map(readCsv('data/en/flavor.csv').map((r) => [r.key, r.flavor]));
@@ -78,37 +81,40 @@ for (const en of tokenMap.values()) {
 
 /** @type {{ key: string, kind: string, en: string, ja: string }[]} */
 const rows = [];
-for (const card of jaCards) {
-  const en = enCards.get(card.id);
-  if (en === undefined) {
-    errors.push(`${card.id}: 英文（data/en/cards.csv）がありません`);
-    continue;
-  }
-  rows.push({ key: `${card.id}:name`, kind: 'name', en: en.name, ja: card.name });
-  for (const slot of ['e1', 'e2']) {
-    const enText = en[slot] ?? '';
-    const jaText = card[slot] ?? '';
-    if (enText === '' && jaText === '') {
+for (const ext of SETS) {
+  const jaCards = allCards.filter((r) => r.ext === ext);
+  for (const card of jaCards) {
+    const en = enCards.get(card.id);
+    if (en === undefined) {
+      errors.push(`${card.id}: 英文（data/en/cards.csv）がありません`);
       continue;
     }
-    if (enText === '' || jaText === '') {
-      errors.push(`${card.id}:${slot}: 英文と和文の片方だけにあります`);
+    rows.push({ key: `${card.id}:name`, kind: 'name', en: en.name, ja: card.name });
+    for (const slot of ['e1', 'e2']) {
+      const enText = en[slot] ?? '';
+      const jaText = card[slot] ?? '';
+      if (enText === '' && jaText === '') {
+        continue;
+      }
+      if (enText === '' || jaText === '') {
+        errors.push(`${card.id}:${slot}: 英文と和文の片方だけにあります`);
+        continue;
+      }
+      rows.push({ key: `${card.id}:${slot}`, kind: 'effect', en: enText, ja: convertTokens(jaText, `${card.id}:${slot}`) });
+    }
+  }
+  const ids = new Set(jaCards.map((r) => r.id));
+  for (const [key, flavor] of enFlavor) {
+    if (!ids.has(key.split('-')[0] ?? '')) {
       continue;
     }
-    rows.push({ key: `${card.id}:${slot}`, kind: 'effect', en: enText, ja: convertTokens(jaText, `${card.id}:${slot}`) });
+    const ja = jaFlavor.get(key);
+    if (ja === undefined) {
+      errors.push(`${key}: 和文のフレーバー（data/flavor.csv）がありません`);
+      continue;
+    }
+    rows.push({ key: `${key}:flavor`, kind: 'flavor', en: flavor, ja });
   }
-}
-const ids = new Set(jaCards.map((r) => r.id));
-for (const [key, flavor] of enFlavor) {
-  if (!ids.has(key.split('-')[0] ?? '')) {
-    continue;
-  }
-  const ja = jaFlavor.get(key);
-  if (ja === undefined) {
-    errors.push(`${key}: 和文のフレーバー（data/flavor.csv）がありません`);
-    continue;
-  }
-  rows.push({ key: `${key}:flavor`, kind: 'flavor', en: flavor, ja });
 }
 
 if (errors.length > 0) {

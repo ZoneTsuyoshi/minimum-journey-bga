@@ -42,7 +42,7 @@ if (args.zoom.length > 0) {
   process.exit(0);
 }
 const allFixtures = (await readdir(path.join(here, 'fixtures')))
-  .filter((f) => f.endsWith('.json') && f !== 'card-info.json')
+  .filter((f) => f.endsWith('.json') && !f.startsWith('card-info'))
   .map((f) => f.replace(/\.json$/, ''));
 const fixtures = args.fixture.length > 0 ? args.fixture : allFixtures;
 const sizes = args.size.length > 0 ? args.size : SIZES;
@@ -134,7 +134,7 @@ if (errors.length > 0) {
 }
 
 /**
- * 拡大表示だけを撮る（019 §10.2）。`--zoom 8,40,1:3`（typeId。初期カードは typeId:絵柄）、`--zoom-width 360,300,250`（画像の幅 px）、`--lang en,pseudo,ja`。
+ * 拡大表示だけを撮る（019 §10.2）。`--zoom 8,40,1:3`（typeId。初期カードは typeId:絵柄。ABYSS は 1001〜1056）、`--zoom-width 360,300,250`（画像の幅 px）、`--lang en,pseudo,ja`。
  * 出力は scripts/preview/out/zoom/<typeId>-<絵柄>-<幅>[-pseudo].png（拡大表示の要素だけ。解像度 2 倍）。
  * 画像の幅は、画面の幅で決まる（zw = min(360, 画面の幅 × 0.9)）ので、画面の幅を zw ÷ 0.9 に合わせる。
  * @param {ReturnType<typeof parseArgs>} a
@@ -142,6 +142,8 @@ if (errors.length > 0) {
 async function shootZoom(a) {
   const widths = (a['zoom-width'].length > 0 ? a['zoom-width'] : ['360']).map(Number);
   const langs = a.lang.length > 0 ? a.lang : ['en'];
+  // ABYSS のカード（typeId 1001 以降）は、ABYSS を使う卓の cardInfo を持つ fixture で撮る（022 I-62）
+  const zoomFixture = a.zoom.some((spec) => Number(spec.split(':')[0]) >= 1000) ? '4p-abyss-faces' : '4p-explore';
   const dir = path.join(here, 'out', 'zoom');
   await mkdir(dir, { recursive: true });
   const zoomServer = await startServer(0);
@@ -153,7 +155,7 @@ async function shootZoom(a) {
         const context = await zoomBrowser.newContext({ viewport: { width: viewWidth, height: 1300 }, deviceScaleFactor: 2, hasTouch: false });
         const page = await context.newPage();
         page.on('pageerror', (e) => console.error(`pageerror: ${e.message}`));
-        await page.goto(`${zoomServer.url}/scripts/preview/index.html?${new URLSearchParams({ fixture: "4p-explore", touch: "0", ...(lang !== "en" ? { lang } : {}) })}`);
+        await page.goto(`${zoomServer.url}/scripts/preview/index.html?${new URLSearchParams({ fixture: zoomFixture, touch: "0", ...(lang !== "en" ? { lang } : {}) })}`);
         await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
         for (const spec of a.zoom) {
           const [typeId, art = '1'] = spec.split(':');

@@ -1083,7 +1083,8 @@ body::before {
     line-height: 1.5;
 }
 
-.mj-tip-legend {
+.mj-tip-legend,
+.mj-tip-state-icon {
     display: flex;
     gap: 4px;
     align-items: center;

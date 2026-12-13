@@ -506,9 +506,10 @@ for (const size of ['360x780', '1280x800']) {
 
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
-const OLD_TERMS = /Unknown Region|When Drawn|When Acquired|Exploration (Power|power|Cost|cost|output|Output|pile|field|turn|order)|from the game|Prepared cards|(?<!Voyage |Ward )\bCharm\b|\b[Ee]xclude|\b[Aa]cquir(e|es|ed)\b|[Ss]ideways|prep area|explore output|draw pile/;
+// ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）
+const OLD_TERMS = /Unknown Region|When Drawn|When Acquired|Exploration (Power|power|Cost|cost|output|Output|pile|field|turn|order)|from the game|Prepared cards|(?<!Voyage |Ward |Send-off |Fortune )\bCharm\b|\b[Ee]xclude|\b[Aa]cquir(e|es|ed)\b|Sideways|(?<!dock )\bsideways|prep area|explore output|draw pile/;
 const LOWER_TERMS = /\b(?:fame|power|cost|output|amulet)\b/;
-const fixtureNames = (await readdir(path.join(here, 'fixtures'))).filter((name) => name.endsWith('.json') && name !== 'card-info.json').map((name) => name.replace('.json', ''));
+const fixtureNames = (await readdir(path.join(here, 'fixtures'))).filter((name) => name.endsWith('.json') && !name.startsWith('card-info')).map((name) => name.replace('.json', ''));
 for (const fixture of fixtureNames) {
   const label = `1280x800 ${fixture}`;
   const { page, context, errors } = await openPage('1280x800', fixture);

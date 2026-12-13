@@ -852,7 +852,7 @@ CREW & DUAL・BLUR・鑑定のカードを前提にする裁定は対象外（`d
 | R-06 お守りの一覧と（強）の保持者 | `charm`（5A のまま。（弱））と `charmStrong`（`{card, holder}` か `null`） | 一覧の形にはしない（5A の `charm` を変えないため）。画面は 2 つを読む |
 | R-07 お守りを裏返す | `amuletFlipped` | — |
 | R-08 準備場の値が整備中の効果を含むこと・整備場の枚数 | 5A の `rigCards` と `outputNow` は、同じ計算（§6-3。整備場・お守りを源に含む）から出す。枚数は `players[id].dockCount` と `countersUpdate` の `dockCount` | — |
-| R-09 `cardInfo` の追加 | `set`・`returnDock`・`effects[].dockedInner`・`effects[].optional`・`amuletStrength`・`amuletBack` | `face`・`words` は 022 の `FaceCells`（I-60） |
+| R-09 `cardInfo` の追加 | `set`・`returnDock`・`effects[].dockedInner`・`effects[].optional`・`amuletStrength`・`amuletBack` | `face`・`words` は 022 の `FaceCells`（I-60）。**これらの項目と ABYSS の 56 種は、ABYSS を使うゲームのときだけ返す**（使わないゲームの `cardInfo` は 5A のまま。022 の I-62 で実装） |
 | R-10 選択の状態の引数 | 状態 27 の `_private`（`type`・`source`・`candidates[].zone`・`min`・`max`・`dests`・`optional`） | 本人にだけ渡す |
 | R-11 山札の上を 1 枚ずつ聞く | 状態 27 の `assign`（候補と行き先をまとめて渡す） | 1 枚ずつ聞くのは画面の中の進め方で、送るのは 1 回（022 U-09） |
 | R-12 A110（山札の上をいつでも見てよい） | §9-2 の A110（本人にだけ山札の上を渡す。`deckLooked` と同じ秘密の扱い） | 見せ方は 022 |

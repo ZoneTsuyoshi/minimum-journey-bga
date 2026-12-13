@@ -95,7 +95,7 @@ const isAbyssImage = (/** @type {string} */ p) => p.startsWith('/src/img/abyss/'
 }
 
 // (b) ABYSS を使わない卓（既存の fixture 全部）
-const fixtures = (await readdir(path.join(here, 'fixtures'))).filter((f) => f.endsWith('.json') && f !== 'card-info.json' && f !== `${ABYSS_FIXTURE}.json`).map((f) => f.slice(0, -5));
+const fixtures = (await readdir(path.join(here, 'fixtures'))).filter((f) => f.endsWith('.json') && !f.startsWith('card-info') && f !== `${ABYSS_FIXTURE}.json`).map((f) => f.slice(0, -5));
 for (const fixture of fixtures) {
   const { context, requests, errors } = await open(fixture);
   const abyss = requests.filter(isAbyssImage);
