@@ -260,14 +260,14 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /**
-     * アクティブなプレイヤーを変える。AI は BGA のプレイヤーではないのでアクティブにできない（公式）ので、
-     * AI のときは何もしない。AI の手番の自動処理（状態 70）は I-32 で入れる。それまでは、AI の手番では
-     * アクティブなプレイヤーが変わらないまま次の状態へ進むので、そこでゲームが進まなくなる（人が 2 人のテーブルは作れない）。
+     * アクティブなプレイヤーを変える。AI は BGA のプレイヤーではないのでアクティブにできない（公式）。
+     * AI の手番・AI の効果の選択は、GAME 状態の中で解決する（状態 70、DrawResolver・AcquirePhase・ReturnPhase の AI の経路。020 §6-1）ので、
+     * ここに AI の ID が来ることはない。来たら、誰もアクティブでないまま黙って止まるより、例外で知らせる。
      */
     public function mjChangeActivePlayer(int $playerId): void
     {
         if (AiSeat::isAi($playerId)) {
-            return;
+            throw new \LogicException('The AI seat cannot be the active player');
         }
         $this->gamestate->changeActivePlayer($playerId);
     }

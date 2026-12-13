@@ -26,6 +26,15 @@ final class PriorityOrderTest extends TestCase
         self::assertSame([4, 1, 2, 3], PriorityOrder::players([1, 2, 3, 4], 4));
     }
 
+    public function testE7TheAiHoldingTheAmuletResolvesFirstThenClockwiseQ637(): void
+    {
+        // 2 人用: 席順は [人 1, 人 2, AI（-1）]。AI が持ち主なら AI → 人 1 → 人 2（020 §3-5・E-7。Q637・Q830 の STANDARD 版）
+        self::assertSame([-1, 11, 12], PriorityOrder::players([11, 12, -1], -1));
+        // 人 2 が持ち主なら 人 2 → AI → 人 1（AI の左隣は人 1 なので、時計回りに AI の次が人 1）
+        self::assertSame([12, -1, 11], PriorityOrder::players([11, 12, -1], 12));
+        self::assertSame([11, 12, -1], PriorityOrder::players([11, 12, -1], 11));
+    }
+
     public function testWithoutHolderKeepsSeatOrder(): void
     {
         self::assertSame([1, 2, 3], PriorityOrder::players([1, 2, 3], null));
