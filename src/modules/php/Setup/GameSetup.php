@@ -10,7 +10,10 @@ use Bga\Games\MinimumJourney\Data\DeckMath;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardCategory;
+use Bga\Games\MinimumJourney\Material\CardDefinition;
 use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\CardSet;
 
 /**
  * ゲームの準備（仕様書 001 §3、007 §5.3）。BGA の Table に依存しない部分を切り出したクラス。
@@ -26,6 +29,20 @@ final class GameSetup
     /** ゲームオプション 102: 自分の山札一覧の表示（007 §13.1）。1＝Off、2＝On（既定）。セットアップでは使わない */
     public const OPTION_VIEW_DRAW_PILE = 102;
 
+    /** ゲームオプション 103: 拡張（1 = STANDARD のみ、2 = STANDARD + ABYSS。021 §12-1）。値の意味は `GameVariant` */
+    public const OPTION_EXPANSION = 103;
+    /** ゲームオプション 104: コスト 10 の探査山札（1 = No、2 = Yes。ABYSS を入れるときだけ有効） */
+    public const OPTION_COST10 = 104;
+    /** ゲームオプション 105: 探査カードの選び方（1 = 全部から、2 = ABYSS を優先） */
+    public const OPTION_CARD_SELECTION = 105;
+
+    /**
+     * ゲームオプション 103〜105（ABYSS）を読むか。gameoptions.jsonc にまだ定義していない間は読まない（STANDARD だけ。
+     * 定義していない番号を本物のフレームワークで読んだときの挙動が確かめられていないため。021 未確定 No.43）。
+     * テストは true にして、注入した値を読む。オプションを卓に出すタスクで、gameoptions.jsonc の定義と同時に既定を true にする。
+     */
+    public static bool $abyssOptionsDefined = false;
+
     public const CHARM_SAFE_PASSAGE = 1;
     public const CHARM_MISFORTUNE_WARDING = 2;
 
@@ -34,6 +51,9 @@ final class GameSetup
      * （`setupNewGame` がこの既定を書く。古いテーブルは値がなく、この既定を返す。021 §7-1）。
      */
     public const EXPLORE_COSTS = [2, 4, 6, 8];
+
+    /** コスト 10（深淵。ABYSS のコスト 10 の探査山札。021 §7-1） */
+    public const COST_ABYSS = 10;
 
     /**
      * 探査山札の規定枚数（人数 => コスト => 枚数。016 §3-9 の表。018 §2-3 S-7）。
@@ -66,8 +86,9 @@ final class GameSetup
     /** run() が受ける席の数（人だけの 3〜4 人、または人 2 人 + AI の 3 席。020 §3-1） */
     public const SUPPORTED_PLAYER_COUNTS = [3, 4];
 
-    // 5C 用に予約するゲームオプション番号（一度使った番号は使い回さない。018 §10-2）。5A では gameoptions に出さない:
-    //   103 = 拡張（STANDARD のみ / + ABYSS）、104 = コスト 10 の段、105 = 漂流カードの選び方、106 = 強いお守りの面
+    // 5C 用のゲームオプション番号（一度使った番号は使い回さない。018 §10-2）。103〜105 の値の読み取りは実装した（I-46b）が、
+    // gameoptions.jsonc にはまだ出さない（卓の設定画面に出すのは、画面と通しのテストがそろった後の別のタスク）:
+    //   103 = 拡張（STANDARD のみ / + ABYSS）、104 = コスト 10 の段、105 = 漂流カードの選び方、106 = 強いお守りの面（I-47）
 
     /**
      * 最も遠い探査山札のコストの 5A の既定（8）。ゲームの値は `GlobalValues::farthestCost()` で読む（018 §2-3 S-5）。
@@ -109,19 +130,24 @@ final class GameSetup
      *
      * @param list<int> $playerIds 席順（player_no の昇順。AI がいれば末尾）のプレイヤー ID
      * @param int|null $charmOption ゲームオプション 100 の値。null なら既定（航路安全）
+     * @param GameVariant|null $variant ABYSS・コスト 10・探査カードの選び方（null なら STANDARD だけ。021 §12-1・§7）
      */
-    public function run(array $playerIds, ?int $charmOption = null): void
+    public function run(array $playerIds, ?int $charmOption = null, ?GameVariant $variant = null): void
     {
+        $variant ??= GameVariant::standard();
         $count = count($playerIds);
         if (!in_array($count, self::SUPPORTED_PLAYER_COUNTS, true)) {
             throw new \InvalidArgumentException("unsupported number of players: $count");
         }
 
         $this->globals->initialize();
-        $this->globals->setExploreCosts(self::EXPLORE_COSTS);
+        $this->globals->setExploreCosts($variant->cost10 ? [...self::EXPLORE_COSTS, self::COST_ABYSS] : self::EXPLORE_COSTS);
+        $this->globals->setAbyss($variant->abyss);
+        $this->globals->setCost10($variant->cost10);
+        $this->globals->setCardSelection($variant->cardSelection);
         $this->createStarterDecks($playerIds);
-        $this->createExploreDecks($count);
-        $this->createUnknownBandAndCharm($playerIds, self::charmCardNo($charmOption));
+        $this->createExploreDecks($count, $variant);
+        $this->createUnknownBandAndCharm($playerIds, self::charmCardNo($charmOption), self::unknownKey($count, $variant));
 
         // 作成順と ID の相関を消す（山の中身を ID から推測させない。007 §7.4）
         $all = [];
@@ -153,20 +179,65 @@ final class GameSetup
     }
 
     /**
+     * 使う Unknown（未確認帯域）のカード（021 §7-3、QA Q105）。コスト 10 なしは無印（156）、3〜4 席でコスト 10 ありは II（A153）、
+     * 5〜6 席は III（A154）。
+     */
+    private static function unknownKey(int $seats, GameVariant $variant): CardKey
+    {
+        return match (true) {
+            $seats >= GameVariant::ALWAYS_ABYSS_FROM => CardKey::UnknownIii,
+            $variant->cost10 => CardKey::UnknownIi,
+            default => CardKey::Unknown,
+        };
+    }
+
+    /**
+     * そのコストの探査カードの候補から、規定枚数を選ぶ（021 §7-2）。STANDARD だけのゲームは、従来どおり STANDARD のカードを
+     * シャッフルして先頭から取る（乱数の呼び出しを変えない）。ABYSS を入れるゲームは、選び方（105）に従う。
+     *
+     * @return list<CardDefinition>
+     */
+    private function pickExploreCards(int $cost, int $quota, GameVariant $variant): array
+    {
+        if (!$variant->abyss) {
+            $definitions = DeckMath::shuffleList(CardDefinitions::byCost($cost), $this->rand);
+            if (count($definitions) < $quota) {
+                throw new \LogicException("not enough cards for cost $cost: need $quota");
+            }
+            return array_slice($definitions, 0, $quota);
+        }
+
+        $isDrift = static fn(CardDefinition $c): bool => $c->category === CardCategory::Drift;
+        $abyss = array_values(array_filter(CardDefinitions::byCost($cost, CardSet::Abyss), $isDrift));
+        $standard = array_values(array_filter(CardDefinitions::byCost($cost, CardSet::Standard), $isDrift));
+        if (count($abyss) + count($standard) < $quota) {
+            throw new \LogicException("not enough cards for cost $cost: need $quota");
+        }
+
+        if ($variant->cardSelection === GameVariant::SELECTION_PREFER_ABYSS) {
+            // ABYSS のカードを先に全部入れ、足りない分を STANDARD から無作為に足す。ABYSS が規定枚数を超えるなら ABYSS から無作為に選ぶ
+            if (count($abyss) >= $quota) {
+                return array_slice(DeckMath::shuffleList($abyss, $this->rand), 0, $quota);
+            }
+            $rest = $quota - count($abyss);
+            return [...$abyss, ...array_slice(DeckMath::shuffleList($standard, $this->rand), 0, $rest)];
+        }
+
+        // 全部から: STANDARD と ABYSS をコストごとに合わせた全部から無作為に選ぶ（コスト 10 は ABYSS だけ）
+        return array_slice(DeckMath::shuffleList([...$standard, ...$abyss], $this->rand), 0, $quota);
+    }
+
+    /**
      * 漂流カードをコスト別の探査山札にする（規定枚数を無作為に選ぶ。選ばれなかったカードは作らない）。
      * 各探査山札の上から列の枚数をめくって列を公開する。
      */
-    private function createExploreDecks(int $playerCount): void
+    private function createExploreDecks(int $playerCount, GameVariant $variant): void
     {
         $farthest = 0;
         $total = 0;
         foreach ($this->globals->exploreCosts() as $cost) {
             $quota = self::QUOTAS[$playerCount][$cost];
-            $definitions = DeckMath::shuffleList(CardDefinitions::byCost($cost), $this->rand);
-            if (count($definitions) < $quota) {
-                throw new \LogicException("not enough cards for cost $cost: need $quota");
-            }
-            foreach (array_slice($definitions, 0, $quota) as $definition) {
+            foreach ($this->pickExploreCards($cost, $quota, $variant) as $definition) {
                 $this->cards->create((int) $definition->cardNo, 0, Zone::ExploreDeck, $cost);
             }
             $this->cards->shuffleZone(Zone::ExploreDeck, $cost);
@@ -188,14 +259,14 @@ final class GameSetup
     }
 
     /**
-     * 未確認帯域（156 相当）を探査場に置き、選ばれた面のお守りを初期所持者（人からランダム）に渡す。
+     * 未確認帯域（156・A153・A154 のどれか）を探査場に置き、選ばれた面のお守りを初期所持者（人からランダム）に渡す。
      * 獲得時効果は発動しない（001 Q-4）。
      *
      * @param list<int> $playerIds
      */
-    private function createUnknownBandAndCharm(array $playerIds, int $charmCardNo): void
+    private function createUnknownBandAndCharm(array $playerIds, int $charmCardNo, CardKey $unknown): void
     {
-        $this->cards->create(CardKey::Unknown->typeId(), 0, Zone::Unknown);
+        $this->cards->create($unknown->typeId(), 0, Zone::Unknown);
         // 人だけから選ぶ（AI のいない 3〜4 人では全員。乱数の呼び出しは従来と同じ）
         $humans = AiSeat::humans($playerIds);
         $holder = $humans[($this->rand)(0, count($humans) - 1)];
