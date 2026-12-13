@@ -473,7 +473,7 @@ class Game extends \Bga\GameFramework\Table
                 static fn(array $info): string => (string) $info['player_color'],
                 array_values($this->loadPlayersBasicInfos()),
             );
-            $this->aiRepository->create(AiSeat::NAME, AiSeat::pickColor($gameinfos['player_colors'], array_values($humanColors)));
+            $this->aiRepository->create(AiSeat::NAME, AiSeat::pickColor($gameinfos['player_colors'], $humanColors));
             $seatIds[] = AiSeat::ID;
         }
         // 席ごとの値の行（人の全員と、2 人のときは AI）
