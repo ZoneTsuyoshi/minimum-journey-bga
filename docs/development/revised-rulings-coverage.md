@@ -4,7 +4,7 @@
 
 ## 対象と区分
 
-- 対象: `qa.csv` の `set` が STANDARD か共通で、`status` が「確認済み」「公開済み」のもの。ABYSS・BLUR・CREW & DUAL（国家・イベント・整備場・鑑定）のカードが要る裁定、`status` が想定のものは対象外（2 人用ルール（AI）の STANDARD に関わる裁定は、5B で「2 人用ルール（段階 5B）」の節に入れた）（「対象外」の行に理由を書く）。
+- 対象: `qa.csv` の `set` が STANDARD か共通で、`status` が「確認済み」「公開済み」のもの。ABYSS・BLUR・CREW & DUAL（国家・イベント・整備場・鑑定）のカードが要る裁定、`status` が想定のものは、この節の対応表では対象外（2 人用ルール（AI）の STANDARD に関わる裁定は、5B で「2 人用ルール（段階 5B）」の節に、ABYSS の裁定は 5C（I-48）で「ABYSS」の節に入れた）（「対象外」の行に理由を書く）。
 - 期待値は、テストを書くときに**裁定の答えから導いた**。実装に合わせて期待値を変えていない。
 - 区分: **既存**（このタスクの前からテストがある。Q 番号がテストに書かれていないものも、同じ場面を見ていれば数える）、**追加**（このタスクで足したテスト。`tests/Unit/RevisedRulingsPowerTest.php`・`tests/Integration/RevisedRulingsDrawTest.php`・`tests/Integration/RevisedRulingsExploreTest.php`）、**食い違い**（裁定の答えと実装が違う。テストは裁定どおりの期待値で書き、`markTestIncomplete` にした）、**対象外**。
 
@@ -145,6 +145,130 @@
 | （Q633 の席・BGA の仕組み） | AI が BGA のプレイヤーでないことによる、通知の宛先・得点の保存・統計・多重アクティブ・`getAllDatas` の扱い。3〜4 人のゲームが `playerextra` に触れない | 追加 | `TwoPlayerPlaythroughTest::testHundredTwoPlayerGamesRunFromSetupToTheFinalScoring`、`testThreeAndFourPlayerGamesRunWithoutTheAiAndWithoutTouchingPlayerextra`、`NoPlayerextraTest::testWholeRoundRunsWithoutThePlayerextraTable` |
 
 通しのテストの代用品が、本物の BGA と同じ厳しさかを確かめるテストは `TwoPlayerPlaythroughTest::testTheStateMachineRejectsWhatTheRealFrameworkRejects`。強制の効果のカードの番号の対応は `testTheForcedAiCardsAreMappedToTheRightCardTypes`。
+
+## ABYSS（段階 5C。ABYSS のカード 56 種・コスト 10・整備場・5〜6 人）
+
+ABYSS の裁定のうち、仕様書 [021](../specs/021-abyss-engine.md) が根拠にしたもの（§14-2 の表と、§9 の表・§6・§7・§8 に出る Q 番号）を、確かめているテストと対応させる。I-48（2026-12-13）で作った。区分の意味は上と同じ。**ABYSS の裁定のテストは、エンジンの各タスク（I-40〜I-47）が裁定の答えから期待値を導いて書いた**ので、区分はすべて「既存」。I-48 で足したのは通しのテスト（`AbyssPlaythroughTest`）だけで、Q 番号を 1 つずつ確かめるテストではない（通しのテストは、本物の状態クラスが ABYSS のゲームを最後まで通ることと、不変条件を見る）。
+
+- 対象: `qa.csv` の `set` が ABYSS・共通・STANDARD で、ABYSS のカード・整備場・コスト 10・5〜6 人の場面を確かめる裁定。`set` が CREW&DUAL・BLUR でも、答えが **ABYSS のカードの動きを決める**もの（例: Q082 は国家の効果の例だが、A117 が 1 人だけのドローで働かないことを決める）は、ABYSS のカードの場面で対応させた。
+- 「テスト」の欄の `Unit/AbyssPowerFameTest` は `tests/Unit/AbyssPowerFameTest.php`、`AbyssPowerFameTest`（接頭辞なし）は `tests/Integration/AbyssPowerFameTest.php`。そのほかの名前は `tests/Integration/` のファイル。
+
+### 整備・整備場
+
+| Q | 裁定の要点 | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q066 | 整備場のカードはデッキに含まれ、名声に数える（除外場は数えない） | 既存 | `AbyssPowerFameTest::testFameChangeCountsTheDockButNotTheVoid`、`AbyssEndTest::testDockedAbyssCardsAreCounted`、`AbyssReturnTest::testDockCardsCountAsTheDeckInTheFinalRoundFameQ312` |
+| Q342 | 整備場の縦のカードを横にしても整備ではなく、整備時は発動しない | 既存 | `AbyssDrawEffectsTest::testA102TurnsOneUprightDockCardSidewaysAndItsOnDockDoesNotTriggerQ342`、`EffectRunnerTest::testA114TriggersEvenWhenDockedSidewaysQ453AndTurningInTheDockDoesNotQ342` |
+| Q389 | 整備場のカードと探査列のカードの交換は整備ではなく、向きは出したカードと同じ | 既存 | `AbyssDrawEffectsTest::testA134SwapsADockCardWithARowCardOfTheSameCostAndTheOnDockDoesNotTriggerQ389` |
+| Q479・Q362 | 何かの部品と横のカードは、整備場ではそれぞれ 1 枚。帰還整備は 2 枚とも整備する | 既存 | `AbyssReturnTest::testAttachedCardsAreDockedAsSeparateCardsWithTheirOwnOrderQ362Q479`、`Unit/AbyssPowerFameTest::testQ479A118CountsTheMysteryPartAndItsAttachedCardAsTwoInTheDock` |
+| Q364・Q384 | 除外場から整備するのは獲得ではない。他の人の初期カードも、いま除外したカードも選べる | 既存 | `AbyssGainEffectsTest::testA133BanishesUpToFiveFromTheDeckIncludingTheDockThenDocksTheSameNumberFromTheVoidIncludingTheJustBanishedQ384Q364`、`testA133CanDockAnotherPlayersStarterCardFromTheVoidQ364` |
+| Q521 | デッキの整備の候補に、整備場のカードは入らない（獲得したカードは入る） | 既存 | `AbyssDrawEffectsTest::testA146DocksUpToFourOfTheDeckAndAlwaysShufflesQ521`、`AbyssGainEffectsTest::testA149DocksUpToFiveFromTheDeckAndNeverOffersTheDockQ521Q435` |
+
+### 帰還
+
+| Q | 裁定の要点 | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q081 | 準備失敗で横向きのカードは帰還整備も帰還時も発動しない | 既存 | `AbyssReturnTest::testReturnDockPutsOnlyFaceUpBadgeCardsSidewaysIntoTheDockAndSkipsPrepFailureQ081` |
+| Q312 | 最終ラウンドも帰還フェイズを行う | 既存 | `AbyssReturnTest::testDockCardsCountAsTheDeckInTheFinalRoundFameQ312` |
+| Q343 | 帰還整備は任意（A128） | 既存 | `AbyssReturnTest::testAHolderOfA128CanDeclineEachReturnDockCardQ343` |
+| Q374・Q436 | 解決する前に準備場を離れたカードの効果は発動しない。順は自分で選ぶ | 既存 | `AbyssReturnTest::testOrderMattersSoThePlayerChoosesAndACardLeftBeforeItsTurnDoesNothingQ374Q436`、`testAnEffectResolvedFirstCanStillBeUsedAndTheOtherPlayerKeepsWaitingNothingQ374`、`testPriorityOneReturnEffectsLeftInTheRigAreRecordedWithoutBeingResolvedQ436`、`AbyssReturnAmuletTest::testA111CardThatLeftTheRigBeforeItsTurnDoesNothingQ436` |
+| Q452 | 整備状態を変えない（A149）。縦は縦のまま、横は横のまま | 既存 | `AbyssReturnTest::testA149KeepsUpToThreeDockCardsIncludingThoseDockedThisReturnAndTheShuffleLeavesThemQ452` |
+| Q359 | シャッフル後に山札の上に置く効果が 2 つ以上あれば、順を選び、最後に置いたカードが一番上 | 既存 | `AbyssReturnAmuletTest::testTwoCardsToPutOnTopOfTheSamePlayersDeckAskTheOrderAndTheLastPlacedIsOnTopQ359` |
+| Q341 | 整備場にある A148 の獲得時は何も起きない（自分を整備し直さない） | 既存 | `AbyssReturnAmuletTest::testA148AlreadyInTheDockWhenItsGainIsResolvedDoesNothingQ341`、`testA148GainedDocksItselfFromTheAcquiredCardsQ341` |
+| Q450 | 整備した 143（先駆者の道標）も、シャッフル後に山札の上に置く | 既存 | `AbyssGainEffectsTest::testA107OffersToDockTheGainedCardOnlyAfterItsOwnGainEffectsHaveResolvedQ472Q450` |
+| Q355・Q432・Q515 | お守りは表裏の組で、裏返した面の獲得時は（まだなら）発動し、同じ面の獲得時は 2 度出ない | 既存 | `AbyssReturnAmuletTest::testA111FlipsTheAmuletToTheWardCharmAndItsGainTriggersBecauseItWasNotResolvedYetQ355Q432`、`testA111FlippingTheStrongAmuletToA156ResolvesA156sGainQ432`、`testFlippingBackToAFaceAlreadyResolvedDoesNotResolveItsGainAgainQ515` |
+| Q467・Q463 | 5〜6 人のお守りの獲得時は（強）→（弱）の順（BGA は同時）。A156 は 2 枚まで選び、整備か除外 | 既存 | `AbyssReturnAmuletTest::testAStrongA156MovedToTheLowestOutputPlayerResolvesItsGainThenReturnsToTheAmuletNotToReturnStartQ432Q463Q467`、`AbyssGainEffectsTest::testA156PicksUpToTwoThenAssignsEachToTheDockOrTheVoidQ432Q463Q467` |
+| Q592 | 同じ人が続けて持っても獲得時が発動する | 既存 | `AbyssReturnAmuletTest::testTheSameHolderKeepingTheStrongAmuletStillResolvesItsGainQ592` |
+| Q589 | 5〜6 人の（弱）の最初の持ち主は（強）の持ち主の左隣。移動は小さい出力の 2 人 | 既存 | `AbyssReturnAmuletTest::testTwoAmuletsMoveToTheTwoLowestOutputsStrongFirstAndEachHolderGetsOneQ589`、`LargeTableSetupTest::testAmuletsAreStrongPlusWeakAndWeakHolderIsTheLeftNeighbour` |
+| Q085（想定） | 帰還時の効果も優先度（大きい順）と、同じ優先度はお守りの持ち主から時計回りで解決する。自分の効果どうしは好きな順 | 既存（一部） | 自分の効果どうしの順は `AbyssReturnTest::testOrderMattersSoThePlayerChoosesAndACardLeftBeforeItsTurnDoesNothingQ374Q436`。**他の人の効果との順で結果が変わる組が ABYSS の帰還時にない**（どれも自分のカードだけに作用する）ので、持ち主からの順は確かめていない |
+
+### ドロー時・準備中
+
+| Q | 裁定の要点 | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q075 | 整備中(ドロー時) も、A152 など「ドロー時は発動しない」で止まる | 既存 | `AbyssDrawDockEffectsTest::testA152AlsoStopsOthersDockedOnDrawEffectsQ075` |
+| Q082・Q399 | 1 人だけのドローは、そのドローのドロー時（整備中(ドロー時) も）を解決しない | 既存 | `AbyssDrawDockEffectsTest::testA117IsNotUsedByAnotherPlayerOrWhenOnlyOnePlayerDrawsQ082`、`AbyssPrepSwitchTest::testA136IsNotOfferedToAStopperWhoDoesNotOwnItOrWhenOnlyOnePlayerDrawsQ399Q404Q405` |
+| Q083（想定）・Q829 | 優先度の大きい効果が先。同じ優先度は（強）のお守りの持ち主から時計回り（持ち主に効果がなくても持ち主から数える） | 既存 | `AbyssDrawEffectsTest::testPriorityThreeAbyssEffectsResolveBeforePriorityTwoOnesAndInSeatOrderQ829`、`AbyssDrawEffectsTest::testTwoPlayersWithAbyssPriorityTwoEffectsAreAskedAtTheSameTimeAndTheLastOneMovesOnR4`、`Unit/PriorityOrderTest::testHolderComesFirstThenClockwise` |
+| Q830（想定）・Q445（想定） | AI がお守りの持ち主なら AI から時計回り。A132 と 108 は持ち主からの順に先に解決した方のとおり | 既存 | `AiDrawEffectsTest::testE7Q830TheAiHoldingTheAmuletResolvesFirstWhen108And138ShareThePriority`、`testE7Q830WithAHumanHoldingTheAmuletTheHumanHolderResolvesFirst`、`AbyssDrawEffectsTest::testPriorityThreeAbyssEffectsResolveBeforePriorityTwoOnesAndInSeatOrderQ829`（A132 と 108 の組） |
+| Q350・Q415 | 時間停止装置（150）・A150 の後選びは、他の人が選んだ後に同時（毎ラウンド） | 既存 | `AbyssPrepSwitchTest::testA150AndTheTimeStopperRecordChooseAtTheSameTimeAfterTheOthersQ350`、`testA150IsALateChooserEveryRoundNotOnlyTheNextOneQ415` |
+| Q361・Q483 | A117 は引いたカードのドロー時を 2 回にしてよい（任意）。引いたカードだけ。A129 は 1 回のドローで 2 回は使えない | 既存 | `AbyssDrawDockEffectsTest::testA117MakesTheDrawnCardsOnDrawTriggerTwiceQ361`、`testA117CanBeDeclinedAndIsNotAskedWhenTheDrawnCardHasNoOnDrawQ483`、`testA129CanBeDeclinedAndItsOwnerNeverAsksTheAiOrAnotherPlayerQ483` |
+| Q403・Q419 | A129 は A143 の探索の後に使え、補充するのは探索で上に置いたカード。A123 の整備場の効果の準備 | 既存 | `AbyssDrawDockEffectsTest::testA129FirstMakesTheDrawnCardsOwnEffectNotTriggerQ403Q393`、`testA129PutsTheDrawnCardAndItselfOnTheBottomAndRefillsTheCardSearchedFirstQ403`、`testA123InTheDockDocksTheDrawnCardAndPrepsItselfQ419` |
+| Q404・Q405 | A136・A120 は「ストップしかできない」縛りを破れない。ストップからドローに変えたら裏向きのカードを表で準備し、準備終了にならない | 既存 | `AbyssPrepSwitchTest::testA120StoppersWhoAreForcedOrDecliningStayStoppedAndTheDecisionIsHiddenUntilAllDecideQ404`、`testA120LetsTheStopperSwitchAndTheirCardIsResolvedAsTheSameDrawQ405`、`testA136LetsAStopperSwitchToDrawAndTheCardIsPlayedFaceUpQ405` |
+| Q407・Q471 | A152 は持ち主がドローしなくても他の人のドロー時を止める（持ち主のは止めない） | 既存 | `AbyssDrawDockEffectsTest::testA152StopsOthersOnDrawEvenIfItsOwnerDoesNotDrawAndNotItsOwnersQ471Q407` |
+| Q057・Q058 | 補充したカードのドロー時は出ない。直前は今の並び（A103） | 既存 | `AbyssDrawEffectsTest::testA103DocksThePreviousCardAndRefillsOneQ058Q057` |
+| Q416 | A122 は自分の山札だけを見る | 既存 | `EffectRunnerTest::testA122OnlyTouchesTheOwnersDeckQ416` |
+| Q474・Q475 | A132 は山札の上 1 枚を見てから除外を決める。A131 は山札の上から 3 枚 | 既存 | `AbyssDrawEffectsTest::testA132BanishesTheTopCardThenGainsUpToItsCostPlusTwoOnTopOfTheDeckQ474`、`testA131DocksTheTopThreeThenMayPutOneDockCardOnTopQ475Q331` |
+
+### 探査開始時・探査中
+
+| Q | 裁定の要点 | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q074・Q351・Q433 | A135 は手番の前後によらず他の全員の探査開始時・探査中を止める。A152 は探査中（と ドロー時）だけ止める | 既存 | `Unit/ExploreStartTest::testDarkMattersStopsEveryoneElseAndOnlyTheOwnerWorks`、`testDarkMattersStopsTheIncenseExploringHalfOfAnotherPlayer`、`AbyssExploreEffectsTest::testDarkMattersStopsTheOthersAndTheirLaunchSiteStockAndIsRecorded`、`testE14DarkMattersAndIncenseOnDifferentPlayers`、`testIncenseInTheDockStopsOthersExploringButNotTheirExploreStart`。個別のイベント（Q433 の後半）は BLUR なので対象外 |
+| Q853・Q867 | 探査開始時は探査手番を決める前に全員が解決する。探査中は自分の手番 | 既存 | `Unit/ExploreStartTest::testThePrepCountComesBeforeTheLaunchSiteStock`、`AbyssExploreEffectsTest::testLaunchSiteStockPutsTheOwnerFirstAmongTheSamePrepCount` |
+| Q836・Q837・Q870・Q868 | A124 が先になるのは準備枚数が同じ人の中だけ。複数の持ち主は、普通の決め方で並ぶ（逆順のイベントとの組は BLUR なので対象外） | 既存 | `Unit/ExploreStartTest::testTheFirstPlayerAmongEqualPrepCountsGoesFirstEvenWithAHigherOutput`、`testSeveralOwnersAreOrderedAmongThemselvesByOutputThenDistance`、`AbyssExploreEffectsTest::testLaunchSiteStockWithADifferentPrepCountKeepsTheNormalOrder`、`testTwoLaunchSiteStocksAreOrderedByTheNormalRule` |
+| Q671・Q826 | 手番が後の人を止める効果は A135 と同じ。止められた人は自分の探査中を読まない | 既存（A135 の範囲） | `AbyssExploreEffectsTest::testASuppressedPlayerDoesNotReadTheirOwnExploringEffects`、`testASuppressedPlayerLosesTheAdditionalExplore`（Q671・Q826 の国家・マモリビトのカード自体は CREW & DUAL なので対象外） |
+| Q437 | Unknown は探査列のカード。A119 の探査禁止は Unknown を除く | 既存 | `AbyssExploreEffectsTest::testFailingGpsBansTheRowButNotTheUnknownBandOrThePileTops`、`CostContextTest::testBlueFlameGuideMapAndRemoteScopeCancelOut` |
+| Q468 | 大振りエンジンの「コスト 4 以下」は増減を反映した後で見る | 既存 | `CostContextTest::testOversizedEngineJudgesTheCostAfterModifiers`、`testOversizedEngineAlsoBansTheUnknownBandWhenItsEffectiveCostIsLowEnough` |
+| Q380 | 「最多なら」は同数でも成り立つ（A116） | 既存 | `AbyssExploreEffectsTest::testVeteransToolkitNeedsTheMostDockCardsAndTiesCount` |
+
+### 獲得時・除外時・整備時
+
+| Q | 裁定の要点 | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q344 | 探査列のカードの除外では除外時は発動しない | 既存 | `EffectRunnerTest::testA109ItsOnBanishDoesNotTriggerForARowCardQ344`、`AbyssDrawEffectsTest::testA115BanishingAnA109RunsItsOnBanishThroughStateFortyFourAndComesBackToThirtyQ344` |
+| Q370・Q472・Q453 | 獲得して山札の上に置くカードの獲得時は、置いた後にすぐ解決する。A107 の整備は獲得時の後。横向きのカードも整備時・除外時は発動する | 既存 | `EffectRunnerTest::testA109GainsAFreeCardOfCostSixOrLessOntoTheDeckTopAndResolvesItsOnGainQ370`、`AbyssGainEffectsTest::testA107AlsoReactsToACardGainedByAnEffectAndPutOnTopOfTheDeckQ472`、`EffectRunnerTest::testA109ItsOnBanishTriggersForASidewaysCardQ453` |
+| Q550 | 帰還整備で整備したカードの整備時が、帰還のその場で解決する | 既存 | `AbyssReturnTest::testDockTimeEffectRunsRightAfterTheReturnDockAndThenTheReturnContinues` |
+| Q353・Q481 | A145 は 1 ラウンドに 1 回。増減を反映した後のコストで比べる | 既存 | `AbyssGainEffectsTest::testA145GainsAnotherCardAtLeastTwoCheaperThanTheGainedCardsCostAfterTheModifiersOncePerRoundQ353Q481`、`testA145AlsoTriggersOnUnknownQ353AndTheSecondCardCostsAtMostEight`、`testExploringLeavesTheCostPaidInTheQueueSoA145ComparesTheModifiedCostQ481` |
+| Q354 | お守りの獲得は A145・A107 を起こさない | 既存 | `AbyssGainEffectsTest::testACharmGainNeitherTriggersA145NorA107Q354` |
+| Q366 | 効果による獲得でも獲得時・A145 は発動する | 既存 | `AbyssGainEffectsTest::testA145IsResolvedForACardGainedByAnEffectToo` |
+| Q435 | 渡されるのは獲得ではない。整備は整備場のカードを除く | 既存 | `AbyssGainEffectsTest::testA142BanishesAnyNumberIncludingTheDockAndItselfAndZeroIsAllowedQ435Q463`、`testA149DockedCardsOnDockEffectsResolveAfterTheDockingInOrderQ435` |
+| Q463 | 除外を 1 枚ずつ、除外時を続けて解決する | 既存 | `AbyssGainEffectsTest::testA142BanishesAnyNumberIncludingTheDockAndItselfAndZeroIsAllowedQ435Q463` |
+
+### 探査力変動・名声変動
+
+| Q | 裁定の要点 | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q079・Q409 | 鉱石ミキサーは名声変動を持つ A141 を書き換えない。核熱ブースターで 0 にした後の加算は足す | 既存 | `Unit/AbyssPowerFameTest::testQ409TheBlueFeatherAddsAfterTheNuclearBoosterZeroesTheFlag`、`PowerModTest::testQ409AdditionAfterTheNuclearBoosterStillCounts` |
+| Q347・Q421 | A151 は書き換えの上昇を止めるが下がるときは止めない。ドロー時の +1 は止まらない | 既存 | `Unit/AbyssPowerFameTest::testQ347TheStoneStopsRisesButNotFalls`、`testQ347GravityInverterUnderTheStone`、`testQ347HeroStatueUnderTheStone` |
+| Q410・Q482 | 何かの部品と横のカードは一体（名声を合わせる・探査力変動の持ち主が変わる） | 既存 | `PowerModTest::testQ410OreMixerRewritesTheMysteryPartWithItsAttachedFame`、`testQ482AttachedCardWithPowerChangeIsNotRewrittenByTheGravityInverter`、`Unit/AbyssPowerFameTest::testA144UsesTheHigherOfPowerAndFame` |
+| Q513・Q514 | A144 は鉱石ミキサーの上位互換。同じ優先度の自分の効果どうしの順で最大の出力を選ぶ | 既存 | `Unit/AbyssPowerFameTest::testQ513HeroStatueIsASupersetOfOreMixer`、`testQ514HeroStatueAndGravityInverterShareTheSamePriority`、`testEveryPriority4Combination` |
+| Q408 | お守りの +1 は半減の前に足す | 既存 | `Unit/AbyssPowerFameTest::testQ408TheAmuletBonusesAreHalvedAfterTheyAreAdded` |
+| Q383 | A155 の 2 つの文は別の条件 | 既存 | `Unit/AbyssPowerFameTest::testQ383TheTwoSentencesOfA155AreSeparateConditions` |
+| Q805 | 「所属」は地球〜深淵の 6 種類で、お守り・Unknown は数えない | 既存 | `Unit/AbyssPowerFameTest::testA140AddsOnePerKindUpToTheRigSize`、`testUpgradePartsCountsTheAbyssAsTheSixthKind`、`FameModifiersTest::testKindCountOf135IsHalvedAndIgnoresTheCharmAndUnknownBand` |
+| Q887（想定） | （強）のお守りでも A112 の +1 は 1 回 | 既存 | `Unit/AbyssPowerFameTest::testQ887A112AddsOnlyOnceEvenWithTheStrongAmulet` |
+
+### 5〜6 人・コスト 10・同点
+
+| Q | 裁定の要点 | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q119 | 初期デッキは人数によらず初期漂流カード 4 枚 | 既存 | `LargeTableSetupTest::testStarterCardsAreNotAffectedByTheSeatCount` |
+| Q105 | コスト 10 ありの 3〜4 人の Unknown は II。5〜6 人は III | 既存 | `AbyssSetupTest::testUnknownCardCostsFollowTheVariant`、`UnknownBandTest` |
+| Q120・Q121 | コスト 10 を入れたら、コスト 8 が尽きても終わらない。探査山札が 0 枚になれば列に残っていても終わる（補充でも） | 既存 | `AbyssEndTest::testWithCost10EmptyingThePile8DoesNotEndTheGameButEmptyingThePile10DoesWithReasonPile10`、`testRefillThatEmptiesThePile10EndsWithPile10`、`testRefillWithOnlyThePile8EmptyDoesNotEndTheGameWithCost10` |
+| Q480 | 同点は Unknown → 深淵 → ラニアケア → … の少ない人。それでも同じなら分け合う | 既存 | `FinalScorerTest::testAuxOrdersTheTieBreakersInPriority`、`AbyssEndTest::testFewerAbyssCardsRanksHigherOnTieAndAbyssIsCountedInTheSummary` |
+| （通し） | 上のどの組み合わせでも、本物の状態クラスで ABYSS のゲームが最後まで進む（2 人 + AI・3〜6 人 × コスト 10 あり／なし × 選び方 2 通り、ゾンビ・再読み込みを含む） | 追加（I-48） | `AbyssPlaythroughTest`（全メソッド）、5〜6 人は `LargeTablePlaythroughTest` も |
+
+STANDARD の節（上の「対応表」）で対応済みの裁定のうち、ABYSS のカードの場面にも出るもの: Q058・Q084・Q086（同じ優先度の順）・Q126・Q141・Q346・Q393・Q400・Q429（観測衛星の借りた効果）・Q476。ABYSS のカード（A103・A129 など）の場面でもテストがある（上の表）。
+
+### 対象外にしたもの（ABYSS の節）
+
+| Q | 理由 |
+| --- | --- |
+| Q078・Q082 の国家の部分・Q101・Q337・Q354 の次元の扉・Q366 の惑星粉砕機・Q389 の朱塗りの交易船・Q427・Q445 の CREW 側・Q449・Q451・Q458・Q460・Q464・Q521 の継ぎ接ぎの旗・Q535・Q544・Q549・Q594・Q618・Q620・Q671・Q739・Q801・Q826・Q836〜Q837・Q869・Q870 の国家 | CREW & DUAL のカード・国家（月桂帝国・鈴守り・簡易無重力スフィア以外の国家など）が要る。ABYSS のカードだけの場面は、上の表の行で確かめている（Q082 は A117・Q389 は A134・Q521 は A146・A149・Q836 などは A124） |
+| Q386・Q399 のイベント・Q413・Q416 のイベント・Q417・Q418・Q420・Q422・Q431・Q433 のイベント・Q465・Q467 のイベント・Q472 のイベント・Q484・Q813・Q868・Q888 | BLUR のイベント（興味津々な整備士・時空の歪み・スパイ防止法の成立など）が要る。Q417 は 021 §14-2 が「イベントなし。ABYSS だけを見るテストは対象外」と書く |
+| Q330・Q331・Q337・Q365・Q375・Q381・Q390・Q391・Q406・Q440・Q460・Q528・Q535 | 遺物鑑定（鑑定）・CREW & DUAL のカードが要る |
+| Q085 の他の人との順 | 上の表のとおり、ABYSS の帰還時に他の人と結果が変わる組がない |
+
+## 数（ABYSS）
+
+ABYSS の節の対応表の Q 番号を、重複を除いて 1 つずつ数えた値（範囲の行は展開する。STANDARD の節で対応済みの 10 件は含めない）。
+
+| 区分 | 数 |
+| --- | --- |
+| 対象にした裁定 | 87 |
+| うち、テストがある（既存） | 87（Q085 だけは一部。他の人の効果との順で結果が変わる組が ABYSS の帰還時にないので、持ち主からの順は確かめていない） |
+| うち、このタスクでテストを足した（追加） | 0（足したのは通しのテスト `AbyssPlaythroughTest` だけで、Q 番号を 1 つずつ確かめるテストではない） |
+| うち、テストがない裁定 | 0（Q085 の一部を除く） |
+| 対象外にした裁定 | 41（表の Q 番号と重ならないもの。CREW & DUAL の国家・カード、BLUR のイベント、遺物鑑定が要る。上の一覧） |
 
 ## 数
 

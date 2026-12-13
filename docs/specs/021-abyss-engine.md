@@ -962,6 +962,51 @@ I-46 の後半。ABYSS・コスト 10 の準備と、ゲームオプション 10
 
 CREW & DUAL・BLUR・鑑定のカードを前提にする裁定は対象外（`docs/development/revised-rulings-coverage.md` に ABYSS の節を足し、対象外の件数と理由を書く）。
 
+#### 14-3. 実装（I-48）で決まったこと・通しのテストの結果
+
+ABYSS の通しのテスト（`tests/Integration/AbyssPlaythroughTest.php`）と、裁定の対応表・ルール概要を作った。**エンジン（`src/`）の不具合は見つからなかった**（直した所はない）。通しのテストが最初に見つけた「ゲームが終わらない」は、すべてテスト側の無作為な操作が原因だった（下の「最初に見つかった、終わらないゲーム」）。
+
+- **流したゲーム**: 83 ゲームを、`setupNewGame` から `FinalScoring` まで、本物の `Game` と状態クラスで流した。**83 ゲームとも最後まで進んだ**。ほかに、5〜6 人は `LargeTablePlaythroughTest` の 16 ゲームがある。ゲームオプション 103〜106 は `Environment::$options` に入れる。
+- **組み合わせとラウンド数**（最小 / 平均 / 最大）:
+
+| 組み合わせ | ゲーム数 | ラウンド数 |
+| --- | --- | --- |
+| 2 人 + AI・コスト 10 なし・全部から | 8 | 7 / 15.6 / 20 |
+| 2 人 + AI・コスト 10 なし・ABYSS を優先 | 8 | 13 / 18.5 / 29 |
+| 2 人 + AI・コスト 10 あり・全部から | 8 | 13 / 25.2 / 33 |
+| 2 人 + AI・コスト 10 あり・ABYSS を優先 | 8 | 15 / 24.2 / 36 |
+| 3 人・コスト 10 なし・全部から | 5 | 15 / 22.0 / 28 |
+| 3 人・コスト 10 なし・ABYSS を優先 | 5 | 18 / 23.2 / 29 |
+| 3 人・コスト 10 あり・全部から | 5 | 21 / 26.2 / 35 |
+| 3 人・コスト 10 あり・ABYSS を優先 | 5 | 20 / 31.2 / 42 |
+| 4 人・コスト 10 なし・全部から | 5 | 15 / 19.6 / 22 |
+| 4 人・コスト 10 なし・ABYSS を優先 | 5 | 14 / 18.6 / 23 |
+| 4 人・コスト 10 あり・全部から | 5 | 19 / 28.6 / 35 |
+| 4 人・コスト 10 あり・ABYSS を優先 | 5 | 20 / 26.2 / 33 |
+| 5 人・6 人（選び方 2 通り × 人数 2 つ × 種 2 つ） | 8 | 17 / 22.8 / 32 |
+| 後選びが 2 人（A150 を 2 枚、整備場に置いて始める。3 人） | 3 | 19 / 26.0 / 35 |
+
+- **終わり方**: 終了条件の値（統計 14）は、1（Unknown の獲得）が 72 ゲーム、2（コスト 8 の山札が尽きた）が 1 ゲーム、3（コスト 10 の山札が尽きた）が 10 ゲーム。
+- **通しの中に混ぜたもの**: ゾンビ（種が 5 の倍数のゲーム 12 個で、最後の人が 3〜8 ラウンドの間離脱。`zombie` を 72 回呼んだ）、再読み込み（23 手ごとに `getAllDatas` を 2 回・`getArgs` を前後で呼び、同じ値であることを 926 回確かめた）。最終に確かめること: 保存された得点が名声と一致する・`player_score_aux` が 31 ビットに収まる・統計 38（`cards_docked`）と 39（`deck_abyss`。コスト 10 のゲームだけ）と 40（5〜6 人だけ）の有無・最終のデッキの枚数と統計 32 が一致する・`playerextra` に 3〜6 人のゲームが触れない。カードの総数・置き場所・お守りの不変条件は `PlaythroughChecker` が毎回見る。
+- **通った状態**（入った回数。全ゲームの合計）: 25 `PrepSwitchChoice` 12、26 `DrawSwitchChoice` 60、27 `EffectChoice` 1,508、28 `PrepChoiceLateMulti` 27、54 `ReturnStart` 2,351、55 `ReturnLate` 1,943。**6 つとも 1 回以上通った**。ただし 28 は、無作為なゲームでは 1 回も通らなかった（A150 はコスト 10 のカードで、整備場にあって、同時に別の後選びが要る）。そこで準備の直後に探査場のカード 2 枚を A150 に書き換えて 2 人の整備場に置いて始めるゲーム 3 つを足し、それが全部の 27 回を占める。
+- **状態 27 の要求の種類**: `pick` 979、`assign` 281、`order` 30、`confirm` 323。
+- **`prompt`**（34 種のうち、通った種類は 26、通らなかったのは 8 つ。`DisposeEffects` の `PROMPT_*` 定数の値のうち、通らなかったものを `[abyss unseen prompts]` に出す）: 通った回数は `[abyss prompts]` に出る（`pileDock` 247・`rigDock` 316・`peekDockOrReturn` 162・`returnNext` 167・`dockGained` 108 など）。**通らなかった 8 つ**と、代わりに確かめているテスト:
+  - `orderOnTop`・`orderOnBottom`（A147 の置く順）: `AbyssDrawEffectsTest::testA147AssignsEachOfTheTopThreeAndOrdersTheOnesPutOnTop`、`testA147BanishesAndPutsOnTheBottomInTheChosenOrder`
+  - `swapRowCard`（A134 の探査列のカード）: `AbyssDrawEffectsTest::testA134SwapsADockCardWithARowCardOfTheSameCostAndTheOnDockDoesNotTriggerQ389`、`EffectChoiceStateTest`（`prompt` の文字列）
+  - `searchToTop`（A143 の選んだカード）: `AbyssDrawEffectsTest::testA143SearchesTwoCardsAndPutsThemOnTopInTheChosenOrderAndShufflesTheRest`
+  - `assignDockOrBanish`（A156 の行き先）: `AbyssGainEffectsTest::testA156PicksUpToTwoThenAssignsEachToTheDockOrTheVoidQ432Q463Q467`
+  - `additionalGain`（A145）: `AbyssGainEffectsTest::testA145GainsAnotherCardAtLeastTwoCheaperThanTheGainedCardsCostAfterTheModifiersOncePerRoundQ353Q481`
+  - `gainOrder`（A107 と A145 が両方反応するときの順）: `AbyssGainEffectsTest::testWhenA107AndA145BothReactTheOwnerChoosesTheOrderR3`
+  - `returnTopOrder`（A148・143 の置く順）: `AbyssReturnAmuletTest::testTwoCardsToPutOnTopOfTheSamePlayersDeckAskTheOrderAndTheLastPlacedIsOnTopQ359`
+- **カード**（A101〜A156 の 56 種。効果が観測された数）: 観測は 3 通り。効果の選択の要求の発動元（`request`）、通知の発動元（`notice`）、探査フェイズの初めに準備場（表向き）・整備場にあった回数（`in_prep`・`in_dock`。探査力変動・コストの増減・探査開始時など、選択を伴わない効果が読まれる場面）。**53 種が通った。通らなかったのは A146・A153・A154 の 3 種**。A153・A154（Unknown II・III）は効果がなく、獲得されてもされなくても効果はない（獲得は終了条件・同点処理の Unknown として確かめている: `AbyssEndTest`・`AbyssSetupTest::testUnknownCardCostsFollowTheVariant`）。A146（ヴィア・ルキス。コスト 10）は、コスト 10 の山札から獲得されなかった: `AbyssDrawEffectsTest::testA146DocksUpToFourOfTheDeckAndAlwaysShufflesQ521`。選択の要求が 1 度も出なかった（`request` なし）のに通ったカードは、A109・A113・A116・A118・A124・A130・A135・A138・A140・A141・A144（いずれも選択を伴わない効果で、`in_prep`・`in_dock` で読まれたことを確かめた）。
+- **ABYSS のハッシュ**（全ゲームの全通知と最後のカード・プレイヤーの表。`MJ_PLAYTHROUGH_REPORT=1`）: `[digest abyss] 7ecb0389ff91718e3489b619f373b0fc`、`[digest-no-aux abyss] 6b5ffcdd6d93a69e700587131bade039`。2 回流して同じ値になる（再現性）。ABYSS の挙動を変えないリファクタの前後で、この値が一致することを確かめる。**ゲーム数・種・操作の選び方（`RandomHumans` の `$frugalPercent`・`$drawBoost`）を変えると値が変わる**。STANDARD の 4 つのハッシュ（`[digest]` 76160e2c…・`[digest-no-aux]` b9adf9a5…・`[digest 3-4 players]` 3cf4b297…・`[digest-no-aux 3-4 players]` 2bb3ad3f…）は変わっていない。
+- **種を増やしたとき**（`MJ_ABYSS_SEEDS=12`。2 人 + AI は組み合わせごとに 15、3・4 人は 12、合計 167 ゲーム）: **167 ゲームとも最後まで進んだ**。通らなかったカードは A153・A154 の 2 種だけ（A146 は通った）、通らなかった `prompt` は 7 つ（`additionalGain` が通った）。このときの `[digest abyss]` は ef862125307c2b2b76a3498e3537af34（既定の値とは別）。
+- **テストの時間**: 既定で 83 ゲーム、約 4 分 20 秒（12 にすると約 9 分）。`npm run test:integration` の全体は 1,321 テストで約 11 分 20 秒。
+- **最初に見つかった、終わらないゲーム**（エンジンの不具合ではなかった）: 通しのテストの最初の版は、2 人 + AI のゲーム（種 1221。コスト 10 あり・ABYSS を優先）が 430 ラウンド経っても終わらなかった。原因は、`RandomHumans` が状態 27 の `pick` の枚数を 0〜最大で一様に選ぶため、A133・A142 などで自分のデッキを次々に除外したこと。メインエージェントが対策なしで種 1221 を流し直し、60 ラウンド目の盤面と通知で確かめた: 1 人はデッキが 1 枚（除外したカードが 20 枚）、もう 1 人はデッキが 8 枚。コスト 2〜8 の山札は尽き、探査場に残るのはコスト 10 のカード 3 枚と Unknown II だけ。人は探査出力 10 に届かない。AI（デッキ 25 枚）は、人が先にストップするので 1 人だけのドローになり、準備失敗（半減）で 10 に届かない。ラウンドそのものは、準備・探査（全員パス）・帰還・お守りの移動まで正しく進む（エンジンは止まっていない）。もう 1 つは、種が 5 の倍数のゲームで離脱した人がずっとストップし続け、同じ形になったこと（こちらはサブエージェントの報告で、メインエージェントは再現していない）。直し方（テスト側）: ① `RandomHumans` に任意の引数 `$frugalPercent`（既定 0。0 なら既存の通しの選び方と乱数の呼び出しのまま）を足し、ABYSS の通しは 90% で「必要な枚数だけ選ぶ・除外を避ける・任意の除外を見送る」にした。② 同じく `$drawBoost`（既定 null）で、ラウンドが進むほどドローしやすくした（安いカードを取り尽くしたあと、少ない枚数でストップし続けると誰も買えなくなる）。③ 離脱する人は 3〜8 ラウンドの間だけにした。④ 150 ラウンドを超えるゲームは「進まなくなった」として失敗にする（`MAX_ROUNDS`）。**STANDARD の通し・既存の `LargeTablePlaythroughTest`・`AbyssSetupPlaythroughTest` の選び方は変えていない**（両方とも新しい引数を渡さない）。
+- **規則の確認の余地**（未確定 No.47）: 上の行き止まりは、無作為な操作が作った極端な局面だが、**ルール上は起こりうる**（安い山札が尽きた後、残りのカードのコストに誰の探査出力も届かない）。ルールの変更はしない。
+- **変えたテストの道具**: `tests/Support/Framework/RandomHumans.php`（上の 2 つの任意の引数。`DeckExcludeChoice`・`AmuletExcludeChoice` も `$frugalPercent` のとき除外を見送る）。`tests/run-integration.sh` は変えていない。
+- **足したテスト以外の成果物**: `docs/development/revised-rulings-coverage.md` の ABYSS の節（対象にした裁定 87・すべてテストあり（Q085 は一部）・対象外は一覧）、`docs/publishing/rules-summary.md` の ABYSS・5〜6 人の説明（英語・日本語）、`tests/README.md`。
+
 ### 15. 実装タスクの分割と `main` への入れ方
 
 #### 15-1. 制約【確認・実測】
@@ -986,7 +1031,7 @@ CREW & DUAL・BLUR・鑑定のカードを前提にする裁定は対象外（`d
 | I-45 | **帰還**: 状態 54・55、52 の整備場の処理、帰還整備、A101・A108・A125・A111・A148・A149、お守り 2 枚の移動と獲得時（同時）、通知 `dockUprighted`・`amuletFlipped` | I-43、I-44a〜c と一部（A148 の記録）が重なるので I-44 の後が望ましい | — |
 | I-46 | **セットアップ・オプション・終了・同点**: `GameSetup`（ABYSS・コスト 10・選び方 2 通り・Unknown II／III）、オプション 103〜105、終了条件（コスト 10）、`aux` の符号化、`end_reason`、統計 38〜40、`tie_breaker_description`、進行度。**これを `main` に入れた時点で、2〜4 人・2 人（AI）の ABYSS が選べる** | I-44a〜c・I-45・**022 の UI** | — |
 | I-47 | **5〜6 人**: `SUPPORTED_PLAYER_COUNTS = [3, 4, 5, 6]`、お守り（強）のセットアップ・オプション 106・（弱）が（強）の左隣・ゾンビ・5〜6 人の通し | I-46 | — |
-| I-48 | **テスト・文書**: `AbyssPlaythroughTest`（§14-1）、裁定の対応表（ABYSS の節）、ルール概要（`docs/publishing/rules-summary.md`）、チュートリアルは変えない | I-47 | — |
+| I-48 | **テスト・文書**: `AbyssPlaythroughTest`（§14-1）、裁定の対応表（ABYSS の節）、ルール概要（`docs/publishing/rules-summary.md`）、チュートリアルは変えない。**実装済み（I-48。§14-3）** | I-47 | — |
 | I-49 | **`gameinfos.jsonc` の `players` を `[2, 3, 4, 5, 6]` に**。作者が Studio で確認（§12-2） | I-48 | — |
 
 並列: I-44a・I-44b・I-44c は I-43（c は I-42）の後に、触るファイルが分かれる（ドロー時／探査・獲得／探査力・名声）ので並列にできる。I-44a と I-44b は `AiEffectPolicy`・`EffectRunner` を共用するので、`EffectRunner` の形（I-43）を先に固める。**いちばん重い所**: I-43（`EffectRunner`・状態 27。多重アクティブの `_private`・再読み込み・入れ子）と I-45（帰還: R9・順の選択・縦横・シャッフル後・2 枚のお守り）。**危ない所**: I-44a の `DrawResolver`（1,236 行）への挿入（`switch` の待ちと、優先度 5 に A152 の行）と、I-41 の `EXPLORE_COSTS` の 9 か所の置き換え（STANDARD のゲームを壊さないことの確認）。
@@ -1162,6 +1207,7 @@ CREW & DUAL・BLUR・鑑定のカードを前提にする裁定は対象外（`d
 | 44 | 103 が 2（ABYSS）で 104（コスト 10）・105（選び方）の値が `null` のとき（`gameoptions.jsonc` の定義に不備がある場合だけ起きる。I-46b で分かった） | **104 は既定の Yes（コスト 10 あり）、105 は既定の「全部から」として扱う**。理由: §12-1 の表の既定がそうなっている。「コスト 10 なし」を既定にする案もあるが、ABYSS の核（016 §4-5）を外すので採らない。確認できる場所: `GameVariant::fromOptions`、§12-1 | 未回答 |
 | 45 | 切り替え（`GameSetup::$abyssOptionsDefined`）が false の間の、5〜6 人のゲームの 105（選び方）・106（（強）の面）（I-47 で分かった） | **読まず、既定（全部から・門出 A155）**。5〜6 人は人数で ABYSS・コスト 10 になる。理由: 未定義のオプション番号を本物のフレームワークで読んだときの挙動が未確認（No.43）。確認できる場所: `Game::mjGameOptions`、§8-5 | 未回答 |
 | 46 | 準備フェイズに獲得した ABYSS のカード（A133 など）が、山札の上・裏向きにある自分自身を源に山札の ID を付け替えたときの扱い（I-47 で分かった。上の「見つけて直した不具合」） | **源のカードの ID は付け替えない**。理由: 続きの効果が古い ID を指して止まるのを防ぐ。源は公開されたカードなので隠す意味がない。確認できる場所: `DisposeEffects::hideDeckIds`、§8-5 | 未回答 |
+| 47 | 探査場の安い山札（コスト 2〜8）が尽きた後、残りのカード（コスト 10・Unknown）のコストに誰の探査出力も届かない状態が続くと、ゲームが終わらない（I-48 の通しのテストで、無作為な操作が自分のデッキを 20 枚除外した局面で分かった。§14-3） | **ルールを変えず、何もしない**（ラウンドの上限などは足さない）。理由: ルールどおりの動きで、エンジンは止まっていない（ラウンドは進む）。実際のゲームでは、山札が尽きるほどカードを獲得した人のデッキは探査出力 10 に届く。届かなくなるのは、獲得したカードを自分で除外し続けた場合だけ。確認できる場所: `tests/Integration/AbyssPlaythroughTest.php` の `MAX_ROUNDS`、§14-3 | 未回答 |
 
 ## 受け入れ条件
 

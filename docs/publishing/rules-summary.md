@@ -42,7 +42,7 @@ BGA での表示に合わせた制約。
 
 ```text
 __NOTOC__
-'''MINIMUM JOURNEY''' is a card game for 2 to 4 players (20-30 minutes). Each round you flip cards from your deck to build up Power, use it to explore and gain new cards from deep space, then shuffle everything together again. The player with the most Fame at the end wins.
+'''MINIMUM JOURNEY''' is a card game for 2 to 4 players, or 5 to 6 with the ABYSS expansion (20-30 minutes). Each round you flip cards from your deck to build up Power, use it to explore and gain new cards from deep space, then shuffle everything together again. The player with the most Fame at the end wins.
 
 == Goal ==
 
@@ -154,9 +154,41 @@ With 2 players, an '''AI''' takes the third seat. Set up as a 3-player game. The
 
 '''Effects.''' The AI never uses an optional effect ("may", "optional"). When a mandatory effect makes the AI choose, it takes the top card of its deck, the last card prepped in its rig, or the rightmost card in a row. "Up to N cards" means 0 cards. This is also true when the AI holds the Amulet. When effects of the same priority resolve, the AI's seat counts too: the order starts from the Amulet holder, even if that is the AI.
 
+'''ABYSS.''' With ABYSS, the AI docks a Return Dock card every time and never uses an optional effect. When it must pick a card in its dock, it takes the leftmost one.
+
 '''Neighbors.''' For the effects of a player's cards, the AI is skipped: the other player is both your left and right neighbor. For the AI's own cards, the neighbors are the usual ones.
 
 '''End of the game.''' The AI scores Fame like a player, including the Amulet. If both players have less Fame than the AI, both lose (a tie with the AI is not a loss). Otherwise the 2 players are compared as usual. When both lose, the 2 players are tied in the BGA ranking, and their real Fame and the AI's Fame are shown in the game log.
+
+== ABYSS (expansion) ==
+
+ABYSS adds 52 exploration cards, 2 Unknown cards (Unknown II and Unknown III) and the Strong Amulet. It is optional with 2 to 4 players and always used with 5 to 6 players. It adds the '''dock''', the '''Cost 10 Abyss''' and the rules below. Everything else works as in the base game.
+
+'''Card selection.''' With ABYSS, the supply piles are built from the ABYSS cards and the base cards together. The game option chooses between taking the cards from all cards at random (default), or taking as many ABYSS cards as possible first and filling up the rest with base cards.
+
+'''Dock.''' To '''dock''' a card is to put it sideways into your dock, your own area next to your rig. Docked cards are part of your cards: they count for Fame and tie-breakers, and are reshuffled as described below. A docked card's "Docked" effects work while it is there; the trigger is written in brackets, for example "Docked (On Draw)". Turning a docked card sideways or upright is not docking it.
+
+'''Return Dock.''' A card with the Return Dock badge is docked at the start of the Return phase if it is face up in your rig. A sideways card (from a bust) and a face-down card are not docked. A card that left your rig before its turn does nothing.
+
+'''New triggers.''' '''Explore Start:''' at the start of the Explore phase, before the turn order is decided. '''Prepping:''' while a card sits in your rig during the Prep phase. '''On Return:''' in the Return phase. '''On Dock:''' as soon as the card is docked. '''On Banish:''' as soon as a card from your own cards is banished (not for a card banished from the row). On Dock and On Banish resolve immediately, before the effect that caused them continues.
+
+'''The Return phase with ABYSS.''' (1) Resolve On Return effects and Return Dock of the cards in your rig, from priority 5 down to 2. (2) The Amulet moves. (3) Priority 1 On Return effects. (4) Shuffle your rig, face-down cards, cards gained this round, deck and your '''upright''' docked cards into a new deck. After that, your '''sideways''' docked cards turn upright, so they join your deck at the next Return phase. (5) Refill the rows. Return Dock is optional only when a card says so.
+
+'''Cost 10 (Abyss).''' With the Cost 10 option on, there is a fifth supply pile and row at Cost 10. The game no longer ends when the Cost 8 pile runs out: it ends when the Cost 10 pile runs out (including when refilling in the Return phase), or when someone gains the Unknown card. The Unknown card is '''Unknown II''' (Cost 12) with 2 to 4 players, and '''Unknown III''' (Cost 13) with 5 to 6 players. With the Cost 10 option off, ABYSS cards of Cost 2 to 8 are used with the base end conditions and the base Unknown (Cost 10); effects that count or lower the Abyss simply do nothing. The Abyss is an affiliation: in a tie, after the player who gained the Unknown card, the player with fewer Abyss cards wins, then the usual order (Laniakea, Virgo Cluster, Milky Way, Solar System).
+
+'''Set sizes with Cost 10.''' Each supply pile and row (shown as pile including row / row): 3 players (or 2 with the AI) 13/13/10/8/6 and 3/3/2/2/2, 4 players 15/15/12/10/8 and 4/3/2/2/2.
+
+== 5 to 6 players ==
+
+5 to 6 players always play with ABYSS and Cost 10. Each player starts with the same 4 Starter cards.
+
+'''Supply piles (pile including row / row).''' 5 players: Cost 2, 4, 6, 8, 10 have 18/18/15/12/10 cards and rows of 4/4/3/2/2. 6 players: 21/21/18/14/12 cards and rows of 5/4/3/2/2.
+
+'''Two Amulets.''' Use the '''Strong Amulet''' and the '''Amulet''' (the weaker one). Nobody holds more than one. At the start, a random player gets the Strong Amulet and the player to their left gets the Amulet. The game option chooses the side of the Strong Amulet (Send-off Charm by default, or Fortune Charm) and the side of the other Amulet as before. The holder of each Amulet gets the Fame printed on it.
+
+'''The Amulets move.''' In the Return phase, the player with the lowest Output gets the Strong Amulet and the player with the second lowest Output gets the Amulet. On a tie, the one who explored later is first. Both new holders resolve their On Gain effects at the same time (even a holder who keeps the same Amulet). A player never gets both.
+
+'''The Strong Amulet holder''' is the one who counts for the Amulet holder in the rules: the turn order's third rule and effects of the same priority both start from the Strong Amulet holder, clockwise.
 
 == Tips ==
 
@@ -174,6 +206,14 @@ With 2 players, an '''AI''' takes the third seat. Set up as a 3-player game. The
 
 • '''View your own deck:''' lets you see the list of cards in your own deck, sorted by card number so the order is not revealed (on by default).
 
+• '''Expansion:''' base cards only (default), or base cards with ABYSS (2 to 4 players; with 5 to 6 players ABYSS is always used).
+
+• '''Cost 10 supply pile (Abyss):''' with ABYSS, adds the Cost 10 supply pile and row (on by default; always on with 5 to 6 players).
+
+• '''Card selection:''' with ABYSS, take the supply cards from all cards (default) or prefer ABYSS cards.
+
+• '''Strong Amulet side:''' with 5 to 6 players, Send-off Charm (default) or Fortune Charm.
+
 Official site: https://danjiri-concerto.github.io/minimum-journey/
 ```
 
@@ -181,7 +221,7 @@ Official site: https://danjiri-concerto.github.io/minimum-journey/
 
 ```text
 __NOTOC__
-'''MINIMUM JOURNEY''' は 2〜4 人で遊ぶカードゲームです（20〜30 分）。毎ラウンド、山札からカードをめくって探査力を稼ぎ、その力で宇宙のカードを探査して獲得し、最後に全カードを混ぜ直します。ゲーム終了時に名声がもっとも多い人の勝ちです。
+'''MINIMUM JOURNEY''' は 2〜4 人（拡張の ABYSS を入れると 5〜6 人）で遊ぶカードゲームです（20〜30 分）。毎ラウンド、山札からカードをめくって探査力を稼ぎ、その力で宇宙のカードを探査して獲得し、最後に全カードを混ぜ直します。ゲーム終了時に名声がもっとも多い人の勝ちです。
 
 == 目的 ==
 
@@ -293,9 +333,41 @@ __NOTOC__
 
 '''効果。''' AI は任意の効果（「してよい」「任意」）を使いません。AI が強制の効果で選ぶときは、山札は一番上、準備場は最後に準備したカード、探査列はいちばん右のカードを選びます。「最大 N 枚」は 0 枚です。AI がお守りを持っていても同じです。同じ優先度の効果を解決する順には AI の席も入り、AI がお守りの持ち主なら AI から始まります。
 
+'''ABYSS。''' ABYSS のとき、AI は帰還整備のカードを毎回整備し、任意の効果は使いません。整備場のカードを選ぶときは、いちばん左のカードを選びます。
+
 '''隣。''' 人のカードの効果では、AI を飛ばします。もう 1 人の人が、左隣でも右隣でもあります。AI 自身のカードの隣は、ふつうどおりです。
 
 '''ゲームの終了。''' AI も人と同じように名声を数え、お守りの名声も数えます。人の 2 人がどちらも AI より名声が少なければ、2 人とも負けです（AI と同点なら負けではありません）。そうでなければ、2 人をふつうに比べます。2 人とも負けのときは、BGA の順位では 2 人が同順位になり、2 人と AI の実際の名声はログに表示されます。
+
+== ABYSS（拡張） ==
+
+ABYSS は、探査カード 52 種、Unknown 2 種（Unknown II・Unknown III）、お守り（強）を足す拡張です。2〜4 人では入れるかを選べ、5〜6 人では必ず入れます。'''整備場'''、コスト 10 の'''深淵'''、以下のルールが加わります。それ以外は基本のルールのままです。
+
+'''カードの選び方。''' ABYSS を入れると、探査山札は ABYSS のカードと基本のカードを合わせて作ります。ゲームオプションで、全カードからランダムに選ぶ（初期設定）か、ABYSS のカードをできるだけ先に選んで足りない分を基本のカードで補うかを選びます。
+
+'''整備場。''' カードを'''整備する'''とは、カードを自分の整備場（準備場の横の自分の置き場）に横向きで置くことです。整備場のカードは自分のカードで、名声と同点処理に数え、下の手順で混ぜ直します。整備場にあるカードの「整備中」の効果は、そこにある間に働きます。発動条件はかっこの中に書かれます（例: 整備中（ドロー時））。整備場のカードを横にする・縦にするだけでは、整備したことにはなりません。
+
+'''帰還整備。''' 帰還整備のバッジがあるカードは、準備場に表向きであれば、帰還フェイズの初めに整備されます。準備失敗で横向きになったカードと、裏向きのカードは整備されません。自分の番が来る前に準備場を離れたカードは、何も起こしません。
+
+'''新しい発動条件。''' '''探査開始時:''' 探査フェイズの初め、探査手番を決める前。'''準備中:''' 準備フェイズで、カードが準備場にあるとき。'''帰還時:''' 帰還フェイズ。'''整備時:''' そのカードを整備した直後。'''除外時:''' 自分のカードを除外した直後（探査列のカードの除外では働きません）。整備時と除外時は、その原因の効果が続く前に、すぐ解決します。
+
+'''ABYSS ありの帰還フェイズ。''' (1) 準備場のカードの帰還時の効果と帰還整備を、優先度 5 から 2 の順に解決する。(2) お守りが移る。(3) 優先度 1 の帰還時の効果。(4) 準備場・裏向きのカード・このラウンドに獲得したカード・山札・整備場の'''縦向き'''のカードを混ぜて新しい山札にする。その後、整備場の'''横向き'''のカードを縦向きにする（次の帰還フェイズで山札に混ざります）。(5) 探査列を補充する。帰還整備は、カードにそう書いてあるときだけ任意になります。
+
+'''コスト 10（深淵）。''' コスト 10 のオプションを入れると、コスト 10 の 5 つ目の探査山札と探査列ができます。コスト 8 の探査山札がなくなってもゲームは終わらず、コスト 10 の探査山札がなくなったとき（帰還フェイズの補充でなくなった場合も含む）か、誰かが Unknown を獲得したときに終わります。Unknown は、2〜4 人では'''Unknown II'''（コスト 12）、5〜6 人では'''Unknown III'''（コスト 13）です。コスト 10 を入れないときは、コスト 2〜8 の ABYSS のカードを使い、終了条件と Unknown（コスト 10）は基本のままです。深淵を数える・下げる効果は、何も起こりません。深淵は所属の 1 つで、同点のときは、Unknown を獲得した人の次に、深淵を持つカードが少ない人が勝ち、そのあとはラニアケア、おとめ座、天の川、太陽系の順です。
+
+'''コスト 10 のときの枚数。''' 探査山札（探査列を含む）／探査列の枚数: 3 人（2 人 + AI を含む）は 13 / 13 / 10 / 8 / 6 枚と 3 / 3 / 2 / 2 / 2 枚、4 人は 15 / 15 / 12 / 10 / 8 枚と 4 / 3 / 2 / 2 / 2 枚。
+
+== 5〜6 人 ==
+
+5〜6 人では、ABYSS とコスト 10 を必ず使います。初期漂流カードは全員 4 枚です。
+
+'''探査山札（探査列を含む）／探査列。''' 5 人: コスト 2・4・6・8・10 が 18 / 18 / 15 / 12 / 10 枚、探査列は 4 / 4 / 3 / 2 / 2 枚。6 人: 21 / 21 / 18 / 14 / 12 枚、探査列は 5 / 4 / 3 / 2 / 2 枚。
+
+'''2 枚のお守り。''' '''お守り（強）'''と'''お守り'''（弱いほう）を使います。1 人が持てるのは 1 枚までです。最初は、ランダムに決めた 1 人が（強）を持ち、その左隣の人がお守りを持ちます。ゲームオプションで、（強）の面（門出のお守り（初期設定）か招福のお守り）と、お守りの面をこれまでどおり選びます。持っている人は、それぞれ印刷された名声を足します。
+
+'''お守りが移る。''' 帰還フェイズで、探査出力がいちばん小さい人が（強）、2 番目に小さい人がお守りを受け取ります。同じ出力なら、探査手番が遅い人が先です。新しい持ち主の獲得時の効果は同時に解決します（同じお守りを持ち続ける人も解決します）。同じ人が両方を受け取ることはありません。
+
+'''（強）の持ち主。''' お守りの持ち主として数えるのは（強）の持ち主です。探査手番の 3 つ目の条件と、同じ優先度の効果の解決は、（強）の持ち主から時計回りに行います。
 
 == コツ ==
 
@@ -313,6 +385,14 @@ __NOTOC__
 
 • '''自分の山札を見る:''' 自分の山札のカード一覧を見られます。カード番号順に並べるので、山札の順番はわかりません（初期設定は有効）。
 
+• '''拡張:''' 基本のカードのみ（初期設定）か、基本のカードと ABYSS（2〜4 人。5〜6 人では ABYSS を必ず使います）。
+
+• '''コスト 10 の探査山札（深淵）:''' ABYSS のとき、コスト 10 の探査山札と探査列を足します（初期設定は有効。5〜6 人では必ず有効）。
+
+• '''カードの選び方:''' ABYSS のとき、探査カードを全カードから選ぶ（初期設定）か、ABYSS のカードを優先します。
+
+• '''お守り（強）の面:''' 5〜6 人のとき、門出のお守り（初期設定）か招福のお守りです。
+
 公式サイト: https://danjiri-concerto.github.io/minimum-journey/
 ```
 
@@ -323,3 +403,4 @@ __NOTOC__
 | 2026-11-10 | 英語版・日本語版の文面と掲載手順を作成。wiki への掲載は未 |
 | 2026-12-13 | 改訂版（段階 5A）に合わせて文面を更新（I-28）。優先度、ビッグバンの種の後の準備終了、探査列の詰め方、探査時の廃止、お守りの名声、除外場、規定枚数の選び方、英語の用語（terms.csv）。wiki への掲載は未（5A がそろうまで再申請しない。018 §12-1） |
 | 2026-12-13 | 2 人用ルール（AI の席・ダイス・AI の探査・AI の効果・隣・2 人とも AI に負け）の節を足し、人数を 2〜4 人に直した（I-36）。wiki への掲載は未 |
+| 2026-12-13 | ABYSS（整備場・帰還整備・新しい発動条件・ABYSS ありの帰還フェイズ・コスト 10・Unknown II／III・ゲームオプション 103〜106）と 5〜6 人（強弱のお守り・枚数）の節を足し、人数を 2〜6 人に直した（I-48）。個々のカードの効果は載せていない。wiki への掲載は未 |
