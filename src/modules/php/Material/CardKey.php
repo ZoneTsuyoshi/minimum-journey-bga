@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 // 生成物。手で編集しない。`node scripts/import-revised-cards.mjs --source <revision のチェックアウト>` で作る（018 §3-4）。
 // 入力の SHA-256:
-//   cd3d381f7f112b773391042419989b3cd8a4b215834701cd27ad01a8c4e0db43  data/cards_v2.csv
-//   d862fecfc6f81178fe0ed0dc5ed929272008a2a226bf5aae58be97a263af5a62  data/card_renumber.csv
-//   c662e9d162db69531775a85ad826c811a1790b2f4f563d49c691e8de0315feec  data/en/cards.csv
-//   fd51198992e3f798a820b376f8fa2387e17ab3f243530262fe95a2756d878032  data/en/flavor.csv
+//   61a411d8ef544a4dc0746dba582220d84aa12fe6e0dcf546736e3d1c7788b8a5  data/cards_v2.csv
+//   43a661ed3a8cd02240d274fcf3432cd6b2659c0d003e45b2a0fabcd473213c3a  data/card_renumber.csv
+//   3310485baf8140db2c444a4f2666ab75e782249904c96391c175c3d7b17ed3d1  data/en/cards.csv
+//   644558fb3b4162d4599f8292bb4ad6d1e39ddfeb1d1156f80cef8dd5bf46e50e  data/en/flavor.csv
 //   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
-//   9e3abd6e9b23e759cfc7b403245d88dc41f4788b159ae94d2468b79caf77fecc  card-effects.json
+//   72e8fda721a8a33f481801b218e013b998b8199bdd6b31a7d856fdb71f769565  data/amulets.csv
+//   beba9e5f16aae662ed8dccd050d887aa90dcb5f0c3d2f36481a01b39d571b742  card-effects.json
 
 namespace Bga\Games\MinimumJourney\Material;
 
@@ -18,7 +19,7 @@ namespace Bga\Games\MinimumJourney\Material;
  * コードはカードを数字で直接参照せず、このキーで参照する。
  *
  * `typeId()` は DB の `card_no`・通知の `cardNo` と同じ整数（初版の番号。K-1）で、印刷の ID でも順序でもない。
- * 一覧は登録簿から生成する。
+ * 一覧は登録簿から生成する。STANDARD の typeId は 1〜58、ABYSS は 1001〜1056（1000 + 初版の番号。021 §3-3）。
  */
 enum CardKey: string
 {
@@ -80,6 +81,62 @@ enum CardKey: string
     case Unknown = 'unknown';
     case SafeVoyageCharm = 'safe_voyage_charm';
     case WardCharm = 'ward_charm';
+    case FundaCrane = 'funda_crane';
+    case NaughtyScrewdriver = 'naughty_screwdriver';
+    case TeleportationEye = 'teleportation_eye';
+    case DrowsySecondHand = 'drowsy_second_hand';
+    case MagicHand = 'magic_hand';
+    case EmergencyButton = 'emergency_button';
+    case ShortFuseWrench = 'short_fuse_wrench';
+    case ShuffleBanana = 'shuffle_banana';
+    case EverWatchingSkylight = 'ever_watching_skylight';
+    case SparrowBox = 'sparrow_box';
+    case MissionarysLastLetter = 'missionarys_last_letter';
+    case AstroHamaya = 'astro_hamaya';
+    case OperatorComms = 'operator_comms';
+    case WeaversTear = 'weavers_tear';
+    case MicroGrayHoleMaker = 'micro_gray_hole_maker';
+    case VeteransToolkit = 'veterans_toolkit';
+    case GiantSeesaw = 'giant_seesaw';
+    case MegaMegaphone = 'mega_megaphone';
+    case TomeOfTwinSummoning = 'tome_of_twin_summoning';
+    case FailingGps = 'failing_gps';
+    case BlueFlameGuideMap = 'blue_flame_guide_map';
+    case AutoMaintenanceBot = 'auto_maintenance_bot';
+    case SwappingBolt = 'swapping_bolt';
+    case LaunchSiteStock = 'launch_site_stock';
+    case EagerConveyor = 'eager_conveyor';
+    case AnomalySensor = 'anomaly_sensor';
+    case RemoteScope = 'remote_scope';
+    case OtherworldCodex = 'otherworld_codex';
+    case PocketZeroGSphere = 'pocket_zero_g_sphere';
+    case PitchBlackMap = 'pitch_black_map';
+    case MicroWormholeMaker = 'micro_wormhole_maker';
+    case TrinitySmelter = 'trinity_smelter';
+    case BlackHoleExtractor = 'black_hole_extractor';
+    case MassSyncGate = 'mass_sync_gate';
+    case DarkMatters = 'dark_matters';
+    case PerceptionRewriter = 'perception_rewriter';
+    case WhiteHoleGenerator = 'white_hole_generator';
+    case AuroraCurtain = 'aurora_curtain';
+    case GoddesssBreath = 'goddesss_breath';
+    case AthenaCor = 'athena_cor';
+    case AngelsBlueFeather = 'angels_blue_feather';
+    case AngelsRedFeather = 'angels_red_feather';
+    case KairosGlass = 'kairos_glass';
+    case CelestialGift = 'celestial_gift';
+    case HeroStatue = 'hero_statue';
+    case ViaLucis = 'via_lucis';
+    case BookOfProvidence = 'book_of_providence';
+    case TombstoneOfFate = 'tombstone_of_fate';
+    case FallenStone = 'fallen_stone';
+    case SubspaceStorage = 'subspace_storage';
+    case VoidArmillary = 'void_armillary';
+    case SlumberIncense = 'slumber_incense';
+    case UnknownIi = 'unknown_ii';
+    case UnknownIii = 'unknown_iii';
+    case SendOffCharm = 'send_off_charm';
+    case FortuneCharm = 'fortune_charm';
 
     /**
      * DB の `card_no`・通知の `cardNo` と同じ整数。
@@ -145,6 +202,62 @@ enum CardKey: string
             self::Unknown => 56,
             self::SafeVoyageCharm => 57,
             self::WardCharm => 58,
+            self::FundaCrane => 1001,
+            self::NaughtyScrewdriver => 1002,
+            self::TeleportationEye => 1003,
+            self::DrowsySecondHand => 1004,
+            self::MagicHand => 1005,
+            self::EmergencyButton => 1006,
+            self::ShortFuseWrench => 1007,
+            self::ShuffleBanana => 1008,
+            self::EverWatchingSkylight => 1009,
+            self::SparrowBox => 1010,
+            self::MissionarysLastLetter => 1011,
+            self::AstroHamaya => 1012,
+            self::OperatorComms => 1013,
+            self::WeaversTear => 1014,
+            self::MicroGrayHoleMaker => 1015,
+            self::VeteransToolkit => 1016,
+            self::GiantSeesaw => 1017,
+            self::MegaMegaphone => 1018,
+            self::TomeOfTwinSummoning => 1019,
+            self::FailingGps => 1020,
+            self::BlueFlameGuideMap => 1021,
+            self::AutoMaintenanceBot => 1022,
+            self::SwappingBolt => 1023,
+            self::LaunchSiteStock => 1024,
+            self::EagerConveyor => 1025,
+            self::AnomalySensor => 1026,
+            self::RemoteScope => 1027,
+            self::OtherworldCodex => 1028,
+            self::PocketZeroGSphere => 1029,
+            self::PitchBlackMap => 1030,
+            self::MicroWormholeMaker => 1031,
+            self::TrinitySmelter => 1032,
+            self::BlackHoleExtractor => 1033,
+            self::MassSyncGate => 1034,
+            self::DarkMatters => 1035,
+            self::PerceptionRewriter => 1036,
+            self::WhiteHoleGenerator => 1037,
+            self::AuroraCurtain => 1038,
+            self::GoddesssBreath => 1039,
+            self::AthenaCor => 1040,
+            self::AngelsBlueFeather => 1041,
+            self::AngelsRedFeather => 1042,
+            self::KairosGlass => 1043,
+            self::CelestialGift => 1044,
+            self::HeroStatue => 1045,
+            self::ViaLucis => 1046,
+            self::BookOfProvidence => 1047,
+            self::TombstoneOfFate => 1048,
+            self::FallenStone => 1049,
+            self::SubspaceStorage => 1050,
+            self::VoidArmillary => 1051,
+            self::SlumberIncense => 1052,
+            self::UnknownIi => 1053,
+            self::UnknownIii => 1054,
+            self::SendOffCharm => 1055,
+            self::FortuneCharm => 1056,
         };
     }
 
@@ -178,7 +291,7 @@ enum CardKey: string
     }
 
     /**
-     * `CardDefinitions` の引き用の 3 桁の文字列（typeId を 0 埋めしたもの。'001'〜'058'）。
+     * `CardDefinitions` の引き用の文字列（typeId を 3 桁に 0 埋めしたもの。STANDARD は '001'〜'058'、ABYSS は '1001'〜'1056'）。
      */
     public function cardNo(): string
     {

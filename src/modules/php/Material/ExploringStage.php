@@ -13,4 +13,6 @@ enum ExploringStage: string
     case StartAction = 'START_ACTION';
     /** 手番の間ずっと働く */
     case Ongoing = 'ONGOING';
+    /** 「〜したら」。獲得したときなど、起きたときに働く（ABYSS の A107。021 §4-1） */
+    case Reaction = 'REACTION';
 }

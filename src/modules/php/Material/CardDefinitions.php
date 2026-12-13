@@ -5,37 +5,43 @@ declare(strict_types=1);
 // phpcs:disable Generic.Files.LineLength
 // 生成物。手で編集しない。`node scripts/import-revised-cards.mjs --source <revision のチェックアウト>` で作る（018 §3-4）。
 // 入力の SHA-256:
-//   cd3d381f7f112b773391042419989b3cd8a4b215834701cd27ad01a8c4e0db43  data/cards_v2.csv
-//   d862fecfc6f81178fe0ed0dc5ed929272008a2a226bf5aae58be97a263af5a62  data/card_renumber.csv
-//   c662e9d162db69531775a85ad826c811a1790b2f4f563d49c691e8de0315feec  data/en/cards.csv
-//   fd51198992e3f798a820b376f8fa2387e17ab3f243530262fe95a2756d878032  data/en/flavor.csv
+//   61a411d8ef544a4dc0746dba582220d84aa12fe6e0dcf546736e3d1c7788b8a5  data/cards_v2.csv
+//   43a661ed3a8cd02240d274fcf3432cd6b2659c0d003e45b2a0fabcd473213c3a  data/card_renumber.csv
+//   3310485baf8140db2c444a4f2666ab75e782249904c96391c175c3d7b17ed3d1  data/en/cards.csv
+//   644558fb3b4162d4599f8292bb4ad6d1e39ddfeb1d1156f80cef8dd5bf46e50e  data/en/flavor.csv
 //   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
-//   9e3abd6e9b23e759cfc7b403245d88dc41f4788b159ae94d2468b79caf77fecc  card-effects.json
+//   72e8fda721a8a33f481801b218e013b998b8199bdd6b31a7d856fdb71f769565  data/amulets.csv
+//   beba9e5f16aae662ed8dccd050d887aa90dcb5f0c3d2f36481a01b39d571b742  card-effects.json
 
 namespace Bga\Games\MinimumJourney\Material;
 
 /**
- * 改訂版 STANDARD 58 種のカードの静的な定義（017 §4、018 §4）。typeId（K-1）の昇順。
+ * 改訂版 STANDARD 58 種と ABYSS 56 種のカードの静的な定義（017 §4・§6、018 §4、021 §3）。typeId（K-1）の昇順。
+ *
+ * 一覧を返す関数（`all`・`byCost`・`bySymbol`・`byCategory`・`byTrigger`・`totalCount`）は、既定で STANDARD だけを返す。
+ * ABYSS のカードがゲームのどこからも使われない（ゲームオプションで選べるのは 5C の最後。021 §15-2）ようにするため。
+ * ABYSS を引くときは `CardSet::Abyss` を、全セットを引くときは null を渡す。`get`・`getById` は、セットによらず引ける。
  */
 final class CardDefinitions
 {
-    /** @var array<string, CardDefinition>|null カード番号（typeId を 3 桁にした文字列）=> 定義 */
+    /** @var array<string, CardDefinition>|null 全セットのカード。カード番号（typeId を 3 桁以上にした文字列）=> 定義 */
     private static ?array $cache = null;
 
     /**
-     * カード番号（'001'〜'058'。typeId を 3 桁にした文字列）で定義を引く。存在しなければ null。
+     * カード番号（STANDARD は '001'〜'058'、ABYSS は '1001'〜'1056'。typeId を 3 桁に 0 埋めした文字列）で定義を引く。
+     * セットによらず引ける。存在しなければ null。
      */
     public static function get(string $cardNo): ?CardDefinition
     {
-        return self::all()[$cardNo] ?? null;
+        return self::everything()[$cardNo] ?? null;
     }
 
     /**
-     * 英語識別子（CardKey の値）で定義を引く。存在しなければ null。
+     * 英語識別子（CardKey の値）で定義を引く。セットによらず引ける。存在しなければ null。
      */
     public static function getById(string $id): ?CardDefinition
     {
-        foreach (self::all() as $card) {
+        foreach (self::everything() as $card) {
             if ($card->id === $id) {
                 return $card;
             }
@@ -44,79 +50,96 @@ final class CardDefinitions
     }
 
     /**
-     * 全カード（typeId の昇順、カード番号がキー）。
+     * 指定のセットの全カード（typeId の昇順、カード番号がキー）。既定は STANDARD だけ。null なら全セット。
      *
      * @return array<string, CardDefinition>
      */
-    public static function all(): array
+    public static function all(?CardSet $set = CardSet::Standard): array
     {
-        return self::$cache ??= self::build();
+        $everything = self::everything();
+        if ($set === null) {
+            return $everything;
+        }
+        return array_filter($everything, static fn(CardDefinition $c): bool => $c->set === $set);
     }
 
     /**
-     * 探査コスト別のカード。お守りは $cost = null で引く。
+     * 探査コスト別のカード。お守りは $cost = null で引く。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function byCost(?int $cost): array
+    public static function byCost(?int $cost, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => $c->cost === $cost,
         ));
     }
 
     /**
-     * 指定のシンボルを（複数のうち 1 つでも）持つカード。
+     * 指定のシンボルを（複数のうち 1 つでも）持つカード。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function bySymbol(Symbol $symbol): array
+    public static function bySymbol(Symbol $symbol, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => $c->hasSymbol($symbol),
         ));
     }
 
     /**
-     * 指定の区分のカード。
+     * 指定の区分のカード。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function byCategory(CardCategory $category): array
+    public static function byCategory(CardCategory $category, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => $c->category === $category,
         ));
     }
 
     /**
-     * 指定の発動条件の効果を持つカード。
+     * 指定の発動条件の効果を持つカード。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function byTrigger(Trigger $trigger): array
+    public static function byTrigger(Trigger $trigger, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => in_array($trigger, $c->triggers(), true),
         ));
     }
 
     /**
-     * 物理的な総枚数（78 枚になる）。157 と 158 は両面 1 枚なので、お守りは合わせて 1 枚と数える。
+     * 物理的な総枚数（STANDARD は 78 枚になる）。お守りは表と裏が両面 1 枚なので、組を 1 枚と数える。既定は STANDARD だけ。
      */
-    public static function totalCount(): int
+    public static function totalCount(?CardSet $set = CardSet::Standard): int
     {
-        $total = 1; // お守り（157/158）
-        foreach (self::all() as $c) {
-            if ($c->category !== CardCategory::CharmCard) {
+        $total = 0;
+        $charms = 0;
+        foreach (self::all($set) as $c) {
+            if ($c->category === CardCategory::CharmCard) {
+                $charms++;
+            } else {
                 $total += $c->count;
             }
         }
-        return $total;
+        return $total + intdiv($charms, 2);
+    }
+
+    /**
+     * 全セットのカード（キャッシュ）。
+     *
+     * @return array<string, CardDefinition>
+     */
+    private static function everything(): array
+    {
+        return self::$cache ??= self::build();
     }
 
     /**
@@ -135,6 +158,10 @@ final class CardDefinitions
         array $effects = [],
         int $count = 1,
         ?string $subtype = null,
+        CardSet $set = CardSet::Standard,
+        bool $returnDock = false,
+        ?AmuletStrength $amuletStrength = null,
+        ?CardKey $amuletBack = null,
     ): CardDefinition {
         // 区分は番号の範囲でなく、種別（初期カード）とシンボル（未確認帯域・お守り）で決める（018 §3-5）
         $category = match (true) {
@@ -159,6 +186,10 @@ final class CardDefinitions
             $count,
             $effects,
             $subtype,
+            $set,
+            $returnDock,
+            $amuletStrength,
+            $amuletBack,
         );
     }
 
@@ -334,10 +365,187 @@ final class CardDefinitions
             self::card(CardKey::Unknown, '156', 'Unknown', 'Unknown', [Symbol::Unknown], 10, 10, 10, []),
             self::card(CardKey::SafeVoyageCharm, '157', 'Safe Voyage Charm', '航路安全のお守り', [Symbol::Amulet], null, 0, 1, [
                 new EffectDefinition(Trigger::PowerChange, 2, EffectKind::PowerSelfBonus, ['rule' => 'ROUND_AT_LEAST', 'round' => 2, 'amount' => 1]),
-            ]),
+            ], amuletStrength: AmuletStrength::Weak, amuletBack: CardKey::WardCharm),
             self::card(CardKey::WardCharm, '158', 'Ward Charm', '厄除けのお守り', [Symbol::Amulet], null, 0, 1, [
                 new EffectDefinition(Trigger::Gain, 2, EffectKind::AcquireExcludePrep, ['min' => 0, 'max' => 1], optional: true, choice: ['state' => 51, 'action' => 'actExcludePrepCard']),
-            ]),
+            ], amuletStrength: AmuletStrength::Weak, amuletBack: CardKey::SafeVoyageCharm),
+            self::card(CardKey::FundaCrane, 'A101', 'Funda Crane', 'ファンダクレーン', [Symbol::SolarSystem], 2, 2, 1, [
+                new EffectDefinition(Trigger::Return, 2, EffectKind::CardDispose, ['source' => 'rig', 'filter' => ['symbol' => 'EARTH'], 'count' => 'any', 'dest' => 'dock']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::NaughtyScrewdriver, 'A102', 'Naughty Screwdriver', 'やんちゃなドライバー', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockTurn, ['from' => 'upright', 'to' => 'sideways', 'count' => ['upTo' => 1]], optional: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::TeleportationEye, 'A103', 'Teleportation Eye', 'テレポーション・アイ', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'prev', 'count' => 'optional', 'dest' => 'dock', 'then' => ['refill' => 1]], optional: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::DrowsySecondHand, 'A104', 'Drowsy Second Hand', 'まどろみの秒針', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'DOCK_OR_RETURN']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::MagicHand, 'A105', 'Magic Hand', 'マジックハンド', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'pile', 'filter' => ['symbol' => 'EARTH'], 'count' => ['exact' => 1], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::EmergencyButton, 'A106', 'Emergency Button', 'エマージェンシーボタン', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockMove, ['from' => 'dock', 'to' => 'deckTop', 'count' => ['upTo' => 1]], optional: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::ShortFuseWrench, 'A107', 'Short-Fuse Wrench', '短気なスパナ', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Exploring, 2, EffectKind::CardDispose, ['source' => 'gained', 'count' => 'optional', 'dest' => 'dock'], optional: true, exploringStage: ExploringStage::Reaction),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::ShuffleBanana, 'A108', 'Shuffle Banana', 'シャッフルバナナ', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Return, 2, EffectKind::CardDispose, ['source' => 'rig', 'filter' => ['faceUp' => true], 'count' => ['exact' => 1], 'dest' => 'dock']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::EverWatchingSkylight, 'A110', 'Ever-Watching Skylight', '常視の天体窓', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::LookTopAnytime),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::SparrowBox, 'A109', 'Sparrow Box', 'スパローボックス', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Banish, 2, EffectKind::GainToTop, ['max_cost' => 6, 'count' => 1, 'from' => 'row_or_pile_top']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::MissionarysLastLetter, 'A111', 'Missionary\'s Last Letter', '宣教師の遺筆', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Return, 1, EffectKind::AmuletFlip, ['when' => 'gained'], optional: true),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'HOLDS_CHARM', 'amount' => 1]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::AstroHamaya, 'A112', 'Astro Hamaya', 'アストロ破魔矢', [Symbol::SolarSystem], 2, 2, 2, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::AmuletPower, ['amount' => 1], dockedInner: Trigger::PowerChange),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'HOLDS_CHARM', 'amount' => 1]),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::OperatorComms, 'A113', 'Operator Comms', 'オペレーター通信装置', [Symbol::SolarSystem], 2, 3, 1, [
+                new EffectDefinition(Trigger::Exploring, 2, EffectKind::CostModifier, ['amount' => 1, 'scope' => 'EXPLORE_FIELD'], exploringStage: ExploringStage::Ongoing, condition: ['dock' => 'empty']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::WeaversTear, 'A114', 'Weaver\'s Tear', '織姫の涙', [Symbol::MilkyWay], 4, 2, 1, [
+                new EffectDefinition(Trigger::Dock, 2, EffectKind::GainToTop, ['max_cost' => 4, 'count' => 1, 'from' => 'row_or_pile_top']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::MicroGrayHoleMaker, 'A115', 'Micro Gray Hole Maker', '極小グレーホール生成器', [Symbol::MilkyWay], 4, 2, 2, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'BANISH_OR_RETURN']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::VeteransToolkit, 'A116', 'Veteran\'s Toolkit', '熟練の工具キット', [Symbol::MilkyWay], 4, 2, 2, [
+                new EffectDefinition(Trigger::Exploring, 2, EffectKind::CostModifier, ['amount' => -1, 'scope' => 'EXPLORE_FIELD'], exploringStage: ExploringStage::Ongoing, condition: ['dock' => 'most']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::GiantSeesaw, 'A118', 'Giant Seesaw', '巨大シーソー', [Symbol::MilkyWay], 4, 2, 2, [
+                new EffectDefinition(Trigger::PowerChange, 2, EffectKind::PowerSelfBonus, ['rule' => 'DOCK_COUNT', 'amount' => 1, 'max' => 3]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::MegaMegaphone, 'A120', 'Mega Megaphone', '特大拡声器', [Symbol::MilkyWay], 4, 3, 3, [
+                new EffectDefinition(Trigger::Docked, 3, EffectKind::PrepStopToDraw, ['mode' => 'ON_OWN_DRAW'], optional: true, dockedInner: Trigger::Draw),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::TomeOfTwinSummoning, 'A117', 'Tome of Twin Summoning', 'パラレルサモンの書', [Symbol::MilkyWay], 4, 2, 3, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::DrawTwice, optional: true, dockedInner: Trigger::Draw),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::FailingGps, 'A119', 'Failing GPS', '壊れかけのGPS', [Symbol::MilkyWay], 4, 3, 3, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::ExploreBan, ['scope' => 'ROW', 'except' => 'UNKNOWN'], dockedInner: Trigger::Exploring),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::BlueFlameGuideMap, 'A121', 'Blue Flame Guide Map', '蒼炎のガイドマップ', [Symbol::MilkyWay], 4, 3, 4, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::CostModifier, ['amount' => 1, 'scope' => 'EXPLORE_FIELD'], dockedInner: Trigger::Exploring),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::AutoMaintenanceBot, 'A122', 'Auto-Maintenance Bot', 'オートメンテナンスロボ', [Symbol::VirgoCluster], 6, 3, 3, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'pile', 'count' => ['exact' => 1], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::SwappingBolt, 'A123', 'Swapping Bolt', 'スワッピングボルト', [Symbol::VirgoCluster], 6, 3, 3, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockSwapPrep, ['mode' => 'SELF_TO_DOCK'], optional: true),
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::DockSwapPrep, ['mode' => 'DRAWN_TO_DOCK'], optional: true, dockedInner: Trigger::Draw),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::LaunchSiteStock, 'A124', 'Launch Site Stock', '発射施設の株券', [Symbol::VirgoCluster], 6, 3, 3, [
+                new EffectDefinition(Trigger::ExploreStart, 3, EffectKind::TurnOrderAmongEqual, ['by' => 'PREP_COUNT']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::EagerConveyor, 'A125', 'Eager Conveyor', '張り切りコンベアー', [Symbol::VirgoCluster], 6, 3, 3, [
+                new EffectDefinition(Trigger::Return, 2, EffectKind::CardDispose, ['source' => 'rig', 'count' => 'any', 'dest' => 'dock']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::AnomalySensor, 'A129', 'Anomaly Sensor', '異常検知センサー', [Symbol::VirgoCluster], 6, 3, 4, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::DeckBottomRefill, ['refill' => 1], optional: true, dockedInner: Trigger::Draw),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::RemoteScope, 'A126', 'Remote Scope', 'リモートスコープ', [Symbol::VirgoCluster], 6, 3, 3, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::CostModifier, ['amount' => -1, 'scope' => 'EXPLORE_FIELD'], dockedInner: Trigger::Exploring),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::OtherworldCodex, 'A127', 'Otherworld Codex', '異世界の古文書', [Symbol::VirgoCluster], 6, 3, 4, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockTurn, ['from' => 'upright', 'to' => 'sideways', 'count' => 'any']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::PocketZeroGSphere, 'A128', 'Pocket Zero-G Sphere', '簡易無重力スフィア', [Symbol::VirgoCluster], 6, 3, 4, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::AllOptional, ['scope' => 'RIG_EFFECTS', 'includes_return_dock' => true]),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::PitchBlackMap, 'A130', 'Pitch-Black Map', '真っ黒な地図', [Symbol::Laniakea], 8, 3, 0, [
+                new EffectDefinition(Trigger::Exploring, 2, EffectKind::CostModifier, ['amount' => -2, 'scope' => 'EXPLORE_FIELD', 'symbol_filter' => ['LANIAKEA', 'ABYSS']], exploringStage: ExploringStage::Ongoing),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'COUNT_SYMBOL', 'symbols' => ['LANIAKEA', 'ABYSS'], 'per' => 1], readsDeck: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::MicroWormholeMaker, 'A132', 'Micro Wormhole Maker', '極小ワームホール生成器', [Symbol::Laniakea], 8, 4, 4, [
+                new EffectDefinition(Trigger::Draw, 3, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'BANISH_THEN_GAIN_TO_TOP', 'cost_plus' => 2], optional: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::TrinitySmelter, 'A131', 'Trinity Smelter', 'トリニティ精錬炉', [Symbol::Laniakea], 8, 4, 4, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'deckTop', 'n' => 3, 'count' => ['exact' => 3], 'dest' => 'dock', 'then' => ['dockMore' => ['to' => 'deckTop', 'count' => ['upTo' => 1]]]]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::BlackHoleExtractor, 'A133', 'Black Hole Extractor', 'ブラックホール抽出器', [Symbol::Laniakea], 8, 4, 4, [
+                new EffectDefinition(Trigger::Gain, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => true, 'count' => ['upTo' => 5], 'dest' => 'banish', 'then' => ['fromVoid' => ['count' => 'same', 'dest' => 'dock']]], readsDeck: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::MassSyncGate, 'A134', 'Mass Sync Gate', '質量同調化の門', [Symbol::Laniakea], 8, 4, 5, [
+                new EffectDefinition(Trigger::Draw, 3, EffectKind::DockMove, ['mode' => 'SWAP_WITH_ROW', 'same_cost' => true], optional: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::DarkMatters, 'A135', 'Dark Matters', 'ダーク・マターズ', [Symbol::Laniakea], 8, 4, 5, [
+                new EffectDefinition(Trigger::ExploreStart, 5, EffectKind::SuppressOthers, targets: ['explore-start', 'exploring']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::PerceptionRewriter, 'A136', 'Perception Rewriter', '認識書き換え装置', [Symbol::Laniakea], 8, 4, 5, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::PrepStopToDraw, ['mode' => 'ON_OWN_STOP', 'min_drawers' => 2], optional: true, dockedInner: Trigger::Prepping),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::WhiteHoleGenerator, 'A142', 'White Hole Generator', 'ホワイトホール発生機', [Symbol::Abyss], 10, 4, 3, [
+                new EffectDefinition(Trigger::Gain, 2, EffectKind::ExcludeFromDeck, ['count' => 'any'], readsDeck: true),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'VOID_COUNT', 'per' => 2, 'max' => 4]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::AuroraCurtain, 'A141', 'Aurora Curtain', 'オーロラのカーテン', [Symbol::Abyss], 10, 4, 2, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::PowerBoostFilter, ['filter' => ['trigger' => 'power-change'], 'amount' => 1, 'max' => 3], dockedInner: Trigger::PowerChange),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'COUNT_TRIGGER', 'trigger' => 'power-change', 'per' => 2], readsDeck: true),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::GoddesssBreath, 'A140', 'Goddess\'s Breath', '女神の息吹', [Symbol::Abyss], 10, 4, 1, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::PowerSelfBonus, ['rule' => 'KIND_COUNT', 'amount' => 1, 'max' => 'PREP_COUNT'], dockedInner: Trigger::PowerChange),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'KIND_COUNT', 'per' => 2], readsDeck: true),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::AthenaCor, 'A137', 'Athena Cor', 'アテネ・コル', [Symbol::Abyss], 10, 4, 1, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::PowerBoostFilter, ['filter' => ['trigger' => 'fame-change'], 'amount' => 2, 'max' => 2], dockedInner: Trigger::PowerChange),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'COUNT_TRIGGER', 'trigger' => 'fame-change', 'per' => 1], readsDeck: true),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::AngelsBlueFeather, 'A138', 'Angel\'s Blue Feather', '天使の蒼き羽', [Symbol::Abyss], 10, 4, 1, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::PowerBoostFilter, ['filter' => ['symbol' => 'EARTH'], 'amount' => 2, 'max' => 2], dockedInner: Trigger::PowerChange),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'COUNT_SYMBOL', 'symbol' => 'EARTH', 'per' => 1], readsDeck: true),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::AngelsRedFeather, 'A139', 'Angel\'s Red Feather', '天使の紅き羽', [Symbol::Abyss], 10, 4, 1, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::PowerBoostFilter, ['filter' => ['symbol' => 'SOLAR_SYSTEM'], 'amount' => 2, 'max' => 2], dockedInner: Trigger::PowerChange),
+                new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'COUNT_SYMBOL', 'symbol' => 'SOLAR_SYSTEM', 'per' => 1], readsDeck: true),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::KairosGlass, 'A150', 'Kairos Glass', 'カイロスグラス', [Symbol::Abyss], 10, 4, 5, [
+                new EffectDefinition(Trigger::Docked, 1, EffectKind::PrepLateAlways, dockedInner: Trigger::Prepping),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::CelestialGift, 'A145', 'Celestial Gift', 'サレスチャルギフト', [Symbol::Abyss], 10, 4, 4, [
+                new EffectDefinition(Trigger::Docked, 2, EffectKind::AdditionalGainOnGain, ['cost_diff_at_least' => 2, 'once_per_round' => true], dockedInner: Trigger::Gain),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::HeroStatue, 'A144', 'Hero Statue', '英雄像', [Symbol::Abyss], 10, 4, 4, [
+                new EffectDefinition(Trigger::PowerChange, 4, EffectKind::PowerRewrite, ['target' => 'all', 'mode' => 'higher_of', 'basis' => 'FAME'], fameChangeExempt: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::ViaLucis, 'A146', 'Via Lucis', 'ヴィア・ルキス', [Symbol::Abyss], 10, 4, 5, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => false, 'count' => ['upTo' => 4], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]], readsDeck: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::BookOfProvidence, 'A147', 'Book of Providence', '理の予言書', [Symbol::Abyss], 10, 4, 5, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 3, 'mode' => 'EACH_DEST', 'dest' => ['dock', 'banish', 'deckTop', 'deckBottom']]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::TombstoneOfFate, 'A149', 'Tombstone of Fate', '運命の墓標', [Symbol::Abyss], 10, 4, 5, [
+                new EffectDefinition(Trigger::Gain, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => true, 'count' => ['upTo' => 5], 'dest' => 'dock'], readsDeck: true),
+                new EffectDefinition(Trigger::Return, 2, EffectKind::DockTurn, ['mode' => 'KEEP_STATE', 'count' => ['upTo' => 3]]),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::FallenStone, 'A151', 'Fallen Stone', '堕落の石', [Symbol::Abyss], 10, 4, 5, [
+                new EffectDefinition(Trigger::Docked, 5, EffectKind::SuppressOthers, dockedInner: Trigger::PowerChange, targets: ['power-rise']),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::SubspaceStorage, 'A143', 'Subspace Storage', '亜空間収納', [Symbol::Abyss], 10, 4, 4, [
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckSearchToTop, ['symbol' => null, 'count' => 2], optional: true),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::VoidArmillary, 'A148', 'Void Armillary', '虚空の天球儀', [Symbol::Abyss], 10, 4, 5, [
+                new EffectDefinition(Trigger::Gain, 2, EffectKind::CardDispose, ['source' => 'self', 'count' => ['exact' => 1], 'dest' => 'dock']),
+                new EffectDefinition(Trigger::Return, 1, EffectKind::MarkTopAfterShuffle, ['source' => 'rig']),
+            ], set: CardSet::Abyss),
+            self::card(CardKey::SlumberIncense, 'A152', 'Slumber Incense', '惰眠香', [Symbol::Abyss], 10, 4, 5, [
+                new EffectDefinition(Trigger::Docked, 5, EffectKind::SuppressOthers, dockedInner: Trigger::Draw, targets: ['draw']),
+                new EffectDefinition(Trigger::Docked, 5, EffectKind::SuppressOthers, dockedInner: Trigger::Exploring, targets: ['exploring']),
+            ], set: CardSet::Abyss, returnDock: true),
+            self::card(CardKey::UnknownIi, 'A153', 'Unknown II', 'Unknown II', [Symbol::Unknown], 12, 12, 12, [], set: CardSet::Abyss),
+            self::card(CardKey::UnknownIii, 'A154', 'Unknown III', 'Unknown III', [Symbol::Unknown], 13, 13, 13, [], set: CardSet::Abyss),
+            self::card(CardKey::SendOffCharm, 'A155', 'Send-off Charm', '門出のお守り', [Symbol::Amulet], null, 0, 2, [
+                new EffectDefinition(Trigger::PowerChange, 2, EffectKind::PowerSelfBonus, ['rule' => 'SUM_OF', 'parts' => [['rule' => 'ROUND_AT_LEAST', 'round' => 2, 'amount' => 1], ['rule' => 'SYMBOL_AT_MOST', 'symbol' => 'EARTH', 'max' => 1, 'amount' => 1]]]),
+            ], set: CardSet::Abyss, amuletStrength: AmuletStrength::Strong, amuletBack: CardKey::FortuneCharm),
+            self::card(CardKey::FortuneCharm, 'A156', 'Fortune Charm', '招福のお守り', [Symbol::Amulet], null, 0, 2, [
+                new EffectDefinition(Trigger::Gain, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => true, 'count' => ['upTo' => 2], 'dest' => ['dock', 'banish']], readsDeck: true),
+            ], set: CardSet::Abyss, amuletStrength: AmuletStrength::Strong, amuletBack: CardKey::SendOffCharm),
         ];
 
         $map = [];

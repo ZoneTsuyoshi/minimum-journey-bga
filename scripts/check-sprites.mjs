@@ -253,8 +253,15 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
     const triggerIcons = readJsConst(js, 'FACE_TRIGGER_ICONS') ?? {};
     for (const t of Object.keys(tokens)) if (!INLINE_ICON_NAMES.includes(t)) errors.push(`Game.js の FACE_TOKENS の ${t} が文中アイコンの一覧（INLINE_ICON_NAMES）にありません`);
     for (const t of Object.values(triggerIcons)) if (!INLINE_ICON_NAMES.includes(t)) errors.push(`Game.js の FACE_TRIGGER_ICONS の ${t} が INLINE_ICON_NAMES にありません`);
+    // 画面に出るのは STANDARD のカードだけ。ABYSS のカード（登録簿の set が abyss）は、画面（022）が使うまで検査しない（021 §15-2 の I-40）
     const texts = await readFile(path.join(ROOT, 'src/modules/php/Material/CardTexts.php'), 'utf8');
-    for (const tm of texts.matchAll(/\[([A-Za-z]+)\]/g)) if (!(tm[1] in tokens)) errors.push(`CardTexts.php のトークン [${tm[1]}] が Game.js の FACE_TOKENS にありません`);
+    const registry = JSON.parse(await readFile(path.join(ROOT, 'scripts/card-registry.json'), 'utf8'));
+    const abyssCases = new Set(registry.cards.filter((/** @type {{ set: string }} */ c) => c.set === 'abyss').map((/** @type {{ key: string }} */ c) => c.key.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join('')));
+    for (const block of texts.split(/(?=^ {12}CardKey::\w+->value => \[)/m)) {
+      const name = /^ {12}CardKey::(\w+)->value => \[/.exec(block)?.[1];
+      if (name !== undefined && abyssCases.has(name)) continue;
+      for (const tm of block.matchAll(/\[([A-Za-z]+)\]/g)) if (!(tm[1] in tokens)) errors.push(`CardTexts.php のトークン [${tm[1]}] が Game.js の FACE_TOKENS にありません`);
+    }
     if (ratio !== CELLS.zoom.h / CELLS.zoom.w) errors.push(`Game.js の ZOOM_CARD_RATIO（${ratio}）が zoom のセル ${CELLS.zoom.h}/${CELLS.zoom.w} と違います`);
   } catch (e) {
     errors.push(`Game.js を検査できません: ${e.message}`);

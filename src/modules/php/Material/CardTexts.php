@@ -6,12 +6,13 @@ declare(strict_types=1);
 // phpcs:disable Generic.Files.LineLength
 // 生成物。手で編集しない。`node scripts/import-revised-cards.mjs --source <revision のチェックアウト>` で作る（018 §3-4）。
 // 入力の SHA-256:
-//   cd3d381f7f112b773391042419989b3cd8a4b215834701cd27ad01a8c4e0db43  data/cards_v2.csv
-//   d862fecfc6f81178fe0ed0dc5ed929272008a2a226bf5aae58be97a263af5a62  data/card_renumber.csv
-//   c662e9d162db69531775a85ad826c811a1790b2f4f563d49c691e8de0315feec  data/en/cards.csv
-//   fd51198992e3f798a820b376f8fa2387e17ab3f243530262fe95a2756d878032  data/en/flavor.csv
+//   61a411d8ef544a4dc0746dba582220d84aa12fe6e0dcf546736e3d1c7788b8a5  data/cards_v2.csv
+//   43a661ed3a8cd02240d274fcf3432cd6b2659c0d003e45b2a0fabcd473213c3a  data/card_renumber.csv
+//   3310485baf8140db2c444a4f2666ab75e782249904c96391c175c3d7b17ed3d1  data/en/cards.csv
+//   644558fb3b4162d4599f8292bb4ad6d1e39ddfeb1d1156f80cef8dd5bf46e50e  data/en/flavor.csv
 //   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
-//   9e3abd6e9b23e759cfc7b403245d88dc41f4788b159ae94d2468b79caf77fecc  card-effects.json
+//   72e8fda721a8a33f481801b218e013b998b8199bdd6b31a7d856fdb71f769565  data/amulets.csv
+//   beba9e5f16aae662ed8dccd050d887aa90dcb5f0c3d2f36481a01b39d571b742  card-effects.json
 
 namespace Bga\Games\MinimumJourney\Material;
 
@@ -458,6 +459,407 @@ final class CardTexts
                     ['trigger' => Trigger::Gain, 'text' => clienttranslate('You may banish 1 card in your rig.')],
                 ],
                 'flavor' => clienttranslate('Leave the bad things right here.'),
+            ],
+            CardKey::FundaCrane->value => [
+                'name' => clienttranslate('Funda Crane'),
+                'effects' => [
+                    ['trigger' => Trigger::Return, 'text' => clienttranslate('Dock any number of [Earth] in your rig.')],
+                ],
+                'flavor' => clienttranslate('Every load at the base passes under this arm.'),
+            ],
+            CardKey::NaughtyScrewdriver->value => [
+                'name' => clienttranslate('Naughty Screwdriver'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('You may turn 1 upright card in your dock sideways.')],
+                ],
+                'flavor' => clienttranslate('Look away, and it\'s on another screw.'),
+            ],
+            CardKey::TeleportationEye->value => [
+                'name' => clienttranslate('Teleportation Eye'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('You may dock the previous card: Refill 1.')],
+                ],
+                'flavor' => clienttranslate('No one has ever heard it blink.'),
+            ],
+            CardKey::DrowsySecondHand->value => [
+                'name' => clienttranslate('Drowsy Second Hand'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Look at your top card. Dock it or put it back.')],
+                ],
+                'flavor' => clienttranslate('Five more minutes... the next job can sleep.'),
+            ],
+            CardKey::MagicHand->value => [
+                'name' => clienttranslate('Magic Hand'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Dock 1 [Earth] from your deck, then shuffle your deck.')],
+                ],
+                'flavor' => clienttranslate('Plucks up whatever is out of reach.'),
+            ],
+            CardKey::EmergencyButton->value => [
+                'name' => clienttranslate('Emergency Button'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('You may put 1 card from your dock on top of your deck.')],
+                ],
+                'flavor' => clienttranslate('Once in a lifetime, they told me.'),
+            ],
+            CardKey::ShortFuseWrench->value => [
+                'name' => clienttranslate('Short-Fuse Wrench'),
+                'effects' => [
+                    ['trigger' => Trigger::Exploring, 'text' => clienttranslate('You may dock the card you gained.')],
+                ],
+                'flavor' => clienttranslate('Loose bolts make it steam.'),
+            ],
+            CardKey::ShuffleBanana->value => [
+                'name' => clienttranslate('Shuffle Banana'),
+                'effects' => [
+                    ['trigger' => Trigger::Return, 'text' => clienttranslate('Dock 1 face-up card in your rig.')],
+                ],
+                'flavor' => clienttranslate('Every peel, the inside has changed.'),
+            ],
+            CardKey::EverWatchingSkylight->value => [
+                'name' => clienttranslate('Ever-Watching Skylight'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('You may look at the top card of your deck at any time.')],
+                ],
+                'flavor' => clienttranslate('Someone is always watching through that window.'),
+            ],
+            CardKey::SparrowBox->value => [
+                'name' => clienttranslate('Sparrow Box'),
+                'effects' => [
+                    ['trigger' => Trigger::Banish, 'text' => clienttranslate('Gain 1 card of [Cost] 6 or less and put it on top of your deck.')],
+                ],
+                'flavor' => clienttranslate('A small gift, as it leaves the nest.'),
+            ],
+            CardKey::MissionarysLastLetter->value => [
+                'name' => clienttranslate('Missionary\'s Last Letter'),
+                'effects' => [
+                    ['trigger' => Trigger::Return, 'text' => clienttranslate('If you gained the [Amulet], you may flip it.')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] if you hold the [Amulet].')],
+                ],
+                'flavor' => clienttranslate('The last letter prayed for a safe journey.'),
+            ],
+            CardKey::AstroHamaya->value => [
+                'name' => clienttranslate('Astro Hamaya'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('The [Amulet] gets +1 [Power].')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] if you hold the [Amulet].')],
+                ],
+                'flavor' => clienttranslate('It flies through space to pierce misfortune.'),
+            ],
+            CardKey::OperatorComms->value => [
+                'name' => clienttranslate('Operator Comms'),
+                'effects' => [
+                    ['trigger' => Trigger::Exploring, 'text' => clienttranslate('If your dock is empty, [Cost]+1.')],
+                ],
+                'flavor' => clienttranslate('Lose the signal, and home gets farther.'),
+            ],
+            CardKey::WeaversTear->value => [
+                'name' => clienttranslate('Weaver\'s Tear'),
+                'effects' => [
+                    ['trigger' => Trigger::Dock, 'text' => clienttranslate('Gain 1 card of [Cost] 4 or less and put it on top of your deck.')],
+                ],
+                'flavor' => clienttranslate('A yearly tear, sent across the Milky Way.'),
+            ],
+            CardKey::MicroGrayHoleMaker->value => [
+                'name' => clienttranslate('Micro Gray Hole Maker'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Look at your top card. Banish it or put it back.')],
+                ],
+                'flavor' => clienttranslate('Swallow or spare? Gray is the color of doubt.'),
+            ],
+            CardKey::VeteransToolkit->value => [
+                'name' => clienttranslate('Veteran\'s Toolkit'),
+                'effects' => [
+                    ['trigger' => Trigger::Exploring, 'text' => clienttranslate('If your dock has the most cards, [Cost]-1.')],
+                ],
+                'flavor' => clienttranslate('Worn grips tell the owner\'s skill.'),
+            ],
+            CardKey::GiantSeesaw->value => [
+                'name' => clienttranslate('Giant Seesaw'),
+                'effects' => [
+                    ['trigger' => Trigger::PowerChange, 'text' => clienttranslate('+1 [Power] per card in your dock (max 3 [Power]).')],
+                ],
+                'flavor' => clienttranslate('The heavier that side, the higher this one.'),
+            ],
+            CardKey::MegaMegaphone->value => [
+                'name' => clienttranslate('Mega Megaphone'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('When you Draw, players who stopped may switch to Draw.')],
+                ],
+                'flavor' => clienttranslate('They say it carries to the next galaxy.'),
+            ],
+            CardKey::TomeOfTwinSummoning->value => [
+                'name' => clienttranslate('Tome of Twin Summoning'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('When you Draw, you may trigger its [OnDraw] twice.')],
+                ],
+                'flavor' => clienttranslate('One spell, cast in two worlds at once.'),
+            ],
+            CardKey::FailingGps->value => [
+                'name' => clienttranslate('Failing GPS'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('You can\'t explore cards in the row (except [Unknown]).')],
+                ],
+                'flavor' => clienttranslate('Location: ???. Destination: that way?'),
+            ],
+            CardKey::BlueFlameGuideMap->value => [
+                'name' => clienttranslate('Blue Flame Guide Map'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('[Cost]+1.')],
+                ],
+                'flavor' => clienttranslate('A map that never burns out takes the long way.'),
+            ],
+            CardKey::AutoMaintenanceBot->value => [
+                'name' => clienttranslate('Auto-Maintenance Bot'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Dock 1 card from your deck, then shuffle your deck.')],
+                ],
+                'flavor' => clienttranslate('Fixing something, asked or not.'),
+            ],
+            CardKey::SwappingBolt->value => [
+                'name' => clienttranslate('Swapping Bolt'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('You may dock this card: prep 1 card from your dock.')],
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('You may dock the card you drew: prep this card.')],
+                ],
+                'flavor' => clienttranslate('Which end is the head? Spin it and see.'),
+            ],
+            CardKey::LaunchSiteStock->value => [
+                'name' => clienttranslate('Launch Site Stock'),
+                'effects' => [
+                    ['trigger' => Trigger::ExploreStart, 'text' => clienttranslate('Go before players with the same rig size.')],
+                ],
+                'flavor' => clienttranslate('Under the wax seal, a launchpad dream.'),
+            ],
+            CardKey::EagerConveyor->value => [
+                'name' => clienttranslate('Eager Conveyor'),
+                'effects' => [
+                    ['trigger' => Trigger::Return, 'text' => clienttranslate('Dock any number of cards in your rig.')],
+                ],
+                'flavor' => clienttranslate('Parcels come in, parcels go out.'),
+            ],
+            CardKey::AnomalySensor->value => [
+                'name' => clienttranslate('Anomaly Sensor'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('You may put this and the drawn card on the bottom of your deck: Refill 1.')],
+                ],
+                'flavor' => clienttranslate('Every spike, the base lights go red.'),
+            ],
+            CardKey::RemoteScope->value => [
+                'name' => clienttranslate('Remote Scope'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('[Cost]-1.')],
+                ],
+                'flavor' => clienttranslate('Look before you leap, all the way to the edge.'),
+            ],
+            CardKey::OtherworldCodex->value => [
+                'name' => clienttranslate('Otherworld Codex'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Turn any number of upright cards in your dock sideways.')],
+                ],
+                'flavor' => clienttranslate('Unreadable script changes how you sit.'),
+            ],
+            CardKey::PocketZeroGSphere->value => [
+                'name' => clienttranslate('Pocket Zero-G Sphere'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('All effects in your rig become optional.')],
+                ],
+                'flavor' => clienttranslate('Weightless, and no strings attached.'),
+            ],
+            CardKey::PitchBlackMap->value => [
+                'name' => clienttranslate('Pitch-Black Map'),
+                'effects' => [
+                    ['trigger' => Trigger::Exploring, 'text' => clienttranslate('[Laniakea]/[Abyss]: [Cost]-2.')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] per [Laniakea]/[Abyss] you own.')],
+                ],
+                'flavor' => clienttranslate('The path lies where nothing is drawn.'),
+            ],
+            CardKey::MicroWormholeMaker->value => [
+                'name' => clienttranslate('Micro Wormhole Maker'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('You may banish your top card: gain a card up to its [Cost]+2 as your top card.')],
+                ],
+                'flavor' => clienttranslate('The hole on the desk opens onto some shelf.'),
+            ],
+            CardKey::TrinitySmelter->value => [
+                'name' => clienttranslate('Trinity Smelter'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Dock your top 3 cards. You may put 1 from your dock on top of your deck.')],
+                ],
+                'flavor' => clienttranslate('Three chimneys breathe with one flame.'),
+            ],
+            CardKey::BlackHoleExtractor->value => [
+                'name' => clienttranslate('Black Hole Extractor'),
+                'effects' => [
+                    ['trigger' => Trigger::Gain, 'text' => clienttranslate('Banish up to 5 of your cards, then dock as many from the void.')],
+                ],
+                'flavor' => clienttranslate('From the bottomless pit, one glowing thread.'),
+            ],
+            CardKey::MassSyncGate->value => [
+                'name' => clienttranslate('Mass Sync Gate'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('You may swap 1 card in your dock with a card of the same [Cost] in the row.')],
+                ],
+                'flavor' => clienttranslate('The twin pillars balanced from day one.'),
+            ],
+            CardKey::DarkMatters->value => [
+                'name' => clienttranslate('Dark Matters'),
+                'effects' => [
+                    ['trigger' => Trigger::ExploreStart, 'text' => clienttranslate('Other players\' [ExploreStart] and [Exploring] don\'t trigger.')],
+                ],
+                'flavor' => clienttranslate('What you can\'t see still weighs on you.'),
+            ],
+            CardKey::PerceptionRewriter->value => [
+                'name' => clienttranslate('Perception Rewriter'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('If you stopped and 2+ players Draw, you may switch to Draw.')],
+                ],
+                'flavor' => clienttranslate('I can\'t recall who I was before I wore it.'),
+            ],
+            CardKey::WhiteHoleGenerator->value => [
+                'name' => clienttranslate('White Hole Generator'),
+                'effects' => [
+                    ['trigger' => Trigger::Gain, 'text' => clienttranslate('Banish any number of your cards.')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] per 2 cards in the void (max 4 [Fame]).')],
+                ],
+                'flavor' => clienttranslate('Too bright for anyone to see inside.'),
+            ],
+            CardKey::AuroraCurtain->value => [
+                'name' => clienttranslate('Aurora Curtain'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('[PowerChange] cards get +1 [Power] (max 3 cards).')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] per 2 [PowerChange] you own.')],
+                ],
+                'flavor' => clienttranslate('Pull the cord, and polar night fills the room.'),
+            ],
+            CardKey::GoddesssBreath->value => [
+                'name' => clienttranslate('Goddess\'s Breath'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('+1 [Power] per affiliation type in your rig (up to your rig size).')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] per 2 affiliation types you own.')],
+                ],
+                'flavor' => clienttranslate('One breath, and the colorful stars awaken.'),
+            ],
+            CardKey::AthenaCor->value => [
+                'name' => clienttranslate('Athena Cor'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('[FameChange] cards get +2 [Power] (max 2 cards).')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] per [FameChange] you own.')],
+                ],
+                'flavor' => clienttranslate('Each night, the owl clasp guards the heart.'),
+            ],
+            CardKey::AngelsBlueFeather->value => [
+                'name' => clienttranslate('Angel\'s Blue Feather'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('[Earth] cards get +2 [Power] (max 2 cards).')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] per [Earth] you own.')],
+                ],
+                'flavor' => clienttranslate('The blue feather is for those who remember home.'),
+            ],
+            CardKey::AngelsRedFeather->value => [
+                'name' => clienttranslate('Angel\'s Red Feather'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('[Solar] cards get +2 [Power] (max 2 cards).')],
+                    ['trigger' => Trigger::FameChange, 'text' => clienttranslate('+1 [Fame] per [Solar] you own.')],
+                ],
+                'flavor' => clienttranslate('The red feather was born near the Sun.'),
+            ],
+            CardKey::KairosGlass->value => [
+                'name' => clienttranslate('Kairos Glass'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('Make your choices after the other players.')],
+                ],
+                'flavor' => clienttranslate('The sand falls upward, ever upward.'),
+            ],
+            CardKey::CelestialGift->value => [
+                'name' => clienttranslate('Celestial Gift'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('When you gain a card, also gain 1 card at least 2 [Cost] lower (once).')],
+                ],
+                'flavor' => clienttranslate('Untying the ribbon sounds like starlight.'),
+            ],
+            CardKey::HeroStatue->value => [
+                'name' => clienttranslate('Hero Statue'),
+                'effects' => [
+                    ['trigger' => Trigger::PowerChange, 'text' => clienttranslate('Each card in your rig uses the higher of its [Power] and [Fame] as its [Power].')],
+                ],
+                'flavor' => clienttranslate('Who keeps changing the wreath on the pedestal?'),
+            ],
+            CardKey::ViaLucis->value => [
+                'name' => clienttranslate('Via Lucis'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Dock up to 4 of your cards, then shuffle your deck.')],
+                ],
+                'flavor' => clienttranslate('The road of light shines even where you rest.'),
+            ],
+            CardKey::BookOfProvidence->value => [
+                'name' => clienttranslate('Book of Providence'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('Look at your top 3 cards. Dock, banish, or put each on the top or bottom.')],
+                ],
+                'flavor' => clienttranslate('Only the last page is still blank.'),
+            ],
+            CardKey::TombstoneOfFate->value => [
+                'name' => clienttranslate('Tombstone of Fate'),
+                'effects' => [
+                    ['trigger' => Trigger::Gain, 'text' => clienttranslate('Dock up to 5 of your cards.')],
+                    ['trigger' => Trigger::Return, 'text' => clienttranslate('Up to 3 cards in your dock keep their state.')],
+                ],
+                'flavor' => clienttranslate('Those who rest here are still on their way.'),
+            ],
+            CardKey::FallenStone->value => [
+                'name' => clienttranslate('Fallen Stone'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('Other players\' [Power] can\'t rise from [PowerChange].')],
+                ],
+                'flavor' => clienttranslate('All who touch it are drained by the stone.'),
+            ],
+            CardKey::SubspaceStorage->value => [
+                'name' => clienttranslate('Subspace Storage'),
+                'effects' => [
+                    ['trigger' => Trigger::Draw, 'text' => clienttranslate('You may search for any 2 cards.')],
+                ],
+                'flavor' => clienttranslate('Under the lid, a small night sky is stored.'),
+            ],
+            CardKey::VoidArmillary->value => [
+                'name' => clienttranslate('Void Armillary'),
+                'effects' => [
+                    ['trigger' => Trigger::Gain, 'text' => clienttranslate('Dock this card.')],
+                    ['trigger' => Trigger::Return, 'text' => clienttranslate('After shuffling, put this card on top of your deck.')],
+                ],
+                'flavor' => clienttranslate('Stars keep circling the empty center.'),
+            ],
+            CardKey::SlumberIncense->value => [
+                'name' => clienttranslate('Slumber Incense'),
+                'effects' => [
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('Other players\' [OnDraw] don\'t trigger.')],
+                    ['trigger' => Trigger::Docked, 'text' => clienttranslate('Other players\' [Exploring] don\'t trigger.')],
+                ],
+                'flavor' => clienttranslate('Where there\'s smoke, there\'s a nap.'),
+            ],
+            CardKey::UnknownIi->value => [
+                'name' => clienttranslate('Unknown II'),
+                'effects' => [],
+                'flavor' => clienttranslate('The face you should see in it isn\'t there.'),
+            ],
+            CardKey::UnknownIii->value => [
+                'name' => clienttranslate('Unknown III'),
+                'effects' => [],
+                'flavor' => clienttranslate('Follow the front, and you end up on the back.'),
+            ],
+            CardKey::SendOffCharm->value => [
+                'name' => clienttranslate('Send-off Charm'),
+                'effects' => [
+                    ['trigger' => Trigger::PowerChange, 'text' => clienttranslate('+1 [Power] from round 2 on. +1 more if your rig has 1 or fewer [Earth].')],
+                ],
+                'flavor' => clienttranslate('Handed over on the day of departure.'),
+            ],
+            CardKey::FortuneCharm->value => [
+                'name' => clienttranslate('Fortune Charm'),
+                'effects' => [
+                    ['trigger' => Trigger::Gain, 'text' => clienttranslate('Dock/banish up to 2 of your cards.')],
+                ],
+                'flavor' => clienttranslate('To invite luck, first free your hands.'),
             ],
         ];
     }

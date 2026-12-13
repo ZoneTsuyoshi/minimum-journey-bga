@@ -147,6 +147,16 @@ revision は **読み取りだけ**で、書き込み・git の状態を変え�
 | 出力 | `CardDefinitions.php`・`CardTexts.php`・`CardKey.php`・登録簿（`FaceCells.php` は 022・`import-revised-faces.mjs` の範囲） |
 | `--check` | 同じ。ABYSS を足した生成物が CSV から作り直せること |
 
+#### 3-4b. 実装（I-40）で決まったこと
+
+- 取り込みの元は、revision の作業ツリーではなく、**コミット済みの内容**（`git archive <版> data` で取り出したコピー）を `--source` に渡し、版は `--source-commit` で記録する（作業ツリーに未コミットの変更があるため。017 U-21）。取り込んだ版は `07b9518`。
+- `CardDefinitions::all()`・`byCost()`・`bySymbol()`・`byCategory()`・`byTrigger()`・`totalCount()` は、**既定で STANDARD だけ**を返す（引数 `CardSet::Abyss` か `null`（全セット）で広がる）。`get()`・`getById()` はセットによらず引ける。一覧を引く呼び出し側は `GameSetup`（探査山札）と `CardInfoView`（画面の `cardInfo`）の 2 か所で、どちらも既定のまま。
+- 注意: `all(null)` のキーは、ABYSS のぶん（`'1001'` 以上）だけ PHP が整数に変える。キーを使う側は文字列に直す。STANDARD のコスト 10 は Unknown（156）なので、`byCost(10)` の既定は Unknown だけを返す。
+- `card-effects.json` の ABYSS のぶんは**下書き**（`CARD_DISPOSE` の `source`・`then` の語彙、`FAME_BONUS` の数え方の名前などは I-40 で仮に決めた）。動きを実装するタスク（I-43〜I-45）で直してよい。`choice`（選択の状態）は、状態が決まる I-43 以降で付ける。
+- A148 の帰還時の効果の元は**準備場**（§4-2・§9-3。§9-2 の表の「元が整備場」は誤記）。
+- `EffectDefinition::stopsPowerChange()` は、A144（`higher_of`）を「止める書き換え」に数えない（121 の判定は変わらない）。
+- `check-sprites.mjs` の「効果文のトークンが画面にあるか」の検査は、ABYSS のカードを除いている。画面が ABYSS を使い始める 022 の I-62 で戻す。
+
 #### 3-5. `check:cards` の拡張
 
 5A の 4 つの検査（018 §3-6）に、次を足す。いずれも revision の CSV がなくても走る（017 の表を読む）。

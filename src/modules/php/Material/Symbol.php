@@ -14,6 +14,8 @@ enum Symbol: string
     case MilkyWay = 'MILKY_WAY';
     case VirgoCluster = 'VIRGO_CLUSTER';
     case Laniakea = 'LANIAKEA';
+    /** 深淵（ABYSS のコスト 10。017 §3.2。revision のキーは abyss） */
+    case Abyss = 'ABYSS';
     case Unknown = 'UNKNOWN';
     case Amulet = 'AMULET';
 }
