@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Stats;
 
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Flow\Notification;
 use Bga\Games\MinimumJourney\Material\CardKey;
@@ -31,10 +32,14 @@ final class StatsRecorder
     {
     }
 
+    /** 2 人用ルールの AI のテーブル統計（人が 2 人のときだけ。020 §6-7）。bool は false、int は 0 で始める */
+    private const AI_TABLE_INT = ['ai_fame', 'ai_cards_acquired', 'ai_charm_rounds'];
+    private const AI_TABLE_BOOL = ['humans_lost_to_ai', 'ai_unknown_acquired'];
+
     /**
-     * 全ての統計を初期化する（setupNewGame）。
+     * 全ての統計を初期化する（setupNewGame）。AI の統計は、人が 2 人のとき（AI の席があるとき）だけ初期化する。
      */
-    public function init(): void
+    public function init(bool $withAi = false): void
     {
         foreach (self::TABLE_INT as $name) {
             $this->store->tableInit($name, 0);
@@ -44,6 +49,14 @@ final class StatsRecorder
         }
         $this->store->playerInit('average_output', 0.0);
         $this->store->playerInit('unknown_acquired', false);
+        if ($withAi) {
+            foreach (self::AI_TABLE_INT as $name) {
+                $this->store->tableInit($name, 0);
+            }
+            foreach (self::AI_TABLE_BOOL as $name) {
+                $this->store->tableInit($name, false);
+            }
+        }
     }
 
     /**
@@ -56,6 +69,12 @@ final class StatsRecorder
     {
         foreach ($notifications as $n) {
             $playerId = isset($n->args['player_id']) ? (int) $n->args['player_id'] : 0;
+            // gameEndTriggered は AI の獲得が引き金でもテーブル統計（end_reason）を記録するので、AI でも通常の経路に通す
+            if (AiSeat::isAi($playerId) && $n->name !== 'gameEndTriggered') {
+                // AI のぶんはテーブル統計だけ（プレイヤー統計は人のぶんだけ。020 §6-7）
+                $this->recordAiNotification($n);
+                continue;
+            }
             switch ($n->name) {
                 case 'choiceRevealed':
                     $this->recordChoice($playerId, (string) ($n->args['choice'] ?? ''), $n->args['reason'] ?? null);
@@ -77,7 +96,8 @@ final class StatsRecorder
                     break;
                 case 'exploreOrderDecided':
                     $order = $n->args['order'] ?? [];
-                    if (is_array($order) && $order !== []) {
+                    // 手番の最初は人のぶんだけ数える（AI が最初のときは数えない。020 §6-7）
+                    if (is_array($order) && $order !== [] && !AiSeat::isAi((int) reset($order))) {
                         $this->store->playerInc('first_turn_count', (int) reset($order), 1);
                     }
                     break;
@@ -93,9 +113,36 @@ final class StatsRecorder
                     $this->store->playerSet('deck_size_final', $playerId, (int) ($n->args['deck_size'] ?? 0));
                     $this->recordTieBreakCounts($playerId, $n->args);
                     break;
+                case 'aiOutcome':
+                    $this->store->tableSet('ai_fame', (int) ($n->args['ai_fame'] ?? 0));
+                    $this->store->tableSet('humans_lost_to_ai', ($n->args['both_lost'] ?? false) === true);
+                    break;
                 default:
                     break;
             }
+        }
+    }
+
+    /**
+     * player_id が AI の通知から、AI のテーブル統計を更新する。AI の席がないテーブルでは AI の通知が来ないので、触らない。
+     */
+    private function recordAiNotification(Notification $n): void
+    {
+        switch ($n->name) {
+            case 'cardAcquired':
+                $this->store->tableInc('ai_cards_acquired', 1);
+                if (CardKey::Unknown->matches((int) ($n->args['card_no'] ?? 0))) {
+                    $this->store->tableSet('ai_unknown_acquired', true);
+                }
+                break;
+            case 'finalScore':
+                $this->store->tableSet('ai_fame', (int) ($n->args['fame'] ?? 0));
+                if (($n->args['unknown_acquired'] ?? false) === true) {
+                    $this->store->tableSet('ai_unknown_acquired', true);
+                }
+                break;
+            default:
+                break;
         }
     }
 
@@ -136,6 +183,10 @@ final class StatsRecorder
      */
     public function recordCharmHolder(int $playerId): void
     {
+        if (AiSeat::isAi($playerId)) {
+            $this->store->tableInc('ai_charm_rounds', 1);
+            return;
+        }
         $this->store->playerInc('charm_rounds', $playerId, 1);
     }
 

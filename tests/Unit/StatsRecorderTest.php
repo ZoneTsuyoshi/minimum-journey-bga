@@ -127,4 +127,83 @@ final class StatsRecorderTest extends TestCase
         self::assertSame(2, $this->store->table['rounds_played']);
         self::assertSame(1, $this->store->player['charm_rounds'][2]);
     }
+
+    // ---- 2 人用ルールの AI のテーブル統計 15〜19（020 §6-7）----
+
+    public function testAiStatsAreOnlyInitializedForTwoHumans(): void
+    {
+        foreach (['ai_fame', 'humans_lost_to_ai', 'ai_cards_acquired', 'ai_charm_rounds', 'ai_unknown_acquired'] as $name) {
+            self::assertArrayNotHasKey($name, $this->store->table, '3〜4 人では初期化しない');
+        }
+        $store = new ArrayStatStore();
+        (new StatsRecorder($store))->init(true);
+        self::assertSame(0, $store->table['ai_fame']);
+        self::assertFalse($store->table['humans_lost_to_ai']);
+        self::assertSame(0, $store->table['ai_cards_acquired']);
+        self::assertSame(0, $store->table['ai_charm_rounds']);
+        self::assertFalse($store->table['ai_unknown_acquired']);
+    }
+
+    public function testAiAcquisitionsGoToTheTableStatsNotThePlayerStats(): void
+    {
+        $this->recorder->recordNotifications([
+            self::n('cardAcquired', ['player_id' => -1, 'card_no' => 20]),
+            self::n('cardAcquired', ['player_id' => -1, 'card_no' => 21]),
+            self::n('cardAcquired', ['player_id' => 1, 'card_no' => 22]),
+        ], 1);
+        self::assertSame(2, $this->store->table['ai_cards_acquired']);
+        self::assertArrayNotHasKey(-1, $this->store->player['cards_acquired']);
+        self::assertSame(1, $this->store->player['cards_acquired'][1]);
+        self::assertArrayNotHasKey('ai_unknown_acquired', $this->store->table);
+
+        $this->recorder->recordNotifications([self::n('cardAcquired', ['player_id' => -1, 'card_no' => 56])], 1);
+        self::assertTrue($this->store->table['ai_unknown_acquired']);
+        self::assertArrayNotHasKey(-1, $this->store->player['unknown_acquired']);
+    }
+
+    public function testAiCharmRoundsAreATableStatAndHumansStayPlayerStats(): void
+    {
+        $this->recorder->recordCharmHolder(-1);
+        $this->recorder->recordCharmHolder(-1);
+        $this->recorder->recordCharmHolder(2);
+        self::assertSame(2, $this->store->table['ai_charm_rounds']);
+        self::assertSame(1, $this->store->player['charm_rounds'][2]);
+        self::assertArrayNotHasKey(-1, $this->store->player['charm_rounds']);
+    }
+
+    public function testFirstTurnCountIsOnlyForHumans(): void
+    {
+        $this->recorder->recordNotifications([self::n('exploreOrderDecided', ['order' => [-1, 1, 2]])], 1);
+        self::assertSame([], $this->store->player['first_turn_count']);
+        $this->recorder->recordNotifications([self::n('exploreOrderDecided', ['order' => [1, 2, -1]])], 2);
+        self::assertSame([1 => 1], $this->store->player['first_turn_count']);
+    }
+
+    public function testAiOutcomeRecordsTheAiFameAndWhetherBothLost(): void
+    {
+        $this->recorder->recordNotifications([
+            self::n('aiOutcome', ['ai_fame' => 18, 'humans' => [['player_id' => 1, 'fame' => 8], ['player_id' => 2, 'fame' => 8]], 'both_lost' => true]),
+        ], 5);
+        self::assertSame(18, $this->store->table['ai_fame']);
+        self::assertTrue($this->store->table['humans_lost_to_ai']);
+        $this->recorder->recordNotifications([self::n('aiOutcome', ['ai_fame' => 9, 'humans' => [], 'both_lost' => false])], 5);
+        self::assertFalse($this->store->table['humans_lost_to_ai']);
+    }
+
+    public function testAiFinalScoreAndUnknownAreRecordedAsTableStatsWithoutPlayerStats(): void
+    {
+        $this->recorder->recordNotifications([self::n('finalScore', [
+            'player_id' => -1, 'fame' => 18, 'deck_size' => 9, 'unknown_acquired' => true, 'earth' => 2,
+            'symbols' => ['solar' => 1, 'milkyWay' => 0, 'virgo' => 0, 'laniakea' => 0],
+        ])], 5);
+        self::assertSame(18, $this->store->table['ai_fame']);
+        self::assertTrue($this->store->table['ai_unknown_acquired']);
+        self::assertArrayNotHasKey(-1, $this->store->player['deck_size_final']);
+    }
+
+    public function testGameEndTriggeredByTheAiIsStillRecorded(): void
+    {
+        $this->recorder->recordNotifications([self::n('gameEndTriggered', ['reason' => 'unknown', 'player_id' => -1])], 3);
+        self::assertSame(StatsRecorder::END_REASON_UNKNOWN, $this->store->table['end_reason']);
+    }
 }

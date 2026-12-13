@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -289,7 +290,22 @@ final class ReturnPhase
             );
         }
 
-        return new FinalScoringResult($notifications, $scores);
+        // 2 人用ルール: AI の席があるとき、2 人とも AI より名声が少なければ「2 人とも負け」（Q633。020 §7-3）
+        $bothLost = null;
+        if (in_array(AiSeat::ID, $seatOrder, true)) {
+            $summary = AiOutcome::summary(array_map(static fn(FinalScore $score): int => $score->fame(), $scores));
+            $bothLost = $summary['both_lost'];
+            $notifications[] = new Notification(
+                null,
+                'aiOutcome',
+                $bothLost
+                    ? clienttranslate('Both players scored less than the AI (${ai_fame} Fame)')
+                    : clienttranslate('The AI scored ${ai_fame} Fame'),
+                $summary,
+            );
+        }
+
+        return new FinalScoringResult($notifications, $scores, $bothLost);
     }
 
     /**

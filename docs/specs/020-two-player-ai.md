@@ -394,7 +394,7 @@ AI は GAME 状態の中だけで動くので、時間切れ・`giveExtraTime`�
 | --- | --- |
 | N40 `aiDiceRolled`（新規。全員） | `player_id`（AI）・`player_name`・`die`（1〜6）・`prep_count`・`choice`（`draw`／`stop`）。ログ: 「AI rolls ${die} (${prep_count} cards in rig): ${choice_label}」。出目と準備枚数を文字で出す（ダイスの絵の文字の読み上げ用） |
 | N41 `aiTargetChosen`（新規。全員） | AI の探査の選択の理由。`player_id`・`player_name`・`reason`（`unknown`／`row`／`deckTop`／`none`）・`cost`（その段）・`card`（行のカードのときだけ。探査山札の上は公開前なので載せない）。ログ: 「AI explores the rightmost card in the cost ${cost} row」など。獲得の通知（5A の `cardAcquired`）の前に出す |
-| N42 `aiOutcome`（新規。全員。終了時） | `ai_fame`・`humans`（`[{player_id, fame}]`）・`both_lost`。ログ: 「Both players scored less than the AI」または各人の名声と AI の名声。結果画面の補足に使う |
+| N42 `aiOutcome`（新規。全員。終了時） | `ai_fame`・`humans`（`[{player_id, fame}]`）・`both_lost`。ログ: `both_lost` なら「Both players scored less than the AI (${ai_fame} Fame)」、そうでなければ「The AI scored ${ai_fame} Fame」（各人の名声は、直前の `finalScore` のログに出ている）【I-34 で決めた】。各人の `finalScore` の後に送る。結果画面の補足に使う |
 | N43 `aiEffectSkipped`（新規。**送らない案**） | AI が任意の効果を使わないこと自体はログに出さない（人の「使わない」も出さないのと同じ。ログが増えるだけ）【提案】 |
 | 既存の通知 | `player_id`・`player_name` に AI を入れる。`exploreOrderDecided` の `order` に `-1` が入る。`countersUpdate`・`fameUpdate`（人だけに送る）・`finalScore` に AI のぶんが入る。`prepMarked` は AI には送らない |
 | `drawPileUpdate`（N36） | 変更なし（人本人にだけ） |
@@ -422,9 +422,9 @@ JS の変更点: `getFormattedPlayerName`・`playerPanels.getElement`・`getCurr
 
 | 項目 | 内容 |
 | --- | --- |
-| `getAllDatas` | `players` に AI を足す（`{id: -1, name, color, score}`）。`playerOrder` は `[人 1, 人 2, -1]`。`BoardView` は席順で回すので AI のぶんの盤面（準備場・獲得・山札の枚数など）が自動で入る。`charm.holder`・`exploreOrder`・`lockedCard.playerId`・`void[].by` に `-1` が入りうる。`finalDecks`・`finalSummaries` に AI を含める。`ai: { lastRoll }`（直前の出目。再読み込みで復元）を足す。`lastRoll` は `{die, prep_count, choice}`（N40 と同じ名前。`choice` は `draw`／`stop`）で、まだ振っていなければ `null`。グローバル値 `ai_last_roll` に持ち、次に振るまで残す（ラウンドの初めには消さない）【I-31 で決めた】 |
+| `getAllDatas` | `players` に AI を足す（`{id: -1, name, color, score}`）。`playerOrder` は `[人 1, 人 2, -1]`。`BoardView` は席順で回すので AI のぶんの盤面（準備場・獲得・山札の枚数など）が自動で入る。`charm.holder`・`exploreOrder`・`lockedCard.playerId`・`void[].by` に `-1` が入りうる。`finalDecks`・`finalSummaries` に AI を含める。ゲーム終了後は `aiOutcome`（N42 の args と同じ形 `{ai_fame, humans, both_lost}`）も返し、再読み込みで「2 人とも AI に負け」と各人の実際の名声を復元する【I-34 で決めた】。`ai: { lastRoll }`（直前の出目。再読み込みで復元）を足す。`lastRoll` は `{die, prep_count, choice}`（N40 と同じ名前。`choice` は `draw`／`stop`）で、まだ振っていなければ `null`。グローバル値 `ai_last_roll` に持ち、次に振るまで残す（ラウンドの初めには消さない）【I-31 で決めた】 |
 | 進行度 | 変更なし（探査山札の消費で測る） |
-| 統計 | **人のプレイヤー統計は変えない**（ID 20〜37）。AI のぶんは**テーブル統計**に新しい ID で足す【提案】: 15 `ai_fame`（int）・16 `humans_lost_to_ai`（bool）・17 `ai_cards_acquired`（int）・18 `ai_charm_rounds`（int）・19 `ai_unknown_acquired`（bool）。人が 2 人のときだけ初期化する（公式: 変種だけの統計はその変種のときだけ）。既存のテーブル統計 10〜14 の意味は変えない。ID 15〜19 は 007 が予約した範囲（10〜19）の空きで、**公開後は変えない**（作者の了承が要る。未確定 No.13）。`first_turn_count`（手番の最初）・`charm_rounds` は人のぶんだけ数える。`solo_draw_rounds`（1 人だけドローした回）は AI を含む席でのドローを数える |
+| 統計 | **人のプレイヤー統計は変えない**（ID 20〜37）。AI のぶんは**テーブル統計**に新しい ID で足す【提案】: 15 `ai_fame`（int）・16 `humans_lost_to_ai`（bool）・17 `ai_cards_acquired`（int）・18 `ai_charm_rounds`（int）・19 `ai_unknown_acquired`（bool）。人が 2 人のときだけ初期化する（公式: 変種だけの統計はその変種のときだけ）。表示名は 15「AI Fame」・16「Both players scored less than the AI」・17「Cards gained by the AI」・18「Rounds the AI held the Amulet」・19「AI gained Unknown」【I-34 で決めた】。16・19 は `bool`（公式の game-statistics のページの型の表は `int`・`float`・`bool` で、テーブル統計に限る・除くという記述はない。テーブル統計で `bool` を使う例は載っていないので、Studio で統計を再読込するときに確かめる【未確認】）。既存のテーブル統計 10〜14 の意味は変えない。ID 15〜19 は 007 が予約した範囲（10〜19）の空きで、**公開後は変えない**（作者の了承が要る。未確定 No.13）。`first_turn_count`（手番の最初）・`charm_rounds` は人のぶんだけ数える。`solo_draw_rounds`（1 人だけドローした回）は AI を含む席でのドローを数える |
 
 ### 7. 勝敗と BGA の結果（015 No.19）
 

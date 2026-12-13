@@ -31,6 +31,7 @@ use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\PlayerValues;
 use Bga\Games\MinimumJourney\Data\ResolveEntryRepository;
 use Bga\Games\MinimumJourney\Data\Zone;
+use Bga\Games\MinimumJourney\Flow\AiOutcome;
 use Bga\Games\MinimumJourney\Flow\DrawPileView;
 use Bga\Games\MinimumJourney\Flow\DrawResolver;
 use Bga\Games\MinimumJourney\Flow\DrawRuleViolation;
@@ -401,6 +402,12 @@ class Game extends \Bga\GameFramework\Table
             $result['finalDecks'] = $finalDecks;
             // 同点処理の内訳（未確認帯域と各シンボルの枚数。001 §9-3、作者指示 2026-10-19）
             $result['finalSummaries'] = $fameTotals->tieBreakSummaries($seatOrder);
+            // 2 人用: 「2 人とも AI に負け」と各人の実際の名声を復元できるようにする（N42 と同じ形。020 §6-7）
+            if ($this->mjIsAiEnabled()) {
+                $result['aiOutcome'] = AiOutcome::summary(
+                    array_map(static fn(array $summary): int => $summary['fame'], $result['finalSummaries']),
+                );
+            }
         }
 
         return array_replace_recursive($result, $board);
@@ -459,7 +466,7 @@ class Game extends \Bga\GameFramework\Table
         );
 
         // 統計の初期化（007 §12。定義は stats.jsonc）
-        $this->stats->init();
+        $this->stats->init(AiSeat::enabled(count($players)));
 
         // 最初の状態は GAME 状態のラウンド開始（006 §2.1）
         return RoundStart::class;

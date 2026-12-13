@@ -29,14 +29,14 @@ class FinalScoring extends GameState
     {
         $result = $this->game->returnPhase->finalScoring($this->game->mjSeatOrder());
         $this->game->mjSendNotifications($result->notifications);
-        foreach ($result->scores as $playerId => $score) {
+        // 人は BGA の順位に載る値（2 人とも AI に負けなら 0・0 の同順位。R-A）。AI は実際の値を playerextra に持つ（020 §7-3）
+        foreach ($result->storedScores() as $playerId => [$score, $aux]) {
             if (AiSeat::isAi($playerId)) {
-                // AI は BGA のプレイヤーではないので playerScore に書けない。playerextra に持つ（勝敗の扱いは I-34）
-                $this->game->aiRepository->setScore($score->fame(), $score->aux);
+                $this->game->aiRepository->setScore($score, $aux);
                 continue;
             }
-            $this->bga->playerScore->set($playerId, $score->fame(), null);
-            $this->bga->playerScoreAux->set($playerId, $score->aux, null);
+            $this->bga->playerScore->set($playerId, $score, null);
+            $this->bga->playerScoreAux->set($playerId, $aux, null);
         }
 
         return StateId::GAME_END;
