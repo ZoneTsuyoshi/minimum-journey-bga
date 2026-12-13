@@ -68,6 +68,7 @@ final class AcquirePhase
                 $this->queue,
                 $this->ai,
                 $this->freeCandidates(...),
+                $globals,
             ),
             $this->resolveStandardGain(...),
         );

@@ -22,7 +22,10 @@ use PHPUnit\Framework\TestCase;
  */
 final class AbyssCardDefinitionsTest extends TestCase
 {
-    /** 状態 27 に出る 6 枚（A104・A115 は assign、ほかは pick）。キーはカードの識別子（CardDefinition::id） */
+    /**
+     * 状態 27 に出るカード。I-43b の 6 枚（A104・A115 は assign、ほかは pick）と、I-44a1 のドロー時の 10 枚
+     * （A102・A106・A127・A131・A134・A146 は pick、A103・A143 は confirm、A132・A147 は assign）。キーはカードの識別子（CardDefinition::id）
+     */
     private const EFFECT_CHOICE_ACTIONS = [
         'drowsy_second_hand' => 'actEffectAssign',
         'magic_hand' => 'actEffectPick',
@@ -30,6 +33,16 @@ final class AbyssCardDefinitionsTest extends TestCase
         'weavers_tear' => 'actEffectPick',
         'micro_gray_hole_maker' => 'actEffectAssign',
         'auto_maintenance_bot' => 'actEffectPick',
+        'naughty_screwdriver' => 'actEffectPick',
+        'teleportation_eye' => 'actEffectConfirm',
+        'emergency_button' => 'actEffectPick',
+        'otherworld_codex' => 'actEffectPick',
+        'trinity_smelter' => 'actEffectPick',
+        'micro_wormhole_maker' => 'actEffectAssign',
+        'mass_sync_gate' => 'actEffectPick',
+        'subspace_storage' => 'actEffectConfirm',
+        'via_lucis' => 'actEffectPick',
+        'book_of_providence' => 'actEffectAssign',
     ];
 
     /** 帰還整備のバッジを持つ 19 枚（017 §3.6） */
@@ -261,7 +274,7 @@ final class AbyssCardDefinitionsTest extends TestCase
                 } else {
                     self::assertNull($effect->dockedInner, $definition->id);
                 }
-                // 状態 27 EffectChoice（I-43b）に出る 6 枚だけが choice を持つ。残りの ABYSS の選択の状態は後のタスクで割り当てる
+                // 状態 27 EffectChoice に出るカードだけが choice を持つ（I-43b の 6 枚・I-44a1 の 10 枚）。残りの ABYSS の選択の状態は後のタスクで割り当てる
                 $expected = self::EFFECT_CHOICE_ACTIONS[$definition->id] ?? null;
                 self::assertSame($expected === null ? null : ['state' => 27, 'action' => $expected], $effect->choice, $definition->id);
             }

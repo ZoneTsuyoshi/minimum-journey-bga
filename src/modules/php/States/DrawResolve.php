@@ -12,7 +12,7 @@ use Bga\Games\MinimumJourney\Game;
 /**
  * ドロー時効果の解決エンジン（018 §5、006 §5.2）。resolve_cursor と resolve_entry で、優先度 6 → 1 の順に、
  * 同じ優先度はお守りの持ち主から時計回りに進める。自動で解決できる行は状態を出ずに実行し、
- * プレイヤーの選択が要る行だけ割り込み状態（31〜35）へ出る。AI（アクティブにできない）の行は、DrawResolver が AiEffectPolicy でその場で解決するので、割り込み状態にもアクティブにも出ない（020 §4）。割り込み状態は終わるとここに戻る。
+ * プレイヤーの選択が要る行だけ割り込み状態（31〜35）へ出る。ABYSS の、カードを動かす効果（021 §6-2）は、同時の解決を状態 27（遷移 effect）、1 つずつの解決と整備時・除外時・獲得時の列の解決を状態 44（遷移 acquire）へ渡し、終わったらここへ戻る（44 は 'resume'、27 は 'toDrawResolve'）。AI（アクティブにできない）の行は、DrawResolver が AiEffectPolicy でその場で解決するので、割り込み状態にもアクティブにも出ない（020 §4）。割り込み状態は終わるとここに戻る。
  */
 class DrawResolve extends GameState
 {
@@ -29,6 +29,8 @@ class DrawResolve extends GameState
                 'wormhole' => StateId::WORMHOLE_CHOICE,
                 'laser' => StateId::LASER_SIGHT_CHOICE,
                 'simul' => StateId::SIMULTANEOUS_EFFECTS,
+                'effect' => StateId::EFFECT_CHOICE,
+                'acquire' => StateId::ACQUIRE_DISPATCH,
                 'done' => StateId::PREP_STEP_START,
             ],
         );

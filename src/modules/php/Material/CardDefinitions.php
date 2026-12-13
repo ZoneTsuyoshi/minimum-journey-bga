@@ -11,7 +11,7 @@ declare(strict_types=1);
 //   644558fb3b4162d4599f8292bb4ad6d1e39ddfeb1d1156f80cef8dd5bf46e50e  data/en/flavor.csv
 //   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
 //   72e8fda721a8a33f481801b218e013b998b8199bdd6b31a7d856fdb71f769565  data/amulets.csv
-//   67d855342ebfb1bfa5d875ac6244e9a7fb59f817022e676ed81fc87fa185b6cc  card-effects.json
+//   329ce178ac0a3bfa7206091cf2f7c8612aca9afd29a9afa7de21a6dcfeb76b42  card-effects.json
 
 namespace Bga\Games\MinimumJourney\Material;
 
@@ -373,10 +373,10 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Return, 2, EffectKind::CardDispose, ['source' => 'rig', 'filter' => ['symbol' => 'EARTH'], 'count' => 'any', 'dest' => 'dock']),
             ], set: CardSet::Abyss),
             self::card(CardKey::NaughtyScrewdriver, 'A102', 'Naughty Screwdriver', 'やんちゃなドライバー', [Symbol::SolarSystem], 2, 2, 2, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockTurn, ['from' => 'upright', 'to' => 'sideways', 'count' => ['upTo' => 1]], optional: true),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockTurn, ['from' => 'upright', 'to' => 'sideways', 'count' => ['upTo' => 1]], optional: true, choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::TeleportationEye, 'A103', 'Teleportation Eye', 'テレポーション・アイ', [Symbol::SolarSystem], 2, 2, 2, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'prev', 'count' => 'optional', 'dest' => 'dock', 'then' => ['refill' => 1]], optional: true),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'prev', 'count' => 'optional', 'dest' => 'dock', 'then' => ['refill' => 1]], optional: true, choice: ['state' => 27, 'action' => 'actEffectConfirm']),
             ], set: CardSet::Abyss),
             self::card(CardKey::DrowsySecondHand, 'A104', 'Drowsy Second Hand', 'まどろみの秒針', [Symbol::SolarSystem], 2, 2, 2, [
                 new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'DOCK_OR_RETURN'], choice: ['state' => 27, 'action' => 'actEffectAssign']),
@@ -385,7 +385,7 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'pile', 'filter' => ['symbol' => 'EARTH'], 'count' => ['exact' => 1], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]], choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::EmergencyButton, 'A106', 'Emergency Button', 'エマージェンシーボタン', [Symbol::SolarSystem], 2, 2, 2, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockMove, ['from' => 'dock', 'to' => 'deckTop', 'count' => ['upTo' => 1]], optional: true),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockMove, ['from' => 'dock', 'to' => 'deckTop', 'count' => ['upTo' => 1]], optional: true, choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::ShortFuseWrench, 'A107', 'Short-Fuse Wrench', '短気なスパナ', [Symbol::SolarSystem], 2, 2, 2, [
                 new EffectDefinition(Trigger::Exploring, 2, EffectKind::CardDispose, ['source' => 'gained', 'count' => 'optional', 'dest' => 'dock'], optional: true, exploringStage: ExploringStage::Reaction),
@@ -454,7 +454,7 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Docked, 2, EffectKind::CostModifier, ['amount' => -1, 'scope' => 'EXPLORE_FIELD'], dockedInner: Trigger::Exploring),
             ], set: CardSet::Abyss, returnDock: true),
             self::card(CardKey::OtherworldCodex, 'A127', 'Otherworld Codex', '異世界の古文書', [Symbol::VirgoCluster], 6, 3, 4, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockTurn, ['from' => 'upright', 'to' => 'sideways', 'count' => 'any']),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DockTurn, ['from' => 'upright', 'to' => 'sideways', 'count' => 'any'], choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::PocketZeroGSphere, 'A128', 'Pocket Zero-G Sphere', '簡易無重力スフィア', [Symbol::VirgoCluster], 6, 3, 4, [
                 new EffectDefinition(Trigger::Docked, 2, EffectKind::AllOptional, ['scope' => 'RIG_EFFECTS', 'includes_return_dock' => true]),
@@ -464,16 +464,16 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::FameChange, 2, EffectKind::FameBonus, ['rule' => 'COUNT_SYMBOL', 'symbols' => ['LANIAKEA', 'ABYSS'], 'per' => 1], readsDeck: true),
             ], set: CardSet::Abyss),
             self::card(CardKey::MicroWormholeMaker, 'A132', 'Micro Wormhole Maker', '極小ワームホール生成器', [Symbol::Laniakea], 8, 4, 4, [
-                new EffectDefinition(Trigger::Draw, 3, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'BANISH_THEN_GAIN_TO_TOP', 'cost_plus' => 2], optional: true),
+                new EffectDefinition(Trigger::Draw, 3, EffectKind::DeckTopPeek, ['n' => 1, 'mode' => 'BANISH_THEN_GAIN_TO_TOP', 'cost_plus' => 2], optional: true, choice: ['state' => 27, 'action' => 'actEffectAssign']),
             ], set: CardSet::Abyss),
             self::card(CardKey::TrinitySmelter, 'A131', 'Trinity Smelter', 'トリニティ精錬炉', [Symbol::Laniakea], 8, 4, 4, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'deckTop', 'n' => 3, 'count' => ['exact' => 3], 'dest' => 'dock', 'then' => ['dockMore' => ['to' => 'deckTop', 'count' => ['upTo' => 1]]]]),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'deckTop', 'n' => 3, 'count' => ['exact' => 3], 'dest' => 'dock', 'then' => ['dockMore' => ['to' => 'deckTop', 'count' => ['upTo' => 1]]]], choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::BlackHoleExtractor, 'A133', 'Black Hole Extractor', 'ブラックホール抽出器', [Symbol::Laniakea], 8, 4, 4, [
                 new EffectDefinition(Trigger::Gain, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => true, 'count' => ['upTo' => 5], 'dest' => 'banish', 'then' => ['fromVoid' => ['count' => 'same', 'dest' => 'dock']]], readsDeck: true),
             ], set: CardSet::Abyss),
             self::card(CardKey::MassSyncGate, 'A134', 'Mass Sync Gate', '質量同調化の門', [Symbol::Laniakea], 8, 4, 5, [
-                new EffectDefinition(Trigger::Draw, 3, EffectKind::DockMove, ['mode' => 'SWAP_WITH_ROW', 'same_cost' => true], optional: true),
+                new EffectDefinition(Trigger::Draw, 3, EffectKind::DockMove, ['mode' => 'SWAP_WITH_ROW', 'same_cost' => true], optional: true, choice: ['state' => 27, 'action' => 'actEffectPick']),
             ], set: CardSet::Abyss),
             self::card(CardKey::DarkMatters, 'A135', 'Dark Matters', 'ダーク・マターズ', [Symbol::Laniakea], 8, 4, 5, [
                 new EffectDefinition(Trigger::ExploreStart, 5, EffectKind::SuppressOthers, targets: ['explore-start', 'exploring']),
@@ -515,10 +515,10 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::PowerChange, 4, EffectKind::PowerRewrite, ['target' => 'all', 'mode' => 'higher_of', 'basis' => 'FAME'], fameChangeExempt: true),
             ], set: CardSet::Abyss),
             self::card(CardKey::ViaLucis, 'A146', 'Via Lucis', 'ヴィア・ルキス', [Symbol::Abyss], 10, 4, 5, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => false, 'count' => ['upTo' => 4], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]], readsDeck: true),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => false, 'count' => ['upTo' => 4], 'dest' => 'dock', 'then' => ['shuffleDeck' => true]], choice: ['state' => 27, 'action' => 'actEffectPick'], readsDeck: true),
             ], set: CardSet::Abyss),
             self::card(CardKey::BookOfProvidence, 'A147', 'Book of Providence', '理の予言書', [Symbol::Abyss], 10, 4, 5, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 3, 'mode' => 'EACH_DEST', 'dest' => ['dock', 'banish', 'deckTop', 'deckBottom']]),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckTopPeek, ['n' => 3, 'mode' => 'EACH_DEST', 'dest' => ['dock', 'banish', 'deckTop', 'deckBottom']], choice: ['state' => 27, 'action' => 'actEffectAssign']),
             ], set: CardSet::Abyss),
             self::card(CardKey::TombstoneOfFate, 'A149', 'Tombstone of Fate', '運命の墓標', [Symbol::Abyss], 10, 4, 5, [
                 new EffectDefinition(Trigger::Gain, 2, EffectKind::CardDispose, ['source' => 'deck', 'include_dock' => true, 'count' => ['upTo' => 5], 'dest' => 'dock'], readsDeck: true),
@@ -528,7 +528,7 @@ final class CardDefinitions
                 new EffectDefinition(Trigger::Docked, 5, EffectKind::SuppressOthers, dockedInner: Trigger::PowerChange, targets: ['power-rise']),
             ], set: CardSet::Abyss, returnDock: true),
             self::card(CardKey::SubspaceStorage, 'A143', 'Subspace Storage', '亜空間収納', [Symbol::Abyss], 10, 4, 4, [
-                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckSearchToTop, ['symbol' => null, 'count' => 2], optional: true),
+                new EffectDefinition(Trigger::Draw, 2, EffectKind::DeckSearchToTop, ['symbol' => null, 'count' => 2], optional: true, choice: ['state' => 27, 'action' => 'actEffectConfirm']),
             ], set: CardSet::Abyss),
             self::card(CardKey::VoidArmillary, 'A148', 'Void Armillary', '虚空の天球儀', [Symbol::Abyss], 10, 4, 5, [
                 new EffectDefinition(Trigger::Gain, 2, EffectKind::CardDispose, ['source' => 'self', 'count' => ['exact' => 1], 'dest' => 'dock']),

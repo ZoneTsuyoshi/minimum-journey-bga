@@ -127,7 +127,7 @@ final class DrawEffects
     /**
      * 009 の対象。準備場の並びでアンカーの 1 つ前の表向きのカード（横向き・付加カードは数えない。R20）。なければ null。
      */
-    private function prevCard(Card $anchor): ?Card
+    public function prevCard(Card $anchor): ?Card
     {
         $previous = null;
         foreach ($this->cards->list(Zone::Prep, $anchor->locationArg) as $card) {

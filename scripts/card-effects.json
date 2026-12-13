@@ -763,7 +763,11 @@
             "upTo": 1
           }
         },
-        "optional": true
+        "optional": true,
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
+        }
       }
     ],
     "teleportation_eye": [
@@ -779,7 +783,11 @@
             "refill": 1
           }
         },
-        "optional": true
+        "optional": true,
+        "choice": {
+          "state": 27,
+          "action": "actEffectConfirm"
+        }
       }
     ],
     "drowsy_second_hand": [
@@ -833,7 +841,11 @@
             "upTo": 1
           }
         },
-        "optional": true
+        "optional": true,
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
+        }
       }
     ],
     "short_fuse_wrench": [
@@ -1126,6 +1138,10 @@
           "from": "upright",
           "to": "sideways",
           "count": "any"
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
         }
       }
     ],
@@ -1201,6 +1217,10 @@
               }
             }
           }
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
         }
       }
     ],
@@ -1214,7 +1234,11 @@
           "mode": "BANISH_THEN_GAIN_TO_TOP",
           "cost_plus": 2
         },
-        "optional": true
+        "optional": true,
+        "choice": {
+          "state": 27,
+          "action": "actEffectAssign"
+        }
       }
     ],
     "black_hole_extractor": [
@@ -1248,7 +1272,11 @@
           "mode": "SWAP_WITH_ROW",
           "same_cost": true
         },
-        "optional": true
+        "optional": true,
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
+        }
       }
     ],
     "dark_matters": [
@@ -1426,7 +1454,11 @@
           "symbol": null,
           "count": 2
         },
-        "optional": true
+        "optional": true,
+        "choice": {
+          "state": 27,
+          "action": "actEffectConfirm"
+        }
       }
     ],
     "hero_statue": [
@@ -1469,7 +1501,11 @@
             "shuffleDeck": true
           }
         },
-        "readsDeck": true
+        "readsDeck": true,
+        "choice": {
+          "state": 27,
+          "action": "actEffectPick"
+        }
       }
     ],
     "book_of_providence": [
@@ -1486,6 +1522,10 @@
             "deckTop",
             "deckBottom"
           ]
+        },
+        "choice": {
+          "state": 27,
+          "action": "actEffectAssign"
         }
       }
     ],

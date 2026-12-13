@@ -18,7 +18,10 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  * 探査山札の上の候補（カードの券面を伏せる）は、id が -コスト、zone が 'pile'（カードの ID を漏らさない。5A の 46 が山札を「コスト」で指すのと同じ）。
  *
  * 要求の配列は、画面に渡す項目（type・source・candidates・min・max・dests・items・optional・prompt）のほか、解決に使う内部の項目を持つ:
- * player_id（選ぶ人）・card_id（発動元のカード ID）・trigger・index（発動元の効果）・fallback（ゾンビが選ぶ行き先。assign のとき）。
+ * player_id（選ぶ人）・card_id（発動元のカード ID）・trigger・index（発動元の効果）・fallback（ゾンビが選ぶ行き先。assign のとき）・
+ * ctx（効果の続き・借りた効果の情報。EffectQueue::effect の ctx と同じ形: effect_no・anchor_id・stage など）。
+ *
+ * optional が true の要求は、枚数の下限にかかわらず 0 枚（使わない）を選べる（021 §6-6c (a)）。
  */
 final class EffectRequests
 {
@@ -32,6 +35,7 @@ final class EffectRequests
      * @param list<string> $dests assign・pick の行き先
      * @param list<int>|null $items order の並べ替える対象
      * @param string|null $fallback ゾンビが assign で選ぶ行き先
+     * @param array<string, mixed> $ctx 効果の続き・借りた効果の情報（画面には渡さない）
      * @return array<string, mixed>
      */
     public static function build(
@@ -48,6 +52,7 @@ final class EffectRequests
         string $prompt,
         ?array $items = null,
         ?string $fallback = null,
+        array $ctx = [],
     ): array {
         return [
             'player_id' => $playerId,
@@ -64,6 +69,7 @@ final class EffectRequests
             'optional' => $optional,
             'prompt' => $prompt,
             'fallback' => $fallback,
+            'ctx' => $ctx,
         ];
     }
 
@@ -111,6 +117,9 @@ final class EffectRequests
                 $chosen = self::intList($payload);
                 if (count(array_unique($chosen)) !== count($chosen) || array_diff($chosen, $ids) !== []) {
                     throw new EffectRuleViolation(EffectRuleViolation::NOT_A_TARGET);
+                }
+                if ($chosen === [] && (bool) $request['optional']) {
+                    return $chosen; // 任意の効果は、使わない（0 枚）を選べる
                 }
                 if (count($chosen) < (int) $request['min'] || count($chosen) > (int) $request['max']) {
                     throw new EffectRuleViolation(EffectRuleViolation::BAD_COUNT);

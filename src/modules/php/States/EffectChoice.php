@@ -17,6 +17,7 @@ use Bga\Games\MinimumJourney\Game;
 /**
  * 汎用の効果の選択（021 §6-6・§13-1。ABYSS の効果。I-43b）。多重アクティブで、選択待ちの人（EffectRunner::waitingPlayers。AI は含まない）が
  * 同時に、自分の要求（pick・assign・order・confirm）に答える。全員が答えたら、呼び出し元の状態（グローバル値 effect_resume）へ戻る。
+ * 呼び出し元は 44 AcquireDispatch（列の解決）と 30 DrawResolve（ドロー時の優先度 2 の ABYSS の効果の同時の解決。人ごとの要求を同時に出す。I-44a1）。
  * STANDARD のゲームは、この状態に入らない。
  *
  * 戻り先は RESUME_TRANSITIONS の表（状態 ID → 遷移名）。呼び出し元を足すときは、この表に 1 行足すだけ
@@ -27,6 +28,7 @@ class EffectChoice extends GameState
     /** @var array<int, string> 戻り先の状態 ID => 遷移名 */
     private const RESUME_TRANSITIONS = [
         StateId::ACQUIRE_DISPATCH => 'toAcquireDispatch',
+        StateId::DRAW_RESOLVE => 'toDrawResolve',
     ];
 
     public function __construct(
