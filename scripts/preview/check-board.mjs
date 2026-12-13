@@ -8,6 +8,9 @@ import { startServer } from './serve.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+/** アニメーションありの配置の比較をくり返す回数（--repeat N で変える。既定 3） */
+const repeatArg = process.argv.indexOf('--repeat');
+const ANIMATION_REPEATS = repeatArg >= 0 ? Number(process.argv[repeatArg + 1]) : 3;
 const saveShots = process.argv.includes('--shots');
 const MOBILE_MAX_WIDTH = 980;
 /** チップを検査する画面（カード幅 120 px 前後と 55 px 前後） */
@@ -297,16 +300,20 @@ for (const size of SIZES) {
     bad.push(`コスト6 の広範囲レーダー ${JSON.stringify(r6)}`);
   }
   check(label, '補充・追加したカードが通知のスロットの位置（探査山札の側の隣）に入り、穴が無い', bad.length === 0, bad.join(' / '));
-  // アニメーションを入れたとき、同じ行で 2 枚以上が同時に詰め移動すると最終の配置が崩れる既知の不具合（I-28b で発見、src/ は未修正。
-  // 再現: animations=1 で fixture 4p-row-refill を開く → コスト 2 の行で、スロット 2 に 2 枚・スロット 1 が空・1 枚が消える。実行ごとに崩れ方が変わる）。
-  // 修正されるまで、この行（KNOWN_ANIMATION_DEFECT_ROWS）の不一致は失敗にせず、一覧に出す。ほかの行は一致を要求する。修正されたら定数を空にする。
-  const KNOWN_ANIMATION_DEFECT_ROWS = ['2'];
-  const strictDiff = Object.keys(a).filter((cost) => !KNOWN_ANIMATION_DEFECT_ROWS.includes(cost) && JSON.stringify(a[cost]) !== JSON.stringify(b[cost]));
-  check(label, 'アニメーションの有無で、探査列の最終の配置（スロット・カード・位置）が同じ（既知の不具合の行を除く）', strictDiff.length === 0, `行 ${strictDiff.join(',')}: なし ${JSON.stringify(strictDiff.map((c) => a[c]))} あり ${JSON.stringify(strictDiff.map((c) => b[c]))}`);
-  for (const cost of KNOWN_ANIMATION_DEFECT_ROWS) {
-    const same = JSON.stringify(a[cost]) === JSON.stringify(b[cost]);
-    console.log(`${label}: コスト${cost} の行、アニメーションの有無で配置が${same ? 'この回は一致（既知の不具合は実行ごとに出方が変わる。何度か回して一致が続くなら、KNOWN_ANIMATION_DEFECT_ROWS から外せる）' : '不一致（既知の不具合）'}${same ? '' : ` なし ${a[cost].map((s) => `${s.slot}:${s.key ?? '-'}`).join(' ')} / あり ${b[cost].map((s) => `${s.slot}:${s.key ?? '-'}`).join(' ')}`}`);
+  // アニメーションの有無で、全ての行の最終の配置が同じ（崩れ方が実行ごとに変わる不具合だったので、ANIMATION_REPEATS 回くり返す。
+  // 原因は、setup() で置いたカードの animation が走ったまま、続く通知（rowCompacted）の移動が同じカードに重なること。I-26c）
+  const diffs = [];
+  for (let run = 0; run < ANIMATION_REPEATS; run++) {
+    const again = run === 0 ? moving : await openPage(size, '4p-row-refill', { animations: '1' });
+    const c = run === 0 ? b : await again.page.evaluate(readRows);
+    for (const cost of Object.keys(a)) {
+      if (JSON.stringify(a[cost]) !== JSON.stringify(c[cost])) {
+        diffs.push(`${run + 1} 回目 コスト${cost}: なし ${a[cost].map((s) => `${s.slot}:${s.key ?? '-'}`).join(' ')} / あり ${c[cost].map((s) => `${s.slot}:${s.key ?? '-'}`).join(' ')}`);
+      }
+    }
+    if (run > 0) await again.context.close();
   }
+  check(label, `アニメーションの有無で、探査列の最終の配置（スロット・カード・位置）が同じ（${ANIMATION_REPEATS} 回）`, diffs.length === 0, diffs.join(' / '));
   if (saveShots && size === '1280x800') {
     await quiet.page.screenshot({ path: path.join(shotDir, `row-4p-row-refill-${size}.png`), fullPage: true });
   }

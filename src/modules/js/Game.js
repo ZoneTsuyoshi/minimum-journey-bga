@@ -1846,6 +1846,8 @@ export class Game {
         /** 準備フェイズが終わっている間は「準備終了」の印を出さない */
         this.prepOver = false;
         this.gameEnded = false;
+        /** setup() の間だけ true。初期配置のカードはアニメーションなしで置く（走ったままの animation に、続く通知の移動が重なるのを防ぐ） */
+        this.inSetup = false;
         /** @type {number | null} */
         this.charmHolder = null;
         /** @type {any[]} 探査場・全員の領域のすべての stock（ID から場所を探すのに使う） */
@@ -1948,6 +1950,7 @@ export class Game {
      * @param {any} gamedatas
      */
     setup(gamedatas) {
+        this.inSetup = true;
         this.gamedatas = gamedatas;
         this.cardInfo = gamedatas.cardInfo ?? {};
         // 拡大用のシートは使うまで読み込まない（009 §3.3）
@@ -1962,7 +1965,7 @@ export class Game {
         }
 
         const animationManager = new BgaAnimations.Manager({
-            animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
+            animationsActive: () => !this.inSetup && this.bga.gameui.bgaAnimationsActive(),
         });
         this.cardsManager = new BgaCards.Manager({
             animationManager,
@@ -2046,6 +2049,7 @@ export class Game {
         this.setupZoom();
         this.setupNotifications();
         this.showLastTurnBannerOnLoad();
+        this.inSetup = false;
     }
 
     /**
