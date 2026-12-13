@@ -497,7 +497,7 @@ final class ReturnPhase
 
         // 補充中に尽きた場合も終了条件を満たす（Q-19、E11）。次のラウンドは行わない
         if ($this->cards->count(Zone::ExploreDeck, $this->globals->farthestCost()) === 0) {
-            array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_FARTHEST_PILE, 0));
+            array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, $this->globals->farthestPileReason(), 0));
         }
 
         return new ExploreStepResult(RoundFlow::afterRefill($this->globals->gameEndTriggered()), $notifications);
@@ -538,7 +538,7 @@ final class ReturnPhase
                     'modifier' => $score->modifier,
                     'amulet_fame' => $score->amuletFame,
                     'unknown_acquired' => $score->unknownAcquired,
-                    'symbols' => $score->symbols + ['abyss' => 0], // 深淵は 5A では 0 枚（5C で数える）
+                    'symbols' => $score->symbols,
                     'earth' => FinalScorer::earthCount($this->deckCardNos($playerId)),
                     'deck_size' => count($this->deckCardNos($playerId)),
                     // ゲーム終了時だけ、デッキ全体の券面を全員に公開する（007 §8.4、作者指示 2026-10-19）

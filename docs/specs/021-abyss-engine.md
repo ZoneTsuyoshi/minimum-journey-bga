@@ -528,6 +528,28 @@ I-45b は、順 2（お守りの移動の後の獲得時）・順 3（状態 55�
 - 深淵の数え方: 深淵を持つカードの数はコスト 10 を入れなければ 0（016 §3-8）。A130 は所属がラニアケアで、深淵を持たない。
 - 公開する同点処理のサマリー（`tieBreakSummaries`・`finalScore`（N35）の `symbols`）に `abyss` を足す。5A は `abyss: 0` を出している【実測】ので、形は変わらない。
 
+#### 6-8b. 実装（I-46a）で決まったこと
+
+I-46 は 2 つに分けた。**I-46a は終了条件・同点処理・統計・`tie_breaker_description`**（この節）。`GameSetup` の ABYSS・コスト 10 の山札づくり・Unknown II／III、ゲームオプション 103〜105、`getAllDatas` の `options.abyss`・`options.cost10` は **I-46b**（`setupNewGame` は `abyss` を false のまま、`explore_costs` を 5A の既定のまま書く）。
+
+- **終了条件**: 尽きる判定（`ExplorePhase`・`ReturnPhase::refill`）は、すでに `farthestCost()`（= `max(exploreCosts())`）で判定していたので、判定そのものは変えていない。理由の文字列だけを `GlobalValues::farthestPileReason()` に替えた（コスト 10 を使うゲームは `pile10`、使わないゲームは `pile8`）。`setEndReason` は `pile10` を受ける。`gameEndTriggered` の `reason_label` は `the Cost 10 supply pile is empty`（`pile10` のとき）。
+- **同点**: `FinalScorer::symbolCounts` は `abyss` を**最後のキー**に足した（通知 `finalScore` の `symbols` のキーの順を 5A から変えないため）。`aux` は 2 進の 6 ビットずつ（上から 未確認帯域 1 ビット・深淵・ラニアケア・乙女座・天の川・太陽系。各数は 63 で打ち切り、63 から引く）で 31 ビット。深淵が 0 枚のとき、5A の符号化と同じ順位になる（単体テストで、5A の式を参照用に残して乱数の 2 万組で比べている）。
+- **サマリー**: 通知 `finalScore` の `symbols.abyss` は実際の枚数（STANDARD のゲームは 0 で、形は 5A と同じ）。`FameTotals::tieBreakSummaries`（`finalSummaries`）は、`abyss` が true のゲームのときだけ**平らな `abyss`** を足す（STANDARD は 5A の形のまま）。
+- **統計**: 38 `cards_docked`（ABYSS のときだけ初期化。通知 `cardDocked` の `cards` の枚数。`from` が `dock`（整備場の中で動くだけ）は数えない）、39 `deck_abyss`（コスト 10 のときだけ初期化。`finalScore` の `symbols.abyss`）、40 `strong_amulet_rounds`（5〜6 人のときだけ初期化。状態 50 で（強）の持ち主に 1）。`end_reason` の値 3 = コスト 10 の山札が尽きた。記録は、`Game::mjSendNotifications` が `abyss`・コスト 10 のゲームかを渡し、その変種のときだけ書く（初期化していない統計に書くとフレームワークがエラーにする）。
+- **`tie_breaker_description`**: `Unknown gained; then fewer Abyss, Laniakea, Virgo Cluster, Milky Way and Solar System cards owned, in this order`。§12-2 は `Virgo` と書くが、`terms.md` が決定済みで **Virgo Cluster**（文言は Virgo Cluster。`[Virgo]` はトークンだけ）なので、Virgo Cluster のままにした（未確定 No.41）。
+- **進行度**: 変えていない。`getGameProgression` は `farthestCost()`・`exploreCosts()` で数えるので、コスト 10 を使うゲームはコスト 10 の山札で進む。
+- **基準のハッシュ**（通しのテスト。`player_score_aux` の値の符号化を直したので、`[digest]` の 2 行は今回に限って変わる。`player_score_aux` の列だけを除いた `[digest-no-aux]` は実装の前後で一致した）:
+
+| 行 | 実装の前 | 実装の後（新しい基準） |
+| --- | --- | --- |
+| `[digest]` | `568329799f5fcf000d1977a6e93908c0` | `76160e2ca95da0696036ac6d4ef2bf1c` |
+| `[digest 3-4 players]` | `fe5538ed10fa6fe6db8e9606115ff943` | `3cf4b297c85b2966b23e1778dc04f8ad` |
+| `[digest-no-aux]` | `b9adf9a5f6e640b9762fc9869aa85666` | 同じ |
+| `[digest-no-aux 3-4 players]` | `2bb3ad3f30fa50d2c097008239481ac4` | 同じ |
+
+- **既存のテストの直し（統計）**: ABYSS のゲームをグローバル値で作る 5 つのテスト（`AbyssDrawEffectsTest`・`AbyssDrawDockEffectsTest`・`AbyssGainEffectsTest`・`AbyssReturnTest`・`EffectChoiceStateTest`）は、`setupNewGame` の後に `abyss` を true にするので、その後に `$game->stats->init(false, true)` を足した（`cards_docked` を初期化するため。I-46b で `setupNewGame` が `abyss` を書けば不要になる）。
+- **I-46b に残したこと**: セットアップ（ABYSS・コスト 10 の山札・Unknown II／III・お守りの強弱の準備）、ゲームオプション、`getAllDatas` の `options`。これらができるまで、`abyss` が true のゲームは本物のゲームには現れない（テストはグローバル値を直接置く）。
+
 ### 7. コスト 10（深淵）・Unknown II／III
 
 #### 7-1. 探査山札・探査列
@@ -1092,6 +1114,8 @@ CREW & DUAL・BLUR・鑑定のカードを前提にする裁定は対象外（`d
 | 38 | A111 の「お守りを獲得したら」の範囲（I-45b で分かった。Q432・Q515 は、獲得したお守りを裏返す例だけ） | **お守りを持っていれば獲得したとみなす**（同じ人が続けて持ったときも。Q592 が獲得時を出すのと同じ）。持っていない人は使えない。理由: Q592。確認できる場所: Q592・Q355・Q432 | 未回答 |
 | 39 | A111 で裏返した面の獲得時を出すか、すでに出した面へ裏返したとき（I-45b で分かった。Q432 は「出す」、Q515 は「裏返した後にもう一度は出ない」） | **この帰還フェイズにまだ出していない面なら出す**（面ごとに 1 回。50 で出した面は出し済み）。理由: Q432・Q515 のどちらにも合う。確認できる場所: Q432・Q515 | 未回答 |
 | 40 | シャッフルの後に山札の上に置くカードが同じ人に 2 枚以上あるとき、置く順の選択に 143（先駆者の道標）も含めるか。既定の順は（I-45b で分かった。Q359 は「好きな順」で、143 と A148 を分けない） | **含める**。既定の順（ゾンビ・AI）は 143 → A148（A148 が一番上）。理由: Q359 は帰還のシャッフルの後に山札の上に置く効果すべてに「好きな順」と書く。確認できる場所: Q359・Q084 | 未回答 |
+| 41 | `gameinfos.jsonc` の `tie_breaker_description` の「Virgo Cluster」を、§12-2 の「Virgo」に替えるか（I-46a で分かった。`terms.md` は文言を Virgo Cluster と決めている） | **Virgo Cluster のまま**。理由: `terms.md` が決定済み（018 N-8 の「Virgo」は `terms.csv` と食い違い、文言は `terms.csv` に従うと書かれている）。確認できる場所: `docs/publishing/terms.md`（おとめ座銀河団の行と 100 行目の注） | 未回答 |
+| 42 | 統計 38 `cards_docked` の数え方（I-46a で分かった。§13-4 は「整備したカードの数（帰還整備を含む）」だけ） | 通知 `cardDocked` の `cards` の枚数（付加カードも別の 1 枚）。整備場の中で最後尾へ動くだけのもの（`from` = `dock`）と、AI の席は数えない。確認できる場所: §13-4、`DockService::dock` | 未回答 |
 
 ## 受け入れ条件
 

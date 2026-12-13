@@ -61,6 +61,7 @@ final class AbyssGainEffectsTest extends DatabaseTestCase
         $game->frameworkSetup([self::A => ['player_name' => 'A'], self::B => ['player_name' => 'B']], $options);
         $this->db->execute('DELETE FROM `card`');
         $game->globalValues->setAbyss(true);
+        $game->stats->init(false, true); // setupNewGame は abyss が false のまま（I-46b まで）。ABYSS の統計をここで初期化する
         $game->globalValues->setRoundNo(2);
         $this->adopt($game);
         $this->exploreTurn(self::A);

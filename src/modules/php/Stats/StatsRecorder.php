@@ -17,6 +17,8 @@ final class StatsRecorder
 {
     public const END_REASON_UNKNOWN = 1;
     public const END_REASON_FARTHEST_PILE = 2;
+    /** コスト 10 の探査山札が尽きた（021 §13-4） */
+    public const END_REASON_PILE10 = 3;
 
     private const TABLE_INT = [
         'rounds_played', 'prep_steps', 'solo_draw_rounds', 'all_stop_rounds', 'end_reason',
@@ -38,8 +40,9 @@ final class StatsRecorder
 
     /**
      * 全ての統計を初期化する（setupNewGame）。AI の統計は、人が 2 人のとき（AI の席があるとき）だけ初期化する。
+     * `cards_docked` は ABYSS、`deck_abyss` はコスト 10 を使うとき、`strong_amulet_rounds` は 5〜6 人のときだけ初期化する。
      */
-    public function init(bool $withAi = false): void
+    public function init(bool $withAi = false, bool $abyss = false, bool $cost10 = false, bool $strongAmulet = false): void
     {
         foreach (self::TABLE_INT as $name) {
             $this->store->tableInit($name, 0);
@@ -49,6 +52,16 @@ final class StatsRecorder
         }
         $this->store->playerInit('average_output', 0.0);
         $this->store->playerInit('unknown_acquired', false);
+        // 変種でだけ使う統計は、その変種のときだけ初期化する（021 §13-4）
+        if ($abyss) {
+            $this->store->playerInit('cards_docked', 0);
+        }
+        if ($cost10) {
+            $this->store->playerInit('deck_abyss', 0);
+        }
+        if ($strongAmulet) {
+            $this->store->playerInit('strong_amulet_rounds', 0);
+        }
         if ($withAi) {
             foreach (self::AI_TABLE_INT as $name) {
                 $this->store->tableInit($name, 0);
@@ -64,8 +77,10 @@ final class StatsRecorder
      *
      * @param list<Notification> $notifications
      * @param int $roundNo 現在のラウンド番号（探査出力の平均の計算に使う）
+     * @param bool $abyss ABYSS のゲームか（`cards_docked` を初期化したゲームだけ記録する）
+     * @param bool $cost10 コスト 10 を使うゲームか（`deck_abyss` を初期化したゲームだけ記録する）
      */
-    public function recordNotifications(array $notifications, int $roundNo): void
+    public function recordNotifications(array $notifications, int $roundNo, bool $abyss = false, bool $cost10 = false): void
     {
         foreach ($notifications as $n) {
             $playerId = isset($n->args['player_id']) ? (int) $n->args['player_id'] : 0;
@@ -88,6 +103,12 @@ final class StatsRecorder
                         $this->store->playerSet('unknown_acquired', $playerId, true);
                     }
                     break;
+                case 'cardDocked':
+                    // 整備したカードの数（帰還整備を含む）。整備場の中で最後尾へ動くだけ（from = dock）のものは整備ではない
+                    if ($abyss && ($n->args['from'] ?? null) !== 'dock' && is_array($n->args['cards'] ?? null)) {
+                        $this->store->playerInc('cards_docked', $playerId, count($n->args['cards']));
+                    }
+                    break;
                 case 'cardsRemoved':
                     $this->store->playerInc('cards_removed', $playerId, ($n->args['attached_card'] ?? null) === null ? 1 : 2);
                     break;
@@ -105,13 +126,15 @@ final class StatsRecorder
                     $this->store->playerInc('pass_count', $playerId, 1);
                     break;
                 case 'gameEndTriggered':
-                    $this->store->tableSet('end_reason', ($n->args['reason'] ?? null) === GlobalValues::END_UNKNOWN
-                        ? self::END_REASON_UNKNOWN
-                        : self::END_REASON_FARTHEST_PILE);
+                    $this->store->tableSet('end_reason', match ($n->args['reason'] ?? null) {
+                        GlobalValues::END_UNKNOWN => self::END_REASON_UNKNOWN,
+                        GlobalValues::END_FARTHEST_PILE_10 => self::END_REASON_PILE10,
+                        default => self::END_REASON_FARTHEST_PILE,
+                    });
                     break;
                 case 'finalScore':
                     $this->store->playerSet('deck_size_final', $playerId, (int) ($n->args['deck_size'] ?? 0));
-                    $this->recordTieBreakCounts($playerId, $n->args);
+                    $this->recordTieBreakCounts($playerId, $n->args, $cost10);
                     break;
                 case 'aiOutcome':
                     $this->store->tableSet('ai_fame', (int) ($n->args['ai_fame'] ?? 0));
@@ -191,6 +214,14 @@ final class StatsRecorder
     }
 
     /**
+     * 状態 50。（強）のお守りの持ち主に 1 ラウンドぶん加える（5〜6 人。AI の席は数えない）。
+     */
+    public function recordStrongAmuletHolder(int $playerId): void
+    {
+        $this->store->playerInc('strong_amulet_rounds', $playerId, 1);
+    }
+
+    /**
      * 累積平均の更新。$previousRounds はこれまでに数えたラウンド数。
      */
     public static function runningAverage(float $previous, int $previousRounds, int $value): float
@@ -202,8 +233,9 @@ final class StatsRecorder
      * 同点処理に使うデッキのシンボル枚数と未確認帯域の獲得を、ゲーム終了時の finalScore から書く（001 §9-3）。
      *
      * @param array<string, mixed> $args
+     * @param bool $cost10 コスト 10 を使うゲームか
      */
-    private function recordTieBreakCounts(int $playerId, array $args): void
+    private function recordTieBreakCounts(int $playerId, array $args, bool $cost10): void
     {
         $symbols = is_array($args['symbols'] ?? null) ? $args['symbols'] : [];
         if (($args['unknown_acquired'] ?? false) === true) {
@@ -214,6 +246,10 @@ final class StatsRecorder
         $this->store->playerSet('deck_milky_way', $playerId, (int) ($symbols['milkyWay'] ?? 0));
         $this->store->playerSet('deck_virgo', $playerId, (int) ($symbols['virgo'] ?? 0));
         $this->store->playerSet('deck_laniakea', $playerId, (int) ($symbols['laniakea'] ?? 0));
+        // 深淵のカード数は、コスト 10 を使うゲームでだけ初期化した統計
+        if ($cost10) {
+            $this->store->playerSet('deck_abyss', $playerId, (int) $symbols['abyss']);
+        }
     }
 
     private function recordChoice(int $playerId, string $choice, mixed $reason): void

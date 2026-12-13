@@ -29,6 +29,8 @@ final class GlobalValues
     public const END_UNKNOWN = 'unknown';
     /** 終了理由: 最も遠い探査山札（5A はコスト 8）が尽きた。値の文字列は統計・通知の reason に出るので 'pile8' のまま（018 §10-3） */
     public const END_FARTHEST_PILE = 'pile8';
+    /** 終了理由: コスト 10 を使うゲームで、コスト 10 の探査山札が尽きた（021 §6-8。コスト 8 が尽きても終わらない） */
+    public const END_FARTHEST_PILE_10 = 'pile10';
 
     /** next_choice_records の restrictions[].mode（NEXT_CHOICE_RESTRICTION の params['mode'] と同じ値） */
     public const RESTRICT_DRAW_ONLY = 'DRAW_ONLY';
@@ -112,6 +114,14 @@ final class GlobalValues
     public function farthestCost(): int
     {
         return max($this->exploreCosts());
+    }
+
+    /**
+     * 最も遠い探査山札が尽きたときの終了理由（コスト 10 を使うゲームは `pile10`、使わないゲームは `pile8`。021 §6-8）。
+     */
+    public function farthestPileReason(): string
+    {
+        return $this->farthestCost() >= 10 ? self::END_FARTHEST_PILE_10 : self::END_FARTHEST_PILE;
     }
 
     public function roundNo(): int
@@ -503,7 +513,7 @@ final class GlobalValues
 
     public function setEndReason(?string $reason): void
     {
-        if ($reason !== null && !in_array($reason, [self::END_UNKNOWN, self::END_FARTHEST_PILE], true)) {
+        if ($reason !== null && !in_array($reason, [self::END_UNKNOWN, self::END_FARTHEST_PILE, self::END_FARTHEST_PILE_10], true)) {
             throw new \InvalidArgumentException("invalid end_reason: $reason");
         }
         $this->globals->set('end_reason', $reason);

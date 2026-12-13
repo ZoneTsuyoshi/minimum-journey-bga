@@ -64,12 +64,15 @@ final class FameTotals
      * ゲーム終了前に呼んではならない。
      *
      * @param list<int> $seatOrder
-     * @return array<int, array{fame: int, unknown: bool, laniakea: int, virgo: int, milkyWay: int, solar: int, earth: int}>
+     * ABYSS のゲーム（グローバル `abyss` が true）のときだけ、深淵の枚数 `abyss` を足す（STANDARD の形を変えない。021 §6-8）。
+     *
+     * @return array<int, array{fame: int, unknown: bool, laniakea: int, virgo: int, milkyWay: int, solar: int, earth: int, abyss?: int}>
      */
     public function tieBreakSummaries(array $seatOrder): array
     {
         $unknownAcquirer = $this->globals->unknownAcquirer();
         $voidCount = $this->voidCount();
+        $abyss = $this->globals->isAbyss();
         $result = [];
         foreach ($seatOrder as $playerId) {
             $nos = $this->deckCardNos($playerId);
@@ -82,8 +85,11 @@ final class FameTotals
                 $amuletCardNo,
                 $voidCount,
             );
+            $symbols = $score->symbols;
+            unset($symbols['abyss']);
             $result[$playerId] = ['fame' => $score->fame(), 'unknown' => $score->unknownAcquired]
-                + $score->symbols + ['earth' => FinalScorer::earthCount($nos)];
+                + $symbols + ['earth' => FinalScorer::earthCount($nos)]
+                + ($abyss ? ['abyss' => $score->symbols['abyss']] : []);
         }
         return $result;
     }
