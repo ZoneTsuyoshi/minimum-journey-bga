@@ -37,6 +37,7 @@ final class CostContext
             2 => Symbol::SolarSystem,
             4 => Symbol::MilkyWay,
             6 => Symbol::VirgoCluster,
+            10 => Symbol::Abyss, // コスト 10 の山札の上は、[深淵] の効果なしのカードとして扱う（016 §4-5）
             default => Symbol::Laniakea,
         };
     }

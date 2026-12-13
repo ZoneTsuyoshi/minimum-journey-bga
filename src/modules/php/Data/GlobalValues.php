@@ -336,6 +336,31 @@ final class GlobalValues
     }
 
     /**
+     * 探査開始時・探査中を止められた人 → 止めた人（021 §6-4。A135・A152。グローバル値 `explore_suppressed`）。
+     * 探査フェイズの初め（状態 40）に確定し、このラウンドの探査フェイズの間、止められた人の探査中の効果は読まない。
+     * 値がない古いテーブルは空（誰も止められていない）。
+     *
+     * @return array<int, int> 止められたプレイヤー ID => 止めたプレイヤー ID
+     */
+    public function exploreSuppressed(): array
+    {
+        $v = $this->globals->get('explore_suppressed', []);
+        $result = [];
+        foreach (is_array($v) ? $v : [] as $playerId => $by) {
+            $result[(int) $playerId] = (int) $by;
+        }
+        return $result;
+    }
+
+    /**
+     * @param array<int, int> $value 止められたプレイヤー ID => 止めたプレイヤー ID
+     */
+    public function setExploreSuppressed(array $value): void
+    {
+        $this->globals->set('explore_suppressed', $value);
+    }
+
+    /**
      * @return LockedCard|null
      */
     public function lockedCard(): ?array

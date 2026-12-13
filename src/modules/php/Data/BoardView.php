@@ -85,7 +85,19 @@ final class BoardView
             ];
         }
 
-        return [
+        $extra = [];
+        if ($this->globals->isAbyss()) {
+            // 探査開始時・探査中を止められた人（A135・A152。021 §16）。探査フェイズの間だけ。ABYSS のゲームのときだけ載せる
+            $suppressed = [];
+            if ($this->globals->phase() === GlobalValues::PHASE_EXPLORE) {
+                foreach ($this->globals->exploreSuppressed() as $playerId => $by) {
+                    $suppressed[] = ['player' => $playerId, 'by' => $by];
+                }
+            }
+            $extra['exploreSuppressed'] = $suppressed;
+        }
+
+        return $extra + [
             'round' => $this->globals->roundNo(),
             'phase' => $this->globals->phase(),
             'playerOrder' => $playerOrder,
