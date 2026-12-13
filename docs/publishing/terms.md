@@ -46,7 +46,7 @@
 | 交換 | 交換 | swap | 決定 | そのまま | 状態の説明、ボタン、ログ |
 | 公開 | 公開 | reveal | 決定 | そのまま | ログ |
 | 探索 | 探索 | search for | 決定 | そのまま | ログ |
-| お守り | お守り | Amulet | 決定 | そのまま。カード名は … Charm（Safe Voyage Charm・Ward Charm） | パネル（aria-label）、オプション 100 |
+| お守り | お守り | Amulet | 決定 | そのまま。ログも `flips the Amulet to ${card_name}`（文中でも大文字）。カード名は … Charm（Safe Voyage Charm・Ward Charm） | パネル（aria-label）、オプション 100 |
 | 国旗・乗組員 | 国旗・乗組員 | Flag・Crew | 決定 | そのまま | 拡大表示の凡例 |
 | 初期探査船 | 初期探査船 | Starter Ship（Ship） | 決定 | カード名はそのまま | カード名 |
 | 所属 | 所属 | affiliation | 決定 | 画面の文言には使っていない | なし |
@@ -68,12 +68,14 @@
 | ダイス・出目 | ダイス・出目 | die・roll（rolls） | 案 | AI のダイスの表示（出目は数字）。ログは `${player_name} rolls ${die} (${prep_count} cards in rig): ${choice_label}` | ログ、ダイスの aria-label・ツールチップ |
 | 2 人とも AI に負け | 両者が AI に負け | Both players scored less than the AI | 案 | 結果の段の見出しとログ（`${ai_fame} Fame` を添える） | 結果、ログ |
 | 整備場・整備 | 整備場・整備 | dock（名詞・動詞） | 決定 | そのまま（ABYSS のカードの効果文に出る。画面の文言は I-64 から） | カードの効果文 |
-| 整備場の見出し・向き | 整備場・縦向き・横向き | Dock・Upright・Sideways | 案 | 見出し `Dock`＋枚数、`N sideways`。状態の行は `In your dock · Sideways: not shuffled into your deck this Return phase`／`In your dock · Upright: will be shuffled into your deck at the next Return phase`（他人の整備場は `In the dock of ${name} · …`。翻訳の文字列にアポストロフィを入れない）。準備失敗の Bust とは別の状態で、必ず「dock」を前置する。古い用語の検査（`check-board.mjs`）は、この形の Sideways / Upright だけを許す | 整備場・一覧・拡大表示・aria-label |
+| 整備場の見出し・向き | 整備場・縦向き・横向き | Dock・Upright・Sideways | 案 | 見出し `Dock`＋枚数、`N sideways`。状態の行は `In your dock · Sideways: not shuffled into your deck this Return phase`／`In your dock · Upright: will be shuffled into your deck at the next Return phase`。ログは `${player_name} turns ${card_name} sideways in their dock`・`… upright in their dock`（他人の整備場は `In the dock of ${name} · …`。翻訳の文字列にアポストロフィを入れない）。準備失敗の Bust とは別の状態で、必ず「dock」を前置する。古い用語の検査（`check-board.mjs`）は、この形の Sideways / Upright だけを許す | 整備場・一覧・拡大表示・aria-label |
+| 止められた人の印 | 探査中の効果を止められた人 | `Effects stopped`（印の文字）・`Its Exploring effects are stopped this round`（説明） | 案 | 探査中の発動条件は Exploring（Explore ではない）に揃える | プレイヤーパネル |
 | 整備場の一覧 | — | `Dock of ${name}`・`In the order they were docked, from the left.`・`Show all ${count} cards in the dock`・`Docked effects work while the cards are here.` | 案 | 「+N」の札から開く一覧と、見出しのツールチップ | 整備場 |
 | 効果の選択の場所の札 | — | `In deck`・`In rig`・`In dock`・`In dock · Sideways`・`Gained`・`Face down`・`In the void` | 案 | 状態 27 の選択パネルの候補の下に重ねる文字。dock の向きは「dock · Sideways」の形だけ（古い用語の検査が許す） | 選択パネル |
 | 効果の選択の文 | — | `${you} may dock up to ${count} card(s) from your deck`・`Waiting for ${player} to resolve ${card}` など | 案 | 一覧は 022 §8-3b | ステータスバー |
 | 効果の選択の行き先・順（I-68） | — | `Dock`・`Banish`・`Top of deck`・`Bottom of deck`・`Put it there`・`Resolve this effect`・`Switch to Draw`・`Stay stopped`・`Effects stopped` | 案 | `assign` のボタン・`order` の確定・ストップ → ドロー・止められた人の印。一覧は 022 §8-3c | ステータスバー・プレイヤーパネル |
-| 帰還整備 | 帰還整備 | Return Dock | 決定 | そのまま。凡例・状態の行（`Return Dock: moves to your dock at the start of the Return phase`。案） | 拡大表示の下の欄 |
+| 帰還整備 | 帰還整備 | Return Dock | 決定 | そのまま。凡例・状態の行（`Return Dock: moves to your dock at the start of the Return phase`。案）。任意の帰還整備の確認は `${you} may dock ${card} at the Return phase`（Return だけで終えない） | 拡大表示の下の欄・ステータスバー |
+| 効果の選択の補助の語 | — | `Keep this order`・`Use the effect`・`Revealed from the top of the deck`・`Turn the card in your dock sideways` | 案 | 順の確定・任意の効果のボタン・山札の上の札・向きを変える選択。「Return effect」は On Return の効果を指す | ステータスバー・選択パネル |
 | 帰還時 | 帰還時 | On Return | 決定 | そのまま | 拡大表示の凡例 |
 | 整備時 | 整備時 | On Dock | 決定 | そのまま | 同上 |
 | 除外時 | 除外時 | On Banish | 決定 | そのまま | 同上 |

@@ -446,7 +446,7 @@ final class DisposeEffects
         $notifications = [new Notification(
             null,
             'amuletFlipped',
-            clienttranslate('${player_name} flips the amulet to ${card_name}'),
+            clienttranslate('${player_name} flips the Amulet to ${card_name}'),
             [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),

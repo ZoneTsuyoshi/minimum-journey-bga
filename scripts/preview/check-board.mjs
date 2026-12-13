@@ -1450,6 +1450,231 @@ for (const size of ['1280x800', '360x780']) {
   await o.context.close();
 }
 
+// ---- ABYSS の画面の受け入れ（022 受け入れ条件。I-70） ----
+// (1) 組み合わせの卓（5〜6 人 × 強弱のお守り × 整備場 × コスト 10 の段）、(2) 6 人の帰還フェイズ、(3) ABYSS の fixture 全部への共通の検査
+/** ページ側: 領域の中の部品（名前・山・準備場・整備場・お守り・獲得）が領域の中にあり、互いに重ならないか。整備場・名札・探査場の状態 */
+const readCombo = () => {
+  const areas = [...document.querySelectorAll('#mj-board .mj-player')];
+  const rects = areas.map((el) => el.getBoundingClientRect());
+  let areaOverlap = 0;
+  for (let i = 0; i < rects.length; i++) {
+    for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i];
+      const b = rects[j];
+      if (a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1) areaOverlap++;
+    }
+  }
+  /** @type {string[]} */
+  const outside = [];
+  /** @type {string[]} */
+  const overlapping = [];
+  for (const area of areas) {
+    const ar = area.getBoundingClientRect();
+    const pid = /** @type {HTMLElement} */ (area).dataset.mjPid;
+    const parts = [...area.querySelectorAll(':scope > .mj-player-name, :scope > .mj-player-piles, :scope > .mj-prep-wrap, :scope > .mj-dock-wrap, :scope > .mj-charm-wrap, :scope > .mj-acquired-wrap')]
+      .filter((el) => /** @type {HTMLElement} */ (el).checkVisibility())
+      .map((el) => ({ name: el.className.split(' ')[0], r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && r.height > 0);
+    for (const { name, r } of parts) {
+      if (r.left < ar.left - 1 || r.right > ar.right + 1) outside.push(`${pid}:${name}`);
+    }
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i + 1; j < parts.length; j++) {
+        const a = parts[i].r;
+        const b = parts[j].r;
+        if (a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1) overlapping.push(`${pid}:${parts[i].name}×${parts[j].name}`);
+      }
+    }
+  }
+  // 名札は領域の幅の内側にあり、同じ領域の中のほかの部品と重ならない
+  const tags = [...document.querySelectorAll('.mj-amulet-tag')].map((el) => {
+    const area = el.closest('.mj-player');
+    const r = el.getBoundingClientRect();
+    const ar = area?.getBoundingClientRect();
+    const others = [...(area?.querySelectorAll(':scope > .mj-player-name, :scope > .mj-prep-wrap, :scope > .mj-dock-wrap') ?? [])].filter((o) => /** @type {HTMLElement} */ (o).checkVisibility()).map((o) => o.getBoundingClientRect());
+    const hit = others.some((o) => r.x < o.right - 1 && o.x < r.right - 1 && r.y < o.bottom - 1 && o.y < r.bottom - 1);
+    return { text: el.textContent ?? '', font: parseFloat(getComputedStyle(el).fontSize), inside: ar !== undefined && r.left >= ar.left - 1 && r.right <= ar.right + 1, hit, w: r.width, h: r.height, tip: /** @type {HTMLElement} */ (el).dataset.pvTooltip ?? '' };
+  });
+  const explore = /** @type {HTMLElement} */ (document.getElementById('mj-explore'));
+  const er = explore.getBoundingClientRect();
+  const exploreOutside = [...explore.querySelectorAll('.mj-card, .mj-pile, .mj-row-head, .mj-row-label')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && (r.right > er.right + 1 || r.left < er.left - 1);
+  }).length;
+  const me = document.querySelector('#mj-board .mj-player')?.getAttribute('data-mj-pid');
+  const more = /** @type {HTMLElement | null} */ (document.querySelector(`.mj-player[data-mj-pid="${me}"] .mj-dock-more`));
+  return {
+    count: areas.length,
+    areaOverlap,
+    outside,
+    overlapping,
+    tags,
+    rows: [...explore.querySelectorAll('.mj-row')].map((el) => /** @type {HTMLElement} */ (el).dataset.cost).join(','),
+    exploreOutside,
+    more: more?.textContent ?? null,
+    pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    boardOverflow: /** @type {HTMLElement} */ (document.getElementById('mj-board')).scrollWidth - /** @type {HTMLElement} */ (document.getElementById('mj-board')).clientWidth,
+    holders: Object.fromEntries([...document.querySelectorAll('.mj-amulet-tag')].map((el) => [el.textContent ?? '', el.closest('[data-mj-pid]')?.getAttribute('data-mj-pid') ?? ''])),
+  };
+};
+for (const fixture of ['5p-abyss-full', '6p-abyss-full']) {
+  const players = fixture === '5p-abyss-full' ? 5 : 6;
+  for (const size of ['360x780', '768x1024', '1280x800']) {
+    const label = `${size} ${fixture}`;
+    const { page, context, errors } = await openPage(size, fixture);
+    const r = await page.evaluate(readCombo);
+    check(label, '組み合わせ（強弱のお守り・整備場・コスト 10）: 領域が人数ぶんあり、重ならない・ページ・盤面が横にはみ出さない', r.count === players && r.areaOverlap === 0 && r.pageOverflow <= 0 && r.boardOverflow <= 0, JSON.stringify(r));
+    check(label, '組み合わせ: 領域の中の部品（名前・山・準備場・整備場・お守り）が領域の幅の内側にあり、重ならない', r.outside.length === 0 && r.overlapping.length === 0, `${r.outside.join(',')} / ${r.overlapping.join(',')}`);
+    check(label, '組み合わせ: 強弱の名札が 2 つ（Strong Amulet・Amulet）で、字が 11 px 以上・領域の内側・ほかの部品と重ならない', r.tags.length === 2 && r.tags.map((t) => t.text).sort().join('|') === 'Amulet|Strong Amulet' && r.tags.every((t) => t.font >= 11 && t.inside && !t.hit && t.w >= 1 && t.h >= 1), JSON.stringify(r.tags));
+    check(label, '組み合わせ: 名札にツールチップ（addTooltip。title ではない）があり、強は「Strong Amulet:」・弱は「Amulet:」で始まる', r.tags.every((t) => (t.text === 'Strong Amulet' ? t.tip.startsWith('Strong Amulet:') : t.tip.startsWith('Amulet:')) && t.tip.length > 40), JSON.stringify(r.tags.map((t) => t.tip)));
+    check(label, '組み合わせ: 名札の持ち主（強 Ben・弱 Chika）', r.holders['Strong Amulet'] === '2310002' && r.holders['Amulet'] === '2310003', JSON.stringify(r.holders));
+    check(label, '組み合わせ: コスト 10 の段がある（5 段）・探査場の幅の内側', r.rows === '2,4,6,8,10' && r.exploreOutside === 0, `${r.rows} / ${r.exploreOutside}`);
+    check(label, '組み合わせ: 自分の整備場 9 枚は畳まれ「+4」', r.more === '+4', String(r.more));
+    check(label, '組み合わせ: ページのエラーが無い', errors.length === 0, errors.join(' / '));
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true });
+    await context.close();
+  }
+}
+// 6 人の帰還フェイズ（6p-abyss-return）: 帰還整備 → お守りの移動（強 → 弱。入れ替え・同じ持ち主・裏返し）→ 山札の作り直し（整備場の縦が山札へ・横が縦へ）。
+// アニメーションの有無・繰り返し（ANIMATION_REPEATS 回）で最終の配置（データ・整備場・お守り・名札・領域の位置）が同じ
+/** ページ側: 帰還の後の最終の配置をまとめて読む */
+const readReturn = () => {
+  const game = /** @type {any} */ (window).__mjGame;
+  /** @type {Record<string, any>} */
+  const docks = {};
+  for (const el of document.querySelectorAll('.mj-player')) {
+    const pid = /** @type {HTMLElement} */ (el).dataset.mjPid ?? '?';
+    docks[pid] = [...el.querySelectorAll('.mj-dock > .mj-card')].map((c) => `${c.getAttribute('data-mj-key')}${c.classList.contains('mj-sideways') ? 's' : 'u'}`).join(',') + `|${el.querySelector('.mj-dock-more')?.textContent ?? ''}|${el.querySelectorAll('.mj-return-dock').length}`;
+  }
+  const rect = (/** @type {Element} */ el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(','); };
+  const layout = [...document.querySelectorAll('#mj-board .mj-player, .mj-dock-wrap, .mj-amulet-tag')].map(rect).join(';');
+  const me = Number(Object.keys(game.stats)[0]);
+  return { docks, entries: game.dockEntries[me].map((/** @type {any} */ e) => `${e.cardNo}${e.sideways ? 's' : 'u'}`).join(','), deck: game.areas[me].deck.getCardNumber(), prep: game.areas[me].prep.getCards().map((/** @type {any} */ c) => c.cardNo).join(','), layout, ghosts: document.querySelectorAll('.mj-amulet-ghost').length, dockStat: game.stats[me].dockCount };
+};
+{
+  const fixture = '6p-abyss-return';
+  for (const size of ['1280x800', '360x780']) {
+    const label = `${size} ${fixture}`;
+    const quiet = await openPage(size, fixture);
+    const a = { ...(await quiet.page.evaluate(readReturn)), amulets: await quiet.page.evaluate(readAmulets) };
+    const holders = Object.fromEntries(a.amulets.tags.map((t) => [t.text, t.holder]));
+    check(label, '6 人の帰還: 整備場が帰還整備 → 山札の作り直し → 縦向きへ（1019u,1021u,1018u）で、件数・統計が 3', a.entries === '1019u,1021u,1018u' && a.dockStat === 3 && a.docks['2310001'].startsWith('1019u,1021u,1018u|'), JSON.stringify(a.docks));
+    check(label, '6 人の帰還: お守りが強 → P1・弱 → P2 に移り、強は裏返しの面（1056）。名札も移る', JSON.stringify(a.amulets.data) === JSON.stringify(['3055:2310001:s', '3057:2310002:w']) && JSON.stringify(a.amulets.cards) === JSON.stringify(['2310001:1056', '2310002:57']) && holders['Strong Amulet'] === '2310001' && holders['Amulet'] === '2310002', JSON.stringify(a.amulets));
+    check(label, '6 人の帰還: ページが横にはみ出さない・エラーが無い', a.amulets.overflow <= 0 && quiet.errors.length === 0, `${a.amulets.overflow} ${quiet.errors.join(' / ')}`);
+    if (saveShots) await quiet.page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true });
+    // アニメーションあり（繰り返し。崩れ方が実行ごとに変わる不具合の検出。I-26c）
+    const repeats = size === '1280x800' ? ANIMATION_REPEATS : 1;
+    /** @type {string[]} */
+    const diffs = [];
+    for (let i = 0; i < repeats; i++) {
+      const moving = await openPage(size, fixture, { animations: '1' });
+      await moving.page.waitForTimeout(300);
+      const b = { ...(await moving.page.evaluate(readReturn)), amulets: await moving.page.evaluate(readAmulets) };
+      if (JSON.stringify(a) !== JSON.stringify(b)) diffs.push(`${i}: ${JSON.stringify(b)}`);
+      if (b.ghosts !== 0 || b.amulets.ghosts !== 0 || moving.errors.length > 0) diffs.push(`${i}: ghosts ${b.ghosts} errors ${moving.errors.join(' / ')}`);
+      await moving.context.close();
+    }
+    check(label, `6 人の帰還: アニメーションの有無・${repeats} 回の繰り返しで最終の配置（データ・整備場・お守り・名札・領域の位置）が同じ。写しが残らない`, diffs.length === 0, diffs.join(' / ').slice(0, 600));
+    await quiet.context.close();
+  }
+}
+// 整備場のカードの拡大表示（マウス）: ホバーしたカードに重ならず、画面の内側に収まる（縦向き・横向きの両方）
+for (const fixture of ['4p-abyss-dock', '6p-abyss-full']) {
+  const size = '1280x800';
+  const label = `${size} ${fixture}`;
+  const { page, context } = await openPage(size, fixture);
+  for (const kind of ['upright', 'sideways']) {
+    const selector = kind === 'sideways' ? '.mj-dock > .mj-card.mj-sideways' : '.mj-dock > .mj-card:not(.mj-sideways)';
+    const card = page.locator(selector).first();
+    await card.scrollIntoViewIfNeeded();
+    const box = await card.locator('.bga-cards_card-sides').boundingBox();
+    if (box === null) { check(label, `整備場の${kind}のカードの拡大表示が画面の内側にあり、ホバーしたカードに重ならない`, false, 'カードが見つかりません'); continue; }
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(650);
+    const zoom = await page.evaluate(() => {
+      const el = document.getElementById('mj-zoom');
+      if (el === null || el.hidden) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, w: window.innerWidth, h: window.innerHeight };
+    });
+    const inside = zoom !== null && zoom.x >= 0 && zoom.y >= 0 && zoom.right <= zoom.w && zoom.bottom <= zoom.h;
+    const apart = zoom !== null && (zoom.right <= box.x + 1 || zoom.x >= box.x + box.width - 1 || zoom.bottom <= box.y + 1 || zoom.y >= box.y + box.height - 1);
+    check(label, `整備場の${kind}のカードの拡大表示が画面の内側にあり、ホバーしたカードに重ならない`, inside && apart, JSON.stringify({ zoom, box }));
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(100);
+  }
+  await context.close();
+}
+// ABYSS の fixture 全部への共通の検査: 横にはみ出さない・title 属性が無い・押せる要素は 32 px 以上・入れ子のスクロールが無い（1 つまで）・
+// 字は 11 px 以上（カード面の外）・色だけに頼らない（横向きは斜線の要素・選択の強調は枠か記号）・ABYSS を使わない卓に ABYSS の部品が無い
+/** ページ側: ABYSS の fixture の共通の状態を読む */
+const readAbyssCommon = () => {
+  const visible = (/** @type {Element} */ el) => /** @type {HTMLElement} */ (el).checkVisibility();
+  const root = document.getElementById('game_play_area') ?? document.body;
+  const titles = [...document.querySelectorAll('[title]')].map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
+  const small = [...document.querySelectorAll('#game_play_area button, #game_play_area .mj-selectable, #game_play_area .mj-dock-more, #game_play_area a[href], #page-title button, #mj-choice button, #mj-dock-modal button, #mj-void-modal button')]
+    .filter((el) => visible(el))
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => r.width > 0 && r.height > 0 && (r.width < 31.5 || r.height < 31.5))
+    .map(({ el, r }) => `${el.tagName.toLowerCase()}.${el.className} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`);
+  const scrollers = [...document.querySelectorAll('body *')].filter((el) => {
+    if (el.id === 'ebd-body' || !visible(el)) return false;
+    const st = getComputedStyle(el);
+    return (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1) || (/(auto|scroll)/.test(st.overflowX) && el.scrollWidth > el.clientWidth + 1);
+  }).map((el) => `${el.tagName.toLowerCase()}#${el.id}.${el.className}`);
+  const smallText = [...root.querySelectorAll('*')].filter((el) => {
+    if (!visible(el) || el.closest('.mj-card, .mj-pile, .mj-chip, svg, .mj-dice, [aria-hidden="true"]') !== null) return false;
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '');
+    return own && parseFloat(getComputedStyle(el).fontSize) < 11;
+  }).map((el) => `${el.tagName.toLowerCase()}.${el.className} ${getComputedStyle(el).fontSize} "${(el.textContent ?? '').trim().slice(0, 20)}"`);
+  const sideways = [...document.querySelectorAll('.mj-card.mj-sideways')].filter(visible);
+  const noMark = sideways.filter((el) => el.querySelector(':scope > .mj-sideways-mark') === null).length;
+  const cue = (/** @type {Element} */ el) => {
+    const ring = (/** @type {CSSStyleDeclaration} */ st) => st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 3;
+    const side = el.querySelector(':scope > .bga-cards_card-sides > .bga-cards_card-side');
+    return ring(getComputedStyle(el)) || ring(getComputedStyle(el, '::before')) || (side !== null && ring(getComputedStyle(side))) || getComputedStyle(el, '::after').content === '"+"';
+  };
+  const marked = [...document.querySelectorAll('.mj-selectable, .mj-selected, .mj-highlight')].filter(visible);
+  const noCue = marked.filter((el) => !cue(el) && !el.matches('.mj-highlight')).length;
+  return {
+    pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    titles, small, scrollers, smallText, noMark, sideways: sideways.length, noCue, marked: marked.length,
+  };
+};
+/** preview/fixtures の fixture 名（card-info を除く） */
+const fixtureNames = (await readdir(path.join(here, 'fixtures'))).filter((name) => name.endsWith('.json') && !name.startsWith('card-info')).map((name) => name.replace('.json', ''));
+const abyssFixtures = [];
+for (const name of fixtureNames) {
+  const data = JSON.parse(await readFile(path.join(here, 'fixtures', `${name}.json`), 'utf8'));
+  if (data.gamedatas?.options?.abyss === true) abyssFixtures.push(name);
+}
+console.log(`  ABYSS の fixture ${abyssFixtures.length} 個（共通の検査）`);
+check('fixtures', 'ABYSS の fixture が 30 個以上ある（共通の検査の対象）', abyssFixtures.length >= 30, String(abyssFixtures.length));
+for (const size of ['360x780', '1280x800']) {
+  for (const fixture of abyssFixtures) {
+    const label = `${size} ${fixture}`;
+    const { page, context, errors } = await openPage(size, fixture);
+    const r = await page.evaluate(readAbyssCommon);
+    check(label, 'ABYSS 共通: ページが横にはみ出さない・エラーが無い', r.pageOverflow <= 0 && errors.length === 0, `${r.pageOverflow} ${errors.join(' / ')}`);
+    check(label, 'ABYSS 共通: title 属性が無い', r.titles.length === 0, r.titles.join(', '));
+    check(label, 'ABYSS 共通: 押せる要素が 32 px 以上', r.small.length === 0, r.small.join(', '));
+    check(label, 'ABYSS 共通: 入れ子のスクロールが無い（開いたままの一覧を除き 0）', r.scrollers.length === 0, r.scrollers.join(', '));
+    check(label, 'ABYSS 共通: カード面の外の字が 11 px 以上', r.smallText.length === 0, r.smallText.join(' / '));
+    check(label, 'ABYSS 共通: 横向きのカードは全部に斜線の要素がある（色・回転だけに頼らない）', r.noMark === 0, `${r.noMark} / ${r.sideways} 枚`);
+    check(label, 'ABYSS 共通: 選べる・選んだカードは枠（3 px 以上）か「+」を持つ（色だけに頼らない）', r.noCue === 0, `${r.noCue} / ${r.marked} 枚`);
+    await context.close();
+  }
+}
+// ABYSS を使わない卓（fixture のうち abyss でないもの全部）: ABYSS の部品（整備場・名札・5 段目・止められた印・帰還整備のマーク）が DOM にも無く、ABYSS のシートを読み込まない
+for (const fixture of fixtureNames.filter((name) => !abyssFixtures.includes(name))) {
+  const label = `1280x800 ${fixture}`;
+  const o = await openPage('1280x800', fixture);
+  const n = await o.page.evaluate(() => document.querySelectorAll('.mj-dock-wrap, .mj-dock, #mj-dock-modal, .mj-return-dock, .mj-amulet-tag, .mj-row[data-cost="10"], [data-mj-stat="suppressed"], [data-mj-stat="dock"]').length);
+  const abyssImages = await o.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((name) => /\/img\/abyss\//.test(name)));
+  check(label, 'ABYSS を使わない卓: ABYSS の部品が DOM に無く、ABYSS のシート（img/abyss/）を読み込まない', n === 0 && abyssImages.length === 0, `${n} 個 / ${abyssImages.join(',')}`);
+  await o.context.close();
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 // ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）
@@ -1457,7 +1682,6 @@ const OLD_TERMS = /Unknown Region|When Drawn|When Acquired|Exploration (Power|po
 /** 整備場の向きの語（dock の Sideways / Upright。022 §4-4）は古い用語（準備失敗の Sideways）ではない。「dock · Sideways」「dock of 名前 · Sideways」「N sideways」と、語だけの文字（一覧の向きの文字）を除いて検査する */
 const stripDockSideways = (/** @type {string} */ text) => text.replace(/dock(?: of [^·]+)? · (Sideways|Upright)/g, 'dock').replace(/(?:\d+|\$\{\w+\}) sideways\b/g, '').replace(/^Sideways$/gm, '');
 const LOWER_TERMS = /\b(?:fame|power|cost|output|amulet)\b/;
-const fixtureNames = (await readdir(path.join(here, 'fixtures'))).filter((name) => name.endsWith('.json') && !name.startsWith('card-info')).map((name) => name.replace('.json', ''));
 for (const fixture of fixtureNames) {
   const label = `1280x800 ${fixture}`;
   const { page, context, errors } = await openPage('1280x800', fixture);
@@ -1477,6 +1701,26 @@ const sourceFiles = [
   ...(await readdir(path.join(here, '../../src/modules/php/States'))).map((name) => `src/modules/php/States/${name}`),
   ...(await readdir(path.join(here, '../../src/modules/php/Flow'))).map((name) => `src/modules/php/Flow/${name}`),
 ];
+/**
+ * 翻訳の文字列に引用符を入れない（BGA の翻訳の抽出・置換でこわれる。022 §14-2・I-70）。対象は Game.js の `_()` と、PHP 全部（src/modules/php/）の `clienttranslate()`。
+ * 除外（作者が決めた既存の文。変えるとカードの名前・効果文・STANDARD のログの文が変わる）:
+ * - `Material/CardTexts.php`: revision から取り込んだカード名・効果文・フレーバー（`'s` を含む英文。import:cards で作る）
+ * - DrawResolver の「${player_name}'s ${card_name} forces everyone to choose Draw next」: STANDARD のログ。通しのテストのハッシュに通知の文が入るので 1 字も変えない
+ */
+const QUOTE_EXEMPT_FILES = new Set(['src/modules/php/Material/CardTexts.php']);
+const QUOTE_EXEMPT_STRINGS = new Set(["${player_name}\\'s ${card_name} forces everyone to choose Draw next"]);
+/** @param {string} dir */
+const listPhp = async (dir) => (await readdir(path.join(here, '../..', dir), { recursive: true })).filter((name) => name.endsWith('.php')).map((name) => `${dir}/${name}`);
+const quoteFiles = ['src/modules/js/Game.js', ...(await listPhp('src/modules/php'))].filter((file) => !QUOTE_EXEMPT_FILES.has(file));
+let quoteStrings = 0;
+for (const file of quoteFiles) {
+  const text = await readFile(path.join(here, '../..', file), 'utf8');
+  const strings = [...text.matchAll(/(?:\b_|clienttranslate)\((['"])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]).filter((value) => !QUOTE_EXEMPT_STRINGS.has(value));
+  quoteStrings += strings.length;
+  const quoted = strings.filter((value) => /['’‘"“”\\]/.test(value));
+  check(file, '翻訳の文字列（_()・clienttranslate()）にアポストロフィ・引用符・バックスラッシュが無い', quoted.length === 0, quoted.join(' / '));
+}
+check('src/modules', '翻訳の文字列の検査が実際に文字列を読んでいる（300 個以上）', quoteStrings >= 300, String(quoteStrings));
 for (const file of sourceFiles) {
   const text = await readFile(path.join(here, '../..', file), 'utf8');
   const strings = [...text.matchAll(/(?:\b_|clienttranslate)\((['"])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]);

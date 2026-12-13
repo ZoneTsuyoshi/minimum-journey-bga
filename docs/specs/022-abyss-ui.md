@@ -611,7 +611,7 @@ A111 は強弱の同じ面の裏表（航路安全 ⇔ 厄除け。A155 ⇔ A156
 | `PROMPT_RIG_DOCK` | `rigDock` | pick | `${you} may dock up to ${count} card(s) from your rig`（強制は `must dock`） | Dock the selected cards / Do not dock |
 | `PROMPT_DOCK_KEEP` | `dockKeep` | pick | `${you} may choose up to ${count} card(s) in your dock to keep as they are` | Keep the selected cards / Do not keep |
 | `PROMPT_RETURN_NEXT` | `returnNext` | pick | `${you} must choose which Return effect to resolve next` | Resolve this effect |
-| `PROMPT_RETURN_DOCK` | `returnDock` | confirm | `${you} may dock ${card} at Return` | Dock it / Do not dock |
+| `PROMPT_RETURN_DOCK` | `returnDock` | confirm | `${you} may dock ${card} at the Return phase` | Dock it / Do not dock |
 | `PROMPT_FLIP_AMULET` | `flipAmulet` | confirm | `${you} may flip the Amulet` | Flip it / Do not flip |
 
   I-67 の 19 個（`pileDock`・`gainToTop`・`dockPrevious`・`dockToDeckTop`・`deckDock`・`dockTurn`・`swapDockCard`・`swapRowCard`・`searchConfirm`・`searchToTop`・`deckBanish`・`voidDock`・`deckDockOrBanish`・`dockGained`・`additionalGain`・`drawTwice`・`swapBoltDock`・`swapBoltDrawn`・`anomalyBottomRefill`）と合わせて 34。知らないキーの既定の文は、`assign`（`${you} must choose where to put ${card}`）と `order`（`card ${position} of ${total} to resolve next`）も足した。
@@ -785,7 +785,9 @@ fixture の `gamedatas` のキーは、**021 が確定するまでは仮の名�
 | `4p-abyss-row10` | コスト 10 の段あり、Unknown II | 5 段・見出し・Unknown の説明 |
 | `5p-abyss` | 5 人。強弱のお守り（別の人）。整備場あり | 列の数・名札・360 / 768 / 1280 |
 | `6p-abyss` | 6 人。強弱のお守り。整備場あり・準備場 6 枚の人あり。Unknown III | 6 人の配置・360 の横はみ出し |
-| `6p-abyss-return` | 帰還フェイズの途中（`replay`: 帰還整備・お守り移動・縦向きへ） | アニメーション（`animations=1`）の最終配置 |
+| `6p-abyss-return` | 帰還フェイズの途中（`replay`: 帰還整備・お守り移動（強 → 弱・入れ替え・同じ持ち主・裏返し）・山札の作り直し・縦向きへ） | アニメーション（`animations=1`）の最終配置 |
+| `5p-abyss-full`・`6p-abyss-full`（I-70 で追加） | 5・6 人 + 強弱 2 枚のお守り + 整備場（自分は 9 枚で畳む）+ コスト 10 の段 + Unknown III がそろった卓 | 名札・整備場・領域のはみ出し・重なり（360・768・1280） |
+| `4p-abyss-full`（I-70 で追加） | 4 人 + 整備場（4・1・6・2 枚）+ コスト 10 の段 | 受け入れの撮影・ABYSS 共通の検査 |
 | `4p-abyss-select-dock` | 整備場から選ぶ状態（A106 など） | 選択の強調・ボタン |
 | `4p-abyss-select-top` | 山札の上を見て場所を選ぶ状態（A147） | 4 ボタン・本人だけの情報 |
 | `4p-abyss-order` | 効果の順の選択 | 強調・ボタン |
@@ -811,13 +813,83 @@ fixture の `gamedatas` のキーは、**021 が確定するまでは仮の名�
 
 ### 14-3. `ui-conventions.md` に足す決まり（案）
 
-実装の PR（I-70）で足す。
+実装の PR（I-70）で足した（§3b〜§3f と §2・§5。§14-4 参照）。
 
 - 整備場: 領域の中の小さな並び（幅は `max(32 px, 0.45c)`）。0 枚で出さない。6 枚を超えたら「+N」で畳み、一覧は既存の部品。選択のときは全部並べる。
 - 向き: 回転だけに頼らず、斜線と文字（aria・拡大表示の状態の行）を足す。整備場の「Sideways」は準備失敗の「Bust」と別の状態。
 - 拡張のときだけ出る部品（整備場・コスト 10 の段・強弱の名札・ABYSS のシート）は、STANDARD の卓では DOM にも作らず、読み込まない。
 - 5〜6 人: 領域の列の数は `computeLayout` が幅で決め、360 px でも横にはみ出さない。
 - 新しい選択の操作は、既存の部品（`RigCardChoice`・`DeckExcludeChoice`・`RowCardChoice`・選択パネル）を使い、ボタンは 4 つまで。
+
+### 14-4. 実装（I-70）で決まったこと・受け入れ条件の確認
+
+#### 受け入れ条件 × 確かめた検査・fixture
+
+検査は `scripts/preview/check-board.mjs`（以下「board」。節の名前は見出し）、`check-zoom.mjs`（zoom）、`check-faces.mjs`（faces）、`check-abyss-sprites.mjs`（sprites）、`npm run check:sprites`。「共通」は board の「ABYSS の画面の受け入れ」の共通の検査（ABYSS の fixture 全部 × 360×780・1280×800。`gamedatas.options.abyss` が真の fixture は自動で対象になる）。
+
+| 受け入れ条件 | 確かめた検査・fixture | 結果 |
+| --- | --- | --- |
+| ツールチップ・拡大表示 | 整備場のカードの拡大（状態の行・縦横。board「整備場」）、**拡大が画面内でホバーしたカードに重ならない**（board「ABYSS の画面の受け入れ」。`4p-abyss-dock`・`6p-abyss-full`。縦・横）、名札のツールチップ（`5p-abyss-full`・`6p-abyss-full`・`5p-abyss-amulets`）、帰還整備のマーク（aria-label「Return Dock」・`pointer-events: none`。`4p-abyss-dock`）、ABYSS のカードの拡大（zoom・faces。`4p-abyss-faces`） | 満たす。**BGA の `addTooltip` の実際の出方・位置と、実機の長押しは Studio・実機でしか確かめられない**（作者） |
+| 重要な盤面要素を隠さない | 拡大表示が整備場のカードに重ならない（上の新しい検査）。zoom（`4p-abyss-faces` ほか） | 満たす（直した点: 下の「直した点」1） |
+| 文字が 11 px 以上 | 共通（カード面の外の字が 11 px 以上）。名札の字（board「強弱のお守り」・組み合わせ）。ABYSS のカードの数字は 5A のチップ（board「数字のチップ」）と撮影 | 満たす |
+| 浮いたボタン・フッターに重なる要素・入れ子のスクロールがない | 共通（入れ子のスクロールが無い）。board「整備場」（一覧は 1 つのスクロール以内）。zoom（`[title]`・ジャンプリンクなし） | 満たす |
+| 文字はすべて翻訳できる | board「ソースの文言」: `_()`・`clienttranslate()` の文字列にアポストロフィ・引用符・バックスラッシュが無い（**新規**。Game.js と PHP 全部）、古い用語が無い。faces（ABYSS 56 枚 × 英・擬似・日） | 満たす（除外: `CardTexts.php` のカード文と STANDARD のログ 1 件。「残った点」） |
+| 押せる要素は 32 px 以上 | 共通（押せる要素が 32 px 以上）。board「整備場」「5〜6 人の配置」「効果の選択」「強弱のお守り」 | 満たす |
+| 色だけに頼らない | 共通（横向きは全部に斜線の要素・選べる/選んだカードは枠 3 px 以上か「+」）。board「整備場」（向きの手がかり）・「強弱のお守り」（文字の名札）・「5〜6 人」（準備失敗の印 ✕） | 満たす |
+| モバイル（360 px）の 5〜6 人 | board「5〜6 人の配置」（`5p-abyss`・`6p-abyss`）と組み合わせ（`5p-abyss-full`・`6p-abyss-full`）: 横にはみ出さない・領域が重ならない・部品が領域の内側・押す対象 32 px 以上。タップの選択・一覧は board「効果の選択」「整備場」 | プレビューで満たす。**実機の長押し・6 人の BGA のパネルの実寸は作者の確認** |
+| `title` 属性がない | 共通（`document` 全体の `[title]` が 0）。zoom（全画面幅） | 満たす |
+| STANDARD の卓に ABYSS の部品・シートがない | board（ABYSS を使わない fixture **全部**で、整備場・名札・5 段目・止められた印・帰還整備のマークが DOM に無く、`img/abyss/` を読まない）。sprites (b)(c)。board「コスト 10 の段」・「整備場」 | 満たす |
+| 空の領域がない | board「整備場」（0 枚の卓に部品なし）・「強弱のお守り」（お守りを持たない人の領域に枠が見えない）・組み合わせ（領域の部品が重ならない・内側） | 満たす |
+| 帰還フェイズの最終の配置の一致 | board「整備場」の `4p-abyss-return`・`5p-abyss-amulets-return`、**`6p-abyss-return`（新規。アニメーションなし・あり × 3 回。1280×800。360×780 は 1 回）** | 満たす |
+| 総量・ファイル数・大きさ | `npm run check:sprites` | 満たす（完了条件 2） |
+| ABYSS 56 枚 × 3 言語 | faces（`4p-abyss-faces`。枠・省略・全文・トークン） | 満たす |
+| 新しい選択の操作 | board「効果の選択」「効果の選択 2」（文・強調・ボタン ≤ 4・32 px 以上・待ちの文・通知の受け口）。私的情報: `4p-abyss-select-peek`・`-top`・`-assign` は本人だけのカードをパネルに出し、待つ人には名前と発動元の強調だけ（`-wait`・`-wait-one`） | 満たす |
+| 作者の確認項目を PR に書いた | — | 未（PR を作る人が、下の「作者の確認項目」を貼る） |
+
+#### §14-1・§14-2 の突き合わせ
+
+- §14-1 の 11 行は全部実在する（名前の食い違いなし）。足りなかった `6p-abyss-return` と、組み合わせの卓（`5p-abyss-full`・`6p-abyss-full`）、撮影用の `4p-abyss-full` を追加した。fixture は全部で ABYSS が 38 個（`options.abyss`）。
+- §14-2 の 12 行は、すべて検査がある。表の「整備場の畳み」は 6 枚まで畳まない・7 枚以上は 5 枚 + 「+N」（board「整備場」）。「アニメーションの最終配置」は `6p-abyss-return` を足して表のとおりになった。「選択の操作」「色だけに頼らない」は、fixture ごとの検査に加えて、ABYSS の fixture **全部**への共通の検査にまとめた。
+
+#### 審査の指摘の当てはめ（§1-5 の表の根拠）
+
+| 指摘の種類 | ABYSS の新しい画面で満たしている根拠 |
+| --- | --- |
+| 浮いた操作部・大きな箱を作らない | 共通（入れ子のスクロール 0）。整備場・名札・5 段目は既存の領域・探査場の中の区画（board「整備場」「強弱のお守り」「コスト 10 の段」。新しい箱の要素を作らない） |
+| 空の領域を作らない | board「整備場」（0 枚で部品なし）・「強弱のお守り」（1 枚の卓は名札が DOM に無い）・ABYSS を使わない fixture 全部 |
+| 360〜2560 px で横にはみ出さない | board「5〜6 人の配置」（360・768・1024・1280・1440・1920）・組み合わせ（360・768・1280）・共通（ページが横にはみ出さない。ABYSS の 38 fixture × 360・1280） |
+| 入れ子のスクロールを作らない | 共通（`overflow: auto/scroll` で実際にスクロールする要素が 0）。board「整備場」「除外場」（一覧は 1 つ以内） |
+| `title` 属性を使わない | 共通（`[title]` 0）。zoom |
+| 押せる要素は 32 px 以上 | 共通。board「整備場」（カード・「+N」）・「5〜6 人」・「効果の選択」（ボタン） |
+| 色だけに頼らない | 共通（斜線の要素・枠か「+」）。board「強弱のお守り」（文字の名札）・「5〜6 人」（✕ 印） |
+| 文字を画像に焼き込まない | faces（ABYSS の画像は文字なし。語・所属名は文字の層）。board「ソースの文言」 |
+| 同じ情報を 2 度出さない | board「整備場」（件数は見出しだけ）・「強弱のお守り」（パネルに名札を出さない）。帰還整備のマークは準備場の 1 か所 |
+| ホバーだけの操作を作らない | board「整備場」（touch の状態の行）・zoom（長押し・タップの選択）。「+N」はタップで一覧 |
+| 盤面の部品は拡大に頼らずに読める | 共通（カード面の外の字が 11 px 以上）・board「数字のチップ」・撮影（下） |
+| 拡大表示がホバーしたカードに重ならない | board「ABYSS の画面の受け入れ」（整備場の縦・横のカード） |
+
+#### 直した点
+
+1. 横向きの整備場のカードを拡大表示すると、拡大が回転した面に約 3 px 重なっていた（位置の基準が回転前の箱だった）。`Game.js` の拡大表示の位置を、横向きのカードは回転した面（`.bga-cards_card-sides`）の範囲で決めるようにした。縦向きのカードは変わらない。準備失敗の横向きのカードの拡大も、同じく重ならなくなった。
+2. 用語をそろえた（下の「変えた文言」）。
+
+#### 変えた文言（ABYSS のためだけの文）
+
+| 場所 | 前 → 後 | 理由 |
+| --- | --- | --- |
+| `Game.js`（止められた人の印の説明） | `Its Explore effects are stopped this round` → `Its Exploring effects are stopped this round` | 発動条件の語は Exploring（`terms.md`。Explore は探査フェイズ・手番の語） |
+| `Game.js`（任意の帰還整備の確認） | `${you} may dock ${card} at Return` → `${you} may dock ${card} at the Return phase` | 他の文・名札の説明が「the Return phase」。語を略さない |
+| PHP `DockService`（ログ） | `${player_name} lays ${card_name} down in their dock` → `… turns ${card_name} sideways in their dock` | 画面の語（Sideways。ボタン `Turn the card in your dock sideways`）にそろえる（021 §13 の仮の文を確定） |
+| PHP `DockService`（ログ） | `… stands ${card_name} up in their dock` → `… turns ${card_name} upright in their dock` | 同上（Upright） |
+| PHP `DisposeEffects`（ログ） | `… flips the amulet to ${card_name}` → `… flips the Amulet to ${card_name}` | 用語 Amulet は文中でも大文字（`terms.md`。画面は `flip the Amulet`） |
+
+PHP は文字列だけの変更で、STANDARD のゲームで出る文は変えていない。
+
+#### 残った点・作者の確認項目
+
+- 翻訳の文字列の検査の除外は 2 つ: `Material/CardTexts.php`（revision から取り込んだカード名・効果文・フレーバー。`'s` を含む英文が 42 件。取り込みの生成物で、変えるとカードの文が変わる）、STANDARD のログ `${player_name}\'s ${card_name} forces everyone to choose Draw next`（通しのテストのハッシュに通知の文が入るので 1 字も変えられない）。**【質問】** これらもアポストロフィなしに言い換えるか（カード名の `Pioneer's Beacon` などは作者の英語の原文）。**【暫定案】** 言い換えない（BGA の翻訳の抽出は `_()`・`clienttranslate()` の中の `\'` を扱える）。**【確認できる場所】** Studio の翻訳ツールで `'` を含む文が拾われるか。
+- 作者が Studio・実機で確かめる項目: (1) `img/abyss/` の URL が返るか（U-03・I-61）、(2) 名札・帰還整備のマーク・整備場の見出しの `addTooltip` の実際の出方と位置、(3) 実機（タッチ）の整備場のカードの長押し・「+N」のタップ・効果の選択、(4) 6 人の BGA のプレイヤーパネルの列（モバイルの格子）の実寸、(5) 帰還フェイズの 6 人のアニメーションの見え方（約 40 枚まで動く）、(6) 結果画面の深淵の欄の見え方（プレビューでは終了時のステータスバーが空の白い帯になるが、これは模型の都合）。
+- 受け入れの撮影（`scripts/preview/out/acceptance/`。コミットしない）で気づいた点: 6 人の 360 px で、強のお守りの名札「Strong Amulet」が 2 行に折り返す（はみ出しはない。**【質問】** 1 行に収めるか。**【暫定案】** そのまま。**【確認できる場所】** `6p-abyss-full` の 360×780）。整備場のカードは 360 px で 32〜54 px と小さく、選ぶときの「+」が面の隅に重なって小さい（押せる大きさは満たす）。
 
 ## 15. 実装タスクの分割
 
@@ -897,19 +969,19 @@ def pw(c, k): return k * (1.5 * c + 28) + (k - 1) * 12  # プレイヤー k 列�
 
 実装（I-60〜I-70）が満たす条件（013・014・`ui-conventions.md` の審査チェックリストを新しい画面に当てはめた形）:
 
-- [ ] ツールチップ・拡大表示: 整備場のカード・強弱の名札・帰還整備のマークで読める、正しい位置、画面内、マウスとタッチで使える（`preview:check`）。
-- [ ] 重要な盤面要素を不必要に隠さない（拡大表示は整備場のカードに重ならない）。
-- [ ] 文字が小さくない: 整備場の見出し・名札・「+N」・5 段目の札の字は 11 px 以上。ABYSS のカードの数字は 5A のチップで読める（`preview:check`・撮影）。
-- [ ] 左の浮いたボタン・フッターに重なる要素・入れ子のスクロールがない。整備場は畳み、一覧は 1 つのスクロール（`preview:check`）。
-- [ ] 文字はすべて BGA の翻訳機構で翻訳できる（画像に残るのは数字・記号・ID。語 `ANY`・`MAX`・所属名 `Abyss` は文字の層）。
-- [ ] 押せる要素は全て 32 px 以上（整備場のカード・「+N」・ボタン）。
-- [ ] 色だけに頼らない（横向き・強弱・選択）。
-- [ ] モバイル（360 px）の 5 人・6 人で横にはみ出さず、全部の操作ができる（長押しで拡大、タップで選ぶ・一覧）。
-- [ ] `title` 属性を使っていない。
-- [ ] STANDARD だけの卓で、ABYSS のシートを読み込まず、整備場・5 段目・名札が DOM にない。
-- [ ] 空の領域がない（整備場 0 枚・名札なし・5 段目なしのとき、場所を取らない）。
-- [ ] 帰還フェイズの最終の配置が、アニメーションの有無・繰り返しで一致する。
-- [ ] 総量 14 MB 以下、直下 12 ファイル以下、各ファイル 2 MB 以下、4096 px 以下（`check:sprites`）。
-- [ ] ABYSS 56 枚 × 英語・擬似言語・日本語で、文字が枠に収まるか、省かれて下の欄に全文が出る。
-- [ ] 新しい選択の操作が、ステータスバーの文・強調・ボタン（4 つ以内）で完結し、山札の中身が他の人に漏れない。
-- [ ] 作者の確認項目（Studio・実機）を PR に書いた。
+- [x] ツールチップ・拡大表示: 整備場のカード・強弱の名札・帰還整備のマークで読める、正しい位置、画面内、マウスとタッチで使える（`preview:check`）。
+- [x] 重要な盤面要素を不必要に隠さない（拡大表示は整備場のカードに重ならない）。
+- [x] 文字が小さくない: 整備場の見出し・名札・「+N」・5 段目の札の字は 11 px 以上。ABYSS のカードの数字は 5A のチップで読める（`preview:check`・撮影）。
+- [x] 左の浮いたボタン・フッターに重なる要素・入れ子のスクロールがない。整備場は畳み、一覧は 1 つのスクロール（`preview:check`）。
+- [x] 文字はすべて BGA の翻訳機構で翻訳できる（画像に残るのは数字・記号・ID。語 `ANY`・`MAX`・所属名 `Abyss` は文字の層）。
+- [x] 押せる要素は全て 32 px 以上（整備場のカード・「+N」・ボタン）。
+- [x] 色だけに頼らない（横向き・強弱・選択）。
+- [ ] モバイル（360 px）の 5 人・6 人で横にはみ出さず、全部の操作ができる（長押しで拡大、タップで選ぶ・一覧）。（横はみ出し・タップの選択・一覧はプレビューで確認済み。**実機の長押しは作者の確認**。§14-4）
+- [x] `title` 属性を使っていない。
+- [x] STANDARD だけの卓で、ABYSS のシートを読み込まず、整備場・5 段目・名札が DOM にない。
+- [x] 空の領域がない（整備場 0 枚・名札なし・5 段目なしのとき、場所を取らない）。
+- [x] 帰還フェイズの最終の配置が、アニメーションの有無・繰り返しで一致する。
+- [x] 総量 14 MB 以下、直下 12 ファイル以下、各ファイル 2 MB 以下、4096 px 以下（`check:sprites`）。
+- [x] ABYSS 56 枚 × 英語・擬似言語・日本語で、文字が枠に収まるか、省かれて下の欄に全文が出る。
+- [x] 新しい選択の操作が、ステータスバーの文・強調・ボタン（4 つ以内）で完結し、山札の中身が他の人に漏れない。
+- [ ] 作者の確認項目（Studio・実機）を PR に書いた。（§14-4 の一覧を PR に貼る。PR を作る人が埋める）

@@ -1523,7 +1523,7 @@ function effectPromptTexts(request) {
             return { title: _('${you} must choose whether to dock or banish ${card} (${position} of ${total})'), button: '', skip: '' };
         // ---- confirm（続き） ----
         case 'returnDock':
-            return { title: _('${you} may dock ${card} at Return'), button: _('Dock it'), skip: _('Do not dock') };
+            return { title: _('${you} may dock ${card} at the Return phase'), button: _('Dock it'), skip: _('Do not dock') };
         case 'flipAmulet':
             return { title: _('${you} may flip the Amulet'), button: _('Flip it'), skip: _('Do not flip') };
         default:
@@ -3999,7 +3999,7 @@ export class Game {
             + stat('chosen', _('Has chosen'), `<span aria-hidden="true">✓</span> <span class="mj-stat-text" data-mj-label>${_('Chosen')}</span>`, true)
             + stat('prepDone', _('Stopped or bust'), `<span aria-hidden="true" data-mj-mark>■</span> <span class="mj-stat-text" data-mj-text></span>`, true)
             + stat('turn', _('Turn order'), `<b data-mj-val></b>`, true)
-            + (abyssEnabled ? stat('suppressed', _('Its Explore effects are stopped this round'), `<span aria-hidden="true">✕</span> <span data-mj-text></span>`, true) : '')
+            + (abyssEnabled ? stat('suppressed', _('Its Exploring effects are stopped this round'), `<span aria-hidden="true">✕</span> <span data-mj-text></span>`, true) : '')
             + stat('fame', _('Total Fame'), `${icon('fame', _('Fame'))}<b data-mj-val></b>`, true)
             + `</span>`;
     }
@@ -5260,7 +5260,9 @@ export class Game {
         // CSS の 100vh は iOS でツールバーを引いた高さより大きく、下が画面外に切れるため使わない
         const viewWidth = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
         const available = Math.max(0, window.innerHeight - minTop - ZOOM_GAP);
-        const rect = cardEl.getBoundingClientRect();
+        // 横向きのカードは、回転した面の見た目の範囲（箱より横に広い）を基準にして、ホバーしたカードに重ならないようにする（022 I-70）
+        const rotated = cardEl.classList.contains('mj-sideways') ? cardEl.querySelector(':scope > .bga-cards_card-sides') : null;
+        const rect = (rotated ?? cardEl).getBoundingClientRect();
 
         // 測るために画面の外で出す
         zoom.dataset.mjPointer = this.zoomPointer;

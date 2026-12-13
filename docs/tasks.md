@@ -115,6 +115,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-67 | ABYSS の効果の選択の画面 1（状態 27 `EffectChoice` の `pick`・`confirm`。領域の中で直接選ぶ／選択パネルで選ぶ・場所の札・任意の「しない」・他の人を待つ表示・fixture `4p-abyss-select-*` 9 個） | 022 §8・§8-3b・§15 | I-64 | 完了（#139。ABYSS を使わない卓の画面は変えていない） |
 | I-68 | ABYSS の効果の選択の画面 2（続けて出る選択を通知 `effectRequest`・`effectPending` で届ける、`assign`・`order`、状態 25・26 のストップ → ドロー、状態 28 の複数人の後選び、残りの文 15 種類、通知の受け口の残り、定数・通知と画面の対応の機械の検査） | 022 §8・§8-3c・§15 | I-67 | 完了（#143。ABYSS を使わない卓の画面・STANDARD のサーバーの挙動は変えていない） |
 | I-69 | 2 人 + AI + ABYSS の画面（AI の整備場）と、結果の同点処理の欄の深淵の枚数（fixture `2p-explore-ai-abyss`・`2p-end-ai-abyss`・`4p-abyss-end`） | 022 §10・§10-1・§12・§12-1 | I-64 | 完了（#138。ABYSS を使わない卓の画面は変えていない。深淵の枚数をサーバーが届けるのは I-46） |
+| I-70 | ABYSS の画面の仕上げ（受け入れ条件の確認と検査の追加、5〜6 人 + 強弱のお守り + 整備場の組み合わせ・6 人の帰還の fixture、翻訳の文字列の機械の検査、横向きのカードの拡大表示の位置の修正、用語と `ui-conventions.md` の取りまとめ） | 022 §14・§14-4・受け入れ条件 | I-62〜I-69 | 完了（#144。受け入れ条件 16 項目のうち 14 項目を検査で確認。残りは Studio・実機での確認） |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
 | T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 完了（#86） |
 | I-29a | 統合ブランチ向けの CI・CD のうち `main` に入れる分（`bga-sync.yml` の手動同期のブランチの条件と Summary の step、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。`main` に入れた後、`main` を統合用のブランチに取り込む） | 005 §14.2・§14.4 | T-023 | 完了（#89） |
