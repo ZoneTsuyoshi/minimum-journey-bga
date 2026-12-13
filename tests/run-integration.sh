@@ -31,6 +31,9 @@ until docker exec "$DB" mariadb -uroot -ptest -e 'SELECT 1' minimumjourney_test 
   sleep 1
 done
 
+# MJ_PLAYTHROUGH_REPORT が設定されていれば、通しのテストの集計と全ゲームのハッシュ（[digest]）を出す（tests/README.md）
+# shellcheck disable=SC2086
 docker run --rm --network "$NETWORK" -v "$ROOT":/app -w /app \
   -e DB_HOST="$DB" -e DB_NAME=minimumjourney_test -e DB_USER=root -e DB_PASSWORD=test \
+  ${MJ_PLAYTHROUGH_REPORT:+-e MJ_PLAYTHROUGH_REPORT=1} \
   mj-test-php sh -c 'composer install --no-interaction --no-progress --quiet && composer test:integration'

@@ -145,7 +145,7 @@ final class PlaythroughChecker
     private function snapshotDice(): void
     {
         $ai = AiSeat::ID;
-        $row = $this->db->rows('SELECT `prep_choice`, `prep_finished` FROM `playerextra` WHERE `player_id` = ' . $ai)[0];
+        $row = $this->db->rows('SELECT `prep_choice`, `prep_finished` FROM `seat_values` WHERE `player_id` = ' . $ai)[0];
         $this->diceSnapshot = [
             'choice' => $row['prep_choice'] === null ? null : (string) $row['prep_choice'],
             'finished' => (int) $row['prep_finished'] === 1,
@@ -213,7 +213,7 @@ final class PlaythroughChecker
     private function snapshotExplore(): void
     {
         $targets = $this->game->explorePhase->targets(AiSeat::ID);
-        $output = $this->db->value('SELECT `explore_output` FROM `playerextra` WHERE `player_id` = ' . AiSeat::ID);
+        $output = $this->db->value('SELECT `explore_output` FROM `seat_values` WHERE `player_id` = ' . AiSeat::ID);
         $this->exploreSnapshot = [
             'targets' => $targets,
             'output' => $output === null ? null : (int) $output,

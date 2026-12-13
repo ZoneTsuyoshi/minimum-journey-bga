@@ -653,6 +653,8 @@ ABYSS の効果は、1 つの効果が別の効果を起こす（除外 → 除�
 
 **5C の ABYSS の実装は `dbmodel.sql` を変えない**【提案】（未確定 No.14 の I-41b を行う場合だけ、`player` への `ALTER` を外す変更が入る）。理由と確認:
 
+**I-41b で決まったこと（2026-12-13 に実装）**: 準備の値 4 つは、新しいテーブル `seat_values`（`player_id INT` が主キー。AI は負の値。列は `prep_finished`・`prep_choice`・`is_halved`・`explore_output` で、型と既定値は前と同じ）に、人も AI も 1 行ずつ持つ（未確定 No.14 の暫定案は「`playerextra` に人のぶんも持たせる」だったが、`playerextra` を AI の名前・色・席・得点だけの形に戻し、席ごとの値を 1 つのテーブルにまとめる方が単純なので、こちらにした）。`dbmodel.sql` に `ALTER TABLE` はない。SQL を出すクラスはテーブルごとに 1 つ（`seat_values` は `Data/PlayerValues`、`playerextra` は `Data/AiRepository`）で、`tests/Unit/DatabaseTablesBoundaryTest.php` が確かめる。`player` を直接読み書きする SQL は、BGA が生成したひな形どおりの 2 か所（`setupNewGame` のプレイヤーの登録と、`getAllDatas` の `players`）だけを残した（公式: 生成された `players` の構造を保つ。`playerScore->getAll()` は戻り値の形がページに書かれていないので使っていない）。席順と色は `loadPlayersBasicInfos()` から取る。`upgradeTableDb` は書いていない（この変更の前に作られた進行中のテーブルは続けられない。作者は了承済み）。挙動が変わっていないことは、通しのテストの全ゲームのハッシュの一致で確かめた（§8-1b）。
+
 - 整備場は `card` テーブルの `card_location = 'dock'`（`VARCHAR(16)` に収まる）・`card_location_arg`（持ち主）・`card_order`・`card_sideways` で持つ。列の追加は要らない【実測。`dbmodel.sql` の `card` を読んだ】。
 - 新しい typeId（1001〜1056）は `card_no SMALLINT UNSIGNED`（最大 65,535）に収まる。
 - 状態・要求・キューは**グローバル値（JSON）**に持つ（`bga->globals`。5A の `acquire_queue`・`resolve_cursor` と同じ）。新しいテーブルは要らない。`player` テーブルには足さない（公式: `player` のスキーマは変えない。§1-2）。

@@ -40,9 +40,10 @@ final class AiOutcomeIntegrationTest extends DatabaseTestCase
     {
         parent::setUp();
         $this->ai = new AiRepository($this->db, static fn(): bool => true);
-        $this->players = new PlayerValues($this->db, $this->ai);
+        $this->players = new PlayerValues($this->db);
         $this->addPlayers([self::A, self::B]);
         $this->ai->create(AiSeat::NAME, '0000ff');
+        $this->players->createSeats([AiSeat::ID]);
         (new GameSetup($this->cards, $this->globals, $this->rand))->run($this->seats);
         $this->phase = new ReturnPhase(
             $this->cards,

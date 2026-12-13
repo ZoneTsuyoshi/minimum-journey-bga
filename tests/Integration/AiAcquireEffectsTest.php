@@ -36,9 +36,10 @@ final class AiAcquireEffectsTest extends DatabaseTestCase
     {
         parent::setUp();
         $ai = new AiRepository($this->db, static fn(): bool => true);
-        $this->players = new PlayerValues($this->db, $ai);
+        $this->players = new PlayerValues($this->db);
         $this->addPlayers([self::A, self::B]);
         $ai->create(AiSeat::NAME, '0000ff');
+        $this->players->createSeats([AiSeat::ID]);
         $this->globals->setRoundNo(2);
         $this->globals->setPhase(GlobalValues::PHASE_EXPLORE);
         $seats = [self::A, self::B, self::AI];

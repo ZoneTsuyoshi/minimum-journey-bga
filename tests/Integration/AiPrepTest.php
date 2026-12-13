@@ -42,9 +42,10 @@ final class AiPrepTest extends DatabaseTestCase
     {
         parent::setUp();
         $ai = new AiRepository($this->db, static fn(): bool => true);
-        $this->players = new PlayerValues($this->db, $ai);
+        $this->players = new PlayerValues($this->db);
         $this->addPlayers([self::A, self::B]);
         $ai->create(AiSeat::NAME, '0000ff');
+        $this->players->createSeats([AiSeat::ID]);
         $this->seats = [self::A, self::B, self::AI];
         $rand = new SeededRandom(3);
         $this->cards = new CardRepository($this->db, $rand);
@@ -404,6 +405,7 @@ final class AiPrepTest extends DatabaseTestCase
     public function testThreePlayersNeverTouchTheDice(): void
     {
         $this->db->execute('DELETE FROM `player`');
+        $this->db->execute('DELETE FROM `seat_values`');
         $this->db->execute('DELETE FROM `card`');
         $ids = [self::A, self::B, 2310003];
         $this->addPlayers($ids);
