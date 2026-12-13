@@ -88,11 +88,11 @@ class PrepChoice {
         }
         switch (entry.reason) {
             case 'bigBang':
-                return _('${you} must Draw (Seed of the Big Bang)');
+                return _('${you} must Draw (${card})').replace('${card}', this.game.cardNameOf(CARD_TYPE_ID.bigBangSeed));
             case 'memoryAlbum':
-                return _('${you} must Draw (Memory Album)');
+                return _('${you} must Draw (${card})').replace('${card}', this.game.cardNameOf(CARD_TYPE_ID.memoryAlbum));
             case 'safetyDevice':
-                return _('${you} must Stop (Safety Device)');
+                return _('${you} must Stop (${card})').replace('${card}', this.game.cardNameOf(CARD_TYPE_ID.safetyLock));
             default:
                 return _('${you} have no cards left in your deck and must Stop');
         }
@@ -127,16 +127,16 @@ class PrepChoice {
         if (!isCurrentPlayerActive && this.myChoice === null) {
             this.deckPress.unbind();
             // 選択者ではない（自動で確定した）人には、確定した理由を出す
-            this.bga.statusBar.setTitle(this.forcedTitle() ?? _('Other players must choose: draw or stop'));
+            this.bga.statusBar.setTitle(this.forcedTitle() ?? _('Other players must choose: Draw or Stop'));
             return;
         }
         if (this.myChoice === null) {
-            this.bga.statusBar.setTitle(_('${you} must choose: draw or stop'));
+            this.bga.statusBar.setTitle(_('${you} must choose: Draw or Stop'));
         } else {
             this.bga.statusBar.setTitle(
                 this.myChoice === 'draw'
-                    ? _('You chose to draw. You can change your choice until everyone has chosen')
-                    : _('You chose to stop. You can change your choice until everyone has chosen'),
+                    ? _('You chose Draw. You can change your choice until everyone has chosen')
+                    : _('You chose Stop. You can change your choice until everyone has chosen'),
             );
         }
         this.bga.statusBar.removeActionButtons();
@@ -202,7 +202,7 @@ class PrepChoiceLate {
      */
     onEnteringState(args, isCurrentPlayerActive) {
         this.bga.statusBar.setTitle(
-            isCurrentPlayerActive ? _('${you} must choose: draw or stop') : _('${actplayer} must choose: draw or stop'),
+            isCurrentPlayerActive ? _('${you} must choose: Draw or Stop') : _('${actplayer} must choose: Draw or Stop'),
         );
         this.deckPress.unbind();
         if (isCurrentPlayerActive) {
@@ -388,18 +388,18 @@ class ExploreChoose {
         if (selection === null) {
             const output = String(this.output);
             if (this.noTargets) {
-                this.bga.statusBar.setTitle(_('No card is within your explore output (${output}). You must pass').replace('${output}', output));
+                this.bga.statusBar.setTitle(_('No card is within your Output (${output}). You must pass').replace('${output}', output));
             } else {
                 this.bga.statusBar.setTitle(
                     (this.additional
-                        ? _('${you} may explore one more card, or pass (explore output: ${output})')
-                        : _('${you} must explore or pass (explore output: ${output})')
+                        ? _('${you} may explore one more card, or pass (Output: ${output})')
+                        : _('${you} must explore or pass (Output: ${output})')
                     ).replace('${output}', output),
                 );
             }
         } else if (selection.source === 'deck') {
             this.bga.statusBar.setTitle(
-                _('Explore the top card of the ${cost}-cost pile? It will be revealed and cannot be undone').replace('${cost}', String(selection.cost)),
+                _('Explore the top card of the Cost ${cost} supply pile? It will be revealed and cannot be undone').replace('${cost}', String(selection.cost)),
             );
         } else {
             this.bga.statusBar.setTitle(_('Explore the selected card?'));
@@ -420,7 +420,7 @@ class ExploreChoose {
             this.bga.statusBar.addActionButton(_('Explore'), () => {}, {
                 color: 'primary',
                 disabled: true,
-                tooltip: _('Select a card or an exploration pile first'),
+                tooltip: _('Select a card or a supply pile first'),
             });
         }
         this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), { color: 'alert' });
@@ -518,7 +518,8 @@ class RowCardChoice {
     /**
      * @param {Game} game
      * @param {Bga} bga
-     * @param {{ title: string, others: string, button: string, action: string }} texts
+     * @param {{ title: string, others: string, button: string, action: string, skip?: { label: string, action: string } }} texts
+     *     skip を渡すと、選ばずに進む（任意の効果の）ボタンを足す
      */
     constructor(game, bga, texts) {
         this.game = game;
@@ -567,12 +568,16 @@ class RowCardChoice {
             },
             { color: 'primary', disabled: cardId === null, tooltip: cardId === null ? _('Select a card first') : undefined },
         );
+        const skip = this.texts.skip;
+        if (skip !== undefined) {
+            this.bga.statusBar.addActionButton(skip.label, () => this.bga.actions.performAction(skip.action, {}), { color: 'secondary' });
+        }
     }
 }
 
 /**
- * 036 簡易ワームホール（状態 33）。表にした山札の上のカードを、列の同じ探査コストのカードと入れ替えるか選ぶ。
- * 入れ替えなくても山札はシャッフルされる。
+ * 138 簡易ワームホール（状態 33）。表にした山札の上のカードを、列の同じ探査コストのカードと入れ替えるか選ぶ。
+ * 入れ替えても山札はシャッフルされず、入れ替えなければ山札の上に戻る。
  */
 class WormholeChoice {
     /**
@@ -630,7 +635,7 @@ class WormholeChoice {
             { color: 'primary', disabled: rowCardId === null, tooltip: rowCardId === null ? _('Select a card first') : undefined },
         );
         this.bga.statusBar.addActionButton(
-            _('Do not swap (shuffle only)'),
+            _('Do not swap'),
             () => this.bga.actions.performAction('actWormhole', { rowCardId: 0 }),
             { color: 'secondary' },
         );
@@ -638,7 +643,7 @@ class WormholeChoice {
 }
 
 /**
- * 探査時の効果の使用（状態 42。011 広範囲レーダー、013 局所的な地図）。手番の開始時に、使うものを選んだ順に 1 つずつ押す。
+ * 探査中の手番の初めの行動（状態 42。113 広範囲レーダー、115 局所的な地図）。優先度の大きい順に 1 つずつ出るので、使うか使わないかを選ぶ。
  * どちらも任意で、使えるものがなくなるか [Done] を押すと探査へ進む。
  */
 class ExploreOnExploreChoice {
@@ -660,6 +665,18 @@ class ExploreOnExploreChoice {
     }
 
     /**
+     * 文の `${radar}`・`${map}` に、カードの名前（訳済み）を入れる。
+     *
+     * @param {string} text
+     * @returns {string}
+     */
+    names(text) {
+        return text
+            .replaceAll('${radar}', this.game.cardNameOf(CARD_TYPE_ID.wideAreaRadar))
+            .replaceAll('${map}', this.game.cardNameOf(CARD_TYPE_ID.localMap));
+    }
+
+    /**
      * @param {{ usable?: { cardId: number, kind: string, deckCosts: number[] }[] }} args
      * @param {boolean} isCurrentPlayerActive
      */
@@ -671,24 +688,24 @@ class ExploreOnExploreChoice {
         const hasMap = this.usable.some((u) => u.kind !== 'radar');
         if (!isCurrentPlayerActive) {
             if (hasRadar && hasMap) {
-                this.bga.statusBar.setTitle(_('${actplayer} may use Wide-Area Radar and Local Map'));
+                this.bga.statusBar.setTitle(this.names(_('${actplayer} may use ${radar} and ${map}')));
             } else if (hasRadar) {
-                this.bga.statusBar.setTitle(_('${actplayer} may use Wide-Area Radar (add the top card of an exploration pile to the row)'));
+                this.bga.statusBar.setTitle(this.names(_('${actplayer} may use ${radar} (add the top card of a supply pile to the row)')));
             } else if (hasMap) {
-                this.bga.statusBar.setTitle(_('${actplayer} may use Local Map (lower all explore costs by 1 this turn)'));
+                this.bga.statusBar.setTitle(this.names(_('${actplayer} may use ${map} (banish it to lower all Costs by 2 this turn)')));
             } else {
-                this.bga.statusBar.setTitle(_('${actplayer} may use on-explore effects'));
+                this.bga.statusBar.setTitle(_('${actplayer} may use Exploring effects'));
             }
             return;
         }
         if (hasRadar && hasMap) {
-            this.bga.statusBar.setTitle(_('${you} may use Wide-Area Radar (choose an exploration pile to add its top card to the row) and Local Map (exclude it to lower all explore costs by 1 this turn)'));
+            this.bga.statusBar.setTitle(this.names(_('${you} may use ${radar} (choose a supply pile to add its top card to the row) and ${map} (banish it to lower all Costs by 2 this turn)')));
         } else if (hasRadar) {
-            this.bga.statusBar.setTitle(_('${you} may use Wide-Area Radar: choose an exploration pile to add its top card to the row'));
+            this.bga.statusBar.setTitle(this.names(_('${you} may use ${radar}: choose a supply pile to add its top card to the row')));
         } else if (hasMap) {
-            this.bga.statusBar.setTitle(_('${you} may use Local Map: exclude it to lower all explore costs by 1 this turn'));
+            this.bga.statusBar.setTitle(this.names(_('${you} may use ${map}: banish it to lower all Costs by 2 this turn')));
         } else {
-            this.bga.statusBar.setTitle(_('${you} may use on-explore effects'));
+            this.bga.statusBar.setTitle(_('${you} may use Exploring effects'));
         }
         this.game.highlightCards(this.usable.map((u) => int(u.cardId)));
         // 013: 局所的な地図のカードを押しても、ボタンと同じ効果を使う
@@ -756,7 +773,7 @@ class ExploreOnExploreChoice {
         if (pile !== null) {
             const { cardId, cost } = pile;
             this.bga.statusBar.addActionButton(
-                _('Wide-Area Radar: add the top card of the ${cost}-cost pile to the row').replace('${cost}', String(cost)),
+                this.names(_('${radar}: add the top card of the Cost ${cost} supply pile to the row')).replace('${cost}', String(cost)),
                 () => this.bga.actions.performAction('actUseOnExplore', { cardId, deckCost: cost }),
                 { color: 'primary' },
             );
@@ -767,13 +784,13 @@ class ExploreOnExploreChoice {
             if (effect.kind !== 'radar') {
                 const cardId = int(effect.cardId);
                 this.bga.statusBar.addActionButton(
-                    _('Local Map: exclude it to lower all explore costs by 1 this turn'),
+                    this.names(_('${map}: banish it to lower all Costs by 2 this turn')),
                     () => this.bga.actions.performAction('actUseOnExplore', { cardId, deckCost: 0 }),
                     { color: 'primary' },
                 );
             }
         }
-        this.bga.statusBar.addActionButton(_('Done'), () => this.bga.actions.performAction('actSkipOnExplore'), { color: 'secondary' });
+        this.bga.statusBar.addActionButton(_('Do not use'), () => this.bga.actions.performAction('actSkipOnExplore'), { color: 'secondary' });
     }
 
     /**
@@ -890,10 +907,10 @@ class FreeAcquireChoice {
     onEnteringState(args, isCurrentPlayerActive) {
         this.selection = null;
         if (!isCurrentPlayerActive) {
-            this.bga.statusBar.setTitle(_('${actplayer} must choose a card to acquire for free'));
+            this.bga.statusBar.setTitle(_('${actplayer} must choose a card to gain for free'));
             return;
         }
-        this.bga.statusBar.setTitle(_('${you} must choose a card to acquire for free'));
+        this.bga.statusBar.setTitle(_('${you} must choose a card to gain for free'));
         this.game.enableRowSelection((args.rowCandidates ?? []).map((c) => int(c.id)), (id) => {
             this.clearDeck();
             this.selection = id === null ? null : { type: 'row', ref: id };
@@ -953,7 +970,7 @@ class FreeAcquireChoice {
         this.bga.statusBar.removeActionButtons();
         const selection = this.selection;
         this.bga.statusBar.addActionButton(
-            _('Acquire the selected card for free'),
+            _('Gain the selected card for free'),
             () => {
                 if (selection !== null) {
                     this.bga.actions.performAction('actFreeAcquire', { type: selection.type, ref: selection.ref });
@@ -987,12 +1004,12 @@ class DeckExcludeChoice {
     onEnteringState(args, isCurrentPlayerActive) {
         this.selected = [];
         if (!isCurrentPlayerActive) {
-            this.bga.statusBar.setTitle(_('${actplayer} may exclude up to 2 cards from their deck'));
+            this.bga.statusBar.setTitle(_('${actplayer} may banish up to 2 of their cards'));
             return;
         }
-        this.bga.statusBar.setTitle(_('${you} may exclude up to 2 cards from your deck'));
+        this.bga.statusBar.setTitle(_('${you} may banish up to 2 of your cards'));
         const cards = args._private?.deckCards ?? [];
-        this.game.showMultiChoicePanel(_('Your whole deck (choose up to 2 cards to exclude)'), cards, int(args.max ?? 2), (ids) => {
+        this.game.showMultiChoicePanel(_('All your cards (choose up to 2 to banish)'), cards, int(args.max ?? 2), (ids) => {
             this.selected = ids;
             this.render();
         });
@@ -1012,7 +1029,7 @@ class DeckExcludeChoice {
         this.bga.statusBar.removeActionButtons();
         const cardIds = this.selected;
         this.bga.statusBar.addActionButton(
-            _('Exclude the selected cards'),
+            _('Banish the selected cards'),
             () => {
                 if (cardIds.length > 0) {
                     this.bga.actions.performAction('actExcludeDeckCards', { cardIds });
@@ -1020,7 +1037,7 @@ class DeckExcludeChoice {
             },
             { color: 'primary', disabled: cardIds.length === 0, tooltip: cardIds.length === 0 ? _('Select up to 2 cards first') : undefined },
         );
-        this.bga.statusBar.addActionButton(_('Do not exclude'), () => this.bga.actions.performAction('actExcludeDeckCards', { cardIds: [] }), { color: 'secondary' });
+        this.bga.statusBar.addActionButton(_('Do not banish'), () => this.bga.actions.performAction('actExcludeDeckCards', { cardIds: [] }), { color: 'secondary' });
     }
 }
 
@@ -1254,7 +1271,7 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  * @property {boolean} [sideways] 横向き（1 人だけドローしたカード）
  * @property {number | null} [attachedTo] 付加カードのとき、本体（カード番号 46）の ID
  * @property {boolean} [hasAttached] 付加カードを持つ本体か
- * @property {number} [slot] 探査場の列のスロット番号
+ * @property {number} [slot] 探査場の列のスロット番号。0 が探査山札からいちばん遠い端（ROW_SLOT0_EDGE）
  */
 
 /**
@@ -1272,33 +1289,44 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  * @property {number | null} fame
  */
 
-/** スプライトの寸法（scripts/lib/sprite-layout.mjs の TIERS と同じ値。009 §3.4） */
+/**
+ * スプライトの寸法（scripts/lib/sprite-layout.mjs の SHEET_PLAN と同じ値。019 §3.4。check-sprites.mjs が突き合わせる）。
+ * 各シートは face index の範囲 [first, first + count) を、cols 列で左上から行ごとに詰める。
+ */
 const SHEETS = {
     base: {
         cell: { w: 300, h: 419 },
-        sheets: {
-            start: { file: 'cards_start.webp', cols: 4, rows: 5 },
-            drift: { file: 'cards_drift.webp', cols: 13, rows: 4 },
-        },
+        sheets: [
+            { file: 'cards_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+            { file: 'cards_drift_a.webp', first: 28, count: 26, cols: 13, rows: 2 },
+            { file: 'cards_drift_b.webp', first: 54, count: 26, cols: 13, rows: 2 },
+        ],
     },
     zoom: {
-        cell: { w: 500, h: 699 },
-        sheets: {
-            start: { file: 'cards_zoom_start.webp', cols: 4, rows: 5 },
-            drift_a: { file: 'cards_zoom_drift_a.webp', cols: 6, rows: 5 },
-            drift_b: { file: 'cards_zoom_drift_b.webp', cols: 6, rows: 4 },
-        },
+        cell: { w: 400, h: 559 },
+        sheets: [
+            { file: 'cards_zoom_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+            { file: 'cards_zoom_drift_a.webp', first: 28, count: 26, cols: 6, rows: 5 },
+            { file: 'cards_zoom_drift_b.webp', first: 54, count: 26, cols: 6, rows: 5 },
+        ],
     },
 };
 
-/** start シートの並び（scripts/lib/sprite-layout.mjs の START_KEYS と同じ。009 §4.2） */
-const START_KEYS = [
-    '01_1', '01_2', '01_3', '01_4',
-    '02_1', '02_2', '02_3', '02_4',
-    '02_5', '02_6', '02_7', '02_8',
-    '03_1', '03_2', '03_3', '03_4',
-    '56', '57', '58', 'rev',
-];
+/** 裏面の face index（019 §3.2） */
+/**
+ * UI の文の中で名前を引数にして出すカードの typeId（PHP の `CardKey::typeId()` と同じ値。K-1）。
+ * 名前は文字で書かず、`cardInfo` の名前（訳済み）を `${card}` に入れる（019 §8.1）。
+ */
+const CARD_TYPE_ID = Object.freeze({
+    laserSight: 7,
+    wideAreaRadar: 11,
+    localMap: 13,
+    memoryAlbum: 28,
+    safetyLock: 29,
+    bigBangSeed: 54,
+});
+
+const FACE_BACK = 27;
 
 /** 探査山札・列のコスト */
 const COSTS = [2, 4, 6, 8];
@@ -1337,11 +1365,91 @@ const TEXT_ICONS = /** @type {Record<string, string>} */ ({
     virgo: 'virgo', laniakea: 'laniakea', unknown: 'unknown', charm: 'charm', flag: 'flag', crew: 'crew',
 });
 
-/** サーバーのシンボル ID（Symbol enum）→ テキストのキー */
-const SYMBOL_KEYS = /** @type {Record<string, string>} */ ({
-    EARTH: 'earth', SOLAR_SYSTEM: 'solar', MILKY_WAY: 'milky', VIRGO_CLUSTER: 'virgo',
-    LANIAKEA: 'laniakea', UNKNOWN: 'unknown', CHARM: 'charm',
+/**
+ * 効果文のトークン（revision の英語の `[Power]` の形。019 §5.4）→ 用語（termLabels のキー）か発動条件（triggerLabels のキー）。
+ * 文中アイコンは icons_inline.webp の `.mj-ti-<トークンをケバブケースにした名前>`（scripts/lib/sprite-layout.mjs の INLINE_ICON_NAMES）。
+ * 表に無いトークンは文字のまま残す（preview:check が「未登録のトークン」として失敗にする）。
+ */
+const FACE_TOKENS = /** @type {Record<string, { term?: string, trigger?: string }>} */ ({
+    Power: { term: 'power' }, Cost: { term: 'cost' }, Fame: { term: 'fame' },
+    Earth: { term: 'earth' }, Solar: { term: 'solar' }, MilkyWay: { term: 'milky' }, Virgo: { term: 'virgo' },
+    Laniakea: { term: 'laniakea' }, Unknown: { term: 'unknown' }, Amulet: { term: 'charm' },
+    Flag: { term: 'flag' }, Crew: { term: 'crew' },
+    OnDraw: { trigger: 'draw' }, PowerChange: { trigger: 'power-change' }, FameChange: { trigger: 'fame-change' },
+    Exploring: { trigger: 'exploring' }, ExploreStart: { trigger: 'explore-start' },
 });
+
+/** 発動条件（カード定義の trigger）→ 凡例の行に出す文中アイコンの名前（INLINE_ICON_NAMES） */
+const FACE_TRIGGER_ICONS = /** @type {Record<string, string>} */ ({
+    draw: 'OnDraw', 'power-change': 'PowerChange', 'fame-change': 'FameChange', gain: 'OnGain', exploring: 'Exploring', 'explore-start': 'ExploreStart',
+});
+
+/**
+ * カード面の文字の層の位置と書式（019 §4.3・§4.9）。設計寸法 756×1056 の px。
+ * scripts/data/revised-source.json の layoutCommon（revision の layout.json の、全カード共通の値）と同じ内容にする（check-sprites.mjs が突き合わせる）。
+ * font は印刷の組み方で、画面では Barlow Semi Condensed の 1 ファミリーで組む（019 U-19）。
+ */
+const FACE_LAYOUT = {
+    name: { x: 225.6, y: 35.4, w: 432, h: 58.8, mid_y: 64.8, align: 'center' },
+    text1: { x: 360, y: 654.6, w: 343.2, h: 136.5, mid_y: 722.9, align: 'left' },
+    text2: { x: 360, y: 824.7, w: 343.2, h: 136.5, mid_y: 892.9, align: 'left' },
+    flavor: { x: 39.6, y: 989.4, w: 513.6, h: 37.8, mid_y: 1008, align: 'left' },
+    aff: {
+        x: 172.8,
+        y: 561.8,
+        w: 366.6,
+        h: 18.6,
+        baseline_y: 580.5,
+        size_px: 25.2,
+        letter_spacing_px: 1.68,
+        halo_px: 5.4,
+    },
+    affColors: {
+        'SOLAR SYSTEM': { color: '#120E18', halo: '#EE5739' },
+        'MILKY WAY': { color: '#120E18', halo: '#EFC02B' },
+        'VIRGO CLUSTER': { color: '#120E18', halo: '#1EC789' },
+        LANIAKEA: { color: '#120E18', halo: '#9777FB' },
+        UNKNOWN: { color: '#DBD5C9', halo: '#2D2C34' },
+        AMULET: { color: '#120E18', halo: '#EDECE8' },
+        EARTH: { color: '#120E18', halo: '#3AA5F1' },
+        ABYSS: { color: '#120E18', halo: '#CD864B' },
+    },
+    styles: {
+        name: { font: 'Barlow Semi Condensed', weight: 800, color: '#1A1C22', size_px: 48.69, min_px: 33.87 },
+        text: {
+            font: 'Barlow Semi Condensed',
+            weight: 500,
+            color: '#1A1C22',
+            size_px: 33.87,
+            line_height_em: 1.17,
+            padding_y_px: 3.6,
+        },
+        inline_icon: { size_em: 1.1, gap_em: 0.08, center_above_baseline_em: 0.34 },
+        flavor: { font: 'Spectral', weight: 600, style: 'italic', color: '#F0ECDF', size_px: 25.4, min_px: 21.17 },
+        aff: { font: 'Chakra Petch', weight: 700 },
+        word: { font: 'Tektur', weight: 800, color: '#F0ECDF' },
+    },
+};
+
+/** 文字の層の設計寸法（文字なしの画像の寸法。scripts/lib/sprite-layout.mjs の FACE_DESIGN と同じ） */
+const FACE_DESIGN = { w: 756, h: 1056 };
+
+/** 画面上の字の大きさの下限（px。019 §6.1・U-12）。これを下回る層は作らず、全文を拡大表示の下の欄に出す */
+const FACE_TEXT_MIN = { name: 10, fx: 10, flavor: 9, aff: 9, word: 9 };
+
+/** 盤面のカードに文字の層を作るか（019 U-08 の (a)。切り替えは、この定数と、盤面の面のサイズを renderFaceText に渡す呼び出しを足すこと） */
+const BOARD_TEXT = false;
+
+/** 枠に収めるための縮め方の段階（019 §4.5。大きい方から試す。値は既定の大きさに掛ける倍率） */
+const FACE_FIT_STEPS = {
+    name: [1, 0.88, 0.78, 0.7],
+    fx: [1, 0.92, 0.84, 0.76],
+    flavor: [1, 0.88, 0.78],
+    aff: [1, 0.85, 0.7],
+};
+
+/** カード面の文字の書体（BGA は src/fonts/ のファイル名から family を作る。019 §4.4）。字が無い言語はブラウザの代替で組む */
+const FACE_FONT_CHECKS = ['500 16px "barlow semi condensed"', 'bold 16px "barlow semi condensed"'];
 
 /**
  * 用語の翻訳（呼ぶたびに _() を通す。翻訳の読み込み後に使うため関数にしている）。
@@ -1351,34 +1459,34 @@ const SYMBOL_KEYS = /** @type {Record<string, string>} */ ({
  */
 function termLabels() {
     return {
-        power: _('Exploration power'),
+        power: _('Power'),
         fame: _('Fame'),
-        cost: _('Exploration cost'),
+        cost: _('Cost'),
         earth: _('Earth'),
         solar: _('Solar System'),
         milky: _('Milky Way'),
         virgo: _('Virgo Cluster'),
         laniakea: _('Laniakea'),
-        unknown: _('Unknown Region'),
-        charm: _('Charm'),
+        unknown: _('Unknown'),
+        charm: _('Amulet'),
         flag: _('Flag'),
         crew: _('Crew'),
     };
 }
 
 /**
- * 効果タイミングのラベル（ON_DRAW など → 翻訳した文字列と CSS 名）。
+ * 発動条件のラベル（カード定義の trigger → 翻訳した文字列と CSS 名）。
  *
  * @returns {Record<string, { label: string, css: string }>}
  */
-function timingLabels() {
+function triggerLabels() {
     return {
-        ON_DRAW: { label: _('When Drawn'), css: 'draw' },
-        ON_EXPLORE: { label: _('On Exploring'), css: 'explore' },
-        DURING_EXPLORE: { label: _('While Exploring'), css: 'during' },
-        POWER_MOD: { label: _('Exploration Power Change'), css: 'power' },
-        FAME_MOD: { label: _('Fame Change'), css: 'fame' },
-        ON_ACQUIRE: { label: _('When Acquired'), css: 'acquire' },
+        draw: { label: _('On Draw'), css: 'draw' },
+        'power-change': { label: _('Power Change'), css: 'power' },
+        'fame-change': { label: _('Fame Change'), css: 'fame' },
+        gain: { label: _('On Gain'), css: 'acquire' },
+        exploring: { label: _('Exploring'), css: 'during' },
+        'explore-start': { label: _('Explore Start'), css: 'explore' },
     };
 }
 
@@ -1403,58 +1511,171 @@ function termHtml(key, withLabel = true) {
     return withLabel ? `<span class="mj-term">${icon}${label}</span>` : icon;
 }
 
+/** トークン名 → CSS のクラス名（PowerChange → power-change。sprite-layout.mjs の inlineIconClass と同じ） */
+function faceTokenClass(/** @type {string} */ token) {
+    return token.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+}
+
 /**
- * 効果テキストを HTML にする。{key} をアイコン付きの用語に置き換える（他の文字は全て無害化する）。
+ * トークンの読み上げ用の名前（用語・発動条件の翻訳）。
+ *
+ * @param {string} token FACE_TOKENS のキー
+ * @returns {string}
+ */
+function faceTokenLabel(token) {
+    const entry = FACE_TOKENS[token];
+    if (entry.term !== undefined) {
+        return termLabels()[entry.term] ?? token;
+    }
+    return triggerLabels()[entry.trigger ?? '']?.label ?? token;
+}
+
+/**
+ * 文中アイコン（icons_inline.webp の 1 つ）。アクセシブルな名前を付ける。
+ *
+ * @param {string} token INLINE_ICON_NAMES の名前
+ * @param {string} label
+ * @returns {string} HTML
+ */
+function faceIconHtml(token, label) {
+    return `<span class="mj-ti mj-ti-${faceTokenClass(token)}" data-mj-token="${token}" role="img" aria-label="${escapeHtml(label)}"></span>`;
+}
+
+/**
+ * 効果文を HTML にする（019 §4.6）。翻訳の**後**に、[Power] などのトークンを文中アイコンに差し替える（他の文字は全て無害化する）。
+ * トークンとその前後の記号（"[Power])." など）は、アイコンだけが行末に残らないよう折り返さない。空白と「/」の後ろでは折り返せる。
  *
  * @param {string} text
  * @returns {string}
  */
 function effectTextHtml(text) {
-    return escapeHtml(text).replace(/\{(\w+)\}/g, (whole, key) => (key in TEXT_ICONS ? termHtml(key) : whole));
+    return escapeHtml(text).replace(/([!-.0-~]*\[\w+\][!-.0-~]*)|\//g, (whole, cluster) => {
+        if (cluster === undefined) {
+            return '/<wbr>';
+        }
+        const inner = cluster.replace(/\[(\w+)\]/g, (/** @type {string} */ token, /** @type {string} */ name) => (
+            Object.hasOwn(FACE_TOKENS, name) ? faceIconHtml(name, faceTokenLabel(name)) : token
+        ));
+        return `<span class="mj-w">${inner}</span>`;
+    });
+}
+
+/**
+ * 効果文を読み上げ用の文字にする。トークンは用語の語に置き換える（019 §4.8）。
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function plainEffectText(text) {
+    return text.replace(/\[(\w+)\]/g, (whole, name) => (Object.hasOwn(FACE_TOKENS, name) ? faceTokenLabel(name) : whole));
+}
+
+/**
+ * 文字の層の所属名（シンボル ID → 翻訳した英名と、FACE_LAYOUT.affColors のキー）。カードには全部大文字で出す。
+ *
+ * @returns {Record<string, { label: string, color: string }>}
+ */
+function faceAffLabels() {
+    return {
+        EARTH: { label: _('Earth'), color: 'EARTH' },
+        SOLAR_SYSTEM: { label: _('Solar System'), color: 'SOLAR SYSTEM' },
+        MILKY_WAY: { label: _('Milky Way'), color: 'MILKY WAY' },
+        VIRGO_CLUSTER: { label: _('Virgo Cluster'), color: 'VIRGO CLUSTER' },
+        LANIAKEA: { label: _('Laniakea'), color: 'LANIAKEA' },
+        UNKNOWN: { label: _('Unknown'), color: 'UNKNOWN' },
+        AMULET: { label: _('Amulet'), color: 'AMULET' },
+    };
+}
+
+/**
+ * 効果アイコンの式の中の語（019 §4.9。cardInfo.words の text → 翻訳した語）。`R≧2` の記号は訳さない。
+ *
+ * @returns {Record<string, string>}
+ */
+function faceWordLabels() {
+    return {
+        FIRST: _('FIRST'), LAST: _('LAST'), MIN: _('MIN'), 'R≧2': _('R≧2'), ONLY: _('ONLY'), WAIT: _('WAIT'), MUST: _('MUST'), COPY: _('COPY'),
+    };
+}
+
+/**
+ * 文字の層の 1 つ分の要素を作る（設計寸法 756×1056 の px。019 §4.3）。位置・書式は FACE_LAYOUT。
+ * 1 行の層（名前・フレーバー・所属名・語）は、大文字の高さの中心を指定の高さに置く（Barlow は大文字の中心が行の箱の中心より 0.05em 下）。
+ *
+ * @param {'name' | 'fx1' | 'fx2' | 'flavor' | 'aff' | 'word'} kind
+ * @param {{ text?: string, html?: string, color?: string, affColor?: string, size?: number, x?: number, y?: number }} content
+ *   text: 文字、html: 効果文の HTML、size: 語の大きさ、x・y: 語の中心、affColor: affColors のキー
+ * @param {number} f 縮める倍率（FACE_FIT_STEPS）
+ * @param {number} [lines] 効果文を切るときの行数（clipped のとき）
+ * @param {string} [lang]
+ * @returns {HTMLElement}
+ */
+function faceLayerEl(kind, content, f, lines, lang) {
+    const L = FACE_LAYOUT;
+    const el = document.createElement('div');
+    el.className = `mj-ft mj-ft-${kind}`;
+    if (lang !== undefined && lang !== '') {
+        el.lang = lang;
+    }
+    const set = (/** @type {Record<string, string>} */ style) => Object.assign(el.style, style);
+    const px = (/** @type {number} */ n) => `${Number(n.toFixed(2))}px`;
+    if (kind === 'name' || kind === 'flavor') {
+        const rect = kind === 'name' ? L.name : L.flavor;
+        const style = kind === 'name' ? L.styles.name : L.styles.flavor;
+        set({ left: px(rect.x), top: px(rect.mid_y - rect.h / 2), width: px(rect.w), height: px(rect.h), fontSize: px(style.size_px * f), color: style.color });
+    } else if (kind === 'fx1' || kind === 'fx2') {
+        const rect = kind === 'fx1' ? L.text1 : L.text2;
+        set({
+            left: px(rect.x), top: px(rect.mid_y - rect.h / 2), width: px(rect.w), height: px(rect.h), fontSize: px(L.styles.text.size_px * f),
+            color: L.styles.text.color, paddingTop: px(L.styles.text.padding_y_px), paddingBottom: px(L.styles.text.padding_y_px),
+        });
+    } else if (kind === 'aff') {
+        // 縁（halo）が箱の外にはみ出すので、箱を縁の太さぶん広げて、字は元の位置に置く。大文字の中心 = ベースライン − 0.35em
+        const pad = Math.ceil(L.aff.halo_px);
+        const size = L.aff.size_px * f;
+        const colors = L.affColors[/** @type {keyof typeof L.affColors} */ (content.affColor ?? 'EARTH')] ?? L.affColors.EARTH;
+        const mid = L.aff.baseline_y - 0.35 * size;
+        set({
+            left: px(L.aff.x - pad), top: px(mid - L.aff.h / 2 - pad), width: px(L.aff.w + pad * 2), height: px(L.aff.h + pad * 2),
+            fontSize: px(size), color: colors.color, letterSpacing: px(L.aff.letter_spacing_px * f), paddingLeft: px(pad), paddingRight: px(pad),
+        });
+        el.style.setProperty('--mj-halo', colors.halo);
+        el.style.setProperty('--mj-halo-w', px(L.aff.halo_px));
+    } else {
+        set({ left: px(content.x ?? 0), top: px(content.y ?? 0), fontSize: px(content.size ?? 0), color: L.styles.word.color });
+    }
+    if (kind === 'fx1' || kind === 'fx2') {
+        const p = document.createElement('p');
+        p.innerHTML = content.html ?? '';
+        if (lines !== undefined) {
+            p.classList.add('mj-ft-clamp');
+            p.style.setProperty('--mj-lines', String(lines));
+        }
+        el.appendChild(p);
+    } else {
+        const span = document.createElement('span');
+        span.textContent = content.text ?? '';
+        el.appendChild(span);
+    }
+    return el;
 }
 
 /** 通知で受ける値を整数にそろえる（PHP から文字列で来ることがある。009 §10） */
 const int = (/** @type {unknown} */ v) => Number(v);
 
 /**
- * カード番号と絵柄からスプライトキーを作る。
+ * face index → 指定解像度のシートと列・行（sprite-layout.mjs の faceCell と同じ規則。019 §3.3）。未知の face index は裏面にする。
  *
- * @param {number} cardNo 0 のときは裏面（rev）
- * @param {number} art
- * @returns {string}
- */
-function spriteKey(cardNo, art) {
-    if (cardNo <= 0) {
-        return 'rev';
-    }
-    const two = String(cardNo).padStart(2, '0');
-    return cardNo <= 3 ? `${two}_${art}` : two;
-}
-
-/**
- * スプライトキー → シート・列・行（sprite-layout.mjs の cardPosition と同じ規則。009 §4.2・§4.3 案 M1）。
- *
- * @param {string} key
+ * @param {number} faceIndex
  * @param {'base' | 'zoom'} tier
- * @returns {{ sheet: string, col: number, row: number }}
+ * @returns {{ file: string, cols: number, rows: number, col: number, row: number }}
  */
-function cardPosition(key, tier) {
-    const i = START_KEYS.indexOf(key);
-    if (i >= 0) {
-        return { sheet: 'start', col: i % 4, row: Math.floor(i / 4) };
-    }
-    const n = Number(key) - 4;
-    if (!/^\d{2}$/.test(key) || n < 0 || n >= 52) {
-        return { sheet: 'start', col: 3, row: 4 }; // 未知のキーは裏面にする
-    }
-    if (tier === 'base') {
-        return { sheet: 'drift', col: n % 13, row: Math.floor(n / 13) };
-    }
-    if (n < 30) {
-        return { sheet: 'drift_a', col: n % 6, row: Math.floor(n / 6) };
-    }
-    const m = n - 30;
-    return { sheet: 'drift_b', col: m % 6, row: Math.floor(m / 6) };
+function faceCell(faceIndex, tier) {
+    const sheets = SHEETS[tier].sheets;
+    const found = sheets.find((s) => faceIndex >= s.first && faceIndex < s.first + s.count)
+        ?? sheets.find((s) => FACE_BACK >= s.first && FACE_BACK < s.first + s.count) ?? sheets[0];
+    const n = (faceIndex >= found.first && faceIndex < found.first + found.count ? faceIndex : FACE_BACK) - found.first;
+    return { file: found.file, cols: found.cols, rows: found.rows, col: n % found.cols, row: Math.floor(n / found.cols) };
 }
 
 /**
@@ -1573,21 +1794,36 @@ function fmt(text, values) {
     return Object.entries(values).reduce((acc, [key, value]) => acc.replaceAll('${' + key + '}', String(value)), text);
 }
 
+/**
+ * 除外場のカード 1 枚（this.voidCards の要素）。必要な 4 つの値だけを数値にして持つ。
+ *
+ * @param {{ id: number | string, cardNo: number | string, art: number | string }} raw
+ * @param {number | string} by 除外した人のプレイヤー ID（0 = なし）
+ * @returns {{ id: number, cardNo: number, art: number, by: number }}
+ */
+function voidEntry(raw, by) {
+    return { id: int(raw.id), cardNo: int(raw.cardNo), art: int(raw.art), by: int(by) };
+}
+
 /** 終了時のデッキ一覧のカード ID を、盤面のカードと重ならないようにするずらし幅 */
 const FINAL_DECK_ID_OFFSET = 1000000;
 
 // 拡大表示の寸法（014 §2.2。px）
-const ZOOM_MAX_WIDTH = 360; // 画像の幅の上限（縦並び）
-const ZOOM_MIN_STACK_WIDTH = 220; // これ未満になるなら横並びにする
-const ZOOM_TEXT_WIDTH = 280; // 縦並びの英文の幅の基準
-const ZOOM_SIDE_IMAGE_WIDTH = 300; // 横並びの画像の幅の上限
-const ZOOM_SIDE_TEXT_WIDTH = 320; // 横並びの英文の幅の上限
-const ZOOM_SIDE_TEXT_MIN_WIDTH = 240; // 横並びの英文の幅の下限
+const ZOOM_MAX_WIDTH = 360; // 画像の幅の上限
+const ZOOM_MIN_IMAGE_WIDTH = 140; // 低い画面で下の欄が高いとき、画像を縮めてよい下限（それでも入らなければ下の欄をスクロールさせる）
 const ZOOM_MIN_WIDTH = 200; // カードの横に出すとき、空きに合わせて縮めてよい下限の幅
 const ZOOM_GAP = 8; // 画面の端・ホバーしたカードとの間隔
-const ZOOM_CARD_RATIO = 699 / 500; // 拡大画像の高さ / 幅
+const ZOOM_CARD_RATIO = 559 / 400; // 拡大画像の高さ / 幅
 /** 山札一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
 const DRAW_PILE_ID_OFFSET = 2000000;
+/** 除外場の積みの天辺・一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
+const VOID_TOP_ID_OFFSET = 3000000;
+const VOID_LIST_ID_OFFSET = 4000000;
+/**
+ * 探査列のスロット 0 が画面のどちらの端か（019 §9.2・U-16）。'far' = 探査山札から遠い端（山札が左なら右端。改訂版）、'near' = 探査山札に近い端（初版）。
+ * 切り替えは #mj-board の data-mj-row0 と CSS（.mj-row-slots の向き）で効く。
+ */
+const ROW_SLOT0_EDGE = 'far';
 
 export class Game {
     /**
@@ -1610,6 +1846,8 @@ export class Game {
         /** 準備フェイズが終わっている間は「準備終了」の印を出さない */
         this.prepOver = false;
         this.gameEnded = false;
+        /** setup() の間だけ true。初期配置のカードはアニメーションなしで置く（走ったままの animation に、続く通知の移動が重なるのを防ぐ） */
+        this.inSetup = false;
         /** @type {number | null} */
         this.charmHolder = null;
         /** @type {any[]} 探査場・全員の領域のすべての stock（ID から場所を探すのに使う） */
@@ -1622,6 +1860,14 @@ export class Game {
         this.rowQuota = {};
         /** @type {any} */
         this.unknownStock = null;
+        /** @type {Map<number, { power: number, fame: number }>} 準備場のカードの現在の探査力・名声（rigCards。効果の適用後。数字のチップに出す） */
+        this.rigValues = new Map();
+        /** @type {Map<number, number[]>} プレイヤー ID => rigValues に控えたカード ID */
+        this.rigIdsByPlayer = new Map();
+        /** @type {{ id: number, cardNo: number, art: number, by: number }[]} 除外場のカード（除外した順） */
+        this.voidCards = [];
+        /** @type {HTMLElement | null} */
+        this.voidModal = null;
         /** @type {any} */
         this.cardsManager = null;
         /** @type {Record<number, number>} */
@@ -1630,6 +1876,10 @@ export class Game {
         this.zoomReady = {};
         /** @type {Record<number, any>} カード番号 => ツールチップ用の内容（サーバーの CardInfoView） */
         this.cardInfo = {};
+        /** @type {Map<string, Record<string, { f: number, clipped: boolean, lines?: number }>>} 文字の層が枠に収まる縮め方の測定結果（019 §4.2・§4.5。設計寸法で測るので表示の幅に依らない） */
+        this.faceFit = new Map();
+        /** @type {HTMLElement | null} 収まりを測る画面外の入れ物 */
+        this.faceStageEl = null;
         this.lastPointerType = 'mouse';
         /** @type {HTMLElement | null} 拡大中のカード（選べるカードなら、拡大をタップして選べる） */
         this.zoomCard = null;
@@ -1662,10 +1912,11 @@ export class Game {
         this.bga.states.register('ExploreChoose', new ExploreChoose(this, bga));
         this.bga.states.register('ReturnPodDecision', new ReturnPodDecision(this, bga));
         this.bga.states.register('CopySourceChoice', new RowCardChoice(this, bga, {
-            title: _('${you} must choose a card to copy'),
-            others: _('${actplayer} must choose a card to copy'),
+            title: _('${you} may choose a card to copy'),
+            others: _('${actplayer} may choose a card to copy'),
             button: _('Copy the selected card'),
             action: 'actChooseCopySource',
+            skip: { label: _('Do not copy'), action: 'actSkipCopy' },
         }));
         this.bga.states.register('WormholeChoice', new WormholeChoice(this, bga));
         this.bga.states.register('LaserSightChoice', new RowCardChoice(this, bga, {
@@ -1677,18 +1928,18 @@ export class Game {
         this.bga.states.register('SimultaneousEffects', new SimultaneousEffects(this, bga));
         this.bga.states.register('ExploreOnExploreChoice', new ExploreOnExploreChoice(this, bga));
         this.bga.states.register('AcquireExcludeChoice', new PrepExcludeChoice(this, bga, {
-            title: _('${you} must exclude a card from your prep area'),
-            others: _('${actplayer} must exclude a card from their prep area'),
-            button: _('Exclude the selected card'),
+            title: _('${you} must banish a card from your rig'),
+            others: _('${actplayer} must banish a card from their rig'),
+            button: _('Banish the selected card'),
             skip: null,
         }));
         this.bga.states.register('FreeAcquireChoice', new FreeAcquireChoice(this, bga));
         this.bga.states.register('DeckExcludeChoice', new DeckExcludeChoice(this, bga));
         this.bga.states.register('AmuletExcludeChoice', new PrepExcludeChoice(this, bga, {
-            title: _('${you} may exclude a card from your prep area'),
-            others: _('${actplayer} may exclude a card from their prep area'),
-            button: _('Exclude the selected card'),
-            skip: _('Do not exclude'),
+            title: _('${you} may banish a card from your rig'),
+            others: _('${actplayer} may banish a card from their rig'),
+            button: _('Banish the selected card'),
+            skip: _('Do not banish'),
         }));
     }
 
@@ -1699,13 +1950,22 @@ export class Game {
      * @param {any} gamedatas
      */
     setup(gamedatas) {
+        this.inSetup = true;
         this.gamedatas = gamedatas;
         this.cardInfo = gamedatas.cardInfo ?? {};
         // 拡大用のシートは使うまで読み込まない（009 §3.3）
-        this.bga.images.dontPreloadImages(Object.values(SHEETS.zoom.sheets).map((s) => s.file));
+        this.bga.images.dontPreloadImages(SHEETS.zoom.sheets.map((s) => s.file));
+        // カード面の書体（src/fonts/）を先に読み込む。読み込みが終わったら、収まりの測定結果を捨てて測り直す（019 §4.4）
+        const fonts = document.fonts;
+        if (fonts !== undefined) {
+            Promise.all(FACE_FONT_CHECKS.map((font) => fonts.load(font)))
+                .catch(() => {})
+                .then(() => fonts.ready)
+                .then(() => this.faceFit.clear(), () => {});
+        }
 
         const animationManager = new BgaAnimations.Manager({
-            animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
+            animationsActive: () => !this.inSetup && this.bga.gameui.bgaAnimationsActive(),
         });
         this.cardsManager = new BgaCards.Manager({
             animationManager,
@@ -1720,8 +1980,8 @@ export class Game {
             cardHeight: 168,
             cardBorderRadius: '4.2%',
             setupDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupCardDiv(card, div),
-            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, spriteKey(card.cardNo, card.art)),
-            setupBackDiv: (/** @type {MjCard} */ _card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, 'rev'),
+            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, this.faceIndexOf(card)),
+            setupBackDiv: (/** @type {MjCard} */ _card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, FACE_BACK),
         });
 
         const playerOrder = /** @type {number[]} */ (gamedatas.playerOrder.map(int));
@@ -1747,12 +2007,12 @@ export class Game {
                     <div id="mj-choice-cards" class="mj-choice-cards"></div>
                 </div>
                 <div id="mj-table" class="mj-table">
-                    <div id="mj-explore" class="mj-explore mj-mat mj-scope" role="group" aria-label="${_('Exploration field')}"></div>
+                    <div id="mj-explore" class="mj-explore mj-mat mj-scope" role="group" aria-label="${_('Explore space')}"></div>
                     <div id="mj-players" class="mj-players"></div>
                 </div>
                 <div id="mj-final" class="mj-final"></div>
             </div>
-            <div id="mj-zoom" class="mj-zoom" hidden aria-hidden="true">
+            <div id="mj-zoom" class="mj-zoom" hidden aria-hidden="true" role="dialog">
                 <div id="mj-zoom-img" class="mj-zoom-img"></div>
                 <div id="mj-zoom-text" class="mj-zoom-text"></div>
             </div>
@@ -1760,6 +2020,10 @@ export class Game {
         // 拡大表示は body 直下へ移す。ゲーム領域の祖先に transform や zoom があると、position: fixed の基準がずれて端が切れる
         document.body.appendChild(/** @type {HTMLElement} */ (document.getElementById('mj-zoom')));
 
+        document.getElementById('mj-board')?.setAttribute('data-mj-row0', ROW_SLOT0_EDGE);
+        for (const [pid, data] of Object.entries(gamedatas.players ?? {})) {
+            this.storeRigCards(int(pid), /** @type {any} */ (data)?.rigCards);
+        }
         this.setupExplore(gamedatas, playerOrder.length);
         this.setupLayout();
         for (const playerId of ordered) {
@@ -1775,6 +2039,9 @@ export class Game {
         }
         this.chosen = new Set((gamedatas.gamestate?.args?.chosen ?? []).map(int));
         this.refreshAllStats();
+        for (const playerId of ordered) {
+            this.refreshChips(playerId);
+        }
         if (Array.isArray(gamedatas.myDrawPile) && !isSpectator) {
             this.myDrawPile = gamedatas.myDrawPile;
             this.setupDrawPileViewer(me);
@@ -1782,6 +2049,7 @@ export class Game {
         this.setupZoom();
         this.setupNotifications();
         this.showLastTurnBannerOnLoad();
+        this.inSetup = false;
     }
 
     /**
@@ -1868,8 +2136,8 @@ export class Game {
         }
         this.lastTurnBannerShown = true;
         const message = reason === 'unknown'
-            ? _('This is the last round: the Unknown Region has been reached')
-            : _('This is the last round: the 8-cost exploration pile is empty');
+            ? _('This is the last round: Unknown has been gained')
+            : _('This is the last round: the Cost 8 supply pile is empty');
         this.bga.gameArea.addLastTurnBanner(message);
     }
 
@@ -1924,11 +2192,17 @@ export class Game {
                 <div id="mj-row-${cost}" class="mj-row-slots"></div>
             </div>`).join('');
         root.innerHTML = `
-            <div class="mj-unknown-wrap">
-                <div id="mj-unknown" class="mj-unknown"></div>
+            <div class="mj-top-row">
+                <div class="mj-unknown-wrap">
+                    <div id="mj-unknown" class="mj-unknown"></div>
+                </div>
+                <div id="mj-void-wrap" class="mj-void-wrap" hidden>
+                    <div id="mj-void-top" class="mj-void-top"></div>
+                    <button type="button" id="mj-void-open" class="mj-void-open"><span class="mj-void-title">${_('The void')}</span> <span id="mj-void-count" class="mj-count mj-void-count"></span></button>
+                </div>
             </div>
             ${rowsHtml}`;
-        this.describe(document.getElementById('mj-unknown'), `${_('Unknown Region')}: ${_('Exploration cost')} 10`, false);
+        this.describe(document.getElementById('mj-unknown'), fmt(_('Unknown: Cost ${cost}'), { cost: 10 }), false);
 
         const stockStyles = {
             selectableCardStyle: { class: 'mj-selectable' },
@@ -1961,6 +2235,97 @@ export class Game {
             }
         }
         this.updatePileMarks();
+        this.voidCards = (gamedatas.void ?? []).map((/** @type {{ id: number, cardNo: number, art: number, by?: number }} */ c) => voidEntry(c, c.by ?? 0));
+        this.setupVoid();
+    }
+
+    // ---- 除外場（019 §9.3） --------------------------------------------------
+
+    /** 除外場の一覧（山札の一覧と同じ部品）を作り、開閉の操作をつなぐ。1 枚以上あるときだけ画面に出る */
+    setupVoid() {
+        document.body.insertAdjacentHTML('beforeend', `
+            <div id="mj-void-modal" class="mj-pile-modal" hidden>
+                <div class="mj-pile-dialog mj-scope" role="dialog" aria-modal="true" aria-label="${_('The void')}">
+                    <div class="mj-pile-dialog-head">
+                        <span class="mj-label">${_('The void')} <span id="mj-void-modal-count"></span></span>
+                        <button type="button" id="mj-void-close" class="mj-pile-close" aria-label="${_('Close')}">×</button>
+                    </div>
+                    <p class="mj-pile-note">${_('Cards banished, in the order they were banished.')}</p>
+                    <div id="mj-void-modal-cards" class="mj-void-list"></div>
+                </div>
+            </div>`);
+        const modal = /** @type {HTMLElement} */ (document.getElementById('mj-void-modal'));
+        this.voidModal = modal;
+        document.getElementById('mj-void-open')?.addEventListener('click', () => this.toggleVoid(true));
+        document.getElementById('mj-void-close')?.addEventListener('click', () => this.toggleVoid(false));
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                this.toggleVoid(false);
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.hidden) {
+                this.toggleVoid(false);
+            }
+        });
+        this.renderVoid();
+    }
+
+    /** @param {boolean} open */
+    toggleVoid(open) {
+        if (this.voidModal === null) {
+            return;
+        }
+        this.voidModal.hidden = !open;
+        if (open) {
+            this.hideZoom();
+            this.renderVoid();
+        }
+    }
+
+    /** 除外場の積み（いちばん上のカード・枚数）と、開いていれば一覧を、this.voidCards に合わせて描き直す */
+    renderVoid() {
+        const wrap = document.getElementById('mj-void-wrap');
+        const top = document.getElementById('mj-void-top');
+        if (wrap === null || top === null) {
+            return;
+        }
+        const cards = this.voidCards;
+        wrap.hidden = cards.length === 0; // 0 枚の枠は出さない（013 §5.2）
+        top.replaceChildren();
+        const last = cards[cards.length - 1];
+        if (last !== undefined) {
+            new BgaCards.LineStock(this.cardsManager, top, { gap: '0' }).addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id });
+        }
+        const count = document.getElementById('mj-void-count');
+        if (count !== null) {
+            count.textContent = String(cards.length);
+        }
+        const button = document.getElementById('mj-void-open');
+        button?.setAttribute('aria-label', `${_('The void')} (${cards.length})`);
+        const modalCount = document.getElementById('mj-void-modal-count');
+        if (modalCount !== null) {
+            modalCount.textContent = `(${cards.length})`;
+        }
+        if (this.voidModal === null || this.voidModal.hidden) {
+            return;
+        }
+        const list = /** @type {HTMLElement} */ (document.getElementById('mj-void-modal-cards'));
+        list.replaceChildren();
+        for (const card of cards) {
+            const item = document.createElement('div');
+            item.className = 'mj-void-item';
+            const holder = document.createElement('div');
+            item.appendChild(holder);
+            list.appendChild(item);
+            new BgaCards.LineStock(this.cardsManager, holder, { gap: '0' }).addCard({ ...card, id: VOID_LIST_ID_OFFSET + card.id });
+            if (card.by > 0) {
+                const by = document.createElement('span');
+                by.className = 'mj-void-by';
+                by.textContent = fmt(_('Banished by ${name}'), { name: this.plainName(card.by) });
+                item.appendChild(by);
+            }
+        }
     }
 
     /**
@@ -1989,7 +2354,7 @@ export class Game {
         for (const cost of COSTS) {
             const deck = document.getElementById(`mj-explore-deck-${cost}`);
             deck?.classList.toggle('mj-empty', this.pileCounts[cost] === 0);
-            this.describe(deck, fmt(_('Exploration pile: cost ${cost}, ${count} cards left'), { cost, count: this.pileCounts[cost] ?? 0 }));
+            this.describe(deck, fmt(_('Supply pile: Cost ${cost}, ${count} cards left'), { cost, count: this.pileCounts[cost] ?? 0 }));
         }
     }
 
@@ -2074,8 +2439,8 @@ export class Game {
         }
 
         this.describe(el('mj-facedown'), _('Face-down cards drawn when stopping: not counted, not revealed'));
-        this.describe(el('mj-charm'), _('Charm'), false);
-        this.describe(el('mj-acquired'), _('Cards acquired this round'), false);
+        this.describe(el('mj-charm'), _('Amulet'), false);
+        this.describe(el('mj-acquired'), _('Cards gained this round'), false);
         this.describePiles(playerId);
         this.syncVisibility(playerId);
     }
@@ -2136,16 +2501,16 @@ export class Game {
         // 卓の下の全幅の段に、プレイヤーごとにまとめる（013 §5.6）
         const name = this.bga.players.getFormattedPlayerName(playerId);
         root.insertAdjacentHTML('beforeend', `
-            <section class="mj-final-player mj-mat mj-scope" role="group" aria-label="${escapeHtml(`${_('Final deck')}: ${this.plainName(playerId)}`)}">
+            <section class="mj-final-player mj-mat mj-scope" role="group" aria-label="${escapeHtml(fmt(_('Final cards: ${name}'), { name: this.plainName(playerId) }))}">
                 <div class="mj-final-head">
                     <h3 class="mj-player-name${isDimColor(name) ? ' mj-name-dim' : ''}">${name}</h3>
-                    <span class="mj-label">${_('Final deck')} <span class="mj-final-deck-count">(${cards.length})</span></span>
+                    <span class="mj-label">${_('Final cards')} <span class="mj-final-deck-count">(${cards.length})</span></span>
                 </div>
                 ${this.tieSummaryHtml(playerId, summary)}
                 <div id="mj-final-deck-${playerId}" class="mj-final-deck"></div>
             </section>`);
         if (summary !== undefined) {
-            this.bga.gameui.addTooltip(`mj-tie-summary-${playerId}`, _('Tie-breakers, in order: Unknown Region, then fewer Laniakea, Virgo, Milky Way, Solar System cards'), '');
+            this.bga.gameui.addTooltip(`mj-tie-summary-${playerId}`, _('Tie-breakers, in order: Unknown gained, then fewer Laniakea, Virgo Cluster, Milky Way, Solar System cards owned'), '');
         }
         const stock = new BgaCards.LineStock(this.cardsManager, document.getElementById(`mj-final-deck-${playerId}`), { gap: '4px', wrap: 'wrap' });
         stock.addCards(cards.map((c) => this.toCard({ ...c, id: FINAL_DECK_ID_OFFSET + int(c.id) })));
@@ -2190,12 +2555,12 @@ export class Game {
         wrap.insertAdjacentHTML('beforeend', `<button type="button" id="mj-deck-view" class="mj-deck-view"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button>`);
         document.body.insertAdjacentHTML('beforeend', `
             <div id="mj-pile-modal" class="mj-pile-modal" hidden>
-                <div class="mj-pile-dialog mj-scope" role="dialog" aria-modal="true" aria-label="${_('My draw pile')}">
+                <div class="mj-pile-dialog mj-scope" role="dialog" aria-modal="true" aria-label="${_('My deck')}">
                     <div class="mj-pile-dialog-head">
-                        <span class="mj-label">${_('My draw pile')} <span id="mj-pile-modal-count"></span></span>
+                        <span class="mj-label">${_('My deck')} <span id="mj-pile-modal-count"></span></span>
                         <button type="button" id="mj-pile-close" class="mj-pile-close" aria-label="${_('Close')}">×</button>
                     </div>
-                    <p class="mj-pile-note">${_('Sorted by card number. The order of the pile is not shown.')}</p>
+                    <p class="mj-pile-note">${_('Sorted by card number. The order of the deck is not shown.')}</p>
                     <div id="mj-pile-modal-cards" class="mj-pile-modal-cards"></div>
                 </div>
             </div>`);
@@ -2285,14 +2650,14 @@ export class Game {
         const icon = (/** @type {string} */ name, /** @type {string} */ label) =>
             `<span class="mj-icon mj-icon-${name}" role="img" aria-label="${label}"></span>`;
         // 小さなカード形のアイコン（準備枚数）
-        const cardIcon = `<svg class="mj-card-icon" viewBox="0 0 12 17" width="12" height="17" role="img" aria-label="${_('Prepared cards')}"><rect x="1" y="1" width="10" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+        const cardIcon = `<svg class="mj-card-icon" viewBox="0 0 12 17" width="12" height="17" role="img" aria-label="${_('Rig size')}"><rect x="1" y="1" width="10" height="15" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12.5h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
         return `<span class="mj-stats">`
-            + stat('output', _('Current exploration output'), `${icon('power', _('Exploration output'))}<b data-mj-val></b>`)
-            + stat('prepCount', _('Prepared cards'), `${cardIcon}<b data-mj-val></b>`)
+            + stat('output', _('Current Output'), `${icon('power', _('Output'))}<b data-mj-val></b>`)
+            + stat('prepCount', _('Rig size'), `${cardIcon}<b data-mj-val></b>`)
             + stat('chosen', _('Has chosen'), `<span aria-hidden="true">✓</span> ${_('Chosen')}`, true)
-            + stat('prepDone', _('Preparation finished'), `<span aria-hidden="true" data-mj-mark>■</span> <span data-mj-text></span>`, true)
-            + stat('turn', _('Exploration turn order'), `<b data-mj-val></b>`, true)
-            + stat('fame', _('Total fame'), `${icon('fame', _('Fame'))}<b data-mj-val></b>`, true)
+            + stat('prepDone', _('Stopped or bust'), `<span aria-hidden="true" data-mj-mark>■</span> <span data-mj-text></span>`, true)
+            + stat('turn', _('Turn order'), `<b data-mj-val></b>`, true)
+            + stat('fame', _('Total Fame'), `${icon('fame', _('Fame'))}<b data-mj-val></b>`, true)
             + `</span>`;
     }
 
@@ -2322,7 +2687,7 @@ export class Game {
             output: [true, (s.output ?? s.outputNow) + (s.output !== null && s.isHalved ? ' (÷2)' : '')],
             fame: [showFame, String(s.fame ?? '')],
             chosen: [this.chosen.has(playerId), ''],
-            prepDone: [!this.prepOver && (s.prepFinished || s.isHalved), s.prepFinished ? _('Stopped') : _('Drew alone')],
+            prepDone: [!this.prepOver && (s.prepFinished || s.isHalved), s.prepFinished ? _('Stopped') : _('Bust')],
             turn: [turnIndex >= 0, `#${turnIndex + 1}`],
         };
         for (const node of document.querySelectorAll(`[data-mj-pid="${playerId}"][data-mj-stat]`)) {
@@ -2398,7 +2763,7 @@ export class Game {
         div.classList.toggle('mj-locked', locked);
         div.querySelector('.mj-lock')?.remove();
         if (locked) {
-            const text = _('Locked by Laser Sight: other players cannot acquire this card');
+            const text = _('Locked by ${card}: other players cannot gain this card').replace('${card}', this.cardNameOf(CARD_TYPE_ID.laserSight));
             div.insertAdjacentHTML('beforeend', `<span class="mj-lock" role="img" aria-label="${text}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z"/></svg></span>`);
         }
     }
@@ -2412,15 +2777,17 @@ export class Game {
     setupCardDiv(card, div) {
         div.classList.add('mj-card');
         if (card.cardNo > 0) {
-            div.dataset.mjKey = spriteKey(card.cardNo, card.art);
+            div.dataset.mjKey = String(card.cardNo);
+            div.dataset.mjFace = String(this.faceIndexOf(card));
             // 英語名を代替テキストにする（009 §6、§11）
             const info = this.cardInfo[card.cardNo];
-            div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : info.name)
-                + (card.sideways === true ? `, ${_('Sideways: power and effects are ignored')}` : ''));
+            div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : this.cardAriaLabel(info))
+                + (card.sideways === true ? `, ${_('Bust: its Power and effects are ignored')}` : ''));
             div.setAttribute('role', 'img');
         }
         // 準備場の重なり順: 後からめくったカードほど前（上）
         div.style.zIndex = card.stack === undefined ? '' : String(card.stack);
+        this.renderChips(div, card, 0);
         div.classList.toggle('mj-sideways', card.sideways === true);
         div.classList.toggle('mj-attached', card.attachedTo !== undefined && card.attachedTo !== null);
         div.classList.toggle('mj-has-attached', card.hasAttached === true);
@@ -2430,20 +2797,34 @@ export class Game {
     }
 
     /**
+     * カードの face index（スプライトのセルの番号）。cardInfo の face（絵柄 1 のセル）に、絵柄違い（国旗・乗組員・初期探査船）は
+     * 絵柄の番号を足す（019 §3.2）。cardInfo に無いカードは裏面にする。
+     *
+     * @param {MjCard} card
+     * @returns {number}
+     */
+    faceIndexOf(card) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        if (info === undefined || typeof info.face !== 'number') {
+            return FACE_BACK;
+        }
+        return info.face + Math.max(0, card.art - 1);
+    }
+
+    /**
      * スプライトの表示位置を CSS 変数で渡す（009 §4.3）。位置の計算は CSS（px 単位）。
      *
      * @param {HTMLElement} div
-     * @param {string} key
+     * @param {number} faceIndex
      */
-    setupSprite(div, key) {
-        const pos = cardPosition(key, 'base');
-        const sheet = /** @type {{ file: string, cols: number, rows: number }} */ (/** @type {any} */ (SHEETS.base.sheets)[pos.sheet]);
+    setupSprite(div, faceIndex) {
+        const cell = faceCell(faceIndex, 'base');
         div.classList.add('mj-face');
-        div.style.backgroundImage = `url(${this.bga.images.getImgUrl(sheet.file)})`;
-        div.style.setProperty('--mj-cols', String(sheet.cols));
-        div.style.setProperty('--mj-rows', String(sheet.rows));
-        div.style.setProperty('--mj-col', String(pos.col));
-        div.style.setProperty('--mj-row', String(pos.row));
+        div.style.backgroundImage = `url(${this.bga.images.getImgUrl(cell.file)})`;
+        div.style.setProperty('--mj-cols', String(cell.cols));
+        div.style.setProperty('--mj-rows', String(cell.rows));
+        div.style.setProperty('--mj-col', String(cell.col));
+        div.style.setProperty('--mj-row', String(cell.row));
     }
 
     /**
@@ -2463,52 +2844,338 @@ export class Game {
         await found.stock.addCard(next, { index });
     }
 
+    // ---- 数字のチップ（019 §6.2・§9.1） ----------------------------------------
+
+    /**
+     * 準備場のカードの現在の値（rigCards。効果の適用後）を控える。
+     *
+     * @param {number} playerId
+     * @param {{ id: number, power: number, fame: number }[] | undefined} rigCards そのプレイヤーの準備場の全カード。前に控えたカードで、もう載っていないもの（獲得・山札へ戻った）は捨てる
+     */
+    storeRigCards(playerId, rigCards) {
+        if (!Array.isArray(rigCards)) {
+            return;
+        }
+        for (const id of this.rigIdsByPlayer.get(playerId) ?? []) {
+            this.rigValues.delete(id);
+        }
+        this.rigIdsByPlayer.set(playerId, rigCards.map((entry) => int(entry.id)));
+        for (const entry of rigCards) {
+            this.rigValues.set(int(entry.id), { power: int(entry.power), fame: int(entry.fame) });
+        }
+    }
+
+    /**
+     * 盤面の表向きのカードに、探査力・名声のチップ（HTML）を付ける／更新する。画像の数字は盤面の幅（55〜120 px）では 2〜4 px で読めないため。
+     * 値は、準備場のカードなら rigCards（効果の適用後）、それ以外は cardInfo の印字の値。準備場の値が印字と違うときは data-changed を付ける。
+     * 付加カード・横向き・裏向きには付けない（付加カードの名声は本体の値に含まれる。横向きは回転した絵の数字の位置と合わない）。
+     *
+     * @param {HTMLElement} div
+     * @param {MjCard} card
+     * @param {number} attachedFame 本体に付いている付加カードの印字の名声（本体の名声の比較用）
+     */
+    renderChips(div, card, attachedFame) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        const wanted = info !== undefined && typeof info.power === 'number' && card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
+        if (!wanted) {
+            div.querySelectorAll(':scope > .mj-chip').forEach((chip) => chip.remove());
+            return;
+        }
+        const rig = this.rigValues.get(int(card.id));
+        const values = { power: rig?.power ?? info.power, fame: rig?.fame ?? info.fame };
+        const printed = { power: info.power, fame: info.fame + attachedFame };
+        for (const kind of /** @type {const} */ (['power', 'fame'])) {
+            let chip = div.querySelector(`:scope > .mj-chip-${kind}`);
+            if (chip === null) {
+                chip = document.createElement('span');
+                chip.className = `mj-chip mj-chip-${kind}`;
+                chip.setAttribute('aria-hidden', 'true');
+                div.appendChild(chip);
+            }
+            chip.textContent = String(values[kind]);
+            if (rig !== undefined && values[kind] !== printed[kind]) {
+                /** @type {HTMLElement} */ (chip).dataset.mjChanged = '1';
+            } else {
+                delete (/** @type {HTMLElement} */ (chip)).dataset.mjChanged;
+            }
+        }
+    }
+
+    /**
+     * 準備場のカードのチップを、rigCards の最新の値に合わせる（本体の名声との比較に、付加カードの印字の名声を足す）。
+     *
+     * @param {number} playerId
+     */
+    refreshChips(playerId) {
+        const stock = this.areas[playerId]?.prep;
+        if (stock === undefined) {
+            return;
+        }
+        /** @type {MjCard[]} */
+        const cards = stock.getCards();
+        for (const card of cards) {
+            const div = stock.getCardElement(card);
+            if (div === undefined || div === null) {
+                continue;
+            }
+            const attachedFame = cards
+                .filter((c) => c.attachedTo !== undefined && c.attachedTo !== null && int(c.attachedTo) === int(card.id))
+                .reduce((sum, c) => sum + int(this.cardInfo[c.cardNo]?.fame ?? 0), 0);
+            this.renderChips(div, card, attachedFame);
+        }
+    }
+
     // ---- 拡大表示（009 §9.5） ---------------------------------------------
 
     /**
-     * 英語の効果テキストなどのツールチップの中身（009 §6）。拡大画像の横（下）に出す。
-     * 英語名・日本語名・コスト・探査力・名声・シンボル・効果タイミング・英語の効果テキスト。
+     * カードの名前（訳済み）。UI の文の `${card}` に入れる。cardInfo に無ければ空文字。
      *
-     * @param {number} cardNo
+     * @param {number} typeId
+     * @returns {string}
+     */
+    cardNameOf(typeId) {
+        return String(this.cardInfo[typeId]?.name ?? '');
+    }
+
+    /**
+     * 盤面のカードの読み上げ用の名前: 「カード名。効果の文（アイコンは用語にした文字）」。長いときは先頭 200 文字まで（019 §4.8）。
+     *
+     * @param {any} info cardInfo の 1 件
+     * @returns {string}
+     */
+    cardAriaLabel(info) {
+        const effects = info.effects.map((/** @type {{ text: string }} */ effect) => plainEffectText(effect.text)).join(' ');
+        const label = effects === '' ? info.name : `${info.name}. ${effects}`;
+        return label.length > 200 ? `${label.slice(0, 200)}…` : label;
+    }
+
+    // ---- カード面の文字の層（019 §4・§6.1） ------------------------------------
+
+    /**
+     * 文字の層に使う、カードの文字（翻訳済み）。フレーバーは初期カードだけ絵柄ごと。所属名は、シンボルが 1 つのカードだけ（151 は 5 つで無し）。
+     *
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art 絵柄番号（1 から。無いカードは 0）
+     * @returns {{ name: string, effects: string[], flavor: string, aff: { text: string, color: string } | null, words: { text: string, x: number, y: number, size: number }[] }}
+     */
+    faceTexts(info, art) {
+        const flavor = Array.isArray(info.flavor) ? info.flavor[Math.max(0, art - 1)] : info.flavor;
+        const aff = info.symbols.length === 1 ? faceAffLabels()[info.symbols[0]] : undefined;
+        const wordLabels = faceWordLabels();
+        return {
+            name: String(info.name),
+            effects: info.effects.map((/** @type {{ text: string }} */ effect) => effect.text),
+            flavor: typeof flavor === 'string' ? flavor : '',
+            aff: aff === undefined ? null : { text: aff.label, color: aff.color },
+            // Barlow には ≧ ≦ の字が無いので、見た目の近い ≥ ≤ で出す
+            words: (info.words ?? []).map((/** @type {{ text: string, x: number, y: number, size: number }} */ w) => ({
+                text: (wordLabels[w.text] ?? w.text).replace('≧', '≥').replace('≦', '≤'), x: w.x, y: w.y, size: w.size,
+            })),
+        };
+    }
+
+    /** 書体の読み込み状態（収まりのキャッシュのキーの一部。読み込みの前後で字幅が変わる） */
+    faceFontState() {
+        try {
+            return FACE_FONT_CHECKS.map((font) => (document.fonts.check(font) ? '1' : '0')).join('');
+        } catch {
+            return 'x';
+        }
+    }
+
+    /** 収まりを測る画面外の入れ物（`s = 1` の設計寸法。019 §4.5） */
+    faceStage() {
+        if (this.faceStageEl === null || !this.faceStageEl.isConnected) {
+            const stage = document.createElement('div');
+            stage.className = 'mj-ftl mj-ftl-stage';
+            stage.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(stage);
+            this.faceStageEl = stage;
+        }
+        return this.faceStageEl;
+    }
+
+    /**
+     * 文字の層が枠に収まる縮め方 `{ f, clipped }` を、層ごとに測る（019 §4.5）。結果は「カード・絵柄・言語・書体の状態」ごとに 1 回だけ測ってキャッシュする。
+     * 縮める段階を大きい方から試し、枠に収まる最初の段階で止める。最小でも収まらないときは、その段階で `clipped`（効果文は切る行数 `lines` も返す）。
+     *
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art
+     * @returns {Record<string, { f: number, clipped: boolean, lines?: number }>} name・fx1・fx2・flavor・aff のうち、あるものだけ
+     */
+    fitFaceText(info, art) {
+        const lang = document.documentElement.lang;
+        const key = `${info.cardNo}|${art}|${lang}|${this.faceFontState()}`;
+        const cached = this.faceFit.get(key);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const texts = this.faceTexts(info, art);
+        const stage = this.faceStage();
+        const L = FACE_LAYOUT;
+        const pad = L.styles.text.padding_y_px;
+        /** @type {Record<string, { f: number, clipped: boolean, lines?: number }>} */
+        const result = {};
+        /**
+         * @param {'name' | 'fx1' | 'fx2' | 'flavor' | 'aff'} kind
+         * @param {{ text?: string, html?: string, affColor?: string }} content
+         * @param {number[]} steps
+         */
+        const measure = (kind, content, steps) => {
+            const isFx = kind === 'fx1' || kind === 'fx2';
+            const rect = kind === 'fx2' ? L.text2 : L.text1;
+            for (const f of steps) {
+                const el = faceLayerEl(kind, content, f, undefined, lang);
+                stage.appendChild(el);
+                const inner = /** @type {HTMLElement} */ (el.firstElementChild);
+                const fits = isFx ? inner.offsetHeight <= rect.h - pad * 2 + 0.5 : inner.scrollWidth <= inner.clientWidth + 0.5;
+                el.remove();
+                if (fits) {
+                    result[kind] = { f, clipped: false };
+                    return;
+                }
+            }
+            const f = steps[steps.length - 1];
+            result[kind] = { f, clipped: true };
+            if (isFx) {
+                const lineHeight = L.styles.text.size_px * f * L.styles.text.line_height_em;
+                result[kind].lines = Math.max(1, Math.floor((rect.h - pad * 2) / lineHeight));
+            }
+        };
+        measure('name', { text: texts.name }, FACE_FIT_STEPS.name);
+        texts.effects.slice(0, 2).forEach((text, i) => measure(i === 0 ? 'fx1' : 'fx2', { html: effectTextHtml(text) }, FACE_FIT_STEPS.fx));
+        if (texts.flavor !== '') {
+            measure('flavor', { text: texts.flavor }, FACE_FIT_STEPS.flavor);
+        }
+        if (texts.aff !== null) {
+            measure('aff', { text: texts.aff.text, affColor: texts.aff.color }, FACE_FIT_STEPS.aff);
+        }
+        this.faceFit.set(key, result);
+        return result;
+    }
+
+    /**
+     * カードの面に、翻訳できる文字の層を重ねる（019 §4.7・§6.1）。面の幅から決まる規則で、画面上の字の大きさが下限（FACE_TEXT_MIN）以上の層だけ作る。
+     * 作らない層・切れた層は戻り値の omitted・clipped に入り、全文は拡大表示の下の欄に出す（§7.2）。層が 1 つも無いときは要素を作らない。
+     * 結果は面の属性 `data-mj-fit`・`data-mj-layers`・`data-mj-omitted`・`data-mj-clipped` にも残す（preview:check が読む）。
+     *
+     * @param {HTMLElement} faceEl 面（拡大表示では #mj-zoom-img。position: relative・overflow: hidden）
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art 絵柄番号
+     * @param {number} width 面の幅（px）。`--mj-s` = 幅 ÷ 756
+     * @param {boolean} [board] 盤面のカードか。BOARD_TEXT が偽なら何も作らない
+     * @returns {{ layers: string[], omitted: string[], clipped: string[] }}
+     */
+    renderFaceText(faceEl, info, art, width, board = false) {
+        faceEl.querySelector(':scope > .mj-ftl')?.remove();
+        for (const name of ['mjFit', 'mjLayers', 'mjOmitted', 'mjClipped']) {
+            delete faceEl.dataset[name];
+        }
+        /** @type {{ layers: string[], omitted: string[], clipped: string[] }} */
+        const result = { layers: [], omitted: [], clipped: [] };
+        if (board && !BOARD_TEXT) {
+            return result;
+        }
+        const s = width / FACE_DESIGN.w;
+        const fit = this.fitFaceText(info, art);
+        const texts = this.faceTexts(info, art);
+        const L = FACE_LAYOUT;
+        const lang = document.documentElement.lang;
+        /** @type {{ kind: 'name' | 'fx1' | 'fx2' | 'flavor' | 'aff' | 'word', key: string, size: number, min: number, content: { text?: string, html?: string, affColor?: string, size?: number, x?: number, y?: number } }[]} */
+        const specs = [{ kind: 'name', key: 'name', size: L.styles.name.size_px, min: FACE_TEXT_MIN.name, content: { text: texts.name } }];
+        texts.effects.forEach((text, i) => {
+            if (i < 2) {
+                specs.push({ kind: i === 0 ? 'fx1' : 'fx2', key: i === 0 ? 'fx1' : 'fx2', size: L.styles.text.size_px, min: FACE_TEXT_MIN.fx, content: { html: effectTextHtml(text) } });
+            } else {
+                result.omitted.push(`fx${i + 1}`); // 効果の段は 2 つまで（STANDARD に 3 つ以上のカードは無い）。全文は下の欄に出す
+            }
+        });
+        if (texts.flavor !== '') {
+            specs.push({ kind: 'flavor', key: 'flavor', size: L.styles.flavor.size_px, min: FACE_TEXT_MIN.flavor, content: { text: texts.flavor } });
+        }
+        if (texts.aff !== null) {
+            specs.push({ kind: 'aff', key: 'aff', size: L.aff.size_px, min: FACE_TEXT_MIN.aff, content: { text: texts.aff.text, affColor: texts.aff.color } });
+        }
+        texts.words.forEach((word, i) => {
+            specs.push({ kind: 'word', key: `word${i + 1}`, size: word.size, min: FACE_TEXT_MIN.word, content: { text: word.text, x: word.x, y: word.y, size: word.size } });
+        });
+
+        const layer = document.createElement('div');
+        layer.className = 'mj-ftl';
+        if (lang !== '') {
+            layer.lang = lang;
+        }
+        const fits = [];
+        for (const spec of specs) {
+            const measured = fit[spec.key];
+            const f = measured?.f ?? 1;
+            if (spec.size * f * s < spec.min - 1e-6) {
+                result.omitted.push(spec.key);
+                continue;
+            }
+            layer.appendChild(faceLayerEl(spec.kind, spec.content, f, measured?.clipped === true ? measured.lines : undefined, lang));
+            result.layers.push(spec.key);
+            fits.push(`${spec.key}=${f}`);
+            if (measured?.clipped === true) {
+                result.clipped.push(spec.key);
+            }
+        }
+        if (result.layers.length > 0) {
+            faceEl.style.setProperty('--mj-s', String(Number(s.toFixed(5))));
+            faceEl.appendChild(layer);
+            faceEl.dataset.mjFit = fits.join(',');
+            faceEl.dataset.mjLayers = result.layers.join(' ');
+        }
+        faceEl.dataset.mjOmitted = result.omitted.join(' ');
+        faceEl.dataset.mjClipped = result.clipped.join(' ');
+        return result;
+    }
+
+    /**
+     * 拡大表示の下の欄（019 §7.2）。凡例の行（発動条件のアイコンと名前・優先度。常に）、状態の説明、「Tap the card to select it」、
+     * 文字の層にしなかった（または切れた）文字の全文。名前・数字・所属のアイコンの行は出さない（画像にある）。
+     *
+     * @param {any} info cardInfo の 1 件
+     * @param {number} art
+     * @param {{ omitted: string[], clipped: string[] }} faces 文字の層の結果
+     * @param {HTMLElement} cardEl
+     * @param {boolean} tapHint
      * @returns {string} HTML
      */
-    getCardTooltipHtml(cardNo) {
-        const info = this.cardInfo[cardNo];
-        if (info === undefined) {
-            return '';
+    zoomExtraHtml(info, art, faces, cardEl, tapHint) {
+        const texts = this.faceTexts(info, art);
+        const need = new Set([...faces.omitted, ...faces.clipped]);
+        const full = [];
+        if (need.has('name')) {
+            full.push(`<p class="mj-tip-full mj-tip-full-name">${escapeHtml(texts.name)}</p>`);
         }
-        const stat = (/** @type {string} */ key, /** @type {number} */ value) => `<span class="mj-tip-stat">${termHtml(key, false)}<b>${value}</b></span>`;
-        const stats = [
-            info.cost === null ? '' : stat('cost', info.cost),
-            stat('power', info.power),
-            stat('fame', info.fame),
-        ].join('');
-        const symbols = info.symbols.map((/** @type {string} */ id) => termHtml(SYMBOL_KEYS[id] ?? 'earth')).join('');
-        const timings = timingLabels();
-        const effects = info.effects.map((/** @type {{ timings: string[], text: string }} */ effect) => {
-            const labels = effect.timings.map((id) => {
-                const t = timings[id];
-                return t === undefined ? '' : `<span class="mj-timing mj-timing-${t.css}">${escapeHtml(t.label)}</span>`;
-            }).join('');
-            return `<p class="mj-tip-effect">${labels} ${effectTextHtml(effect.text)}</p>`;
-        }).join('');
-        return `
-            <div class="mj-tip-head"><b>${escapeHtml(info.name)}</b><span class="mj-tip-ja" lang="ja">${escapeHtml(info.nameJa)}</span></div>
-            <div class="mj-tip-stats">${stats}</div>
-            <div class="mj-tip-symbols">${symbols}</div>
-            ${effects === '' ? `<p class="mj-tip-effect mj-tip-none">${escapeHtml(_('No effect'))}</p>` : effects}
-        `;
+        texts.effects.forEach((text, i) => {
+            if (need.has(`fx${i + 1}`)) {
+                full.push(`<p class="mj-tip-effect mj-tip-full">${effectTextHtml(text)}</p>`);
+            }
+        });
+        if (need.has('flavor') && texts.flavor !== '') {
+            full.push(`<p class="mj-tip-effect mj-tip-full mj-tip-full-flavor">${escapeHtml(texts.flavor)}</p>`);
+        }
+        const labels = triggerLabels();
+        const legend = info.effects.map((/** @type {{ trigger: string, priority: number }} */ effect) => {
+            const label = labels[effect.trigger]?.label ?? effect.trigger;
+            const icon = FACE_TRIGGER_ICONS[effect.trigger] === undefined ? '' : `${faceIconHtml(FACE_TRIGGER_ICONS[effect.trigger], label)} `;
+            return `<p class="mj-tip-effect mj-tip-legend">${icon}<span>${escapeHtml(label)} · ${escapeHtml(fmt(_('Priority ${n}'), { n: effect.priority }))}</span></p>`;
+        });
+        return full.join('') + legend.join('') + this.zoomStateHtml(cardEl)
+            + (tapHint ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
     }
 
     setupZoom() {
         const board = /** @type {HTMLElement} */ (document.getElementById('mj-board'));
-        const modal = this.drawPileModal;
+        const modals = [this.drawPileModal, this.voidModal].flatMap((m) => (m === null ? [] : [m]));
         const cardOf = (/** @type {EventTarget | null} */ target) => {
             const found = target instanceof Element ? target.closest('.mj-card') : null;
             return found instanceof HTMLElement && found.dataset.mjKey !== undefined ? found : null;
         };
         // 山札の一覧（body 直下）の中のカードも、盤面と同じ操作で拡大する
-        for (const target of modal === null ? [board] : [board, modal]) {
+        for (const target of [board, ...modals]) {
             target.addEventListener('pointerover', (event) => {
                 this.lastPointerType = event.pointerType;
                 const cardEl = cardOf(event.target);
@@ -2595,7 +3262,7 @@ export class Game {
 
         // 拡大用シートの先読みは、初期表示が終わってからアイドル時間に行う
         const preload = () => {
-            for (const sheet of Object.values(SHEETS.zoom.sheets)) {
+            for (const sheet of SHEETS.zoom.sheets) {
                 const image = new Image();
                 image.onload = () => {
                     this.zoomReady[sheet.file] = true;
@@ -2650,13 +3317,13 @@ export class Game {
     zoomStateHtml(cardEl) {
         const lines = [];
         if (cardEl.classList.contains('mj-locked')) {
-            lines.push(_('Locked by Laser Sight: other players cannot acquire this card'));
+            lines.push(_('Locked by ${card}: other players cannot gain this card').replace('${card}', this.cardNameOf(CARD_TYPE_ID.laserSight)));
         }
         if (cardEl.classList.contains('mj-sideways')) {
-            lines.push(_('Sideways: power and effects are ignored'));
+            lines.push(_('Bust: its Power and effects are ignored'));
         }
         if (cardEl.classList.contains('mj-has-attached')) {
-            lines.push(_('The attached card is placed beside this card: its power, effects and symbols are added to this card'));
+            lines.push(_('The attached card is placed beside this card: its Power, effects and symbols are added to this card'));
         }
         return lines.map((line) => `<p class="mj-tip-effect mj-tip-state">${escapeHtml(line)}</p>`).join('');
     }
@@ -2667,6 +3334,7 @@ export class Game {
     showZoom(cardEl) {
         this.cancelZoomTimer();
         const key = cardEl.dataset.mjKey;
+        const face = Number(cardEl.dataset.mjFace);
         const zoom = document.getElementById('mj-zoom');
         const image = document.getElementById('mj-zoom-img');
         const text = document.getElementById('mj-zoom-text');
@@ -2674,23 +3342,30 @@ export class Game {
             return;
         }
         // 拡大用シートの読み込みが終わっていなければ、通常のシートで代用する（009 エッジケース）
-        const zoomPos = cardPosition(key, 'zoom');
-        const zoomSheet = /** @type {{ file: string, cols: number, rows: number }} */ (/** @type {any} */ (SHEETS.zoom.sheets)[zoomPos.sheet]);
-        const useZoom = this.zoomReady[zoomSheet.file] === true;
-        const pos = useZoom ? zoomPos : cardPosition(key, 'base');
-        const sheet = useZoom ? zoomSheet : /** @type {{ file: string, cols: number, rows: number }} */ (/** @type {any} */ (SHEETS.base.sheets)[pos.sheet]);
-        image.style.backgroundImage = `url(${this.bga.images.getImgUrl(sheet.file)})`;
-        image.style.setProperty('--mj-cols', String(sheet.cols));
-        image.style.setProperty('--mj-rows', String(sheet.rows));
-        image.style.setProperty('--mj-col', String(pos.col));
-        image.style.setProperty('--mj-row', String(pos.row));
+        const zoomCell = faceCell(face, 'zoom');
+        const cell = this.zoomReady[zoomCell.file] === true ? zoomCell : faceCell(face, 'base');
+        image.style.backgroundImage = `url(${this.bga.images.getImgUrl(cell.file)})`;
+        image.style.setProperty('--mj-cols', String(cell.cols));
+        image.style.setProperty('--mj-rows', String(cell.rows));
+        image.style.setProperty('--mj-col', String(cell.col));
+        image.style.setProperty('--mj-row', String(cell.row));
         const touch = this.lastPointerType !== 'mouse';
         const selectable = this.isSelectableCard(cardEl);
         this.zoomCard = selectable ? cardEl : null;
         this.zoomPointer = touch ? 'touch' : 'mouse';
-        text.innerHTML = this.getCardTooltipHtml(int(key.slice(0, 2)))
-            + this.zoomStateHtml(cardEl)
-            + (selectable && touch ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
+        const info = this.cardInfo[int(key)];
+        const art = info === undefined || typeof info.face !== 'number' ? 0 : Math.max(1, face - info.face + 1);
+        zoom.setAttribute('aria-label', info === undefined ? _('Card') : String(info.name));
+        /** 文字の層と下の欄を、画像の幅 zw で作る（layoutZoom が幅を決めながら呼ぶ） */
+        const render = (/** @type {number} */ zw) => {
+            if (info === undefined) {
+                image.querySelector(':scope > .mj-ftl')?.remove();
+                text.innerHTML = '';
+                return;
+            }
+            const faces = this.renderFaceText(image, info, art, zw);
+            text.innerHTML = this.zoomExtraHtml(info, art, faces, cardEl, selectable && touch);
+        };
 
         // 上部のステータスバー（[Explore] などのボタン）を隠さない
         const bar = document.getElementById('page-title');
@@ -2712,7 +3387,7 @@ export class Game {
         zoom.setAttribute('aria-hidden', 'false');
 
         // 横の位置: マウスはホバーしたカードの右（足りなければ左）。入らなければ空きの広い側で幅を縮める
-        let size = this.layoutZoom(zoom, image, text, viewWidth - ZOOM_GAP * 2, available, viewWidth);
+        let size = this.layoutZoom(zoom, image, text, viewWidth - ZOOM_GAP * 2, available, viewWidth, render);
         /** @type {'right' | 'left' | 'center' | 'above' | 'below'} */
         let place = 'center';
         if (!touch) {
@@ -2724,7 +3399,7 @@ export class Game {
                 place = 'left';
             } else if (Math.max(spaceRight, spaceLeft) >= ZOOM_MIN_WIDTH) {
                 place = spaceRight >= spaceLeft ? 'right' : 'left';
-                size = this.layoutZoom(zoom, image, text, Math.max(spaceRight, spaceLeft), available, viewWidth);
+                size = this.layoutZoom(zoom, image, text, Math.max(spaceRight, spaceLeft), available, viewWidth, render);
             } else {
                 place = rect.top - minTop >= window.innerHeight - ZOOM_GAP - rect.bottom ? 'above' : 'below';
             }
@@ -2749,63 +3424,57 @@ export class Game {
     }
 
     /**
-     * 拡大表示の寸法を決める（014 §2.2）。英文の高さを測って、縦並び（画像の下に英文）か横並び（画像の右に英文）を選ぶ。
+     * 拡大表示の寸法を決める（019 §7.1。014 §2.2 の置き換え）。縦並び（画像の下に欄）だけ。画像の幅 zw を先に決める:
+     * zw = min(360, 画面の幅 × 0.9, (使える高さ − 下の欄の高さ) / 1.3975)。下の欄は画像と同じ幅で、zw で出る文字の層が変わると高さも変わるので、数回やり直す。
      * 画面の外に置いた状態で呼ぶ。
      *
      * @param {HTMLElement} zoom
      * @param {HTMLElement} image
-     * @param {HTMLElement} text
+     * @param {HTMLElement} text 下の欄
      * @param {number} maxWidth 拡大表示の幅の上限
      * @param {number} available 使える高さ
      * @param {number} viewWidth
+     * @param {(zw: number) => void} render 文字の層と下の欄の中身を、画像の幅 zw で作る
      * @returns {{ width: number, height: number }}
      */
-    layoutZoom(zoom, image, text, maxWidth, available, viewWidth) {
+    layoutZoom(zoom, image, text, maxWidth, available, viewWidth, render) {
         zoom.style.maxHeight = 'none';
         text.classList.remove('mj-zoom-text-scroll');
-        /** @param {number} width 英文の欄の幅 */
-        const measure = (width) => {
+        text.style.maxHeight = '';
+        const cap = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth);
+        /** @param {number} width 画像の幅 */
+        const apply = (width) => {
+            zoom.style.setProperty('--mj-zw', `${width}px`);
+            zoom.style.width = `${width}px`;
             text.style.width = `${width}px`;
+            render(width);
             return text.offsetHeight;
         };
-        /** @param {'stack' | 'side'} layout @param {number} zw 画像の幅 @param {number} tw 英文の欄の幅 */
-        const apply = (layout, zw, tw) => {
-            zoom.dataset.mjZoomLayout = layout;
-            zoom.style.setProperty('--mj-zw', `${zw}px`);
-            zoom.style.width = `${layout === 'stack' ? Math.max(zw, tw) : zw + tw}px`;
-            return measure(tw);
-        };
-
-        // 縦並び: 画像の幅は、英文の高さを引いた残りの高さから決める。英文の幅は画像の幅で変わるので、数回やり直す
-        let zw = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth);
-        let tw = Math.min(maxWidth, Math.max(zw, Math.min(ZOOM_TEXT_WIDTH, viewWidth * 0.94)));
-        let textHeight = apply('stack', zw, tw);
-        for (let i = 0; i < 3; i++) {
-            const next = Math.min(ZOOM_MAX_WIDTH, viewWidth * 0.9, maxWidth, (available - textHeight) / ZOOM_CARD_RATIO);
+        let zw = cap;
+        let textHeight = apply(zw);
+        for (let i = 0; i < 4; i++) {
+            const next = Math.min(cap, Math.max(ZOOM_MIN_IMAGE_WIDTH, (available - textHeight) / ZOOM_CARD_RATIO));
             if (Math.abs(next - zw) < 1) {
                 break;
             }
             zw = next;
-            tw = Math.min(maxWidth, Math.max(zw, Math.min(ZOOM_TEXT_WIDTH, viewWidth * 0.94)));
-            textHeight = apply('stack', zw, tw);
+            textHeight = apply(zw);
         }
-        if (zw >= ZOOM_MIN_STACK_WIDTH && zw * ZOOM_CARD_RATIO + textHeight <= available + 1) {
-            zoom.style.maxHeight = '';
-            return { width: Math.max(zw, tw), height: zw * ZOOM_CARD_RATIO + textHeight };
+        if (zw * ZOOM_CARD_RATIO + textHeight > available + 1) {
+            // 下の欄が高く、やり直しでは収束しなかった（文字の層が省かれて欄が伸びたなど）。画像を縮めて、もう一度測る
+            zw = Math.min(cap, Math.max(ZOOM_MIN_IMAGE_WIDTH, Math.min(zw, (available - textHeight) / ZOOM_CARD_RATIO)));
+            textHeight = apply(zw);
         }
-
-        // 横並び: 画像の左に画像、右に英文
-        zw = Math.max(140, Math.min(ZOOM_SIDE_IMAGE_WIDTH, available / ZOOM_CARD_RATIO, maxWidth - ZOOM_SIDE_TEXT_MIN_WIDTH));
-        tw = Math.max(ZOOM_SIDE_TEXT_MIN_WIDTH, Math.min(ZOOM_SIDE_TEXT_WIDTH, viewWidth - ZOOM_GAP * 2 - zw, maxWidth - zw));
-        textHeight = apply('side', zw, tw);
         const imageHeight = zw * ZOOM_CARD_RATIO;
-        if (textHeight > available) {
-            // それでも入らない: 英文の欄だけ縦にスクロールできるようにする（タッチ）
+        if (imageHeight + textHeight > available + 1) {
+            // 低い画面: 下の欄だけ縦にスクロールできるようにする（タッチ）。マウスは欄を小さくして収める（CSS）
+            const room = Math.max(0, available - imageHeight);
             text.classList.add('mj-zoom-text-scroll');
-            textHeight = available;
+            text.style.maxHeight = `${room}px`;
+            textHeight = room;
         }
         zoom.style.maxHeight = '';
-        return { width: zw + tw, height: Math.max(imageHeight, textHeight) };
+        return { width: zw, height: imageHeight + textHeight };
     }
 
     hideZoom() {
@@ -3078,15 +3747,6 @@ export class Game {
         this.refreshStats(int(args.player_id));
     }
 
-    async notif_prepFinishedCleared(/** @type {{ player_ids: number[] }} */ args) {
-        for (const id of args.player_ids.map(int)) {
-            if (this.stats[id] !== undefined) {
-                this.stats[id].prepFinished = false;
-                this.refreshStats(id);
-            }
-        }
-    }
-
     /**
      * 山札の上から引いたカードを準備場に置く（N6）。
      *
@@ -3101,6 +3761,7 @@ export class Game {
         this.bumpStats(playerId, { deckCount: -1, prepCount: 1 });
         // 新しいカードは先頭（一番上）へ置く
         await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * 2 }), { index: 0, fromElement: area.deck.getElement() });
+        this.refreshChips(playerId);
     }
 
     /**
@@ -3123,6 +3784,7 @@ export class Game {
         const hostIndex = area.prep.getCards().findIndex((/** @type {MjCard} */ c) => c.id === hostId);
         const lastAttached = area.prep.getCards().reduce((/** @type {number} */ acc, /** @type {MjCard} */ c, /** @type {number} */ i) => (c.attachedTo === hostId ? i : acc), hostIndex);
         await area.prep.addCard(this.toCard(args.card, { attachedTo: hostId, stack: (host?.card.stack ?? 0) + 1 }), { index: lastAttached + 1, fromElement: area.deck.getElement() });
+        this.refreshChips(playerId);
     }
 
     /** ストップしたプレイヤーが山札の上から伏せた 1 枚（中身は誰にも見えない。N7） */
@@ -3138,6 +3800,7 @@ export class Game {
             this.refreshStats(int(args.player_id));
         }
         await this.updateCard(int(args.card_id), { sideways: true });
+        this.refreshChips(int(args.player_id));
     }
 
     /**
@@ -3167,7 +3830,7 @@ export class Game {
     /**
      * ゲームから除外（N20）。除外されたカードは消す。
      *
-     * @param {{ player_id: number, card: any, attached_card?: any, from: string }} args
+     * @param {{ player_id: number, card: any, attached_card?: any, from: string, to?: string }} args
      */
     async notif_cardsRemoved(args) {
         const playerId = int(args.player_id);
@@ -3179,6 +3842,12 @@ export class Game {
             }
         }
         this.trimRowSlots();
+        if (args.to === 'void') {
+            for (const raw of cards) {
+                this.voidCards.push(voidEntry(raw, playerId));
+            }
+            this.renderVoid();
+        }
         const delta = /** @type {Record<string, Partial<Record<'deckCount' | 'facedownCount' | 'acquiredCount' | 'prepCount', number>>>} */ ({
             prep: { prepCount: -1 }, deck: { deckCount: -1 }, facedown: { facedownCount: -1 }, acquired: { acquiredCount: -1 },
         });
@@ -3195,7 +3864,8 @@ export class Game {
     }
 
     /**
-     * 帰還フェイズ③の補充の前に、列のカードを左に詰める（作者の指示 2026-11-18）。動くカードだけが届く。
+     * 帰還フェイズ③の補充の前に、列のカードをスロット 0 の側（探査山札から遠い端。ROW_SLOT0_EDGE）へ詰める（作者の指示 2026-11-18、019 §9.2 で向きを反転）。動くカードだけが届く。
+     * 向きは CSS（.mj-row-slots）が決めるので、ここはスロット番号を動かすだけ。
      * SlotStock.addCard は、同じ stock の中のカードを別のスロットへ動かせる（bga-cards 1.x）。
      * アニメーションが無効のとき・リプレイでは bga-cards が即座に置く。
      *
@@ -3250,11 +3920,15 @@ export class Game {
     }
 
     /**
-     * 036 の入れ替え（N17）。列のカードは山札へ、持ち主の山札の上のカードが列へ。
+     * 138 の入れ替え（N17）。列のカードは山札の上へ（シャッフルしない）、持ち主の山札の上のカードが列へ。
+     * 108 が予約した列のカードを入れ替えたときは、予約も終わる。
      *
      * @param {{ cost: number, slot: number, card: any, row_card_id: number }} args
      */
     async notif_wormholeSwapped(args) {
+        if (this.lockedCardId === int(args.row_card_id)) {
+            this.lockedCardId = null;
+        }
         const found = this.locate(int(args.row_card_id));
         if (found !== null) {
             await found.stock.removeCard(found.card, { fadeOut: true });
@@ -3333,6 +4007,8 @@ export class Game {
     async notif_countersUpdate(args) {
         for (const [pid, values] of Object.entries(args.players ?? {})) {
             Object.assign(this.gamedatas.players[pid] ?? {}, values); // I-05 由来: gamedatas も最新に保つ
+            this.storeRigCards(int(pid), /** @type {any} */ (values).rigCards);
+            this.refreshChips(int(pid));
             const s = this.stats[int(pid)];
             if (s === undefined) {
                 continue;
@@ -3415,6 +4091,8 @@ export class Game {
     async notif_copySourceChosen() {}
 
     async notif_wormholeRevealed() {}
+
+    async notif_wormholeKept() {}
 
     /** 007 が保持した列のカードに印を付ける（N18）。ラウンドの終わりまで */
     async notif_laserSightLocked(/** @type {{ card: any }} */ args) {

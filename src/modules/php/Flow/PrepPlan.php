@@ -17,14 +17,12 @@ final class PrepPlan
     public const REASON_EMPTY_DECK = 'emptyDeck';
 
     /**
-     * @param list<int> $cancelled 054 で準備終了を打ち消されたプレイヤー（山札 0 枚の人は含めない。N5）
      * @param array<int, PrepChoice> $fixed 選択が確定したプレイヤー（強制・自動）
      * @param array<int, string> $reasons 確定の理由（$fixed と同じキー）
      * @param list<int> $needChoice 21 で選ぶプレイヤー（席順）
      * @param int|null $late 049 の後選びのプレイヤー
      */
     public function __construct(
-        public readonly array $cancelled,
         public readonly array $fixed,
         public readonly array $reasons,
         public readonly array $needChoice,

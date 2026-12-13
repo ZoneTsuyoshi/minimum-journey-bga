@@ -38,7 +38,7 @@ final class PrepPhase
     }
 
     /**
-     * 状態 20。記録（054・028・029・049）を読んで分類し、確定済みの選択を書き、記録を消費する。
+     * 状態 20。記録（ビッグバンの種・128・132・150）を読んで分類し、確定済みの選択を書き、記録を消費する。
      *
      * @param list<int> $seatOrder
      */
@@ -52,9 +52,6 @@ final class PrepPhase
         );
 
         $this->players->clearPrepChoices();
-        foreach ($plan->cancelled as $playerId) {
-            $this->players->setPrepFinished($playerId, false);
-        }
         foreach ($plan->fixed as $playerId => $choice) {
             $this->players->setPrepChoice($playerId, $choice);
         }
@@ -64,14 +61,6 @@ final class PrepPhase
         $this->globals->setNextChoiceRecords(GlobalValues::emptyNextChoiceRecords());
 
         $notifications = [];
-        if ($plan->cancelled !== []) {
-            $names = implode(', ', array_map($this->playerName, $plan->cancelled));
-            $notifications[] = new Notification(null, 'prepFinishedCleared', clienttranslate('Preparation is no longer finished for ${names}'), [
-                'player_ids' => $plan->cancelled,
-                'names' => $names,
-            ]);
-        }
-
         array_push($notifications, ...$this->forcedNotifications($seatOrder, $plan));
 
         return new PrepStepResult($plan->transition(), $notifications);
@@ -229,7 +218,7 @@ final class PrepPhase
             $card = $drawn[$playerId];
             $this->cards->setSideways($card, true);
             $this->players->setHalved($playerId, true);
-            $notifications[] = new Notification(null, 'cardSideways', clienttranslate('${card_name} is turned sideways: its power and effects are ignored'), [
+            $notifications[] = new Notification(null, 'cardSideways', clienttranslate('${player_name} busts: the Power and effects of ${card_name} are ignored'), [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),
                 'card_id' => $card->id,
@@ -326,6 +315,7 @@ final class PrepPhase
                 'facedownCount' => $this->cards->count(Zone::Facedown, $playerId),
                 'prepCount' => $this->cards->count(Zone::Prep, $playerId),
                 'outputNow' => $this->calculator->outputNow($playerId),
+                'rigCards' => $this->calculator->rigCards($playerId),
             ];
         }
         return new Notification(null, 'countersUpdate', '', ['players' => $players]);

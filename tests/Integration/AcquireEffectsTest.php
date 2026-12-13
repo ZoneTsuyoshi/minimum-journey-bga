@@ -18,7 +18,7 @@ use Bga\Games\MinimumJourney\Flow\ReturnPhase;
 use MinimumJourneyTests\Support\DatabaseTestCase;
 
 /**
- * 獲得時の効果（004・034・040・055・058。008 §5）と、帰還フェイズ①②との接続を、実 DB で動かす。
+ * 獲得時の効果（107・136・143・155・158。008 §5、018 §8-2）と、帰還フェイズ①②との接続を、実 DB で動かす。
  */
 final class AcquireEffectsTest extends DatabaseTestCase
 {
@@ -108,11 +108,13 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $result = $this->acquire->excludePrepRequired(self::A, $this->card(3)->id);
         self::assertSame('done', $result->transition);
         self::assertSame([2, 44], $this->prepNos(self::A));
-        self::assertSame(Zone::Removed, $this->card(3)->zone);
+        self::assertSame(Zone::Void, $this->card(3)->zone);
         self::assertSame(6, $this->players->exploreOutput(self::A));
         self::assertSame('finished', $this->acquire->next()->transition);
         $removed = self::named($result->notifications, 'cardsRemoved')[0];
         self::assertSame('prep', $removed->args['from']);
+        self::assertSame('void', $removed->args['to'], '除外の通知に行き先 void を持たせる（018 §11-3 N20）');
+        self::assertSame(self::A, $this->card(3)->locationArg, '除外した人を除外場の location_arg に記録する');
         self::assertSame(Zone::Acquired, $this->card(4)->zone);
     }
 
@@ -126,7 +128,7 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertSame('exclude', $this->acquire->next()->transition);
         self::assertSame([29], array_map(static fn(Card $c): int => $c->cardNo, $this->acquire->prepCandidates(self::A)));
         $this->acquire->excludePrepRequired(self::A, $this->card(29)->id);
-        self::assertSame(Zone::Removed, $this->card(29)->zone);
+        self::assertSame(Zone::Void, $this->card(29)->zone);
     }
 
     public function testTc0043EmptyPrepAreaSkipsTheEffect(): void
@@ -148,8 +150,8 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $this->acquire->next();
         self::assertSame([$host->id], array_map(static fn(Card $c): int => $c->id, $this->acquire->prepCandidates(self::A)));
         $result = $this->acquire->excludePrepRequired(self::A, $host->id);
-        self::assertSame(Zone::Removed, $this->cards->get($host->id)->zone);
-        self::assertSame(Zone::Removed, $this->cards->get($attached->id)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($host->id)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($attached->id)->zone);
         self::assertSame($attached->id, self::named($result->notifications, 'cardsRemoved')[0]->args['attached_card']['id']);
     }
 
@@ -188,8 +190,9 @@ final class AcquireEffectsTest extends DatabaseTestCase
 
     // ---- 034 ----
 
-    public function testTc0341CandidatesAreSolarOrMilkyWayOnlyAndTheTwoLowPiles(): void
+    public function testTc0341CandidatesAreExploreFieldCardsWithEffectiveCostFourOrLess(): void
     {
+        // 136（018 §7-2）: 実効コスト 4 以下の探査場のカード（列と探査山札の上）。Unknown（コスト 10）は入らない（Q069）
         $r4 = $this->mk(4, Zone::Row, 2);
         $r19 = $this->mk(19, Zone::Row, 4);
         $this->mk(51, Zone::Row, 8);
@@ -202,6 +205,21 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $c = $this->acquire->freeCandidates(self::A);
         self::assertEqualsCanonicalizing([$r4->id, $r19->id], array_map(static fn(Card $x): int => $x->id, $c['rows']));
         self::assertSame([2, 4], $c['decks']);
+    }
+
+    public function testTc0341CostIsJudgedAfterTheCostModifiersInEffect(): void
+    {
+        // Q319: その時点で効いている増減を反映する。115 を使って手番の間 -2 なら、コスト 6 の列のカードと山札の上が 4 になって入る
+        $this->prep(self::A, 13);
+        $r36 = $this->mk(36, Zone::Row, 6);
+        $this->mk(51, Zone::Row, 8);
+        $this->mk(40, Zone::ExploreDeck, 6);
+        $this->mk(48, Zone::ExploreDeck, 8);
+        $this->begin(self::A, 6);
+        $this->explore->useOnExplore(self::A, $this->card(13)->id, null);
+        $c = $this->acquire->freeCandidates(self::A);
+        self::assertSame([$r36->id], array_map(static fn(Card $x): int => $x->id, $c['rows']), '6 - 2 = 4 は入り、8 - 2 = 6 は入らない');
+        self::assertSame([6], $c['decks'], '山札の上のコスト 6 も 4 になる');
     }
 
     public function testTc0342And0041ChainedColonyCampTriggersAndDustVacuumStays(): void
@@ -264,9 +282,13 @@ final class AcquireEffectsTest extends DatabaseTestCase
 
     public function testDustVacuumIgnoresTheClouded25And26Bans(): void
     {
+        // Q134: 129・130 が止めるのは探査による獲得だけ。効果による獲得は止めない
         $this->prep(self::A, 25, 26);
         $r4 = $this->mk(4, Zone::Row, 2);
-        self::assertSame([$r4->id], array_map(static fn(Card $x): int => $x->id, $this->acquire->freeCandidates(self::A)['rows']), '008 N-12');
+        $this->mk(5, Zone::ExploreDeck, 2);
+        $c = $this->acquire->freeCandidates(self::A);
+        self::assertSame([$r4->id], array_map(static fn(Card $x): int => $x->id, $c['rows']), 'Q134');
+        self::assertSame([2], $c['decks']);
     }
 
     public function testZombieDustVacuumPicksTheHighestFameRowCard(): void
@@ -303,6 +325,16 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertArrayNotHasKey('card', self::named($notes, 'beaconPlaced')[0]->args, '新しい ID は載せない');
     }
 
+    public function testBeaconRecordHasNoPhaseRestrictionAnymore(): void
+    {
+        // 017 U-08 の (a): 143 の獲得時から only_phase を外した。探査フェイズ以外でも、獲得すれば記録する
+        $this->globals->setPhase(GlobalValues::PHASE_RETURN);
+        $beacon = $this->mk(40, Zone::Acquired, self::A, 0);
+        $this->acquire->enqueue($beacon->id, self::A);
+        self::assertSame('finished', $this->acquire->next()->transition);
+        self::assertSame([['player_id' => self::A, 'card_no' => 40]], $this->globals->topAfterShuffle());
+    }
+
     public function testTcA2ExcludedBeaconIsNotPlaced(): void
     {
         $this->prep(self::A, 1);
@@ -320,17 +352,28 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $this->globals->setPhase(GlobalValues::PHASE_RETURN);
         $notes = $this->return->shuffle([self::A, self::B, self::C]);
         self::assertSame([], self::named($notes, 'beaconPlaced'));
-        self::assertSame(Zone::Removed, $this->card(40)->zone);
+        self::assertSame(Zone::Void, $this->card(40)->zone);
         self::assertNotSame(40, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo);
     }
 
+    /** D-16: 138（036）で列の 143（040）を山札に入れ替えても獲得ではない。獲得時の効果は発動せず、帰還後に山札の上へ置く記録も作らない */
     public function testTcA3BeaconSwappedIntoTheDeckInThePrepPhaseIsNotRecorded(): void
     {
         $this->globals->setPhase(GlobalValues::PHASE_PREP);
-        $beacon = $this->mk(40, Zone::Deck, self::A, 0);
-        $this->acquire->enqueue($beacon->id, self::A);
-        self::assertSame('finished', $this->acquire->next()->transition);
+        $resolver = $this->resolver();
+        $this->mk(37, Zone::Deck, self::A, 5); // 山札の上（コスト 6）
+        $this->mk(1, Zone::Deck, self::A, 4);
+        $worm = $this->mk(36, Zone::Prep, self::A, 0);
+        $beacon = $this->mk(40, Zone::Row, 6, 1);
+
+        $resolver->enqueue([self::A => $worm]);
+        self::assertSame('wormhole', $resolver->advance()->transition);
+        $resolver->wormhole(self::A, $beacon->id);
+        self::assertSame('done', $resolver->advance()->transition);
+
+        self::assertFalse($this->acquire->hasPending());
         self::assertSame([], $this->globals->topAfterShuffle());
+        self::assertSame(40, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo, '入れ替えたカードは山札の上に残る');
     }
 
     // ---- 055 ----
@@ -354,7 +397,7 @@ final class AcquireEffectsTest extends DatabaseTestCase
         }
         $this->prep(self::A, 2, 3);
         $this->mk(9, Zone::Facedown, self::A, 0);
-        $this->mk(57, Zone::Charm, self::A);
+        $this->mk(57, Zone::Amulet, self::A);
     }
 
     public function testTc0551CandidatesCoverTheWholeDeckExceptTheCharm(): void
@@ -373,8 +416,8 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $facedown = $this->card(9);
         $before = array_map(static fn(Card $c): int => $c->id, $this->cards->list(Zone::Deck, self::A));
         $result = $this->acquire->excludeDeck(self::A, [$facedown->id, $this->card(5)->id]);
-        self::assertSame(Zone::Removed, $this->cards->get($facedown->id)->zone);
-        self::assertSame(Zone::Removed, $this->card(5)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($facedown->id)->zone);
+        self::assertSame(Zone::Void, $this->card(5)->zone);
         self::assertSame(2, count(self::named($result->notifications, 'cardsRemoved')));
         self::assertSame('finished', $this->acquire->next()->transition);
         // 山札と別置き場の ID は付け替わる（本人のクライアントが覚えている ID を使えなくする）
@@ -407,10 +450,10 @@ final class AcquireEffectsTest extends DatabaseTestCase
             $this->acquire->excludeDeck(self::A, [$this->card(57)->id]);
             self::fail('お守りは選べない');
         } catch (ExploreRuleViolation) {
-            self::assertSame(Zone::Charm, $this->card(57)->zone);
+            self::assertSame(Zone::Amulet, $this->card(57)->zone);
         }
         $this->acquire->excludeDeck(self::A, [$hole->id]);
-        self::assertSame(Zone::Removed, $this->cards->get($hole->id)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($hole->id)->zone);
     }
 
     public function testTc0554PartIsASingleCandidateAndTakesItsAttachedCardAlong(): void
@@ -422,7 +465,7 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertContains($host->id, $ids);
         self::assertNotContains($attached->id, $ids);
         $this->acquire->excludeDeck(self::A, [$host->id]);
-        self::assertSame(Zone::Removed, $this->cards->get($attached->id)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($attached->id)->zone);
     }
 
     public function testTcA5DeckFacesAreOnlySentToTheOwnerWhileResolving(): void
@@ -448,14 +491,14 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $before = $this->countAll();
         $this->acquire->excludeDeck(self::A, []);
         self::assertSame($before, $this->countAll());
-        self::assertSame(0, $this->cards->count(Zone::Removed));
+        self::assertSame(0, $this->cards->count(Zone::Void));
     }
 
     // ---- 058 ----
 
     private function charmAt(int $no, int $holder): void
     {
-        $this->mk($no, Zone::Charm, $holder);
+        $this->mk($no, Zone::Amulet, $holder);
     }
 
     /**
@@ -477,7 +520,7 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $step = $this->return->moveCharmStep([self::A, self::B, self::C]);
         self::assertSame('exclude', $step->transition);
         self::assertSame(self::A, $step->playerId);
-        self::assertSame(self::A, $this->cards->list(Zone::Charm)[0]->locationArg);
+        self::assertSame(self::A, $this->cards->list(Zone::Amulet)[0]->locationArg);
 
         $result = $this->acquire->excludePrepOptional(self::A, $this->card(3)->id);
         self::assertSame('done', $result->transition);
@@ -529,7 +572,7 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $this->return->moveCharmStep([self::A, self::B, self::C]);
         self::assertSame([$host->id], array_map(static fn(Card $c): int => $c->id, $this->acquire->prepCandidates(self::A)));
         $this->acquire->excludePrepOptional(self::A, $host->id);
-        self::assertSame(Zone::Removed, $this->cards->get($attached->id)->zone);
+        self::assertSame(Zone::Void, $this->cards->get($attached->id)->zone);
     }
 
     public function testSafePassageCharmHasNoAcquireEffect(): void
@@ -542,19 +585,11 @@ final class AcquireEffectsTest extends DatabaseTestCase
 
     // ---- 036 ----
 
-    public function testTc036SwappedInRowCardTriggersItsAcquireEffectAfterwards(): void
+    /** D-16・Q124: 138 の入れ替えは獲得ではない。列のカードの獲得時の効果（004）は発動せず、山札の上に残る（シャッフルしない） */
+    public function testTc036SwappedInRowCardDoesNotTriggerItsAcquireEffect(): void
     {
         $this->globals->setPhase(GlobalValues::PHASE_PREP);
-        $this->cards->create(57, 0, Zone::Charm, self::A);
-        $resolver = new DrawResolver(
-            $this->cards,
-            $this->players,
-            $this->globals,
-            new ResolveEntryRepository($this->db),
-            new ExploreOutputCalculator($this->cards, $this->globals),
-            static fn(int $id): string => 'P' . $id,
-            fn(): array => [self::A, self::B, self::C],
-        );
+        $resolver = $this->resolver();
         $this->mk(5, Zone::Deck, self::A, 5);
         $this->mk(1, Zone::Deck, self::A, 4);
         $this->mk(1, Zone::Deck, self::A, 3);
@@ -566,15 +601,25 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertSame('wormhole', $step->transition);
         $resolver->wormhole(self::A, $row->id);
 
-        self::assertTrue($this->acquire->hasPending());
-        $next = $this->acquire->next();
-        self::assertSame('exclude', $next->transition, '004 が 044 で解決される');
-        self::assertSame(self::A, $next->playerId);
-        self::assertSame([36], $this->prepNos(self::A));
-        $this->acquire->excludePrepRequired(self::A, $worm->id);
-        self::assertSame('finished', $this->acquire->next()->transition);
-        $inDeck = array_map(static fn(Card $c): int => $c->cardNo, $this->cards->list(Zone::Deck, self::A));
-        self::assertContains(4, $inDeck, '004 は山札に加わったまま');
-        self::assertSame([], $this->globals->topAfterShuffle());
+        self::assertFalse($this->acquire->hasPending(), '獲得時の効果は積まない');
+        self::assertSame('done', $resolver->advance()->transition);
+        self::assertSame([36], $this->prepNos(self::A), '準備場は変わらない');
+        self::assertSame(4, $this->cards->peekTop(Zone::Deck, self::A, 1)[0]->cardNo, '004 は山札の上に残る');
+        self::assertSame(0, $this->cards->count(Zone::Acquired, self::A));
+        self::assertSame(5, $this->cards->list(Zone::Row, 2)[0]->cardNo);
+    }
+
+    private function resolver(): DrawResolver
+    {
+        $this->cards->create(57, 0, Zone::Amulet, self::A);
+        return new DrawResolver(
+            $this->cards,
+            $this->players,
+            $this->globals,
+            new ResolveEntryRepository($this->db),
+            new ExploreOutputCalculator($this->cards, $this->globals),
+            static fn(int $id): string => 'P' . $id,
+            fn(): array => [self::A, self::B, self::C],
+        );
     }
 }

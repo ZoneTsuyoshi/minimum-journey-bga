@@ -481,6 +481,163 @@ body::before {
     display: none;
 }
 
+/*
+ * 探査列のスロットの向き（019 §9.2・U-16）。スロット 0 は探査山札からいちばん遠い端（山札が左なら右端）。
+ * スロットの DOM は 0, 1, 2 … の順なので、row-reverse で 0 を右端に置く。'near'（初版の向き）に戻すには Game.js の ROW_SLOT0_EDGE を変える。
+ */
+.mj-board[data-mj-row0="far"] .mj-row-slots {
+    flex-direction: row-reverse;
+}
+
+/* 未確認帯域の行。右の空きに除外場を置き、足りなければ行の下へ折り返す（019 §9.3）。どちらも無ければ行ごと隠す */
+.mj-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.mj-top-row:not(:has(.mj-card)) {
+    display: none;
+}
+
+/* 除外場: 探査山札と同じ形の小さな積み（約 0.5 倍。裏向きの山と同じ規則）。表向きでいちばん上のカードを見せ、見出しのボタンで一覧を開く */
+.mj-void-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    min-width: 64px;
+}
+
+.mj-void-wrap[hidden] {
+    display: none;
+}
+
+.mj-void-top {
+    --mj-w: calc(var(--mj-cw) * 0.5);
+    --mj-h: calc(var(--mj-w) * 419 / 300);
+
+    width: var(--mj-w);
+    height: var(--mj-h);
+}
+
+.mj-void-open {
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 32px;
+    padding: 2px 8px;
+    border: 1px solid var(--mj-border);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.mj-void-open:hover,
+.mj-void-open:focus-visible {
+    outline: 2px solid var(--mj-accent);
+}
+
+/* 除外場の一覧: 山札の一覧と同じ部品。スクロールは一覧の 1 つだけ。カードごとに、除外した人の名前を添える */
+.mj-void-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.mj-void-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    max-width: calc(var(--mj-w) + 16px);
+}
+
+.mj-void-by {
+    font-size: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/*
+ * 数字のチップ（019 §6.2・§9.1）。盤面のカードの画像の数字は 2〜4 px で読めないので、探査力（歯車）と名声（星）の位置に HTML の数字を重ねる。
+ * 画像の数字の列の位置（x = 11.25 %、探査力 y = 22.4 %、名声 y = 35.2 %。756×1056 の実測）に、16 px のチップの中心を合わせる。
+ * 幅 55 px ではアイコンの間隔が 16 px 未満なので、名声のチップを探査力の下へ押し下げる。クリック・長押し・ホバーの判定は変えない。
+ * 準備場の古いカードは上 42 % が新しいカードの背後にあるので、見える帯の左上に 2 つ並べる。
+ * 色だけで区別しない: 探査力は左（灰）、名声は右（金）の順で、画像の列（探査力が上、名声が下）と同じ並び。
+ */
+.mj-chip {
+    position: absolute;
+    z-index: 5;
+    box-sizing: border-box;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 2px;
+    border: 1px solid #c9ced8;
+    border-radius: 8px;
+    background: #272c38;
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 14px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.mj-chip-power {
+    top: max(1px, calc(var(--mj-h) * 0.224 - 8px));
+    left: max(1px, calc(var(--mj-w) * 0.1125 - 8px));
+}
+
+.mj-chip-fame {
+    top: max(calc(var(--mj-h) * 0.352 - 8px), calc(var(--mj-h) * 0.224 + 9px));
+    left: max(1px, calc(var(--mj-w) * 0.1125 - 8px));
+    border-color: #f2c94c;
+    background: #4a3a05;
+}
+
+/* 効果で印字の値から変わっているとき: 白い二重の輪と下線で示す（色だけに頼らない） */
+.mj-chip[data-mj-changed] {
+    box-shadow: 0 0 0 2px #fff;
+    text-decoration: underline;
+}
+
+/* 獲得カードは 14 px ずつずらして重ねる。隠れた古いカードのチップは出さない（いちばん上のカードのチップだけ） */
+.mj-acquired > .mj-card:not(:last-child) > .mj-chip {
+    display: none;
+}
+
+/* 準備場の古いカード（前に別の本体がある）: 見える帯（上 42 % の下）の左上に横に並べる */
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip {
+    top: calc(var(--mj-h) * 0.42 + 2px);
+}
+
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip-power {
+    left: 3px;
+}
+
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip-fame {
+    left: 23px;
+}
+
+/* 付加カードを持つ本体: 付加カードが右半分を覆うので、名声のチップは探査力の下に縦に並べる */
+.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card.mj-has-attached > .mj-chip-fame {
+    top: calc(var(--mj-h) * 0.42 + 20px);
+    left: 3px;
+}
+
 /* 枠の幅を中身（絶対配置のカード）に頼らず固定し、横並びで縮んだり左へずれたりしないようにする */
 .mj-pile-wrap,
 .mj-deck-wrap,
@@ -848,7 +1005,7 @@ body::before {
 /* ---- 拡大表示 ---- */
 .mj-zoom {
     /*
-     * 画像の幅 --mj-zw、拡大表示の幅と、縦並び・横並び（data-mj-zoom-layout）は Game.js が測って決める（014 §2.2）。
+     * 画像の幅 --mj-zw（拡大表示の幅も同じ。縦並びだけ）は Game.js が測って決める（019 §7.1）。
      * --mj-avail は、実際に見えている範囲での高さの上限（px）。100vh は iOS でツールバーを引いた高さより大きいので使わない
      */
     --mj-zw: 300px;
@@ -874,22 +1031,20 @@ body::before {
     pointer-events: auto;
 }
 
-.mj-zoom[data-mj-zoom-layout="side"] {
-    flex-direction: row;
-}
-
 .mj-zoom-img {
+    position: relative;
     flex: none;
+    overflow: hidden;
     width: var(--mj-zw);
-    height: calc(var(--mj-zw) * 699 / 500);
+    height: calc(var(--mj-zw) * 559 / 400);
     border-radius: 4.2%;
     background-repeat: no-repeat;
     background-size:
         calc(var(--mj-zw) * var(--mj-cols))
-        calc(var(--mj-zw) * 699 / 500 * var(--mj-rows));
+        calc(var(--mj-zw) * 559 / 400 * var(--mj-rows));
     background-position:
         calc(var(--mj-zw) * var(--mj-col) * -1)
-        calc(var(--mj-zw) * 699 / 500 * var(--mj-row) * -1);
+        calc(var(--mj-zw) * 559 / 400 * var(--mj-row) * -1);
 }
 
 .mj-zoom-text {
@@ -914,35 +1069,7 @@ body::before {
     font-size: 12px;
 }
 
-/* ---- 拡大表示の英語テキスト（009 §6） ---- */
-.mj-tip-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    align-items: baseline;
-    font-size: 15px;
-}
-
-.mj-tip-ja {
-    font-size: 12px;
-    opacity: 0.8;
-}
-
-.mj-tip-stats,
-.mj-tip-symbols {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-    align-items: center;
-    margin-top: 4px;
-}
-
-.mj-tip-stat {
-    display: inline-flex;
-    gap: 2px;
-    align-items: center;
-}
-
+/* ---- 拡大表示の下の欄（019 §7.2） ---- */
 .mj-term {
     display: inline-flex;
     gap: 1px;
@@ -956,28 +1083,217 @@ body::before {
     line-height: 1.5;
 }
 
-.mj-tip-none {
-    opacity: 0.7;
+.mj-tip-legend {
+    display: flex;
+    gap: 4px;
+    align-items: center;
 }
 
-/* 効果タイミングのラベル。色だけでなく文字でも区別する（009 §11） */
-.mj-timing {
-    display: inline-block;
-    padding: 0 6px;
-    border-radius: 3px;
-    background: #4b5563;
-    color: #fff;
-    font-size: 12px;
+.mj-tip-full-name {
+    font-size: 16px;
     font-weight: bold;
-    line-height: 18px;
 }
 
-.mj-timing-draw { background: #1d6f42; }
-.mj-timing-explore { background: #1d4ed8; }
-.mj-timing-during { background: #0e7490; }
-.mj-timing-power { background: #b45309; }
-.mj-timing-fame { background: #a21caf; }
-.mj-timing-acquire { background: #b91c1c; }
+.mj-tip-full-flavor {
+    font-style: italic;
+    opacity: 0.85;
+}
+
+/* mj-ti:begin（生成。node scripts/gen-icon-css.mjs --write。手で編集しない） */
+
+/* 文中アイコン（icons_inline.webp。セル 64×64 を 8 列×5 行。表示は 1.1em。019 §3.7・§4.6） */
+.mj-ti {
+    display: inline-block;
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0 0.08em;
+    background-image: url("img/icons_inline.webp");
+    background-repeat: no-repeat;
+    background-size: 800% 500%;
+    vertical-align: -0.2em;
+}
+
+.mj-ti-abyss { background-position: 0% 0%; }
+.mj-ti-amulet { background-position: 14.2857% 0%; }
+.mj-ti-common { background-position: 28.5714% 0%; }
+.mj-ti-cost { background-position: 42.8571% 0%; }
+.mj-ti-cost-change { background-position: 57.1429% 0%; }
+.mj-ti-crew { background-position: 71.4286% 0%; }
+.mj-ti-cube { background-position: 85.7143% 0%; }
+.mj-ti-dice { background-position: 100% 0%; }
+.mj-ti-docked { background-position: 0% 25%; }
+.mj-ti-earth { background-position: 14.2857% 25%; }
+.mj-ti-explore-start { background-position: 28.5714% 25%; }
+.mj-ti-exploring { background-position: 42.8571% 25%; }
+.mj-ti-fame { background-position: 57.1429% 25%; }
+.mj-ti-fame-change { background-position: 71.4286% 25%; }
+.mj-ti-flag { background-position: 85.7143% 25%; }
+.mj-ti-fog-token { background-position: 100% 25%; }
+.mj-ti-forbidden { background-position: 0% 50%; }
+.mj-ti-gold { background-position: 14.2857% 50%; }
+.mj-ti-individual { background-position: 28.5714% 50%; }
+.mj-ti-laniakea { background-position: 42.8571% 50%; }
+.mj-ti-lock-token { background-position: 57.1429% 50%; }
+.mj-ti-milky-way { background-position: 71.4286% 50%; }
+.mj-ti-on-appraise { background-position: 85.7143% 50%; }
+.mj-ti-on-banish { background-position: 100% 50%; }
+.mj-ti-on-dock { background-position: 0% 75%; }
+.mj-ti-on-draw { background-position: 14.2857% 75%; }
+.mj-ti-on-gain { background-position: 28.5714% 75%; }
+.mj-ti-on-return { background-position: 42.8571% 75%; }
+.mj-ti-power { background-position: 57.1429% 75%; }
+.mj-ti-power-change { background-position: 71.4286% 75%; }
+.mj-ti-return-dock { background-position: 85.7143% 75%; }
+.mj-ti-sanctuary { background-position: 100% 75%; }
+.mj-ti-ship { background-position: 0% 100%; }
+.mj-ti-solar { background-position: 14.2857% 100%; }
+.mj-ti-taboo { background-position: 28.5714% 100%; }
+.mj-ti-tessera-token { background-position: 42.8571% 100%; }
+.mj-ti-unknown { background-position: 57.1429% 100%; }
+.mj-ti-virgo { background-position: 71.4286% 100%; }
+.mj-ti-weight { background-position: 85.7143% 100%; }
+
+/* mj-ti:end */
+
+/*
+ * カード面の文字の層（019 §4・§6.1）。設計寸法 756×1056 の px で組み、面の幅に合わせて scale する（--mj-s = 面の幅 / 756）。
+ * 位置・大きさ・色は Game.js の FACE_LAYOUT が要素に直接書く。面の色は画像で決まるので、ライト・ダークのテーマには従わない。
+ * 書体は src/fonts/ の Barlow Semi Condensed（BGA がファイル名から family を作る。通常 = Medium、bold = ExtraBold。019 §4.4）。
+ */
+.mj-face,
+.mj-zoom-img {
+    overflow: hidden;
+}
+
+.mj-ftl {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 756px;
+    height: 1056px;
+    transform: scale(var(--mj-s, 1));
+    transform-origin: 0 0;
+    pointer-events: none;
+    user-select: none;
+    font-family: "barlow semi condensed", "Arial Narrow", Arial, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    font-weight: normal;
+    font-style: normal;
+}
+
+/* 収まりを測る画面外の入れ物（設計寸法のまま。scale しない） */
+.mj-ftl-stage {
+    left: -10000px;
+    visibility: hidden;
+    transform: none;
+}
+
+.mj-ft {
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    overflow: hidden;
+    align-items: center;
+    margin: 0;
+}
+
+/* 1 行の層: 枠に入らなければ省略記号で切る。大文字の中心は行の箱の中心より 0.05em 下なので、その分だけ上げる */
+.mj-ft > span {
+    position: relative;
+    top: -0.05em;
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    line-height: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.mj-ft-name {
+    justify-content: center;
+    font-weight: bold;
+    text-align: center;
+}
+
+.mj-ft-flavor {
+    justify-content: flex-start;
+}
+
+/* 効果文: 枠の上下の真ん中に、行送り 1.17em で置く。折り返しは語と「/」の後ろ */
+.mj-ft-fx1,
+.mj-ft-fx2 {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+}
+
+.mj-ft > p {
+    flex: none;
+    margin: 0;
+    line-height: 1.17;
+    text-align: left;
+}
+
+.mj-ft > .mj-ft-clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--mj-lines, 3);
+    text-overflow: ellipsis;
+}
+
+.mj-ft:lang(ja) > p,
+.mj-ft:lang(zh) > p,
+.mj-ft:lang(ko) > p {
+    overflow-wrap: anywhere;
+    line-break: strict;
+}
+
+.mj-w {
+    white-space: nowrap;
+}
+
+/* 文中アイコン: 中心がベースラインの 0.34em 上（revision の styles.text.inline_icon）。下端 = 0.34 - 1.1 / 2 = -0.21em */
+.mj-ftl .mj-ti {
+    vertical-align: -0.21em;
+}
+
+/* 所属名: 全部大文字・字間つき。字の外側に所属ごとの色の縁を付けて、板の網点を消す */
+.mj-ft-aff {
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.mj-ft-aff > span {
+    paint-order: stroke fill;
+    -webkit-text-stroke: var(--mj-halo-w, 5.4px) var(--mj-halo, transparent);
+}
+
+@supports not (paint-order: stroke fill) {
+    .mj-ft-aff > span {
+        -webkit-text-stroke: 0;
+        text-shadow:
+            2.7px 0 var(--mj-halo), -2.7px 0 var(--mj-halo), 0 2.7px var(--mj-halo), 0 -2.7px var(--mj-halo),
+            1.9px 1.9px var(--mj-halo), -1.9px 1.9px var(--mj-halo), 1.9px -1.9px var(--mj-halo), -1.9px -1.9px var(--mj-halo);
+    }
+}
+
+/* 語: 効果アイコンの式の中の字。字の墨の中心を (left, top) に置く。縮めない */
+.mj-ft-word {
+    display: block;
+    overflow: visible;
+    font-weight: bold;
+    font-variant-numeric: lining-nums;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translate(-50%, calc(-50% - 0.05em));
+}
+
+.mj-ft-word > span {
+    top: 0;
+    overflow: visible;
+}
 
 /* ---- ダークモード（最後に置く）。拡大表示と山札一覧のオーバーレイだけテーマに従う ---- */
 html[data-theme="dark"] .mj-zoom,

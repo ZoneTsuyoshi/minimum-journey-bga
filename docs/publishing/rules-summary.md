@@ -7,7 +7,7 @@ BGA のゲームページと対局画面に表示される「ルール概要（R
 - <https://en.doc.boardgamearena.com/Help>（wiki のヘルプ一覧）
 - <https://en.doc.boardgamearena.com/Wiki_formatting>（wiki の書式）
 
-ルールの内容は仕様書 [001](../specs/001-game-rules.md)（作者の裁定を含む）とルールブックに基づく。画面の英語は `src/modules/js/Game.js`、`src/modules/php/`、`src/modules/php/Material/CardTexts.php` の文字列に合わせている。
+ルールの内容は、改訂版（段階 5A）の仕様書 [016](../specs/016-revised-rules.md)・[017](../specs/017-revised-card-data.md)・[018](../specs/018-revised-engine.md)（作者の裁定と Q&A を含む）に基づく（初版の [001](../specs/001-game-rules.md) は記録）。英語の用語は、リポジトリ内の表 [terms.md](terms.md) と、その一次情報の revision の `data/en/terms.csv`（rig・banish・the void・gain・Power・Cost・Fame・Output・Amulet・Unknown・bust など。「決定」を優先し、「案」は暫定）と、`src/modules/php/Material/CardTexts.php` のカード名・効果文に合わせている。ゲームオプションの表示名は `src/gameoptions.jsonc` と一致させる。
 
 ## 載せる場所
 
@@ -42,123 +42,123 @@ BGA での表示に合わせた制約。
 
 ```text
 __NOTOC__
-'''MINIMUM JOURNEY''' is a card game for 3 to 4 players (20-40 minutes). Each round you flip cards from your deck to build up exploration power, use it to acquire new cards from deep space, then shuffle everything together again. The player with the most fame at the end wins.
+'''MINIMUM JOURNEY''' is a card game for 3 to 4 players (20-30 minutes). Each round you flip cards from your deck to build up Power, use it to explore and gain new cards from deep space, then shuffle everything together again. The player with the most Fame at the end wins.
 
 == Goal ==
 
-Each card has a fame value. When the game ends, the player with the most fame wins. Acquiring the Unknown Region card triggers the end of the game, but it does not win the game by itself.
+Each card has a Fame value. When the game ends, the player with the most Fame wins. Gaining the Unknown card triggers the end of the game, but it does not win the game by itself.
 
 == Setup ==
 
-• Each player starts with a deck of 4 cards: 1 Flag, 2 Crew and 1 Starter Ship, all with the Earth symbol. Shuffle them to form your face-down draw pile.
+• Each player starts with 4 Starter cards: 1 Flag, 2 Crew and 1 Starter Ship, all Earth. Shuffle them to form your face-down deck.
 
-• Sort the other cards by exploration cost into 4 face-down exploration piles: Solar System (cost 2), Milky Way (cost 4), Virgo Cluster (cost 6) and Laniakea Supercluster (cost 8).
+• Sort the exploration cards by Cost into 4 face-down supply piles: Solar System (Cost 2), Milky Way (Cost 4), Virgo Cluster (Cost 6) and Laniakea (Cost 8). Each pile gets a set number of cards, chosen at random from all the cards of that Cost: 13/13/10/8 with 3 players, 15/15/12/10 with 4 players. Cards that were not chosen stay in the box.
 
-• With 3 players, first take 2 random cards from each pile and remove them from the game without revealing them.
+• Turn cards face up from the top of each pile to form its row: 3/3/2/2 cards with 3 players, 4/3/2/2 with 4 players.
 
-• Then turn cards face up from the top of each pile to form its row: 3/3/2/2 cards with 3 players, 4/3/2/2 with 4 players.
+• The Unknown card (Cost 10) lies face up beside the rows.
 
-• The Unknown Region card (cost 10) lies face up beside the rows.
+• One player randomly receives the Amulet. The game option chooses the Safe Voyage Charm (default) or the Ward Charm.
 
-• One player randomly receives the Charm. The game option "Charm side" chooses Safe Passage Charm (default) or Misfortune-Warding Charm.
+A round has three phases: Prep, Explore and Return.
 
-A round has three phases: Preparation, Exploration and Return.
-
-== 1. Preparation ==
+== 1. Prep phase ==
 
 All players who have not stopped yet choose Draw or Stop at the same time. You can change your choice until everyone has chosen. Then all choices are revealed:
 
-• Players who chose '''Draw''' place the top card of their draw pile face up in their prep area.
+• Players who chose '''Draw''' place the top card of their deck face up in their rig.
 
-• Players who chose '''Stop''' finish preparing. If at least one player drew in that step, they also put the top card of their draw pile aside face down. A face-down card is not a prepared card: it does not count, and has no power or effects.
+• Players who chose '''Stop''' have stopped for this round. If at least one player drew in that step, they also put the top card of their deck beside their rig, face down. A face-down card is not a prepped card: it does not count, and has no Power or effects.
 
 Then, depending on how many players drew:
 
-• '''Nobody drew''' (everyone who chose stopped): preparation ends. Nobody puts a card aside.
+• '''Nobody drew''' (everyone who chose, stopped): the Prep phase ends. Nobody puts a card face down.
 
-• '''Two or more drew:''' resolve any "When Drawn" effects (the game does this automatically, in a fixed priority), then everyone who has not stopped chooses again.
+• '''Two or more drew:''' resolve the On Draw effects of the drawn cards (the game does this automatically, see "Priority" below), then everyone who has not stopped chooses again.
 
-• '''Only one player drew:''' that card is turned '''sideways''' and preparation ends for everyone (even if others had stopped earlier). A sideways card still counts as a prepared card, but its exploration power and effects are ignored, and that player's exploration output is '''halved''' (rounded down).
+• '''Only one player drew:''' that player busts. The card is turned '''sideways''' and the Prep phase ends for everyone (even if others had stopped earlier). A sideways card still counts toward your rig size, but its Power, effects and affiliations are ignored, and your Output is '''halved''' (rounded down).
 
-A player who has stopped does not choose again. A player with an empty draw pile can only Stop.
+A player who has stopped does not choose again, except when an effect says so (for example, Big Bang Seed makes everyone draw once more, but players who had stopped stay stopped afterwards). A player with an empty deck can only Stop.
 
-== 2. Exploration ==
+'''Priority.''' When several effects trigger at the same time, they resolve in order of priority, from 6 down to 1 (the dots under the trigger icon). Effects of the same priority resolve starting from the Amulet holder, clockwise. An effect that stops other effects only stops those that have not resolved yet.
 
-'''Exploration output.''' Add up the exploration power of the face-up cards in your prep area (including Exploration Power Change effects). Add the Charm's exploration power (1 for the Safe Passage Charm, but 0 in round 1). If you were the only player to draw, halve the result, rounding down. It never goes below 0 and does not change during the Exploration phase.
+== 2. Explore phase ==
+
+'''Output.''' Add up the Power of the face-up cards in your rig (including Power Change effects), and the Amulet's Power (the Safe Voyage Charm gives +1 from round 2 on; +0 in round 1). If you busted, halve the result, rounding down. It never goes below 0 and does not change during the Explore phase.
 
 '''Turn order.''' Players explore one at a time, in this order:
 
-1. Fewer prepared cards (face-up and sideways cards count; face-down cards and the Charm do not).
+1. Smaller rig size (face-up and sideways cards count; face-down cards and the Amulet do not).
 
-2. Lower exploration output.
+2. Lower Output.
 
-3. Closest clockwise from the Charm holder (the holder goes first).
+3. Closest clockwise from the Amulet holder (the holder goes first).
 
-'''On your turn''' you may acquire one card whose exploration cost is at most your exploration output. Your output is not spent. You can choose:
+'''On your turn''' you may explore one card whose Cost is at most your Output, and gain it. Your Output is not spent. You can choose:
 
-• a face-up card in a row, or the Unknown Region card (cost 10), or
+• a face-up card in a row, or the Unknown card, or
 
-• the top card of an exploration pile, with the cost of its row. It is revealed when you choose it and you cannot take it back. Effects that forbid or limit exploring do not apply to cards taken from the top of a pile.
+• the top card of a supply pile, with the Cost of that pile. It is revealed when you choose it and you cannot take it back.
 
-You may also pass. "On Exploring" effects happen at the start of your turn, and "While Exploring" effects last only during your turn. "When Acquired" effects happen as soon as you acquire the card, including when an effect gives you a card. Rows are not refilled until the Return phase.
+You may also pass. Exploring effects that let you do something (for example, adding a card to the row) happen at the start of your turn, and Cost Change effects last for your whole turn. An effect that forbids exploring works as its text says. On Gain effects happen as soon as you gain the card, also when an effect gives you a card. Swapping a card is not gaining it. Rows are not refilled until the Return phase.
 
-== 3. Return ==
+== 3. Return phase ==
 
-1. '''The Charm moves''' to the player with the lowest exploration output (on a tie, the one who explored later). With the Misfortune-Warding Charm, the new holder, even if it is the same player, may remove up to 1 card in their prep area (sideways cards included) from the game.
+1. '''The Amulet moves''' to the player with the lowest Output (on a tie, the one who explored later). With the Ward Charm, the new holder, even if it is the same player, may banish up to 1 card in their rig (sideways cards included).
 
-2. '''Everyone reshuffles.''' Gather your prepared cards, face-down cards, acquired cards and draw pile, and shuffle them into a new draw pile.
+2. '''Everyone reshuffles.''' Gather your rig, face-down cards, cards gained this round and deck, and shuffle them into a new deck.
 
-3. '''Refill the rows.''' The remaining cards in each row slide to the left, then each row is refilled from its exploration pile up to its set size (as many as are left).
+3. '''Refill the rows.''' The remaining cards in each row slide to the end far from the supply pile, then each row is refilled from its pile, next to the pile, up to its set size (as many as are left). A row that has more cards than its set size keeps them.
 
 == End of the game ==
 
-The game ends at the end of the round in which someone acquired the Unknown Region card, or the cost-8 Laniakea pile ran out (including when refilling in the Return phase). The rest of that round, including the Return phase, is played in full.
+The game ends at the end of the round in which someone gained the Unknown card, or the Cost 8 Laniakea pile ran out (including when refilling in the Return phase). The rest of that round, including the Return phase, is played in full.
 
 == Scoring ==
 
-Add up the fame of every card in your deck (draw pile, prep area and cards acquired this round), including Fame Change effects. The Charm holder (after the Return phase of the last round) gets +1 fame. Cards removed from the game do not count. The player with the most fame wins.
+Add up the Fame of all your cards (deck, rig and cards gained this round), including Fame Change effects. The Amulet holder (after the Return phase of the last round) also gets the Fame printed on the Amulet (1). Cards in the void (banished cards) do not count. The player with the most Fame wins.
 
-'''Tie-breakers, in order:''' the player who acquired the Unknown Region card; then the player with fewer cards with the Laniakea symbol, then Virgo Cluster, then Milky Way, then Solar System symbol (counting your whole deck). If still tied, the players share the victory.
+'''Tie-breakers, in order:''' the player who gained the Unknown card; then the player with fewer Laniakea, then fewer Virgo Cluster, then fewer Milky Way, then fewer Solar System icons among all their cards. If still tied, the players share the victory.
 
-== Effect timings ==
+== Triggers ==
 
-• '''When Drawn:''' when you draw the card face up in the Preparation phase (not when it is turned sideways).
+• '''On Draw:''' when you draw the card face up in the Prep phase (not when it is turned sideways, and not when it was redrawn by an effect).
 
-• '''On Exploring:''' at the start of your exploration turn, while the card is in your prep area.
+• '''Power Change:''' changes Power when you calculate your Output.
 
-• '''While Exploring:''' only during your own exploration turn.
+• '''Fame Change:''' changes Fame when final scores are counted.
 
-• '''Exploration Power Change:''' changes exploration power when you calculate your exploration output.
+• '''Exploring:''' works during your own explore turn: actions at the start of your turn, Cost Change for the whole turn.
 
-• '''Fame Change:''' changes fame when final scores are counted.
-
-• '''When Acquired:''' as soon as you acquire the card.
+• '''On Gain:''' as soon as you gain the card.
 
 == Good to know ==
 
-• "Remove from the game" means the card no longer exists: you lose its fame too.
+• "Banish" sends the card to the void: it is no longer anyone's, and you lose its Fame. Banished cards can be seen by everyone.
 
-• Your "prep area" includes sideways cards.
+• Your "rig" includes sideways cards, but sideways cards give no Power, Fame, Cost or affiliation to any effect.
 
 • "Up to N cards" can be 0 cards.
 
-• The Charm is not part of your deck, but it gives its holder +1 fame at the end.
+• The Amulet is not part of your cards and not part of your rig, but it gives its holder its printed Fame at the end.
+
+• A card's Cost never goes below 0.
 
 == Tips ==
 
-• '''Count the others' output.''' Drawing alone is usually a loss. Look at the other players' current exploration output and guess whether they will draw again.
+• '''Count the others' Output.''' Drawing alone is usually a loss. Look at the other players' current Output and guess whether they will draw again.
 
-• '''Remember the cards you acquired.''' Knowing your deck tells you what you may flip next, so you can decide whether to gamble on Draw or play safe with Stop. The game option "View your own draw pile" shows the list of your draw pile.
+• '''Remember the cards you gained.''' Knowing your cards tells you what you may flip next, so you can decide whether to gamble on Draw or play safe with Stop. The game option for viewing your own deck shows the list of cards in it.
 
-• '''Keep fame in mind.''' The player with the most fame wins, so you can win even if someone else acquires the Unknown Region card. When unsure what to acquire, a high-fame card is a fine choice. Strong effects often come with low fame, so adjust your strategy to the situation.
+• '''Keep Fame in mind.''' The player with the most Fame wins, so you can win even if someone else gains the Unknown card. When unsure what to gain, a high-Fame card is a fine choice. Strong effects often come with low Fame, so adjust your strategy to the situation.
 
 == Game options ==
 
-• '''Charm side:''' Safe Passage Charm (default) or Misfortune-Warding Charm.
+• '''Amulet side:''' Safe Voyage Charm (default) or Ward Charm.
 
-• '''Show total fame during the game:''' shows each player's total fame during the game (off by default).
+• '''Show total Fame during the game:''' shows each player's total Fame during the game (off by default).
 
-• '''View your own draw pile:''' lets you see the list of cards in your own draw pile, sorted by card number so the order is not revealed (on by default).
+• '''View your own deck:''' lets you see the list of cards in your own deck, sorted by card number so the order is not revealed (on by default).
 
 Official site: https://danjiri-concerto.github.io/minimum-journey/
 ```
@@ -167,25 +167,23 @@ Official site: https://danjiri-concerto.github.io/minimum-journey/
 
 ```text
 __NOTOC__
-'''MINIMUM JOURNEY''' は 3〜4 人で遊ぶカードゲームです（20〜40 分）。毎ラウンド、山札からカードをめくって探査力を稼ぎ、その力で宇宙のカードを獲得し、最後に全カードを混ぜ直します。ゲーム終了時に名声がもっとも多い人の勝ちです。
+'''MINIMUM JOURNEY''' は 3〜4 人で遊ぶカードゲームです（20〜30 分）。毎ラウンド、山札からカードをめくって探査力を稼ぎ、その力で宇宙のカードを探査して獲得し、最後に全カードを混ぜ直します。ゲーム終了時に名声がもっとも多い人の勝ちです。
 
 == 目的 ==
 
-カードには名声が書かれています。ゲーム終了時に名声の合計が最も多いプレイヤーが勝ちます。未確認帯域カードの獲得はゲーム終了のきっかけですが、それだけで勝つわけではありません。
+カードには名声が書かれています。ゲーム終了時に名声の合計が最も多いプレイヤーが勝ちます。Unknown の獲得はゲーム終了のきっかけですが、それだけで勝つわけではありません。
 
 == 準備 ==
 
-• 各プレイヤーは、国旗 1 枚・乗組員 2 枚・初期探査船 1 枚の計 4 枚（すべて地球シンボル）を初期デッキとします。シャッフルして裏向きの山札にします。
+• 各プレイヤーは、国旗 1 枚・乗組員 2 枚・初期探査船 1 枚の計 4 枚（すべて所属は地球）の初期漂流カードを持ちます。シャッフルして裏向きの山札にします。
 
-• 残りのカードを探査コスト別に分け、裏向きの探査山札を 4 つ作ります。コスト 2 が太陽系、4 が天の川銀河、6 が乙女座銀河団、8 がラニアケア超銀河団です。
+• 探査カードを探査コスト別に分け、裏向きの探査山札を 4 つ作ります。コスト 2 が太陽系、4 が天の川銀河、6 がおとめ座銀河団、8 がラニアケア超銀河団です。各探査山札は、そのコストの全カードから規定枚数をランダムに選んで作ります（3 人は 13 / 13 / 10 / 8 枚、4 人は 15 / 15 / 12 / 10 枚）。選ばれなかったカードは箱に戻します。
 
-• 3 人のときは、先に各探査山札からランダムに 2 枚を伏せたままゲームから除外します。
+• 各探査山札の上から表向きにカードを並べて探査列にします。3 人なら 3 / 3 / 2 / 2 枚、4 人なら 4 / 3 / 2 / 2 枚です。
 
-• 各探査山札の上から表向きにカードを並べて列にします。3 人なら 3 / 3 / 2 / 2 枚、4 人なら 4 / 3 / 2 / 2 枚です。
+• Unknown（コスト 10）を表向きで探査列の横に置きます。
 
-• 未確認帯域カード（コスト 10）を表向きで置きます。
-
-• お守りはランダムに決めた 1 人が持ちます。ゲームオプション「Charm side」で、航路安全のお守り（初期設定）か厄除けのお守りを選びます。
+• お守りはランダムに決めた 1 人が持ちます。ゲームオプションで、航路安全のお守り（初期設定）か厄除けのお守りを選びます。
 
 1 ラウンドは、準備・探査・帰還の 3 つのフェイズです。
 
@@ -195,95 +193,97 @@ __NOTOC__
 
 • '''ドロー'''を選んだ人は、山札の一番上を表向きで準備場に置きます。
 
-• '''ストップ'''を選んだ人は、このラウンドの準備を終えます。その回に 1 人以上がドローした場合は、山札の一番上を裏向きで脇に置きます。裏向きのカードは準備したカードではなく、枚数にも数えず、探査力も効果もありません。
+• '''ストップ'''を選んだ人は、このラウンドの準備を終えます（準備終了）。その回に 1 人以上がドローした場合は、山札の一番上を裏向きで準備場の横に置きます。裏向きのカードは準備したカードではなく、枚数にも数えず、探査力も効果もありません。
 
 その後は、ドローした人数で分かれます。
 
-• '''誰もドローしなかった'''（選んだ全員がストップ）: 準備フェイズが終わります。誰も裏向きのカードを引きません。
+• '''誰もドローしなかった'''（選んだ全員がストップ）: 準備フェイズが終わります。誰も裏向きのカードを置きません。
 
-• '''2 人以上がドローした:''' ドロー時効果を解決し（複数の効果が重なるときはゲームが決まった優先度で自動的に処理します）、ストップしていない人がもう一度選びます。
+• '''2 人以上がドローした:''' 引いたカードのドロー時の効果を解決し（複数の効果が重なるときは、下の「優先度」のとおりゲームが自動的に処理します）、ストップしていない人がもう一度選びます。
 
-• '''1 人だけがドローした:''' そのカードは'''横向き'''になり、準備フェイズが終わります（ほかの人がすでにストップしていても同じです）。横向きのカードは準備したカードの枚数には数えますが、探査力と効果は無視されます。さらに、その人の探査出力は'''半分'''（切り捨て）になります。
+• '''1 人だけがドローした:''' その人は'''準備失敗'''です。そのカードは'''横向き'''になり、準備フェイズが終わります（ほかの人がすでにストップしていても同じです）。横向きのカードは準備枚数には数えますが、探査力・効果・所属は無視されます。さらに、その人の探査出力は'''半分'''（切り捨て）になります。
 
-ストップした人は、もう選びません。山札が 0 枚の人はストップしか選べません。
+ストップした人は、効果が指示するとき以外はもう選びません（たとえばビッグバンの種は全員にもう一度ドローさせますが、ストップしていた人はその後も準備終了のままです）。山札が 0 枚の人はストップしか選べません。
+
+'''優先度。''' 複数の効果が同時に発動したときは、優先度が 6 から 1 の順（発動条件のアイコンの下の点の数）に解決します。同じ優先度は、お守りの持ち主から時計回りの順です。ほかの効果を止める効果は、まだ解決していない効果だけを止めます。
 
 == 2. 探査フェイズ ==
 
-'''探査出力。''' 準備場の表向きのカードの探査力を合計します（探査力変動の効果を含みます）。そこにお守りの探査力（航路安全のお守りは 1。ただし 1 ラウンド目は 0）を足します。1 人だけドローした人は、その結果を半分にします（切り捨て）。0 未満にはならず、探査フェイズの間は変わりません。
+'''探査出力。''' 準備場の表向きのカードの探査力を合計します（探査力変動の効果を含みます）。そこにお守りの探査力（航路安全のお守りは 2 ラウンド目から +1、1 ラウンド目は +0）を足します。準備失敗した人は、その結果を半分にします（切り捨て）。0 未満にはならず、探査フェイズの間は変わりません。
 
-'''探査の順番。''' 1 人ずつ、次の順で探査します。
+'''探査手番の順番。''' 1 人ずつ、次の順で探査します。
 
-1. 準備したカードが少ない人（表向きと横向きを数えます。裏向きのカードとお守りは数えません）。
+1. 準備枚数が少ない人（表向きと横向きを数えます。裏向きのカードとお守りは数えません）。
 
 2. 探査出力が小さい人。
 
-3. お守りの持ち主から時計回りに近い人（持ち主が最優先）。
+3. お守りの持ち主から時計回りに近い人（持ち主が最初）。
 
-'''自分の番''' には、探査コストが自分の探査出力以下のカードを 1 枚獲得できます。探査出力は消費しません。選べるのは次のカードです。
+'''自分の番''' には、探査コストが自分の探査出力以下のカードを 1 枚探査して獲得できます。探査出力は消費しません。選べるのは次のカードです。
 
-• 列の表向きのカード、または未確認帯域カード（コスト 10）。
+• 探査列の表向きのカード、または Unknown。
 
-• 探査山札の一番上のカード（コストはその列と同じ）。宣言した時点で公開して獲得し、取り消せません。探査の禁止や制限の効果は、山札の一番上から探査したカードには及びません。
+• 探査山札の一番上のカード（コストはその探査山札と同じ）。選んだ時点で公開して獲得し、取り消せません。
 
-パスもできます。探査時効果は自分の番の始めに、探査中効果は自分の番の間だけ働きます。獲得時効果は、カードを獲得したらすぐに働きます（効果でカードを獲得したときも同じです）。列は帰還フェイズまで補充しません。
+パスもできます。探査中の効果のうち、行動（探査列にカードを加えるなど）は自分の番の始めに、探査コストの増減は自分の番の間ずっと働きます。探査を禁止する効果は、その文のとおりに働きます。獲得時の効果は、カードを獲得したらすぐに働きます（効果でカードを獲得したときも同じです）。カードの入れ替えは獲得ではありません。探査列は帰還フェイズまで補充しません。
 
 == 3. 帰還フェイズ ==
 
-1. '''お守りが移動します。''' 探査出力がもっとも小さい人へ移ります（同点なら探査の順番が遅い人）。厄除けのお守りのときは、新しい持ち主（持ち主が変わらない場合も）が、自分の準備場（横向きのカードを含む）のカードを最大 1 枚ゲームから除外できます。
+1. '''お守りが移動します。''' 探査出力がもっとも小さい人へ移ります（同点なら探査手番が遅い人）。厄除けのお守りのときは、新しい持ち主（持ち主が変わらない場合も）が、自分の準備場（横向きのカードを含む）のカードを最大 1 枚除外できます。
 
-2. '''全員が混ぜ直します。''' 準備場のカード、裏向きのカード、獲得したカード、山札をすべて混ぜて、新しい山札にします。
+2. '''全員が混ぜ直します。''' 準備場のカード、裏向きのカード、このラウンドに獲得したカード、山札をすべて混ぜて、新しい山札にします。
 
-3. '''列を補充します。''' 各列の残ったカードを左に詰めてから、規定の枚数になるまで探査山札から補充します（足りなければあるだけ）。
+3. '''探査列を補充します。''' 各探査列の残ったカードを探査山札から遠い端に詰めてから、探査山札の側に、規定の枚数になるまで探査山札から足します（足りなければあるだけ）。規定の枚数より多い探査列は、そのままです。
 
 == ゲームの終了 ==
 
-誰かが未確認帯域カードを獲得したラウンド、またはコスト 8 のラニアケアの探査山札がなくなったラウンド（帰還フェイズの補充でなくなった場合も含む）の終わりにゲームが終わります。そのラウンドの残りの探査と帰還フェイズは、最後まで行います。
+誰かが Unknown を獲得したラウンド、またはコスト 8 のラニアケアの探査山札がなくなったラウンド（帰還フェイズの補充でなくなった場合も含む）の終わりにゲームが終わります。そのラウンドの残りの探査と帰還フェイズは、最後まで行います。
 
 == 得点 ==
 
-自分のデッキ（山札・準備場・このラウンドに獲得したカード）の全カードの名声を合計します。名声変動の効果も含めます。最後のラウンドの帰還フェイズの後にお守りを持っている人は名声 +1 です。ゲームから除外したカードは数えません。名声がもっとも多い人の勝ちです。
+自分のカード（山札・準備場・このラウンドに獲得したカード）の全カードの名声を合計します。名声変動の効果も含めます。最後のラウンドの帰還フェイズの後にお守りを持っている人は、お守りに印刷された名声（1）も足します。除外場のカード（除外したカード）は数えません。名声がもっとも多い人の勝ちです。
 
-'''同点の場合は''' 次の順で決めます。未確認帯域カードを獲得した人。次に、ラニアケア、乙女座銀河団、天の川銀河、太陽系の順に、そのシンボルを持つカード（デッキ全体）が少ない人。それでも同じなら、勝利を分け合います。
+'''同点の場合は''' 次の順で決めます。Unknown を獲得した人。次に、ラニアケア、おとめ座、天の川、太陽系の順に、その所属のアイコンを持つカード（自分のカード全体）が少ない人。それでも同じなら、勝利を分け合います。
 
-== 効果タイミング ==
+== 発動条件 ==
 
-• '''ドロー時:''' 準備フェイズでカードを表向きで引いたとき（横向きになったときは発動しません）。
-
-• '''探査時:''' 準備場にあるカードの効果で、自分の探査の番の始めに働きます。
-
-• '''探査中:''' 自分の探査の番の間だけ働きます。
+• '''ドロー時:''' 準備フェイズでカードを表向きで引いたとき（横向きになったときや、効果で引き直したときは発動しません）。
 
 • '''探査力変動:''' 探査出力を計算するときに、探査力を変えます。
 
 • '''名声変動:''' ゲーム終了時の名声の計算で、名声を変えます。
 
+• '''探査中:''' 自分の探査手番の間に働きます。行動は番の始めに、探査コストの増減は番の間ずっと働きます。
+
 • '''獲得時:''' そのカードを獲得したときにすぐ働きます。
 
 == 知っておくと役立つこと ==
 
-• 「ゲームから除外する」は、そのカードがなくなるということです。名声も失います。
+• 「除外」したカードは除外場へ置かれ、だれのものでもなくなります。名声も失います。除外場のカードは全員が見られます。
 
-• 「準備場」には横向きのカードも含まれます。
+• 「準備場」には横向きのカードも含まれますが、横向きのカードは、探査力・名声・探査コスト・所属を数える効果には入りません。
 
 • 「最大 N 枚」は 0 枚でもかまいません。
 
-• お守りはデッキには入りませんが、持ち主はゲーム終了時に名声 +1 です。
+• お守りは自分のカードにも準備場にも入りませんが、持ち主はゲーム終了時にお守りに印刷された名声を得ます。
+
+• 探査コストは 0 未満になりません。
 
 == コツ ==
 
 • '''他人の探査出力を計算しよう。''' 自分だけがドローすると、基本的には損をします。ほかの人が次もドローするかが大事です。ほかの人の今の探査出力を見て、次にドローするかを想像してみましょう。
 
-• '''これまでに探査したカードを覚えておこう。''' 探査したカードを覚えておくと、次にどんなカードをめくる可能性があるかがわかります。ドローで勝負を仕掛けるか、ストップで手堅く進めるかを判断しやすくなります。ゲームオプション「View your own draw pile」で、自分の山札の一覧を見られます。
+• '''これまでに獲得したカードを覚えておこう。''' 自分のカードを覚えておくと、次にどんなカードをめくる可能性があるかがわかります。ドローで勝負を仕掛けるか、ストップで手堅く進めるかを判断しやすくなります。ゲームオプションで、自分の山札のカード一覧を見られます。
 
-• '''名声も意識して探査しよう。''' 勝つのは名声が最も多い人なので、ほかの人に未確認帯域カードを獲得されても、自分の名声が多ければ勝てます。探査するカードに困ったら、名声の高いカードを取るのも手です。一方、強い効果のカードには名声が低いものも多いので、状況に応じて戦略を変えましょう。
+• '''名声も意識して探査しよう。''' 勝つのは名声が最も多い人なので、ほかの人に Unknown を獲得されても、自分の名声が多ければ勝てます。獲得するカードに困ったら、名声の高いカードを取るのも手です。一方、強い効果のカードには名声が低いものも多いので、状況に応じて戦略を変えましょう。
 
 == ゲームオプション ==
 
-• '''Charm side（お守りの面）:''' 航路安全のお守り（初期設定）か、厄除けのお守りか。
+• '''お守りの面:''' 航路安全のお守り（初期設定）か、厄除けのお守りか。
 
-• '''Show total fame during the game（ゲーム中に名声の合計を表示）:''' ゲーム中、各プレイヤーの名声の合計を表示します（初期設定は表示しない）。
+• '''ゲーム中に名声の合計を表示:''' ゲーム中、各プレイヤーの名声の合計を表示します（初期設定は表示しない）。
 
-• '''View your own draw pile（自分の山札を見る）:''' 自分の山札のカード一覧を見られます。カード番号順に並べるので、山札の順番はわかりません（初期設定は有効）。
+• '''自分の山札を見る:''' 自分の山札のカード一覧を見られます。カード番号順に並べるので、山札の順番はわかりません（初期設定は有効）。
 
 公式サイト: https://danjiri-concerto.github.io/minimum-journey/
 ```
@@ -293,3 +293,4 @@ __NOTOC__
 | 日付 | 内容 |
 | --- | --- |
 | 2026-11-10 | 英語版・日本語版の文面と掲載手順を作成。wiki への掲載は未 |
+| 2026-12-13 | 改訂版（段階 5A）に合わせて文面を更新（I-28）。優先度、ビッグバンの種の後の準備終了、探査列の詰め方、探査時の廃止、お守りの名声、除外場、規定枚数の選び方、英語の用語（terms.csv）。wiki への掲載は未（5A がそろうまで再申請しない。018 §12-1） |

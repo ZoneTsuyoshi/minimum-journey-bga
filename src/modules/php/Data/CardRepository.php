@@ -119,7 +119,7 @@ final class CardRepository
     public function deckViewForOwner(int $playerId): array
     {
         $cards = [];
-        foreach ([Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown] as $zone) {
+        foreach (Zone::deckZones() as $zone) {
             foreach ($this->list($zone, $playerId) as $card) {
                 $cards[] = $card;
                 foreach ($this->attachedTo($card) as $attached) {
@@ -132,7 +132,19 @@ final class CardRepository
     }
 
     /**
+     * 除外場のカード（除外した順。同じ順は ID の昇順。046 と付加カードは同じ順。location_arg が除外した人）。
+     *
+     * @return list<Card>
+     */
+    public function voidCards(): array
+    {
+        return $this->list(Zone::Void);
+    }
+
+    /**
      * 列の空きスロット番号を小さい順に $count 個返す（帰還フェイズ③の補充用）。
+     * スロット番号は、探査山札からいちばん遠い端が 0 で、探査山札に近づくほど大きい（018 §8-3）。
+     * 空きの小さい番号から埋まるので、残ったカードの隣から探査山札の側へ補充される。
      *
      * @return list<int>
      */
@@ -143,6 +155,19 @@ final class CardRepository
             $this->list(Zone::Row, $cost),
         );
         return DeckMath::freeSlots($occupied, $count);
+    }
+
+    /**
+     * 列にカードを足すときのスロット番号。最大のスロット番号 + 1（探査山札の隣。穴には入れない）。列が空なら 0
+     * （113 広範囲レーダー。018 §8-3）。
+     */
+    public function rowAppendSlot(int $cost): int
+    {
+        $orders = array_map(
+            static fn(Card $c): int => $c->order,
+            $this->list(Zone::Row, $cost),
+        );
+        return $orders === [] ? 0 : max($orders) + 1;
     }
 
     /**
@@ -217,15 +242,29 @@ final class CardRepository
     }
 
     /**
-     * ゲームから除外する（046 を渡すと付加カードも一緒に）。
+     * ゲームから除外する（除外場 Zone::Void へ。046 を渡すと付加カードも一緒に）。
+     * location_arg に除外した人の ID（0 = なし）を記録だけのために持ち、order は除外した順（先の除外が小さい。018 §8-3）。
      *
      * @param list<Card> $cards
      */
-    public function removeFromGame(array $cards): void
+    public function removeFromGame(array $cards, int $byPlayerId = 0): void
     {
         foreach ($cards as $card) {
-            $this->move($card, Zone::Removed);
+            // 除外場の order は場全体で通し番号にする（location_arg ごとではない）
+            $order = DeckMath::topOrder($this->extreme('MAX', Zone::Void, null, null));
+            $this->move($card, Zone::Void, $byPlayerId, $order);
         }
+    }
+
+    /**
+     * お守りの持ち主（プレイヤー ID）。強い方が先頭（5A は弱 1 枚だけなので 0〜1 人。018 §2-3 S-6）。
+     * 「持ち主から時計回り」などは先頭（強の持ち主）を使う。
+     *
+     * @return list<int>
+     */
+    public function amuletHolders(): array
+    {
+        return array_map(static fn(Card $c): int => $c->locationArg, $this->list(Zone::Amulet));
     }
 
     /**
@@ -374,7 +413,7 @@ final class CardRepository
     /**
      * 置き場所の order の最大または最小（空なら null）。$exceptId のカードは除く。
      */
-    private function extreme(string $fn, Zone $zone, int $arg, ?int $exceptId): ?int
+    private function extreme(string $fn, Zone $zone, ?int $arg, ?int $exceptId): ?int
     {
         $sql = "SELECT $fn(`card_order`) FROM `card` WHERE " . DeckMath::where($zone, $arg);
         if ($exceptId !== null) {

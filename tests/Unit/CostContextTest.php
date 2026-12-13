@@ -68,23 +68,51 @@ final class CostContextTest extends TestCase
         self::assertSame(7, $c->effective(10, [Symbol::Unknown]));
     }
 
-    public function testOversizedEngineBansSolarAndMilkyWayRowCardsButNotPilesOrUnknown(): void
+    private const ENGINE = [['scope' => 'EXPLORE_FIELD', 'max_cost' => 4]];
+
+    public function testOversizedEngineBansCostFourOrLessEverywhereInTheExploreField(): void
     {
-        $c = new CostContext([], [['scope' => 'EXPLORE_FIELD', 'symbols' => [Symbol::SolarSystem, Symbol::MilkyWay], 'except_unknown' => false]]);
+        // 130（018 §8-2）: 実効コスト 4 以下の探査場のカード（列・探査山札の上・未確認帯域）は探査できない
+        $c = new CostContext([], self::ENGINE);
         $row = [
             ['cardId' => 5, 'slot' => 0, 'cost' => 2, 'symbols' => [Symbol::SolarSystem]],
+            ['cardId' => 19, 'slot' => 0, 'cost' => 4, 'symbols' => [Symbol::MilkyWay]],
             ['cardId' => 36, 'slot' => 0, 'cost' => 6, 'symbols' => [Symbol::VirgoCluster]],
             ['cardId' => 51, 'slot' => 0, 'cost' => 8, 'symbols' => self::ALL],
         ];
         $t = ExploreRules::targets(10, $row, 56, [2 => 1, 4 => 1, 6 => 1, 8 => 1], $c);
-        self::assertSame([36], array_column($t['rowTargets'], 'cardId'));
-        self::assertSame([2, 4, 6, 8], array_column($t['deckTargets'], 'cost'), '山札の上は制限の対象外');
-        self::assertNotNull($t['unknownTarget']);
+        self::assertSame([36, 51], array_column($t['rowTargets'], 'cardId'), 'コスト 2・4 は探査できず、6・8 は探査できる。151（コスト 8）も探査できる（Q136）');
+        self::assertSame([6, 8], array_column($t['deckTargets'], 'cost'), 'コスト 2・4 の探査山札の上は探査できない（Q135）');
+        self::assertNotNull($t['unknownTarget'], '未確認帯域はコスト 10');
+    }
+
+    public function testOversizedEngineJudgesTheCostAfterModifiers(): void
+    {
+        // Q070: コスト 6 のカードが -2 で 4 になれば探査できない。Q468: コスト 4 が +2 で 6 になれば探査できる
+        $row = [
+            ['cardId' => 36, 'slot' => 0, 'cost' => 6, 'symbols' => [Symbol::VirgoCluster]],
+            ['cardId' => 19, 'slot' => 0, 'cost' => 4, 'symbols' => [Symbol::MilkyWay]],
+        ];
+        $lowered = new CostContext([['amount' => -2, 'symbols' => null]], self::ENGINE);
+        $t = ExploreRules::targets(10, $row, null, [6 => 1, 8 => 1], $lowered);
+        self::assertSame([], array_column($t['rowTargets'], 'cardId'), '6 - 2 = 4 は探査できず、4 - 2 = 2 も探査できない');
+        self::assertSame([8], array_column($t['deckTargets'], 'cost'), '山札の上のコスト 6 も -2 で 4 になれば探査できない');
+
+        $raised = new CostContext([['amount' => 2, 'symbols' => null]], self::ENGINE);
+        $t = ExploreRules::targets(10, $row, null, [], $raised);
+        self::assertSame([36, 19], array_column($t['rowTargets'], 'cardId'), '4 + 2 = 6 は探査できる（Q468）');
+    }
+
+    public function testOversizedEngineAlsoBansTheUnknownBandWhenItsEffectiveCostIsLowEnough(): void
+    {
+        $c = new CostContext([['amount' => -6, 'symbols' => [Symbol::Unknown]]], self::ENGINE);
+        self::assertNull(ExploreRules::targets(10, [], 56, [], $c)['unknownTarget']);
     }
 
     public function testCloudedTelescopeBansTheRowButNotTheUnknownBandOrPiles(): void
     {
-        $c = new CostContext([], [['scope' => 'ROW', 'symbols' => null, 'except_unknown' => true]]);
+        // 129（016 No.20）: 列のカードだけ。探査山札の上と未確認帯域は対象外
+        $c = new CostContext([], [['scope' => 'ROW', 'max_cost' => null]]);
         $row = [['cardId' => 5, 'slot' => 0, 'cost' => 2, 'symbols' => [Symbol::SolarSystem]]];
         $t = ExploreRules::targets(10, $row, 56, [2 => 1], $c);
         self::assertSame([], $t['rowTargets']);

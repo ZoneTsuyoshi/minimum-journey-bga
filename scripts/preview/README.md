@@ -5,7 +5,7 @@ BGA Studio に上げなくても、実際のクライアント（`src/modules/js
 ## 前提
 
 - `npm ci` 済みであること。
-- `npm run build:sprites` でカード画像のスプライト（`src/img/`）を生成済みであること（コミットしない）。
+- スプライト（`src/img/*.webp`）はコミットされている（仕様書 019 §2.3 の A1）。作り直すときは revision のチェックアウトから `npm run import:faces -- --source <revision のチェックアウト>`（カード・文中アイコン）、`npm run build:sprites`（初版のアイコン・背景。`data/` から）を実行する。
 - ネットワークに接続できること。bga-cards と bga-animations を BGA の CDN（`x.boardgamearena.net`）から読み込む。
 - スクリーンショットには Google Chrome が必要。場所は環境変数 `CHROME_PATH`（既定 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`）。ブラウザのダウンロードはしない。
 
@@ -18,7 +18,9 @@ npm run preview:check  # 拡大表示・ツールチップ・準備場・ジャ�
 npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 ```
 
-- URL の引数: `fixture`（固定データの名前）、`theme`（`light` / `dark`）、`spectator=1`（観戦者）、`animations=1`（アニメーションを有効に。既定は無効）、`touch=0/1`（タッチ端末の扱いを固定）。
+- 拡大表示だけを撮る: `npm run preview:shots -- --zoom 8,38,1:3 --zoom-width 360,300,250 --lang en,pseudo`（typeId。初期カードは `typeId:絵柄`）。出力は `out/zoom/`。
+- `card-info.json` は `node scripts/preview/build-card-info.mjs`（Docker の PHP で `CardInfoView::build` を呼ぶ。`--check` で一致の確認）で作る。
+- URL の引数: `lang=pseudo`（英文の各語を 1.4 倍に伸ばす擬似言語。文字の層の収まりの確認用）、`lang=ja`（`docs/publishing/card-text-ja.csv` の和文をカード名・効果文・フレーバー・`_()` に当てる。`<html lang="ja">` にする。CSV に無い文字列は英語のまま。プレビューだけで、`src/` に日本語のデータは入れない）、`fixture`（固定データの名前）、`theme`（`light` / `dark`）、`spectator=1`（観戦者）、`animations=1`（アニメーションを有効に。既定は無効）、`touch=0/1`（タッチ端末の扱いを固定）。
 - `preview:shots` の引数は `--fixture` / `--size` / `--theme`（いずれもカンマ区切りで複数可）と `--spectator`。サイズは 360x780、390x844、768x1024、1024x768、1280x800、1366x768、1440x900、1920x1080、2560x1440。
 - 出力は `scripts/preview/out/<fixture>/<W>x<H>-<theme>.png`（見えている範囲）と `...-full.png`（ページ全体）。`out/` は `.gitignore` 済み。
 - ページのエラー（`pageerror`、`console.error`、リクエスト失敗、`data-error`）があると一覧を出して終了コード 1 になる。読み込みが終わると `<html data-ready="1">` が立つ。
@@ -26,7 +28,7 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 ## 自動チェック（`npm run preview:check`）
 
-`scripts/preview/check-zoom.mjs`（仕様書 014 §9.2）。`preview:shots` と同じく Chrome（`CHROME_PATH`）と Playwright を使う。全カードの効果文を最長の英文（043 Runaway Transfer Pod。`CardTexts.php` から取り出す）に差し替えて、次を確かめる。失敗した項目の一覧を出して終了コード 1 にする。
+`scripts/preview/check-zoom.mjs`（仕様書 014 §9.2）。`preview:shots` と同じく Chrome（`CHROME_PATH`）と Playwright を使う。全カードの効果文を最長の英文（`CardTexts.php` の効果文のうち最長のもの）に差し替えて、次を確かめる。失敗した項目の一覧を出して終了コード 1 にする。
 
 - マウス（1280×480・1280×800・1366×768・1440×900・1920×1080。fixture `4p-explore`・`4p-prep-late`）: 拡大表示の英文が切れない・画面内・ステータスバー（`#page-title`）の下・ホバーしたカードに重ならない。1280×480 は横並びの検査用の低い画面。
 - タッチ（390×844・768×1024。`4p-explore`）: 長押しで拡大が開き、指を離しても閉じず、「Tap the card to select it」が出て、拡大のタップでそのカードが選ばれる。選べるカードの単発タップは拡大せずに選ぶ。閉じるタップ・外側のタップは下の要素に届かない。
@@ -35,7 +37,7 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 
 ## 固定データ
 
-`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（名前・コスト・探査力・名声・シンボルのみ。効果文は空）で、各 fixture が `cardInfo` を持たないときに使う。
+`fixtures/*.json` は `{ preview, gamedatas }`。`gamedatas` は `getAllDatas` と同じ形、`preview` は自分の ID、プレイヤー名と色、入る状態（名前・args・自分がアクティブか）、`replay`（`setup` の後に呼ぶ `notif_*`）を持つ。`card-info.json` はツールチップ用のカード情報（`CardInfoView::build` の出力。英語のまま。`face`・`words` を含む）で、各 fixture が `cardInfo` を持たないときに使う。カード定義を変えたら `build-card-info.mjs` で作り直す。
 
 | 名前 | 内容 |
 | --- | --- |
@@ -44,7 +46,10 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 | `4p-explore` | 4 人、探査フェイズ。自分の手番（`ExploreChoose`）、獲得カード、お守り |
 | `3p-prep-mid` | 3 人、準備の途中（列 3/3/2/2） |
 | `4p-pile8-empty` | 4 人、探査フェイズ。コスト 8 の探査山札が 0 枚（最終ラウンドのバナー） |
-| `4p-row-compact` | 4 人。列に穴がある状態（011 で伸びた列と、中ほどが空いた列）に、`replay` で `rowCompacted`（左詰め）を流す |
+| `4p-row-compact` | 4 人。列に穴がある状態（011 で伸びた列と、中ほどが空いた列）に、`replay` で `rowCompacted`（スロット 0 の側へ詰める）を流す |
+| `4p-row-refill` | `4p-row-compact` の続き。`replay` で補充（`rowRefilled`。コスト 2 のスロット 4・コスト 4 のスロット 2）と広範囲レーダーの追加（`rowCardAdded`。コスト 6 のスロット 2）を流す |
+| `4p-prep-long` | 4 人、準備の後半。自分の準備場が 8 枚（`rigCards` つき。効果で値が変わったカードを含む。019 §9.1） |
+| `4p-void` | 4 人、探査フェイズ。除外場に 3 枚（019 §9.3） |
 | `4p-end` | 4 人、ゲーム終了（`finalDecks`・`finalSummaries`） |
 
 ## BGA の画面との違い
@@ -60,3 +65,16 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 - パネルの中身は `Game.js` が入れた要素だけ（BGA のアバター、時計、スコア欄などは無い）。
 - 翻訳（`_()`）は原文をそのまま返す。ログ、通知、手番の進行、サーバー側の処理は無い。`gamedatas.gamestate` は fixture から作る。
 - 画像・ライブラリは手元の `src/img/` と CDN の最新（1.x）を使う。
+
+`npm run preview:check` は `check-zoom.mjs` の後に `check-faces.mjs`（文字の層。全カード × 英語・擬似言語・日本語。019 §10.2）を走らせる。
+
+`check-board.mjs`（019 §10.2。1280×800 と 360×780）: 盤面の表向きのカードの数字のチップ（11 px 以上の太字・約 16 px・判定を変えない・拡大表示に出さない）、準備場の積みのチップの値が `rigCards` と一致し新しいカードに隠れないこと、探査列のスロット 0 が探査山札から遠い端にあること（`4p-row-compact` の詰めの後も）、除外場（0 枚で出ない・通知で足される・一覧の開閉・除外した順と人の名前・入れ子のスクロールなし）。
+
+日本語（`lang=ja`）の検査の読み方:
+
+- 項目は英語・擬似言語と同じ（縮め方の範囲・規則どおりに省かれる・領域に収まる・効果段が重ならない・未登録のトークン・全文が拡大表示で出る・二重に出さない）に、文中のトークンがアイコンになること（全言語）を足した。**日本語では「切れた層 0」を要求しない**（019 の受け入れ条件は「枠に収まる、または省かれて下の欄に全文が出る」）。縮めた層・切れた層の数と、切れたカード × 層の一覧を出力する（訳を短くするときの材料）。
+- 結果は **環境（代わりの書体）に依る**。ゲームの書体（barlow semi condensed）に和文の字は無く、CSS の代わりの書体（Hiragino Sans、Yu Gothic、Noto Sans JP など。019 §4.4）が使われる。macOS の Chromium と CI の Linux の Chromium では書体が違い、字の幅・行の高さが変わるので、縮めた数・切れた数も変わりうる。出力に、実際に使われた書体（Chromium の `CSS.getPlatformFontsForNode`）と字の幅を出す。数を比べるときは同じ環境で測る。
+- `preview:check` は CI（`.github/workflows`）では走らせていない（Chrome と Playwright が要る手元の検査）。
+- 所属名・語（`Game.js` の `_()` が持つもの）は CSV に無いので英語のまま。
+
+`check-board.mjs` の探査列の補充の検査（`4p-row-refill`）: 補充・追加したカードが通知の `slot` の位置（探査山札の側の隣）に入る、列に穴が無い、スロット 0 が遠い端のまま、広範囲レーダーの追加が最大のスロット番号 + 1（探査山札のいちばん隣）に出る。アニメーションを切った（既定）ときと `animations=1` のときで、各行の最終の配置（スロット・カード・位置）が同じことを比べる。崩れ方が実行ごとに変わる不具合（I-26c。`setup()` の animation が走ったまま `rowCompacted` が同じカードを動かす）があったので、アニメーションありの比較は `--repeat N` 回（既定 3）くり返し、全ての行で一致を要求する。

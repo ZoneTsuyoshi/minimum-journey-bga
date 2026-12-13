@@ -1,4 +1,20 @@
 /* BGA の画面の枠を大まかに模す。ゲームの見た目は src/minimumjourney.css が決める（ここでは body の背景を指定しない） */
+
+/*
+ * カード面の書体。本物の BGA は src/fonts/ のファイル名から @font-face を作る（019 §4.4）ので、ここで同じ family 名で模す。
+ * 通常 = Medium、font-weight: bold = ExtraBold（ファイル名の末尾 -bold）。
+ */
+@font-face {
+    font-family: "barlow semi condensed";
+    font-weight: normal;
+    src: url("/src/fonts/barlow-semi-condensed.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "barlow semi condensed";
+    font-weight: bold;
+    src: url("/src/fonts/barlow-semi-condensed-bold.woff2") format("woff2");
+}
 html {
     background: #8a6a43 repeating-linear-gradient(90deg, #8a6a43 0 38px, #7f6039 38px 40px);
     color-scheme: light;

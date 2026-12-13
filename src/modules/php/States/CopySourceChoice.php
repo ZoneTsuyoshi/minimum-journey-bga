@@ -13,7 +13,8 @@ use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
 /**
- * 008 観測衛星のコピー元の選択（P2a の直後、P3 の前。K1）。選んだカードのレベルが 008 の解決レベルになる（H5）。
+ * 111 観測衛星のコピー元の選択（優先度 2 の位置。018 §5-5）。任意で、使わなくてもよい（Q329）。
+ * 選んだカードの効果は、借りた効果の優先度で解決する（R8）。
  */
 class CopySourceChoice extends GameState
 {
@@ -24,8 +25,8 @@ class CopySourceChoice extends GameState
             $game,
             id: StateId::COPY_SOURCE_CHOICE,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} must choose a card to copy'),
-            descriptionMyTurn: clienttranslate('${you} must choose a card to copy'),
+            description: clienttranslate('${actplayer} may choose a card to copy'),
+            descriptionMyTurn: clienttranslate('${you} may choose a card to copy'),
             transitions: [
                 'chosen' => StateId::DRAW_RESOLVE,
             ],
@@ -59,7 +60,24 @@ class CopySourceChoice extends GameState
     }
 
     /**
-     * 離脱したプレイヤーは候補の最小 ID を選ぶ（強制選択。006 §7）。
+     * 使わない（コピーしない）。通知は送らない。
+     */
+    #[PossibleAction]
+    public function actSkipCopy(int $activePlayerId): string
+    {
+        $this->game->giveExtraTime($activePlayerId);
+        try {
+            $step = $this->game->drawResolver->skipCopy($activePlayerId);
+        } catch (DrawRuleViolation $violation) {
+            throw $this->game->mjDrawError($violation);
+        }
+        $this->game->mjSendNotifications($step->notifications);
+
+        return 'chosen';
+    }
+
+    /**
+     * 離脱したプレイヤーは使わない（006 §7。018 §5-5）。
      */
     public function zombie(int $playerId): string
     {

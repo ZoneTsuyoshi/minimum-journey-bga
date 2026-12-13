@@ -25,8 +25,8 @@ class DeckExcludeChoice extends GameState
             $game,
             id: StateId::DECK_EXCLUDE_CHOICE,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} may exclude up to 2 cards from their deck'),
-            descriptionMyTurn: clienttranslate('${you} may exclude up to 2 cards from your deck'),
+            description: clienttranslate('${actplayer} may banish up to 2 of their cards'),
+            descriptionMyTurn: clienttranslate('${you} may banish up to 2 of your cards'),
             transitions: [
                 'done' => StateId::ACQUIRE_DISPATCH,
             ],

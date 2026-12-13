@@ -6,7 +6,6 @@ namespace Bga\Games\MinimumJourney\States;
 
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
-use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
@@ -34,9 +33,9 @@ class ReturnAmulet extends GameState
     {
         $result = $this->game->returnPhase->moveCharmStep($this->game->mjSeatOrder());
         $this->game->mjSendNotifications($result->notifications);
-        $charm = $this->game->cards->list(Zone::Charm)[0] ?? null;
-        if ($charm !== null) {
-            $this->game->stats->recordCharmHolder($charm->locationArg);
+        $holder = $this->game->cards->amuletHolders()[0] ?? null;
+        if ($holder !== null) {
+            $this->game->stats->recordCharmHolder($holder);
         }
         if ($result->transition === 'exclude') {
             $this->game->gamestate->changeActivePlayer((int) $result->playerId);

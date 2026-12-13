@@ -19,12 +19,18 @@
 -- MINIMUM JOURNEY のテーブル定義（docs/specs/007-data-model.md §3.1、§4.1、§4.4）。
 -- card テーブルは ItemManager / Deck ではなく自前の CardRepository が読み書きする（007 の確認済み（I-02）を参照）。
 
+-- 列の意味（018 §11-2）:
+--   card_location      deck / prep / attached / facedown / acquired / explore_deck / row / unknown / void（除外場）/ amulet（お守り）
+--   card_location_arg  置き場所ごと: プレイヤー ID（deck・prep・facedown・acquired・amulet）、探査コスト（explore_deck・row）、
+--                      付け先のカード ID（attached）、除外した人の ID（void。0 = なし。記録だけで持ち主ではない）、0（unknown）
+--   card_order         山では上ほど大きい。探査列ではスロット番号（探査山札からいちばん遠い端が 0。穴を許す）。除外場では除外した順（先の除外が小さい）
+--   card_no            カードの種類の番号 typeId（登録簿 CardKey の整数値。列名は旧いまま）
 CREATE TABLE IF NOT EXISTS `card` (
   `card_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `card_location` VARCHAR(16) NOT NULL,
   `card_location_arg` INT NOT NULL DEFAULT 0,
   `card_order` INT NOT NULL DEFAULT 0,
-  `card_no` SMALLINT UNSIGNED NOT NULL,
+  `card_no` SMALLINT UNSIGNED NOT NULL, -- typeId
   `card_art` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `card_sideways` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`card_id`),
@@ -37,16 +43,16 @@ CREATE TABLE IF NOT EXISTS `resolve_entry` (
   `entry_seq` SMALLINT NOT NULL,
   `entry_player` INT UNSIGNED NOT NULL,
   `entry_card_id` INT UNSIGNED NULL DEFAULT NULL,
-  `entry_card_no` SMALLINT UNSIGNED NOT NULL,
+  `entry_type_id` SMALLINT UNSIGNED NOT NULL,
   `entry_origin` VARCHAR(8) NOT NULL,
   `entry_host` INT UNSIGNED NULL DEFAULT NULL,
-  `entry_level` SMALLINT NULL DEFAULT NULL,
-  `entry_eff_level` SMALLINT NULL DEFAULT NULL,
+  `entry_priority` SMALLINT NULL DEFAULT NULL,
+  `entry_eff_priority` SMALLINT NULL DEFAULT NULL,
   `entry_status` VARCHAR(8) NOT NULL DEFAULT 'pending',
-  `entry_copy_no` SMALLINT UNSIGNED NULL DEFAULT NULL,
+  `entry_borrowed_type_id` SMALLINT UNSIGNED NULL DEFAULT NULL,
   `entry_decision` TINYINT NULL DEFAULT NULL,
   PRIMARY KEY (`entry_id`),
-  KEY `idx_entry_status` (`entry_status`, `entry_eff_level`)
+  KEY `idx_entry_status` (`entry_status`, `entry_eff_priority`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 AUTO_INCREMENT=1;
 
 ALTER TABLE `player` ADD `prep_finished` TINYINT(1) NOT NULL DEFAULT 0;

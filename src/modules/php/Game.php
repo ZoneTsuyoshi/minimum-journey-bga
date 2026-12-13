@@ -223,15 +223,15 @@ class Game extends \Bga\GameFramework\Table
     public function getGameProgression()
     {
         // 006 §8。探査山札の消費で測る
-        $pile8 = $this->cards->count(Zone::ExploreDeck, 8);
+        $farthest = $this->cards->count(Zone::ExploreDeck, GameSetup::farthestCost());
         $total = 0;
         foreach (GameSetup::EXPLORE_COSTS as $cost) {
             $total += $this->cards->count(Zone::ExploreDeck, $cost);
         }
 
         return RoundFlow::progression(
-            $this->globalValues->pile8Initial(),
-            $pile8,
+            $this->globalValues->farthestPileInitial(),
+            $farthest,
             $this->globalValues->pilesInitialTotal(),
             $total,
         );

@@ -13,7 +13,7 @@ use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
 /**
- * 007 レーザー照準器（P5-順番）：探査場の列のカードを 1 枚選ぶ。このラウンド中、自分以外はそのカードを獲得できない。
+ * 108 レーザー照準器（優先度 3。持ち主から時計回りの順）：探査場の列のカードを 1 枚選ぶ。このラウンド中、自分以外はそのカードを獲得できない。
  */
 class LaserSightChoice extends GameState
 {

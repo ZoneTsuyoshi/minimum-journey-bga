@@ -12,7 +12,7 @@ use Bga\Games\MinimumJourney\Material\CardDefinition;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Material\Symbol;
 
 /**
@@ -296,8 +296,8 @@ final class DrawEffects
     public function cardDrawn(int $playerId, Card $card, string $reason, string $sourceName): Notification
     {
         $message = $reason === 'pod'
-            ? clienttranslate('${player_name} prepares ${card_name} after returning the drawn card')
-            : clienttranslate('${player_name} prepares ${card_name} (${source_name})');
+            ? clienttranslate('${player_name} preps ${card_name} after returning the drawn card')
+            : clienttranslate('${player_name} preps ${card_name} (${source_name})');
         return new Notification(null, 'cardDrawn', $message, [
             'player_id' => $playerId,
             'player_name' => ($this->playerName)($playerId),
@@ -358,7 +358,7 @@ final class DrawEffects
     public static function effectOf(ResolveEntry $entry): EffectDefinition
     {
         $definition = self::definitionOf($entry->effectNo());
-        $effect = $definition?->effectsFor(EffectTiming::OnDraw)[0] ?? null;
+        $effect = $definition?->effectsFor(Trigger::Draw)[0] ?? null;
         if ($effect === null) {
             throw new \LogicException('no draw effect for card ' . $entry->effectNo());
         }

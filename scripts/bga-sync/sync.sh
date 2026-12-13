@@ -83,13 +83,44 @@ LIST
 }
 
 # --- dry-run / sync: 転送 ---
-# 3 段階（img → modules → ルートのファイル）。削除なし（--delete を付けない）。
+# src/ 直下で転送の対象にしているディレクトリ（この一覧が唯一の定義）。
+# 増やすときは、下の transfer の段階にも足すこと。
+known_dirs=(img fonts modules)
+
+# src/ 直下に、上の一覧にないディレクトリがあれば、転送を始める前に止める。
+# ルート直下の mirror は --no-recursion なので、知らないディレクトリは黙って転送されない。
+# その見落とし（fonts が転送されなかった不具合。I-29c）を防ぐ。隠しディレクトリも対象にする。
+check_src_dirs() {
+  local d name known unknown=()
+  for d in src/* src/.[!.]* src/..?*; do
+    [ -d "$d" ] || continue
+    name="${d#src/}"
+    known=0
+    for k in "${known_dirs[@]}"; do
+      [ "$name" = "$k" ] && known=1
+    done
+    [ "$known" -eq 1 ] || unknown+=("$name")
+  done
+  if [ "${#unknown[@]}" -gt 0 ]; then
+    echo "src/ に、転送の対象として知らないディレクトリがあります: ${unknown[*]}" >&2
+    echo "scripts/bga-sync/sync.sh の known_dirs と transfer の転送の段階に足してください" >&2
+    return 1
+  fi
+}
+
+# 4 段階（img → fonts → modules → ルートのファイル）。削除なし（--delete を付けない）。
+# 画像と書体は、CSS・JS・PHP が参照する資源なので先に置く。エントリのファイル（modules、
+# ルートの CSS・設定・スキーマ）を後にして、部分失敗で新しいコードが無い資源を指す時間を短くする。
 transfer() {
   local flag="$1" # "" または "--dry-run"
   [ -d src ] || { echo "src/ がありません（初期ファイルの取り込み前です）" >&2; return 1; }
+  check_src_dirs || return 1
   local cmds=""
   if [ -d src/img ]; then
     cmds+="mirror --reverse --no-perms --parallel=2 --verbose $flag src/img $remote/img; "
+  fi
+  if [ -d src/fonts ]; then
+    cmds+="mirror --reverse --no-perms --parallel=2 --verbose $flag src/fonts $remote/fonts; "
   fi
   if [ -d src/modules ]; then
     cmds+="mirror --reverse --no-perms --parallel=2 --verbose $flag src/modules $remote/modules; "

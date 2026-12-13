@@ -13,8 +13,9 @@ use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
 /**
- * 036 簡易ワームホール（P4）：表にした山札の上のカードを、列の同じ探査コストのカードと入れ替えるか選ぶ。
- * 入れ替えなくても山札をシャッフルする（002 No.42 (e)）。
+ * 138 簡易ワームホール（優先度 3）：表にした山札の上のカードを、列の同じ探査コストのカードと入れ替えるか選ぶ。
+ * 入れ替えても山札をシャッフルしない（入れ替えたカードが山札の上に残る）。入れ替えは獲得ではない（018 §5-7、D-16）。
+ * 入れ替えなければ山札の上に戻す。
  */
 class WormholeChoice extends GameState
 {
@@ -45,7 +46,7 @@ class WormholeChoice extends GameState
         $revealed = $resolver->wormholeRevealed();
         return [
             'revealedCard' => $revealed === null ? null : BoardView::cardView($revealed),
-            'candidates' => $revealed === null ? [] : array_map(BoardView::cardView(...), $resolver->wormholeCandidates($revealed, (int) $resolver->wormholeOwner())),
+            'candidates' => $revealed === null ? [] : array_map(BoardView::cardView(...), $resolver->wormholeCandidates($revealed)),
             'ownerId' => $resolver->wormholeOwner(),
         ];
     }
@@ -77,7 +78,7 @@ class WormholeChoice extends GameState
         }
         $this->game->mjSendNotifications($step->notifications);
 
-        // 山札に加わった列のカードの獲得時効果があれば 44 で解決する（008 N-1）。終われば 44 が 30 へ戻す
-        return $this->game->explorePhase->acquirePhase()->hasPending() ? 'acquire' : 'done';
+        // 入れ替えは獲得ではないので、獲得時の効果は発動しない。'acquire' の遷移は 5C の準備フェイズの獲得のために残す
+        return 'done';
     }
 }

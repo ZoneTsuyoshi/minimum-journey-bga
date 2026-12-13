@@ -57,7 +57,7 @@ final class ReturnPhase
     {
         $this->globals->setPhase(GlobalValues::PHASE_RETURN);
 
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
+        $charm = $this->cards->list(Zone::Amulet)[0] ?? null;
         if ($charm === null) {
             return new ExploreStepResult('next', []);
         }
@@ -70,7 +70,7 @@ final class ReturnPhase
 
         $notifications = [];
         if ($newHolder !== null && $newHolder !== $charm->locationArg) {
-            $this->cards->move($charm, Zone::Charm, $newHolder, 0);
+            $this->cards->move($charm, Zone::Amulet, $newHolder, 0);
             $notifications[] = new Notification(
                 null,
                 'amuletMoved',
@@ -184,7 +184,7 @@ final class ReturnPhase
     }
 
     /**
-     * 状態 53。列を左に詰めてから（rowCompacted）、列を規定枚数まで探査山札から表向きで補充する（足りなければあるだけ）。
+     * 状態 53。列を 0 の側（探査山札から遠い端。画面では右）に詰めてから（rowCompacted）、列を規定枚数まで探査山札から表向きで補充する（足りなければあるだけ）。
      * 補充後にコスト 8 の探査山札が空なら終了フラグを立てる。遷移は終了フラグがあれば end、なければ nextRound。
      *
      * @param list<int> $seatOrder
@@ -195,7 +195,7 @@ final class ReturnPhase
 
         $notifications = [];
         $piles = [];
-        // 補充の前に、各列を左に詰める（作者の指示 2026-11-18）。探査フェイズ中は穴を残す
+        // 補充の前に、各列を 0 の側に詰める（作者の指示 2026-11-18）。探査フェイズ中は穴を残す
         foreach (GameSetup::EXPLORE_COSTS as $cost) {
             $slots = [];
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
@@ -231,7 +231,7 @@ final class ReturnPhase
             $notifications[] = new Notification(
                 null,
                 'rowRefilled',
-                clienttranslate('${count} card(s) are added to the ${cost}-cost row'),
+                clienttranslate('${count} card(s) from the Cost ${cost} supply pile are added to the row'),
                 ['cost' => $cost, 'count' => count($added), 'cards' => $added],
             );
         }
@@ -240,8 +240,8 @@ final class ReturnPhase
         }
 
         // 補充中に尽きた場合も終了条件を満たす（Q-19、E11）。次のラウンドは行わない
-        if ($this->cards->count(Zone::ExploreDeck, 8) === 0) {
-            array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_PILE8, 0));
+        if ($this->cards->count(Zone::ExploreDeck, GameSetup::farthestCost()) === 0) {
+            array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_FARTHEST_PILE, 0));
         }
 
         return new ExploreStepResult(RoundFlow::afterRefill($this->globals->gameEndTriggered()), $notifications);
@@ -254,7 +254,7 @@ final class ReturnPhase
      */
     public function finalScoring(array $seatOrder): FinalScoringResult
     {
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
+        $holder = $this->cards->amuletHolders()[0] ?? null;
         $unknownAcquirer = $this->globals->unknownAcquirer();
 
         $scores = [];
@@ -262,23 +262,25 @@ final class ReturnPhase
         foreach ($seatOrder as $playerId) {
             $score = FinalScorer::score(
                 $this->deckCardNos($playerId),
-                $charm !== null && $charm->locationArg === $playerId,
+                $holder === $playerId,
                 $unknownAcquirer === $playerId,
+                null,
+                (new FameTotals($this->cards, $this->globals))->amuletCardNo(),
             );
             $scores[$playerId] = $score;
             $notifications[] = new Notification(
                 null,
                 'finalScore',
-                clienttranslate('${player_name} scores ${fame} fame'),
+                clienttranslate('${player_name} scores ${fame} Fame'),
                 [
                     'player_id' => $playerId,
                     'player_name' => ($this->playerName)($playerId),
                     'fame' => $score->fame(),
                     'base' => $score->base,
                     'modifier' => $score->modifier,
-                    'charm_bonus' => $score->charmBonus,
+                    'amulet_fame' => $score->amuletFame,
                     'unknown_acquired' => $score->unknownAcquired,
-                    'symbols' => $score->symbols,
+                    'symbols' => $score->symbols + ['abyss' => 0], // 深淵は 5A では 0 枚（5C で数える）
                     'earth' => FinalScorer::earthCount($this->deckCardNos($playerId)),
                     'deck_size' => count($this->deckCardNos($playerId)),
                     // ゲーム終了時だけ、デッキ全体の券面を全員に公開する（007 §8.4、作者指示 2026-10-19）

@@ -9,13 +9,15 @@ import { startServer } from './serve.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-// 先頭の 1280x480 は、横並び（014 §2.2 の段階 3）の検査用の低い画面
+// 先頭の 1280x480 は、低い画面の検査用（下の欄がスクロールになる）
 const MOUSE_SIZES = ['1280x480', '1280x800', '1366x768', '1440x900', '1920x1080'];
 const TOUCH_SIZES = ['390x844', '768x1024'];
 // 準備場の横スクロールの検査に使う幅（shoot.mjs の SIZES と同じ）
 const ALL_SIZES = ['360x780', '390x844', '768x1024', '1024x768', '1280x800', '1366x768', '1440x900', '1920x1080', '2560x1440'];
 const MOBILE_MAX_WIDTH = 980;
-const FIXTURES = ['4p-explore', '4p-prep-late'];
+const FIXTURES = ['4p-explore', '4p-prep-late', '4p-prep-long', '4p-void'];
+// 画面の寸法ごとの検査（準備場・title・横はみ出し）に使う fixture
+const SIZE_FIXTURES = ['4p-prep-late', '4p-prep-long', '4p-void'];
 
 const argv = process.argv.slice(2);
 const saveShots = argv.includes('--shots');
@@ -45,14 +47,13 @@ function check(label, item, ok, message, i21 = false) {
   }
 }
 
-// ---- 最長の英文（043 Runaway Transfer Pod）を CardTexts.php から取り出す ----
+// ---- 最長の英文を CardTexts.php（生成物）から取り出す ----
 const php = await readFile(path.join(here, '..', '..', 'src', 'modules', 'php', 'Material', 'CardTexts.php'), 'utf8');
-const block = php.slice(php.indexOf("'043' => ["));
-const match = /'text' => clienttranslate\('((?:[^'\\]|\\.)*)'\)/.exec(block);
-if (match === null) {
-  throw new Error('CardTexts.php から 043 の英文を取り出せません');
+const texts = [...php.matchAll(/'text' => clienttranslate\('((?:[^'\\]|\\.)*)'\)/g)].map((m) => m[1].replace(/\\'/g, "'"));
+if (texts.length === 0) {
+  throw new Error('CardTexts.php から効果文を取り出せません');
 }
-const LONGEST = match[1].replace(/\\'/g, "'");
+const LONGEST = texts.reduce((longest, text) => (text.length > longest.length ? text : longest));
 
 const { server, url } = await startServer(0);
 const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
@@ -85,7 +86,7 @@ async function openPage(b, size, touch, fixture) {
   await page.evaluate((text) => {
     const game = /** @type {any} */ (window).__mjGame;
     for (const info of Object.values(game.cardInfo)) {
-      /** @type {any} */ (info).effects = [{ timings: ['ON_DRAW'], text }];
+      /** @type {any} */ (info).effects = [{ trigger: 'draw', priority: 2, text }];
     }
   }, LONGEST);
   // 下に届いた click を、bubble のリスナーで記録する
@@ -363,11 +364,11 @@ for (const size of TOUCH_SIZES) {
 }
 
 // ---- 画面の寸法ごと: 準備場・ジャンプリンク・title ----
-for (const size of ALL_SIZES) {
+for (const fixture of SIZE_FIXTURES) for (const size of ALL_SIZES) {
   const [width] = size.split('x').map(Number);
   const touch = width < MOBILE_MAX_WIDTH;
-  const label = `${size} 4p-prep-late`;
-  const { page, context } = await openPage(browser, size, touch, '4p-prep-late');
+  const label = `${size} ${fixture}`;
+  const { page, context } = await openPage(browser, size, touch, fixture);
   const r = await page.evaluate(() => ({
     wraps: [...document.querySelectorAll('.mj-prep-wrap')].map((el) => el.scrollWidth - el.clientWidth),
     jump: document.querySelectorAll('.bga-jump-to_controls').length,

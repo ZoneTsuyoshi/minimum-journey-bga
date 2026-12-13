@@ -65,7 +65,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
 
     private function charm(): Card
     {
-        return $this->cards->list(Zone::Charm)[0];
+        return $this->cards->list(Zone::Amulet)[0];
     }
 
     /**
@@ -96,7 +96,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
     {
         $this->start($count);
         [$a, , $c] = $this->ids;
-        $this->cards->move($this->charm(), Zone::Charm, $a, 0);
+        $this->cards->move($this->charm(), Zone::Amulet, $a, 0);
         $outputs = array_fill_keys($this->ids, 9);
         $outputs[$c] = 2;
         $this->setOutputs($outputs, $this->ids);
@@ -110,14 +110,14 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame($c, $moved[0]->args['player_id']);
         self::assertSame($a, $moved[0]->args['from_player_id']);
         self::assertSame($this->charm()->id, $moved[0]->args['card']['id']);
-        self::assertSame(['Safe Passage Charm'], [$moved[0]->args['card_name']]);
+        self::assertSame(['Safe Voyage Charm'], [$moved[0]->args['card_name']]);
     }
 
     public function testTieGoesToTheLaterExplorerAndNoNoteWhenUnchanged(): void
     {
         $this->start(3);
         [$a, $b, $c] = $this->ids;
-        $this->cards->move($this->charm(), Zone::Charm, $a, 0);
+        $this->cards->move($this->charm(), Zone::Amulet, $a, 0);
         $this->setOutputs([$a => 4, $b => 4, $c => 7], [$c, $a, $b]);
 
         $this->phase->moveCharm($this->ids);
@@ -163,7 +163,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         foreach ($this->cards->list(Zone::Deck, $a) as $card) {
             self::assertFalse($card->sideways, '横向きは戻る');
         }
-        self::assertSame(1, $this->cards->count(Zone::Removed), '除外は戻らない');
+        self::assertSame(1, $this->cards->count(Zone::Void), '除外は戻らない');
 
         // ラウンド単位の値のリセット
         self::assertFalse($this->players->isHalved($b));
@@ -234,7 +234,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame($deck2 - 2, $this->cards->count(Zone::ExploreDeck, 2));
         self::assertSame($deck8 - 1, $this->cards->count(Zone::ExploreDeck, 8));
         $slots = array_map(static fn(Card $c): int => $c->order, $this->cards->list(Zone::Row, 2));
-        self::assertSame(range(0, $sizes[2] - 1), $slots, '左に詰めてから埋める');
+        self::assertSame(range(0, $sizes[2] - 1), $slots, '0 の側（探査山札から遠い端）に詰めてから埋める');
 
         $notes = self::named($result->notifications, 'rowRefilled');
         self::assertCount(2, $notes, '補充のあったコストだけ');
@@ -242,14 +242,14 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame(
             range($sizes[2] - 2, $sizes[2] - 1),
             array_map(static fn(array $e): int => $e['slot'], $notes[0]->args['cards']),
-            '左に詰めてから、空いた右側に入る',
+            '0 の側に詰めてから、探査山札に近い側の空きに入る',
         );
         self::assertSame(8, $notes[1]->args['cost']);
         self::assertFalse($this->globals->gameEndTriggered());
     }
 
     /**
-     * 011 で規定より 1 枚伸びた 3 人用のコスト 2 の列（スロット 0〜3）を作る。
+     * 113 で規定より 1 枚伸びた 3 人用のコスト 2 の列（スロット 0〜3）を作る。
      *
      * @return list<Card> スロット順
      */
@@ -260,7 +260,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         return $this->cards->list(Zone::Row, 2);
     }
 
-    public function testRefillCompactsTheRowExtendedBy011WhenTheLeftCardIsTaken(): void
+    public function testRefillCompactsTheRowExtendedBy011WhenTheSlot0CardIsTaken(): void
     {
         $this->start(3);
         $row = $this->extendedRow();
@@ -298,9 +298,35 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame([$row[2]->id, $row[3]->id], array_map(static fn(array $e): int => $e['id'], $compacted[0]->args['cards']));
         $refilled = self::named($result->notifications, 'rowRefilled');
         self::assertSame(2, $refilled[0]->args['cost']);
-        self::assertSame([2], array_map(static fn(array $e): int => $e['slot'], $refilled[0]->args['cards']), '新しいカードは右');
+        self::assertSame([2], array_map(static fn(array $e): int => $e['slot'], $refilled[0]->args['cards']), '新しいカードは探査山札に近い側（大きい番号）');
         $names = array_map(static fn(Notification $n): string => $n->name, $result->notifications);
         self::assertLessThan(array_search('rowRefilled', $names, true), array_search('rowCompacted', $names, true));
+    }
+
+    public function testRefillClosesAHoleInTheMiddleOfARowExtendedBeyondTheRegularSize(): void
+    {
+        $this->start(3);
+        $row = $this->extendedRow();
+        $this->cards->moveToAcquired($row[1], $this->ids[0]);
+
+        $result = $this->phase->refill($this->ids);
+
+        $now = $this->cards->list(Zone::Row, 2);
+        self::assertSame([$row[0]->id, $row[2]->id, $row[3]->id], array_map(static fn(Card $c): int => $c->id, $now));
+        self::assertSame([0, 1, 2], array_map(static fn(Card $c): int => $c->order, $now));
+        self::assertSame([], self::named($result->notifications, 'rowRefilled'), '規定枚数なので補充しない');
+    }
+
+    public function testRefillDoesNotMoveOrAddAnythingWhenTheRowIsLongerThanTheRegularSizeWithoutHoles(): void
+    {
+        $this->start(3);
+        $row = $this->extendedRow();
+
+        $result = $this->phase->refill($this->ids);
+
+        self::assertSame(array_map(static fn(Card $c): int => $c->id, $row), array_map(static fn(Card $c): int => $c->id, $this->cards->list(Zone::Row, 2)));
+        self::assertSame([], self::named($result->notifications, 'rowCompacted'));
+        self::assertSame([], self::named($result->notifications, 'rowRefilled'));
     }
 
     public function testRefillWithShortPileFillsWhatIsLeftAndLeavesTheRestEmpty(): void
@@ -330,7 +356,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertSame(0, $this->cards->count(Zone::ExploreDeck, 8));
         self::assertSame('end', $result->transition);
         self::assertTrue($this->globals->gameEndTriggered());
-        self::assertSame(GlobalValues::END_PILE8, $this->globals->endReason());
+        self::assertSame(GlobalValues::END_FARTHEST_PILE, $this->globals->endReason());
         $ended = self::named($result->notifications, 'gameEndTriggered');
         self::assertCount(1, $ended);
         self::assertSame('pile8', $ended[0]->args['reason']);
@@ -356,7 +382,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
     {
         $this->start(3);
         [$a, $b, $c] = $this->ids;
-        $this->cards->move($this->charm(), Zone::Charm, $b, 0);
+        $this->cards->move($this->charm(), Zone::Amulet, $b, 0);
         $this->globals->setUnknownAcquirer($c);
         // c は未確認帯域（名声 10）を獲得。a は国旗（名声 3）を除外した
         $this->cards->moveToAcquired($this->cards->list(Zone::Unknown)[0], $c);
@@ -371,7 +397,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
         $starter = 3 + 2 + 2 + 1;
         self::assertSame($starter - 3, $result->scores[$a]->fame(), '除外したカードは数えない');
         self::assertSame($starter, $result->scores[$b]->base);
-        self::assertSame($starter + 1, $result->scores[$b]->fame(), 'お守りの所持者は +1（印字の名声は足さない）');
+        self::assertSame($starter + 1, $result->scores[$b]->fame(), 'お守りの所持者は、お守りの印字の名声 1 を 1 回だけ足す');
         self::assertSame($starter + 10, $result->scores[$c]->fame());
         self::assertTrue($result->scores[$c]->unknownAcquired);
         self::assertFalse($result->scores[$a]->unknownAcquired);
@@ -382,7 +408,9 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertCount(3, $notes);
         self::assertSame($this->ids, array_map(static fn(Notification $n): int => $n->args['player_id'], $notes), '席順');
         self::assertSame($starter + 1, $notes[1]->args['fame']);
-        self::assertSame(1, $notes[1]->args['charm_bonus']);
+        self::assertSame(1, $notes[1]->args['amulet_fame']);
+        self::assertSame(0, $notes[1]->args['symbols']['abyss'], '深淵は 5A では 0');
+        self::assertArrayNotHasKey('charm_bonus', $notes[1]->args);
         self::assertSame($starter, $notes[1]->args['base']);
         self::assertTrue($notes[2]->args['unknown_acquired']);
         self::assertNull($notes[0]->to, '全員に公開');
@@ -497,7 +525,7 @@ final class ReturnPhaseTest extends DatabaseTestCase
             self::assertNotNull($this->globals->unknownAcquirer());
             self::assertSame(0, $this->cards->count(Zone::Unknown));
         } else {
-            self::assertSame(GlobalValues::END_PILE8, $reason);
+            self::assertSame(GlobalValues::END_FARTHEST_PILE, $reason);
             self::assertSame(0, $this->cards->count(Zone::ExploreDeck, 8));
         }
 
@@ -505,9 +533,9 @@ final class ReturnPhaseTest extends DatabaseTestCase
         self::assertCount($count, $result->scores);
         $holders = 0;
         foreach ($result->scores as $id => $score) {
-            $holders += $score->charmBonus;
+            $holders += $score->amuletFame;
             self::assertGreaterThan(0, $score->fame());
-            $expected = FinalScorer::baseFame($this->cardNos($id)) + FameModifiers::total($this->cardNos($id), $score->charmBonus === 1) + $score->charmBonus;
+            $expected = FinalScorer::baseFame($this->cardNos($id)) + FameModifiers::total($this->cardNos($id), $score->amuletFame === 1) + $score->amuletFame;
             self::assertSame($expected, $score->fame());
         }
         self::assertSame(1, $holders, 'お守りの所持者はちょうど 1 人');

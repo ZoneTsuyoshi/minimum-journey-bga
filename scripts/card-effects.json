@@ -1,0 +1,740 @@
+{
+  "version": 1,
+  "cards": {
+    "flag": [],
+    "crew": [],
+    "starter_ship": [],
+    "gamble_charger": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "INDEX_IN_PREP",
+          "max": 5
+        }
+      }
+    ],
+    "robot_arm": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_TOP_PEEK",
+        "params": {
+          "n": 2,
+          "mode": "REORDER"
+        },
+        "choice": {
+          "state": 35,
+          "action": "actArrangeTop"
+        }
+      }
+    ],
+    "torn_map": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -1,
+          "scope": "EXPLORE_FIELD",
+          "symbol_filter": [
+            "MILKY_WAY",
+            "LANIAKEA"
+          ]
+        }
+      }
+    ],
+    "colony_camp": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "ACQUIRE_EXCLUDE_PREP",
+        "params": {
+          "min": 1,
+          "max": 1
+        },
+        "choice": {
+          "state": 45,
+          "action": "actExcludePrepCard"
+        }
+      }
+    ],
+    "laser_sight": [
+      {
+        "trigger": "draw",
+        "priority": 3,
+        "kind": "LOCK_ROW_CARD",
+        "choice": {
+          "state": 34,
+          "action": "actChooseLockedCard"
+        }
+      }
+    ],
+    "fickle_drill": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "RETURN_AND_REDRAW",
+        "params": {
+          "selector": "PREV_CARD"
+        },
+        "optional": true,
+        "choice": {
+          "state": 35,
+          "action": "actYesNo"
+        }
+      }
+    ],
+    "lean_dev_manual": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_TOP_PEEK",
+        "params": {
+          "n": 1,
+          "mode": "TOP_OR_BOTTOM"
+        },
+        "choice": {
+          "state": 35,
+          "action": "actTopOrBottom"
+        }
+      }
+    ],
+    "observation_satellite": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "COPY_DRAW_EFFECT",
+        "optional": true,
+        "choice": {
+          "state": 32,
+          "action": "actChooseCopySource"
+        }
+      }
+    ],
+    "recycler": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "RETURN_AND_REDRAW",
+        "params": {
+          "selector": "SYMBOL_CARDS",
+          "symbol": "EARTH"
+        },
+        "optional": true,
+        "choice": {
+          "state": 35,
+          "action": "actYesNo"
+        }
+      }
+    ],
+    "wide_area_radar": [
+      {
+        "trigger": "exploring",
+        "priority": 3,
+        "kind": "ADD_PILE_TOP_TO_ROW",
+        "exploringStage": "START_ACTION",
+        "optional": true,
+        "choice": {
+          "state": 42,
+          "action": "actUseOnExplore"
+        }
+      }
+    ],
+    "towable_container": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "ADDITIONAL_EXPLORE",
+        "exploringStage": "ONGOING",
+        "optional": true,
+        "choice": {
+          "state": 43,
+          "action": "actExplore"
+        }
+      }
+    ],
+    "local_map": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "START_ACTION",
+        "params": {
+          "amount": -2,
+          "scope": "EXPLORE_FIELD",
+          "this_turn_only": true
+        },
+        "optional": true,
+        "choice": {
+          "state": 42,
+          "action": "actUseOnExplore"
+        }
+      }
+    ],
+    "rover_probe": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -2,
+          "scope": "EXPLORE_FIELD",
+          "condition": "MIN_OUTPUT"
+        }
+      }
+    ],
+    "patriot_robot": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "HAS_CARD_IN_PREP",
+          "subtype": "flag",
+          "amount": 3
+        }
+      }
+    ],
+    "relay_camera": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "HAS_CARD_BEFORE",
+          "subtype": "crew",
+          "amount": 2
+        }
+      }
+    ],
+    "unbreakable_mirror": [
+      {
+        "trigger": "power-change",
+        "priority": 1,
+        "kind": "POWER_REFERENCE",
+        "params": {
+          "target": "prev",
+          "max": 4
+        }
+      }
+    ],
+    "solar_survey_manual": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_SEARCH_TO_TOP",
+        "params": {
+          "symbol": "SOLAR_SYSTEM"
+        },
+        "optional": true,
+        "choice": {
+          "state": 35,
+          "action": "actPickFromDeck"
+        }
+      }
+    ],
+    "ore_mixer": [
+      {
+        "trigger": "power-change",
+        "priority": 4,
+        "kind": "POWER_REWRITE",
+        "params": {
+          "target": "next"
+        },
+        "fameChangeExempt": true
+      }
+    ],
+    "virgo_cluster_map": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -1,
+          "scope": "EXPLORE_FIELD",
+          "symbol_filter": [
+            "VIRGO_CLUSTER"
+          ]
+        }
+      }
+    ],
+    "pedal_generator": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "COUNT_SYMBOL",
+          "symbol": "EARTH",
+          "max": 3
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "COUNT_SYMBOL",
+          "symbol": "EARTH",
+          "per": 2
+        },
+        "readsDeck": true
+      }
+    ],
+    "solar_array": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "COUNT_SYMBOL",
+          "symbol": "SOLAR_SYSTEM",
+          "max": 2
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "COUNT_SYMBOL",
+          "symbol": "SOLAR_SYSTEM",
+          "per": 2
+        },
+        "readsDeck": true
+      }
+    ],
+    "microsatellite": [
+      {
+        "trigger": "power-change",
+        "priority": 1,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "PREP_COUNT_LE_LEFT_NEIGHBOR",
+          "amount": 1
+        }
+      }
+    ],
+    "trusty_joystick": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "PREV_LACKS_SYMBOL",
+          "symbol": "SOLAR_SYSTEM",
+          "amount": 1
+        }
+      }
+    ],
+    "fuel_overflow": [
+      {
+        "trigger": "draw",
+        "priority": 3,
+        "kind": "EXTRA_PREPARE_FINISHED"
+      }
+    ],
+    "memory_album": [
+      {
+        "trigger": "draw",
+        "priority": 1,
+        "kind": "NEXT_CHOICE_RESTRICTION",
+        "params": {
+          "mode": "DRAW_ONLY"
+        }
+      }
+    ],
+    "clouded_telescope": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "EXPLORE_BAN",
+        "exploringStage": "ONGOING",
+        "params": {
+          "scope": "ROW",
+          "except": "UNKNOWN"
+        }
+      }
+    ],
+    "brute_engine": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "EXPLORE_BAN",
+        "exploringStage": "ONGOING",
+        "params": {
+          "scope": "EXPLORE_FIELD",
+          "max_cost": 4
+        }
+      }
+    ],
+    "expiring_space_food": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": 1,
+          "scope": "EXPLORE_FIELD",
+          "condition": "LAST_IN_ORDER"
+        }
+      }
+    ],
+    "safety_lock": [
+      {
+        "trigger": "draw",
+        "priority": 1,
+        "kind": "NEXT_CHOICE_RESTRICTION",
+        "params": {
+          "mode": "STOP_ONLY"
+        }
+      }
+    ],
+    "nuclear_booster": [
+      {
+        "trigger": "power-change",
+        "priority": 3,
+        "kind": "POWER_NEGATE",
+        "params": {
+          "target": "prev"
+        }
+      }
+    ],
+    "knowledge_database": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "PREP_COUNT",
+          "amount": 1,
+          "max": 5
+        }
+      }
+    ],
+    "upgrade_parts": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "KIND_COUNT",
+          "amount": 1,
+          "max": 3
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "KIND_COUNT",
+          "per": 2
+        },
+        "readsDeck": true
+      }
+    ],
+    "dust_vacuum": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "FREE_ACQUIRE",
+        "params": {
+          "max_cost": 4
+        },
+        "choice": {
+          "state": 46,
+          "action": "actFreeAcquire"
+        }
+      }
+    ],
+    "milky_way_survey_manual": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_SEARCH_TO_TOP",
+        "params": {
+          "symbol": "MILKY_WAY"
+        },
+        "optional": true,
+        "choice": {
+          "state": 35,
+          "action": "actPickFromDeck"
+        }
+      }
+    ],
+    "pocket_wormhole": [
+      {
+        "trigger": "draw",
+        "priority": 3,
+        "kind": "SWAP_ROW_WITH_DECK_TOP",
+        "optional": true,
+        "choice": {
+          "state": 33,
+          "action": "actWormhole"
+        }
+      }
+    ],
+    "fluffy_bed": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -1,
+          "scope": "EXPLORE_FIELD",
+          "condition": "IS_LAST_PREPARED"
+        }
+      }
+    ],
+    "signal_jammer": [
+      {
+        "trigger": "draw",
+        "priority": 5,
+        "kind": "DRAW_SUPPRESSION",
+        "suppressRule": "ALLOW_SYMBOL:VIRGO_CLUSTER"
+      }
+    ],
+    "rough_map": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -1,
+          "scope": "EXPLORE_FIELD",
+          "condition": "FIRST_IN_ORDER"
+        }
+      }
+    ],
+    "upgrade_patch": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "PREV_HAS_SYMBOL",
+          "symbols": [
+            "SOLAR_SYSTEM",
+            "MILKY_WAY"
+          ],
+          "amount": 1
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "PAIR_SYMBOLS",
+          "symbols": [
+            "SOLAR_SYSTEM",
+            "MILKY_WAY"
+          ]
+        },
+        "readsDeck": true
+      }
+    ],
+    "pioneers_beacon": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "MARK_TOP_AFTER_SHUFFLE"
+      },
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "IS_FIRST_PREPARED",
+          "amount": 1
+        }
+      }
+    ],
+    "purification_wand": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "HOLDS_CHARM",
+          "amount": 1
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "HOLDS_CHARM",
+          "amount": 1
+        }
+      }
+    ],
+    "runaway_teleport_pod": [
+      {
+        "trigger": "draw",
+        "priority": 4,
+        "kind": "RETURN_DRAWN_CARD",
+        "optional": true,
+        "choice": {
+          "state": 31,
+          "action": "actDecideReturn"
+        }
+      }
+    ],
+    "mystery_part": [
+      {
+        "trigger": "draw",
+        "priority": 5,
+        "kind": "ATTACH_CARD"
+      }
+    ],
+    "gravity_inverter": [
+      {
+        "trigger": "power-change",
+        "priority": 4,
+        "kind": "POWER_REWRITE",
+        "params": {
+          "target": "all",
+          "lacksPowerChange": true
+        },
+        "fameChangeExempt": true,
+        "supersetOf": [
+          "ore_mixer"
+        ]
+      }
+    ],
+    "map_to_glory": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -2,
+          "scope": "EXPLORE_FIELD",
+          "symbol_filter": [
+            "UNKNOWN"
+          ]
+        }
+      }
+    ],
+    "time_stopper": [
+      {
+        "trigger": "draw",
+        "priority": 1,
+        "kind": "NEXT_CHOICE_RESTRICTION",
+        "params": {
+          "mode": "LATE_CHOICE"
+        },
+        "choice": {
+          "state": 23,
+          "action": "actSelectPrepLate"
+        }
+      }
+    ],
+    "cosmic_survey_manual": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_SEARCH_TO_TOP",
+        "params": {
+          "symbol": null
+        },
+        "optional": true,
+        "choice": {
+          "state": 35,
+          "action": "actPickFromDeck"
+        }
+      }
+    ],
+    "zeus_material": [],
+    "scales_of_fate": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_TOP_PEEK",
+        "params": {
+          "n": 2,
+          "mode": "PICK_TOP_REST_BOTTOM"
+        },
+        "choice": {
+          "state": 35,
+          "action": "actPickOne"
+        }
+      }
+    ],
+    "superflare_trigger": [
+      {
+        "trigger": "draw",
+        "priority": 5,
+        "kind": "DRAW_SUPPRESSION",
+        "suppressRule": "ALLOW_SAME_OWNER"
+      }
+    ],
+    "big_bang_seed": [
+      {
+        "trigger": "draw",
+        "priority": 6,
+        "kind": "NEXT_CHOICE_RESTRICTION",
+        "params": {
+          "mode": "FORCE_DRAW_ALL"
+        }
+      }
+    ],
+    "black_hole_generator": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "EXCLUDE_FROM_DECK",
+        "params": {
+          "max": 2
+        },
+        "optional": true,
+        "choice": {
+          "state": 47,
+          "action": "actExcludeDeckCards"
+        },
+        "readsDeck": true
+      }
+    ],
+    "unknown": [],
+    "safe_voyage_charm": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "ROUND_AT_LEAST",
+          "round": 2,
+          "amount": 1
+        }
+      }
+    ],
+    "ward_charm": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "ACQUIRE_EXCLUDE_PREP",
+        "params": {
+          "min": 0,
+          "max": 1
+        },
+        "optional": true,
+        "choice": {
+          "state": 51,
+          "action": "actExcludePrepCard"
+        }
+      }
+    ]
+  }
+}

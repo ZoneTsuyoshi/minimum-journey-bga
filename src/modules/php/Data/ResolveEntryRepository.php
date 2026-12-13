@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Data;
 
 /**
- * resolve_entry テーブル（仕様書 007 §4.4）の読み書き。1 回の解決（状態 30）の間だけ行が存在する。
+ * resolve_entry テーブル（仕様書 007 §4.4、018 §11-2）の読み書き。1 回の解決（状態 30）の間だけ行が存在する。
  * entry_decision（043 の決定）は全員が決めるまで本人以外に送らない。この層は値を返すだけで、送り先の判断は呼び出し側が行う。
  */
 final class ResolveEntryRepository
 {
-    private const COLUMNS = '`entry_id`, `entry_seq`, `entry_player`, `entry_card_id`, `entry_card_no`, `entry_origin`, '
-        . '`entry_host`, `entry_level`, `entry_eff_level`, `entry_status`, `entry_copy_no`, `entry_decision`';
+    private const COLUMNS = '`entry_id`, `entry_seq`, `entry_player`, `entry_card_id`, `entry_type_id`, `entry_origin`, '
+        . '`entry_host`, `entry_priority`, `entry_eff_priority`, `entry_status`, `entry_borrowed_type_id`, `entry_decision`';
 
     public function __construct(private readonly Database $db)
     {
@@ -20,26 +20,29 @@ final class ResolveEntryRepository
     public function insert(
         int $player,
         ?int $cardId,
-        int $cardNo,
+        int $typeId,
         string $origin,
         ?int $host,
-        ?int $level,
-        ?int $effLevel,
+        ?int $priority,
+        ?int $effPriority,
         string $status,
+        ?int $borrowedTypeId = null,
     ): int {
         $seq = (int) $this->db->value('SELECT COALESCE(MAX(`entry_seq`), -1) + 1 FROM `resolve_entry`');
         $this->db->execute(sprintf(
-            'INSERT INTO `resolve_entry` (`entry_seq`, `entry_player`, `entry_card_id`, `entry_card_no`, `entry_origin`, '
-            . '`entry_host`, `entry_level`, `entry_eff_level`, `entry_status`) VALUES (%d, %d, %s, %d, \'%s\', %s, %s, %s, \'%s\')',
+            'INSERT INTO `resolve_entry` (`entry_seq`, `entry_player`, `entry_card_id`, `entry_type_id`, `entry_origin`, '
+            . '`entry_host`, `entry_priority`, `entry_eff_priority`, `entry_status`, `entry_borrowed_type_id`) '
+            . 'VALUES (%d, %d, %s, %d, \'%s\', %s, %s, %s, \'%s\', %s)',
             $seq,
             $player,
             self::sqlInt($cardId),
-            $cardNo,
+            $typeId,
             $origin,
             self::sqlInt($host),
-            self::sqlInt($level),
-            self::sqlInt($effLevel),
+            self::sqlInt($priority),
+            self::sqlInt($effPriority),
             $status,
+            self::sqlInt($borrowedTypeId),
         ));
         return $this->db->lastInsertId();
     }
@@ -74,11 +77,6 @@ final class ResolveEntryRepository
     public function setCardId(int $id, ?int $cardId): void
     {
         $this->update($id, '`entry_card_id` = ' . self::sqlInt($cardId));
-    }
-
-    public function setCopy(int $id, int $copyNo, int $effLevel): void
-    {
-        $this->update($id, "`entry_copy_no` = $copyNo, `entry_eff_level` = $effLevel");
     }
 
     public function setDecision(int $id, ?int $decision): void

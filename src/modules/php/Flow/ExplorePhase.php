@@ -11,14 +11,15 @@ use Bga\Games\MinimumJourney\Data\PlayerValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\EffectKind;
-use Bga\Games\MinimumJourney\Material\EffectTiming;
+use Bga\Games\MinimumJourney\Material\ExploringStage;
 use Bga\Games\MinimumJourney\Material\Symbol;
+use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
  * 探査フェイズ（状態 40〜48。仕様書 006 §6、001 §6）の DB を使う部分。
  * BGA の Table には依存せず、送る通知は戻り値で返す（状態クラスが送る）。結合テストで直接動かす。
- * 探査時（011・013）・探査中（補正と禁止、012 の追加探査）の効果もここで扱う。獲得時の効果は AcquirePhase。
+ * 探査中の効果（手番の初めの行動 113・115、常時の補正と禁止、012 の追加探査）もここで扱う。獲得時の効果は AcquirePhase。
  *
  * @phpstan-import-type Targets from ExploreRules
  */
@@ -44,7 +45,8 @@ final class ExplorePhase
         callable $playerName,
     ) {
         $this->playerName = $playerName;
-        $this->acquire = new AcquirePhase($cards, $globals, $playerName);
+        // 136 の候補がいまのコストの増減を見るために、AcquirePhase へ costContext を渡す
+        $this->acquire = new AcquirePhase($cards, $globals, $playerName, $calculator, $this->costContext(...));
         $this->removal = new CardRemoval($cards, $playerName);
     }
 
@@ -69,20 +71,22 @@ final class ExplorePhase
             $this->players->setExploreOutput($playerId, $outputs[$playerId]);
         }
 
-        $charm = $this->cards->list(Zone::Charm)[0] ?? null;
-        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $charm?->locationArg);
+        // 探査出力の確定の後・探査手番の決定の前（018 §2-3 S-3）。5A は空
+        ExploreStartEffects::resolve();
+
+        $order = ExploreOrder::decide($seatOrder, $prepCounts, $outputs, $this->cards->amuletHolders()[0] ?? null);
 
         $this->globals->setPhase(GlobalValues::PHASE_EXPLORE);
         $this->globals->setExploreOrder($order);
         $this->globals->setExploreIndex(0);
         $this->globals->setExploreState(null);
 
-        $notifications = [new Notification(null, 'exploreStarted', clienttranslate('The exploration phase begins'), [])];
+        $notifications = [new Notification(null, 'exploreStarted', clienttranslate('The Explore phase begins'), [])];
         foreach ($seatOrder as $playerId) {
             $notifications[] = new Notification(
                 null,
                 'exploreOutputDecided',
-                clienttranslate('${player_name} has an exploration output of ${output}'),
+                clienttranslate('${player_name} has an Output of ${output}'),
                 [
                     'player_id' => $playerId,
                     'player_name' => ($this->playerName)($playerId),
@@ -91,7 +95,7 @@ final class ExplorePhase
                 ],
             );
         }
-        $notifications[] = new Notification(null, 'exploreOrderDecided', clienttranslate('Exploration order: ${order_names}'), [
+        $notifications[] = new Notification(null, 'exploreOrderDecided', clienttranslate('Turn order: ${order_names}'), [
             'order' => $order,
             'order_names' => implode(', ', array_map($this->playerName, $order)),
         ]);
@@ -120,7 +124,7 @@ final class ExplorePhase
         ]);
 
         return new ExploreStepResult($this->hasUsableOnExplore($playerId) ? 'onExplore' : 'choose', [
-            new Notification(null, 'exploreTurnStarted', clienttranslate('${player_name} starts the exploration turn'), [
+            new Notification(null, 'exploreTurnStarted', clienttranslate('${player_name} starts the explore turn'), [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),
                 'index' => $index,
@@ -199,7 +203,7 @@ final class ExplorePhase
         $prep = $this->cards->list(Zone::Prep, $playerId);
         foreach ($this->activeCards($playerId) as $entry) {
             $definition = CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo));
-            foreach ($definition?->effectsFor(EffectTiming::DuringExplore) ?? [] as $effect) {
+            foreach ($definition?->effectsFor(Trigger::Exploring, ExploringStage::Ongoing) ?? [] as $effect) {
                 $params = $effect->params;
                 if ($effect->kind === EffectKind::CostModifier) {
                     if (!$this->conditionHolds((string) ($params['condition'] ?? ''), $playerId, $entry['host'], $prep)) {
@@ -211,11 +215,9 @@ final class ExplorePhase
                         'symbols' => is_array($filter) ? array_map(static fn(string $s): Symbol => Symbol::from($s), $filter) : null,
                     ];
                 } elseif ($effect->kind === EffectKind::ExploreBan) {
-                    $symbols = $params['symbols'] ?? null;
                     $bans[] = [
                         'scope' => (string) $params['scope'],
-                        'symbols' => is_array($symbols) ? array_map(static fn(string $s): Symbol => Symbol::from($s), $symbols) : null,
-                        'except_unknown' => ($params['except'] ?? null) === 'UNKNOWN',
+                        'max_cost' => isset($params['max_cost']) ? (int) $params['max_cost'] : null,
                     ];
                 }
             }
@@ -258,13 +260,15 @@ final class ExplorePhase
         }
     }
 
-    // ---- 状態 42: 探査時の効果（011・013） ----
+    // ---- 状態 42: 探査中の手番の初めの行動（113・115。018 §8-2） ----
 
     /**
-     * 手番の開始時に使える探査時の効果（準備場の表向き・横向きでないカード。001 Q-25）。
-     * 011 は 1 手番に 1 回、枚数が 1 枚以上の探査山札があるときだけ。
+     * 手番の初めに、いま使うか選べる行動（準備場の表向き・横向きでないカード。001 Q-25）。
+     * 探査中の `START_ACTION` の効果を、優先度の大きい順に 1 つずつ出す（113 の 3、115 の 2。順は固定）。
+     * 同じ優先度が複数あれば、その全部を返して本人が選ぶ（5A では起きない）。使った・使わないと決めたものは出さない。
+     * 113 は 1 手番に 1 回、枚数が 1 枚以上の探査山札があるときだけ。
      *
-     * @return list<array{cardId: int, cardNo: int, kind: string, deckCosts: list<int>}>
+     * @return list<array{cardId: int, cardNo: int, kind: string, priority: int, deckCosts: list<int>}>
      */
     public function usableOnExplore(int $playerId): array
     {
@@ -278,20 +282,25 @@ final class ExplorePhase
                 $deckCosts[] = $cost;
             }
         }
-        $usable = [];
+        $candidates = [];
         foreach ($this->activeCards($playerId) as $entry) {
             $card = $entry['card'];
-            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(EffectTiming::OnExplore)[0] ?? null;
+            $effect = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::StartAction)[0] ?? null;
             if ($effect === null || in_array($card->id, $state['used_on_explore'], true)) {
                 continue;
             }
             if ($effect->kind === EffectKind::AddPileTopToRow && $deckCosts !== []) {
-                $usable[] = ['cardId' => $card->id, 'cardNo' => $card->cardNo, 'kind' => 'radar', 'deckCosts' => $deckCosts];
+                $candidates[] = ['cardId' => $card->id, 'cardNo' => $card->cardNo, 'kind' => 'radar', 'priority' => $effect->priority, 'deckCosts' => $deckCosts];
             } elseif ($effect->kind === EffectKind::CostModifier) {
-                $usable[] = ['cardId' => $card->id, 'cardNo' => $card->cardNo, 'kind' => 'map', 'deckCosts' => []];
+                $candidates[] = ['cardId' => $card->id, 'cardNo' => $card->cardNo, 'kind' => 'map', 'priority' => $effect->priority, 'deckCosts' => []];
             }
         }
-        return $usable;
+        if ($candidates === []) {
+            return [];
+        }
+        $top = max(array_column($candidates, 'priority'));
+
+        return array_values(array_filter($candidates, static fn(array $c): bool => $c['priority'] === $top));
     }
 
     public function hasUsableOnExplore(int $playerId): bool
@@ -300,8 +309,8 @@ final class ExplorePhase
     }
 
     /**
-     * 探査時の効果を 1 つ使う（actUseOnExplore）。011 は deckCost の山札の上を列へ、013 は 013 を除外して手番の間 -1。
-     * 続けて使えるものが残っていれば again、なければ done。
+     * 手番の初めの行動を 1 つ使う（actUseOnExplore）。113 は deckCost の山札の上を列へ、115 は 115 を除外して手番の間 -2。
+     * 続けて出す行動が残っていれば again、なければ done。
      *
      * @throws ExploreRuleViolation
      */
@@ -325,12 +334,12 @@ final class ExplorePhase
                 throw new ExploreRuleViolation(ExploreRuleViolation::NOT_A_TARGET);
             }
             $top = $this->cards->peekTop(Zone::ExploreDeck, $deckCost, 1)[0];
-            $slot = $this->cards->rowFillSlots($deckCost, 1)[0];
+            $slot = $this->cards->rowAppendSlot($deckCost);
             $this->cards->move($top, Zone::Row, $deckCost, $slot);
             $notifications[] = new Notification(
                 null,
                 'rowCardAdded',
-                clienttranslate('${player_name} adds ${card_name} to the ${cost}-cost row (${source_name})'),
+                clienttranslate('${player_name} adds ${card_name} from the Cost ${cost} supply pile to the row (${source_name})'),
                 [
                     'player_id' => $playerId,
                     'player_name' => ($this->playerName)($playerId),
@@ -344,23 +353,41 @@ final class ExplorePhase
             );
             $notifications[] = new Notification(null, 'countersUpdate', '', ['piles' => [$deckCost => $this->cards->count(Zone::ExploreDeck, $deckCost)]]);
             // 山札を尽きさせた場合も終了条件（006 未確定事項 No.8）。ラウンドは最後まで行う
-            if ($deckCost === 8 && $this->cards->count(Zone::ExploreDeck, 8) === 0) {
-                array_push($notifications, ...$this->triggerEnd(GlobalValues::END_PILE8, 0));
+            if ($deckCost === GameSetup::farthestCost() && $this->cards->count(Zone::ExploreDeck, $deckCost) === 0) {
+                array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
             }
             $state['used_on_explore'][] = $cardId;
         } else {
-            // 013: 013 を除外する。除外しても探査出力は再計算しない（002 No.33）。046 の付加カードなら 046 ごと除外する
+            // 115: 115 を除外する。除外しても探査出力は再計算しない（002 No.33、Q317）。046 の付加カードなら 046 ごと除外する
             $host = $this->hostOf($source);
             $notifications[] = $this->removal->remove($playerId, $host, DrawEffects::nameOf($source->cardNo));
             $notifications[] = new Notification(null, 'countersUpdate', '', ['players' => [$playerId => [
                 'prepCount' => $this->cards->count(Zone::Prep, $playerId),
+                'rigCards' => $this->calculator->rigCards($playerId),
             ]]]);
-            $state['cost_mod'] -= 1;
+            // 手番の間だけ効くコストの補正（115 は -2。0 未満にはならない。CostContext::effective、Q110）
+            $effect = CardDefinitions::get(sprintf('%03d', $source->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::StartAction)[0] ?? null;
+            $state['cost_mod'] += (int) ($effect->params['amount'] ?? 0);
             $state['used_on_explore'][] = $cardId;
         }
         $this->globals->setExploreState($state);
 
         return new ExploreStepResult($this->hasUsableOnExplore($playerId) ? 'again' : 'done', $notifications);
+    }
+
+    /**
+     * いま出ている手番の初めの行動を使わない（actSkipOnExplore）。使わないと決めたものは、この手番では出さない。
+     * 次の優先度の行動が残っていれば again、なければ done。
+     */
+    public function skipOnExplore(int $playerId): ExploreStepResult
+    {
+        $state = $this->globals->exploreState() ?? throw new ExploreRuleViolation(ExploreRuleViolation::NOT_YOUR_TURN);
+        foreach ($this->usableOnExplore($playerId) as $usable) {
+            $state['used_on_explore'][] = $usable['cardId']; // 使った・使わないと決めたカードの ID
+        }
+        $this->globals->setExploreState($state);
+
+        return new ExploreStepResult($this->hasUsableOnExplore($playerId) ? 'again' : 'done', []);
     }
 
     private function hostOf(Card $card): Card
@@ -385,7 +412,7 @@ final class ExplorePhase
         }
         $has012 = false;
         foreach ($this->activeCards($playerId) as $entry) {
-            foreach (CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo))?->effectsFor(EffectTiming::DuringExplore) ?? [] as $effect) {
+            foreach (CardDefinitions::get(sprintf('%03d', $entry['card']->cardNo))?->effectsFor(Trigger::Exploring, ExploringStage::Ongoing) ?? [] as $effect) {
                 if ($effect->kind === EffectKind::AdditionalExplore) {
                     $has012 = true;
                 }
@@ -492,8 +519,8 @@ final class ExplorePhase
             $this->globals->setUnknownAcquirer($playerId);
             array_push($notifications, ...$this->triggerEnd(GlobalValues::END_UNKNOWN, $playerId));
         }
-        if ($pileCost === 8 && $this->cards->count(Zone::ExploreDeck, 8) === 0) {
-            array_push($notifications, ...$this->triggerEnd(GlobalValues::END_PILE8, 0));
+        if ($pileCost === GameSetup::farthestCost() && $this->cards->count(Zone::ExploreDeck, $pileCost) === 0) {
+            array_push($notifications, ...$this->triggerEnd(GlobalValues::END_FARTHEST_PILE, 0));
         }
 
         $counters = ['players' => [$playerId => ['acquiredCount' => $this->cards->count(Zone::Acquired, $playerId)]]];

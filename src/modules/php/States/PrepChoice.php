@@ -29,8 +29,8 @@ class PrepChoice extends GameState
             $game,
             id: StateId::PREP_CHOICE,
             type: StateType::MULTIPLE_ACTIVE_PLAYER,
-            description: clienttranslate('Other players must choose: draw or stop'),
-            descriptionMyTurn: clienttranslate('${you} must choose: draw or stop'),
+            description: clienttranslate('Other players must choose: Draw or Stop'),
+            descriptionMyTurn: clienttranslate('${you} must choose: Draw or Stop'),
             transitions: [
                 'allChosen' => StateId::PREP_LOCK,
             ],

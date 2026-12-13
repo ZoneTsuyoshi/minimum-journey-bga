@@ -33,9 +33,10 @@ GitHub Actions で PR ごと、および `main` への push 時に実行しま�
 BGA Studio はゲームのソースを SFTP で受け取ります。`main` へのマージをトリガーに、`src/` 配下を BGA Studio のプロジェクトフォルダへ自動転送します。
 
 - 同期対象は **`src/` のみ**。`docs/`、`data/`、CI 設定などは転送しない。
+- 転送するのは `src/` 直下の `img/`・`fonts/`・`modules/` と、直下のファイル（再帰しない）。`src/` 直下に知らないディレクトリがあると、転送の前にエラーで止まる（`scripts/bga-sync/sync.sh` の `known_dirs`。I-29c）。
 - 認証情報（秘密鍵・ユーザー名）は GitHub Secrets、ホスト・ポート・パス・known_hosts は Variables で管理し、リポジトリには置かない。
 - 手動実行（`workflow_dispatch`）もできるようにする。
-- **改訂版の段階 5A の間**（[git-workflow.md](git-workflow.md) の「統合用のブランチ（段階 5A）」）: 統合用のブランチ `feat/revised-5a` 宛ての PR でも lint を走らせ、`workflow_dispatch` ではそのブランチも Studio に同期できるようにする（[005 第 14 節](../specs/005-bga-sync.md)。実装は I-29a。`main` に入れた後に有効になる）。自動同期（`push`）は `main` だけのまま。Studio に同期した内容は本番（Alpha のテーブル）にも自動で出る。スプライトは作者の手元で生成してコミットし、CD は検査（`check:sprites`）だけにする（[019 §2.3](../specs/019-revised-card-faces-ui.md)。スプライトのコミットは I-25、ワークフローの変更は I-29b。`main` の CD は 5A の最後のマージまで `build:sprites` のまま）。
+- **改訂版の段階 5A の間**（[git-workflow.md](git-workflow.md) の「統合用のブランチ（段階 5A）」）: 統合用のブランチ `feat/revised-5a` 宛ての PR でも lint を走らせ、`workflow_dispatch` ではそのブランチも Studio に同期できるようにする（[005 第 14 節](../specs/005-bga-sync.md)。実装は I-29a。`main` に入れた後に有効になる）。自動同期（`push`）は `main` だけのまま。Studio に同期した内容は本番（Alpha のテーブル）にも自動で出る。スプライトは作者の手元で生成してコミットし、CD は検査（`check:sprites`）だけにする（[019 §2.3](../specs/019-revised-card-faces-ui.md)。スプライトのコミットは I-25、ワークフローの変更は I-29b で、統合用のブランチ側は実装済み。`main` の CD は 5A の最後のマージまで `build:sprites` のまま）。統合用のブランチの lint（`node` job）は `check:cards`・`check:sprites`・`test:scripts` も実行し、`push` の `paths` から `data/` を外している。5A で `src/` から消えたファイルは `scripts/bga-sync/remote-delete.txt` で Studio から消す。
 
 仕様書で確定させる事項:
 

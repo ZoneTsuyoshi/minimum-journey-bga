@@ -25,8 +25,8 @@ class AcquireExcludeChoice extends GameState
             $game,
             id: StateId::ACQUIRE_EXCLUDE_CHOICE,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} must exclude a card from their prep area'),
-            descriptionMyTurn: clienttranslate('${you} must exclude a card from your prep area'),
+            description: clienttranslate('${actplayer} must banish a card from their rig'),
+            descriptionMyTurn: clienttranslate('${you} must banish a card from your rig'),
             transitions: [
                 'done' => StateId::ACQUIRE_DISPATCH,
             ],

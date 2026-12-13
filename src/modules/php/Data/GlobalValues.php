@@ -10,7 +10,8 @@ use Bga\GameFramework\Db\Globals;
  * ゲーム全体の値（$this->bga->globals。仕様書 007 §4.2）のアクセサ。
  * キー名と初期値は 007 §4.2 の表に合わせる。値が未設定のときは初期値を返す。
  *
- * @phpstan-type NextChoiceRecords array{force_draw: bool, draw_only: list<int>, stop_only: list<int>, late: int|null}
+ * @phpstan-type Restriction array{player: int, mode: string, priority: int, seq: int}
+ * @phpstan-type NextChoiceRecords array{forceDraw: bool, restrictions: list<Restriction>, late: int|null}
  * @phpstan-type ExploreState array{player_id: int, sum_cost: int, explored: int, used_on_explore: list<int>,
  *     additional_done: bool, cost_mod: int}
  * @phpstan-type LockedCard array{player_id: int, card_id: int}
@@ -22,14 +23,19 @@ final class GlobalValues
     public const PHASE_RETURN = 'return';
 
     public const END_UNKNOWN = 'unknown';
-    public const END_PILE8 = 'pile8';
+    /** 終了理由: 最も遠い探査山札（5A はコスト 8）が尽きた。値の文字列は統計・通知の reason に出るので 'pile8' のまま（018 §10-3） */
+    public const END_FARTHEST_PILE = 'pile8';
+
+    /** next_choice_records の restrictions[].mode（NEXT_CHOICE_RESTRICTION の params['mode'] と同じ値） */
+    public const RESTRICT_DRAW_ONLY = 'DRAW_ONLY';
+    public const RESTRICT_STOP_ONLY = 'STOP_ONLY';
 
     public function __construct(private readonly Globals $globals)
     {
     }
 
     /**
-     * 007 §4.2 の初期値を書く（setupNewGame 用）。pile8_initial などの開始時の基準値は別に set する。
+     * 007 §4.2 の初期値を書く（setupNewGame 用）。farthest_pile_initial などの開始時の基準値は別に set する。
      */
     public function initialize(): void
     {
@@ -39,8 +45,8 @@ final class GlobalValues
         $this->setPrepLatePlayer(null);
         $this->setPrepReasons([]);
         $this->setNextChoiceRecords(self::emptyNextChoiceRecords());
-        $this->setForceDrawTmp(false);
-        $this->setResolveLevel(ResolveLevel::Init);
+        $this->setResolveCursor(ResolveCursor::idle());
+        $this->setDrawFilters([]);
         $this->setExploreOrder([]);
         $this->setExploreIndex(0);
         $this->setExploreState(null);
@@ -51,11 +57,13 @@ final class GlobalValues
     }
 
     /**
+     * 次の準備選択への記録（018 §8-1）。forceDraw は 154、restrictions は 128・132 など（解決した順）、late は 150。
+     *
      * @return NextChoiceRecords
      */
     public static function emptyNextChoiceRecords(): array
     {
-        return ['force_draw' => false, 'draw_only' => [], 'stop_only' => [], 'late' => null];
+        return ['forceDraw' => false, 'restrictions' => [], 'late' => null];
     }
 
     public function roundNo(): int
@@ -145,10 +153,20 @@ final class GlobalValues
         if (!is_array($v)) {
             return self::emptyNextChoiceRecords();
         }
+        $restrictions = [];
+        foreach ((array) ($v['restrictions'] ?? []) as $row) {
+            if (is_array($row)) {
+                $restrictions[] = [
+                    'player' => (int) ($row['player'] ?? 0),
+                    'mode' => (string) ($row['mode'] ?? ''),
+                    'priority' => (int) ($row['priority'] ?? 0),
+                    'seq' => (int) ($row['seq'] ?? 0),
+                ];
+            }
+        }
         return [
-            'force_draw' => (bool) ($v['force_draw'] ?? false),
-            'draw_only' => array_map('intval', array_values((array) ($v['draw_only'] ?? []))),
-            'stop_only' => array_map('intval', array_values((array) ($v['stop_only'] ?? []))),
+            'forceDraw' => (bool) ($v['forceDraw'] ?? false),
+            'restrictions' => $restrictions,
             'late' => isset($v['late']) ? (int) $v['late'] : null,
         ];
     }
@@ -161,24 +179,32 @@ final class GlobalValues
         $this->globals->set('next_choice_records', $value);
     }
 
-    public function forceDrawTmp(): bool
+    public function resolveCursor(): ResolveCursor
     {
-        return (bool) $this->globals->get('force_draw_tmp', false);
+        return ResolveCursor::fromValue($this->globals->get('resolve_cursor'));
     }
 
-    public function setForceDrawTmp(bool $value): void
+    public function setResolveCursor(ResolveCursor $cursor): void
     {
-        $this->globals->set('force_draw_tmp', $value);
+        $this->globals->set('resolve_cursor', $cursor->toArray());
     }
 
-    public function resolveLevel(): ResolveLevel
+    /**
+     * 有効な止める効果（140・153）の行 ID。あとから足された行にも照らす（018 §5-2 R5）。
+     *
+     * @return list<int>
+     */
+    public function drawFilters(): array
     {
-        return ResolveLevel::tryFrom((string) $this->globals->get('resolve_level', '')) ?? ResolveLevel::Init;
+        return $this->intList('draw_filters');
     }
 
-    public function setResolveLevel(ResolveLevel $level): void
+    /**
+     * @param list<int> $value
+     */
+    public function setDrawFilters(array $value): void
     {
-        $this->globals->set('resolve_level', $level->value);
+        $this->globals->set('draw_filters', $value);
     }
 
     /**
@@ -272,7 +298,7 @@ final class GlobalValues
 
     public function setEndReason(?string $reason): void
     {
-        if ($reason !== null && !in_array($reason, [self::END_UNKNOWN, self::END_PILE8], true)) {
+        if ($reason !== null && !in_array($reason, [self::END_UNKNOWN, self::END_FARTHEST_PILE], true)) {
             throw new \InvalidArgumentException("invalid end_reason: $reason");
         }
         $this->globals->set('end_reason', $reason);
@@ -288,14 +314,15 @@ final class GlobalValues
         $this->globals->set('unknown_acquirer', $playerId);
     }
 
-    public function pile8Initial(): int
+    /** 開始時の最も遠い探査山札（5A はコスト 8）の枚数 */
+    public function farthestPileInitial(): int
     {
-        return (int) $this->globals->get('pile8_initial', 0);
+        return (int) $this->globals->get('farthest_pile_initial', 0);
     }
 
-    public function setPile8Initial(int $value): void
+    public function setFarthestPileInitial(int $value): void
     {
-        $this->globals->set('pile8_initial', $value);
+        $this->globals->set('farthest_pile_initial', $value);
     }
 
     public function pilesInitialTotal(): int
