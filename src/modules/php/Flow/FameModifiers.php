@@ -119,7 +119,7 @@ final class FameModifiers
     {
         $count = 0;
         foreach ($cardNos as $cardNo) {
-            foreach (CardDefinitions::get(sprintf('%03d', $cardNo))?->effects ?? [] as $effect) {
+            foreach (CardDefinitions::get(sprintf('%03d', $cardNo))->effects ?? [] as $effect) {
                 if ($effect->trigger === $trigger || ($effect->trigger === Trigger::Docked && $effect->dockedInner === $trigger)) {
                     $count++;
                     break;

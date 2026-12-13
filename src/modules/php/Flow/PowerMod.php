@@ -527,7 +527,7 @@ final class PowerMod
             $node = $nodes[$i];
             $match = true;
             if (isset($filter['symbol'])) {
-                $match = $match && $node->hasSymbol(Symbol::from((string) $filter['symbol']));
+                $match = $node->hasSymbol(Symbol::from((string) $filter['symbol']));
             }
             if (isset($filter['trigger'])) {
                 $match = $match && match ((string) $filter['trigger']) {
