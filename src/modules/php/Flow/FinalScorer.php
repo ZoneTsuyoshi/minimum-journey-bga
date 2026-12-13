@@ -28,6 +28,7 @@ final class FinalScorer
      * @param bool $unknownAcquired 未確認帯域の獲得者か
      * @param int|null $modifier 名声変動の合計。null なら FameModifiers から計算する
      * @param int|null $amuletCardNo 持っているお守りのカード番号（typeId）。null なら 157（表裏とも印字の名声は同じ）
+     * @param int $voidCount 除外場（共通）のカードの枚数（A142 の名声変動）
      */
     public static function score(
         array $deckCardNos,
@@ -35,11 +36,12 @@ final class FinalScorer
         bool $unknownAcquired,
         ?int $modifier = null,
         ?int $amuletCardNo = null,
+        int $voidCount = 0,
     ): FinalScore {
         $symbols = self::symbolCounts($deckCardNos);
         return new FinalScore(
             self::baseFame($deckCardNos),
-            $modifier ?? FameModifiers::total($deckCardNos, $isCharmHolder),
+            $modifier ?? FameModifiers::total($deckCardNos, $isCharmHolder, $voidCount),
             $isCharmHolder ? self::amuletFame($amuletCardNo ?? CardKey::SafeVoyageCharm->typeId()) : 0,
             $unknownAcquired,
             $symbols,

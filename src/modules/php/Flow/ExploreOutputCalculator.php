@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Flow;
 
 use Bga\Games\MinimumJourney\Ai\AiSeat;
+use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\Zone;
@@ -12,7 +13,7 @@ use Bga\Games\MinimumJourney\Material\CardDefinitions;
 
 /**
  * 探査出力の計算（018 §6、001 §6-1）のうち DB を読む部分。
- * 準備場の表向きのカード（横向きを含む。裏向きは別置き場にあるので含まれない）→ 探査力変動（PowerMod。お守りの探査力変動を含む）→
+ * 準備場の表向きのカード（横向きを含む。裏向きは別置き場にあるので含まれない）→ 探査力変動（PowerMod。整備場・お守りの探査力変動を含む）→
  * 合計 → 半減 → 下限 0。
  */
 final class ExploreOutputCalculator
@@ -76,6 +77,8 @@ final class ExploreOutputCalculator
             $this->globals->roundNo(),
             $this->heldCharmCardNo($playerId),
             $this->leftNeighborPrepCount($playerId),
+            array_map(static fn(Card $c): int => $c->cardNo, $this->sources->dockCards($playerId)),
+            $this->sources->risesSuppressedFor($playerId),
         );
         return [$prep, $result];
     }

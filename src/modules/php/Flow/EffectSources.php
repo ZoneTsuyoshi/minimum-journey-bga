@@ -8,6 +8,7 @@ use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\ExploringStage;
 use Bga\Games\MinimumJourney\Material\Trigger;
 
@@ -42,6 +43,27 @@ final class EffectSources
             }
         }
         return $result;
+    }
+
+    /**
+     * 他の人の整備場に、探査力変動による上昇を止める効果（A151。SUPPRESS_OTHERS の `power-rise`）があるか（Q078・Q347）。
+     * 整備場のカードは縦・横とも働く。持ち主自身は止められない。整備場が空なら（STANDARD では）常に false。
+     */
+    public function risesSuppressedFor(int $playerId): bool
+    {
+        foreach ($this->cards->list(Zone::Dock) as $card) {
+            if ($card->locationArg === $playerId) {
+                continue;
+            }
+            $effects = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Docked) ?? [];
+            foreach ($effects as $effect) {
+                $stopsRises = $effect->kind === EffectKind::SuppressOthers && in_array('power-rise', $effect->targets ?? [], true);
+                if ($stopsRises && $effect->dockedInner === Trigger::PowerChange) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

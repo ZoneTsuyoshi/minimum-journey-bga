@@ -292,6 +292,7 @@ final class ReturnPhase
 
         $scores = [];
         $notifications = [];
+        $voidCount = (new FameTotals($this->cards, $this->globals))->voidCount();
         foreach ($seatOrder as $playerId) {
             $amuletCardNo = (new FameTotals($this->cards, $this->globals))->heldAmuletCardNo($playerId);
             $score = FinalScorer::score(
@@ -300,6 +301,7 @@ final class ReturnPhase
                 $unknownAcquirer === $playerId,
                 null,
                 $amuletCardNo,
+                $voidCount,
             );
             $scores[$playerId] = $score;
             $notifications[] = new Notification(

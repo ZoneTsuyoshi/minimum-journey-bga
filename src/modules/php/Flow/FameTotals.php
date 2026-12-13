@@ -43,6 +43,7 @@ final class FameTotals
     public function totals(array $seatOrder): array
     {
         $unknownAcquirer = $this->globals->unknownAcquirer();
+        $voidCount = $this->voidCount();
         $result = [];
         foreach ($seatOrder as $playerId) {
             $amuletCardNo = $this->heldAmuletCardNo($playerId);
@@ -52,6 +53,7 @@ final class FameTotals
                 $unknownAcquirer === $playerId,
                 null,
                 $amuletCardNo,
+                $voidCount,
             )->fame();
         }
         return $result;
@@ -67,6 +69,7 @@ final class FameTotals
     public function tieBreakSummaries(array $seatOrder): array
     {
         $unknownAcquirer = $this->globals->unknownAcquirer();
+        $voidCount = $this->voidCount();
         $result = [];
         foreach ($seatOrder as $playerId) {
             $nos = $this->deckCardNos($playerId);
@@ -77,11 +80,20 @@ final class FameTotals
                 $unknownAcquirer === $playerId,
                 null,
                 $amuletCardNo,
+                $voidCount,
             );
             $result[$playerId] = ['fame' => $score->fame(), 'unknown' => $score->unknownAcquired]
                 + $score->symbols + ['earth' => FinalScorer::earthCount($nos)];
         }
         return $result;
+    }
+
+    /**
+     * 除外場（共通。誰が除外したかによらない）のカードの枚数。A142 の名声変動が数える（Q364）。
+     */
+    public function voidCount(): int
+    {
+        return $this->cards->count(Zone::Void);
     }
 
     /**
