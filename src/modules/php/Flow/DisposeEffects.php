@@ -87,6 +87,10 @@ final class DisposeEffects
     public const PROMPT_DOCK_KEEP = 'dockKeep';
     public const PROMPT_RETURN_NEXT = 'returnNext';
     public const PROMPT_RETURN_DOCK = 'returnDock';
+    /** A111。獲得したお守りを裏返してよい（confirm。任意） */
+    public const PROMPT_FLIP_AMULET = 'flipAmulet';
+    /** 帰還のシャッフルの後に山札の上に置くカード（143・A148）が同じ人に 2 枚以上あるとき、置く順を選ぶ（order） */
+    public const PROMPT_TOP_ORDER = 'returnTopOrder';
 
     /** assign・pick の行き先の値（021 §4-2 の dest） */
     public const DEST_DOCK = 'dock';
@@ -112,6 +116,8 @@ final class DisposeEffects
     public const STAGE_RETURN_NEXT = 'returnNext';
     /** A128 の持ち主が、帰還整備をするかを選ぶ（要求は効果の定義を持たない） */
     public const STAGE_RETURN_DOCK = 'returnDock';
+    /** 山札の上に置く順の選択（要求は効果の定義を持たない。ReturnPhase::shuffleStep が作る） */
+    public const STAGE_TOP_ORDER = 'returnTopOrder';
 
     private const V_PEEK = 'peek';
     private const V_PEEK_EACH = 'peekEach';
@@ -137,6 +143,8 @@ final class DisposeEffects
     private const V_BOTTOM_REFILL = 'bottomRefill';
     private const V_RIG_DOCK = 'rigDock';
     private const V_KEEP_STATE = 'keepState';
+    private const V_SELF_DOCK = 'selfDock';
+    private const V_AMULET_FLIP = 'amuletFlip';
 
     /** @var callable(int): string */
     private $playerName;
@@ -202,6 +210,7 @@ final class DisposeEffects
                 'deckTop' => self::V_TOP_N,
                 'gained' => self::V_GAINED_DOCK,
                 'rig' => ($params['dest'] ?? '') === 'dock' ? self::V_RIG_DOCK : null,
+                'self' => ($params['dest'] ?? '') === 'dock' ? self::V_SELF_DOCK : null,
                 'deck' => match (true) {
                     ($params['include_dock'] ?? true) === false => self::V_DECK_UP_TO,
                     is_array($params['dest'] ?? null) => self::V_DECK_DOCK_BANISH,
@@ -213,6 +222,7 @@ final class DisposeEffects
             },
             EffectKind::ExcludeFromDeck => ($params['count'] ?? null) === 'any' ? self::V_DECK_BANISH_ANY : null,
             EffectKind::AdditionalGainOnGain => self::V_ADDITIONAL_GAIN,
+            EffectKind::AmuletFlip => self::V_AMULET_FLIP,
             EffectKind::DockTurn => match (true) {
                 ($params['from'] ?? '') === 'upright' && ($params['to'] ?? '') === 'sideways' => self::V_DOCK_TURN,
                 ($params['mode'] ?? '') === 'KEEP_STATE' => self::V_KEEP_STATE,
@@ -273,6 +283,8 @@ final class DisposeEffects
             self::V_DECK_UP_TO => $this->beginDeckUpTo($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_DOCK_TURN => $this->beginDockTurn($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_RIG_DOCK => $this->beginRigDock($playerId, $source, $effect, $trigger, $index, $ctx),
+            self::V_SELF_DOCK => $this->beginSelfDock($playerId, $source),
+            self::V_AMULET_FLIP => $this->beginAmuletFlip($playerId, $source, $trigger, $index, $ctx),
             self::V_KEEP_STATE => $this->beginKeepState($playerId, $source, $effect, $trigger, $index, $ctx),
             self::V_DOCK_TO_TOP => $this->beginDockToTop($playerId, $source, $trigger, $index, $ctx),
             self::V_DRAW_TWICE => $this->beginDrawnConfirm($playerId, $source, $trigger, $index, $ctx, self::PROMPT_DRAW_TWICE, false),
@@ -304,6 +316,9 @@ final class DisposeEffects
         }
         if ($earlyStage === self::STAGE_RETURN_DOCK) {
             return $this->applyReturnDock($request, $answer);
+        }
+        if ($earlyStage === self::STAGE_TOP_ORDER) {
+            return $this->applyTopOrder($request, $answer);
         }
         $source = $this->cards->get((int) $request['card_id']);
         $trigger = Trigger::from((string) $request['trigger']);
@@ -346,6 +361,7 @@ final class DisposeEffects
             self::V_DOCK_TURN => $this->applyDockTurn($playerId, $source, $answer),
             self::V_RIG_DOCK => $this->applyRigDock($playerId, $source, $answer),
             self::V_KEEP_STATE => $this->applyKeepState($playerId, $answer),
+            self::V_AMULET_FLIP => $this->applyAmuletFlip($request, $answer),
             self::V_DOCK_SWAP_ROW => $stage === self::STAGE_SWAP_ROW
                 ? $this->applySwapRow($playerId, $source, $request, $answer)
                 : $this->applySwapDock($playerId, $source, $request, $answer),
@@ -354,6 +370,143 @@ final class DisposeEffects
                 : $this->applySearchConfirm($playerId, $source, $request, $answer),
             default => $this->applyGainToTop($playerId, $source, $answer),
         };
+    }
+
+    // ---- 帰還フェイズの後半（A148・A111。021 §6-7c。I-45b） ----
+
+    /**
+     * A148 の獲得時: このカード自身を整備する（強制。選択なし。獲得したカードの置き場か山札の上から）。すでに整備場にある・ほかの場所にあるときは何もしない（Q341）。
+     */
+    private function beginSelfDock(int $playerId, Card $source): EffectStep
+    {
+        $card = $this->cards->getMany([$source->id])[$source->id] ?? null;
+        if ($card === null || $card->locationArg !== $playerId || !in_array($card->zone, [Zone::Acquired, Zone::Deck], true)) {
+            return new EffectStep();
+        }
+        $notifications = $this->dock->dock($playerId, [$card], $card->zone === Zone::Deck ? DockService::FROM_DECK_TOP : null, $source);
+        $notifications[] = $this->dock->counters([$playerId]);
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * A111（帰還時 優先度 1）: 獲得したお守りを裏返してよい（する・しない。任意。AI は使わない）。持っているお守りがなければ何もしない。
+     *
+     * @param array<string, mixed> $ctx
+     */
+    private function beginAmuletFlip(int $playerId, Card $source, Trigger $trigger, int $index, array $ctx): EffectStep
+    {
+        $amulet = $this->cards->heldAmulet($playerId);
+        if ($amulet === null) {
+            return new EffectStep();
+        }
+        $request = EffectRequests::build(
+            $playerId,
+            EffectRequests::CONFIRM,
+            $source,
+            $trigger,
+            $index,
+            [DrawEffects::cardView($amulet) + ['zone' => $amulet->zone->value]],
+            0,
+            1,
+            [],
+            true,
+            self::PROMPT_FLIP_AMULET,
+            null,
+            null,
+            $ctx + ['amulet_id' => $amulet->id],
+        );
+        return $this->decide($request);
+    }
+
+    /**
+     * お守りを裏返して（面を相手の面に書き換える。通知 amuletFlipped）、裏返した面の獲得時を、まだ出していなければ出す（Q432。出していれば出さない。Q515）。
+     * 獲得時が動かす効果（A156）なら獲得の出来事を積み、準備場の 1 枚を任意で除外する効果（158）なら、その人を `return_progress.ward` に記録する（状態 55 が状態 51 へ送る）。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applyAmuletFlip(array $request, mixed $answer): EffectStep
+    {
+        if ($answer !== true) {
+            return new EffectStep();
+        }
+        $playerId = (int) $request['player_id'];
+        $amuletId = (int) (self::ctxOf($request)['amulet_id'] ?? 0);
+        $amulet = $this->cards->getMany([$amuletId])[$amuletId] ?? null;
+        if ($amulet === null || $amulet->zone !== Zone::Amulet || $amulet->locationArg !== $playerId) {
+            return new EffectStep();
+        }
+        $back = CardDefinitions::get(sprintf('%03d', $amulet->cardNo))?->amuletBack;
+        if ($back === null) {
+            return new EffectStep();
+        }
+        $fromNo = $amulet->cardNo;
+        $toNo = $back->typeId();
+        $this->cards->setCardNo($amulet, $toNo);
+        $flipped = $this->cards->get($amulet->id);
+        $notifications = [new Notification(
+            null,
+            'amuletFlipped',
+            clienttranslate('${player_name} flips the amulet to ${card_name}'),
+            [
+                'player_id' => $playerId,
+                'player_name' => ($this->playerName)($playerId),
+                'from_card_no' => $fromNo,
+                'to_card_no' => $toNo,
+                'card' => DrawEffects::cardView($flipped),
+                'card_name' => DrawEffects::nameOf($toNo),
+                'i18n' => ['card_name'],
+            ],
+        )];
+
+        if ($this->globals !== null) {
+            $progress = $this->globals->returnProgress();
+            $faces = $progress['resolved'][$flipped->id] ?? [];
+            if (!in_array($toNo, $faces, true)) {
+                $progress['resolved'][$flipped->id] = [...$faces, $toNo];
+                $gain = CardDefinitions::get(sprintf('%03d', $toNo))?->effectsFor(Trigger::Gain) ?? [];
+                foreach ($gain as $effect) {
+                    if (self::supports($effect) && $this->gainEvents !== null) {
+                        $this->queue->pushFront($this->gainEvents->entries($playerId, $flipped, 'amulet'));
+                        break;
+                    }
+                    if ($effect->kind === EffectKind::AcquireExcludePrep) {
+                        $progress['ward'] = $playerId;
+                    }
+                }
+            }
+            $this->globals->setReturnProgress($progress);
+        }
+        return new EffectStep($notifications);
+    }
+
+    /**
+     * 同じ人が山札の上に置くカードが 2 枚以上あるとき、選んだ順（先頭が先。最後が一番上。Q359）で置く。山札にないカードは置かない。
+     *
+     * @param array<string, mixed> $request
+     */
+    private function applyTopOrder(array $request, mixed $answer): EffectStep
+    {
+        $playerId = (int) $request['player_id'];
+        $notifications = [];
+        foreach (is_array($answer) ? array_map('intval', $answer) : [] as $id) {
+            $card = $this->cards->getMany([$id])[$id] ?? null;
+            if ($card === null || $card->zone !== Zone::Deck || $card->locationArg !== $playerId) {
+                continue;
+            }
+            $this->cards->putOnTop($card, Zone::Deck, $playerId);
+            $notifications[] = new Notification(
+                null,
+                'beaconPlaced',
+                clienttranslate('${player_name} puts ${card_name} on top of their deck'),
+                [
+                    'player_id' => $playerId,
+                    'player_name' => ($this->playerName)($playerId),
+                    'card_name' => DrawEffects::nameOf($card->cardNo),
+                    'i18n' => ['card_name'],
+                ],
+            );
+        }
+        return new EffectStep($notifications);
     }
 
     // ---- DECK_TOP_PEEK（A104・A115） ----

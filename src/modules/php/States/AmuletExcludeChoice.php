@@ -15,6 +15,8 @@ use Bga\Games\MinimumJourney\Game;
 /**
  * 058 厄除けのお守り：新所有者が準備場の表向きのカード（横向きを含む）を最大 1 枚除外する（0 枚可）。
  * 帰還フェイズ②（シャッフル）の前に行う。
+ * ABYSS のゲームだけ（021 §6-7c）: 除外時の効果の出来事が列に積まれたら状態 44 で解決し（遷移 acquire）、終わったら呼び出し元（お守りの移動の 50 か、A111 の 55）へ戻る
+ * （遷移 toReturnAmulet・toReturnLate）。ABYSS を入れないゲームは今までどおり 52 へ（done）。
  */
 class AmuletExcludeChoice extends GameState
 {
@@ -29,6 +31,9 @@ class AmuletExcludeChoice extends GameState
             descriptionMyTurn: clienttranslate('${you} may banish a card from your rig'),
             transitions: [
                 'done' => StateId::RETURN_SHUFFLE,
+                'acquire' => StateId::ACQUIRE_DISPATCH,
+                'toReturnAmulet' => StateId::RETURN_AMULET,
+                'toReturnLate' => StateId::RETURN_LATE,
             ],
         );
     }
@@ -57,7 +62,15 @@ class AmuletExcludeChoice extends GameState
         $this->game->giveExtraTime($activePlayerId);
         $this->game->mjSendNotifications($result->notifications);
 
-        return (string) $result->transition;
+        return $this->mjNext((string) $result->transition);
+    }
+
+    /**
+     * ABYSS のゲームでは、終わったら呼び出し元へ戻る（除外時の出来事があれば先に状態 44 へ）。それ以外は渡された遷移のまま。
+     */
+    private function mjNext(string $transition): string
+    {
+        return $this->game->globalValues->isAbyss() ? $this->game->returnAmuletPhase->afterWard() : $transition;
     }
 
     /**
@@ -65,6 +78,6 @@ class AmuletExcludeChoice extends GameState
      */
     public function zombie(int $playerId): string
     {
-        return 'done';
+        return $this->mjNext('done');
     }
 }
