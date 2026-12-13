@@ -252,6 +252,15 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /**
+     * 解決の順・探査手番の第 3 条件の基準になるお守りの持ち主（021 §8-1）。（強）があれば（強）の持ち主、なければ 1 枚の持ち主。
+     * お守りがなければ null。5A のゲームは（弱）1 枚だけなので、その持ち主。
+     */
+    public function mjOrderHolder(): ?int
+    {
+        return $this->cards->orderHolder();
+    }
+
+    /**
      * プレイヤー名。AI の ID は player テーブルにいないので、playerextra から引く（BGA 公式: getPlayerNameById を包む）。
      */
     public function mjPlayerName(int $playerId): string
@@ -295,9 +304,9 @@ class Game extends \Bga\GameFramework\Table
     public function getGameProgression()
     {
         // 006 §8。探査山札の消費で測る
-        $farthest = $this->cards->count(Zone::ExploreDeck, GameSetup::farthestCost());
+        $farthest = $this->cards->count(Zone::ExploreDeck, $this->globalValues->farthestCost());
         $total = 0;
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globalValues->exploreCosts() as $cost) {
             $total += $this->cards->count(Zone::ExploreDeck, $cost);
         }
 

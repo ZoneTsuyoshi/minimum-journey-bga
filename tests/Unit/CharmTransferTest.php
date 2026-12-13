@@ -39,4 +39,34 @@ final class CharmTransferTest extends TestCase
     {
         self::assertNull(CharmTransfer::newHolder([], []));
     }
+
+    public function testNewHoldersRankTheLowestOutputsFirst(): void
+    {
+        // 最小が（強）、2 番目が（弱）（021 §8-3）
+        self::assertSame([2, 3], CharmTransfer::newHolders([1 => 5, 2 => 3, 3 => 4], [1, 2, 3], 2));
+        self::assertSame([2], CharmTransfer::newHolders([1 => 5, 2 => 3, 3 => 4], [1, 2, 3], 1));
+    }
+
+    public function testNewHoldersBreakTiesByLaterExplorerFirstAndNeverRepeat(): void
+    {
+        self::assertSame([3, 1], CharmTransfer::newHolders([1 => 3, 2 => 5, 3 => 3], [1, 2, 3], 2));
+        self::assertSame([1, 3], CharmTransfer::newHolders([1 => 3, 2 => 5, 3 => 3], [3, 2, 1], 2));
+        self::assertSame([4, 1, 3], CharmTransfer::newHolders([1 => 0, 2 => 0, 3 => 0, 4 => 0], [2, 3, 1, 4], 3), '全員同点は手番の遅い順');
+        self::assertCount(2, array_unique(CharmTransfer::newHolders([1 => 1, 2 => 1], [1, 2], 2)));
+    }
+
+    public function testNewHoldersAreShortWhenThereAreNotEnoughPlayers(): void
+    {
+        self::assertSame([1], CharmTransfer::newHolders([1 => 1], [1], 2));
+        self::assertSame([], CharmTransfer::newHolders([], [], 2));
+        self::assertSame([], CharmTransfer::newHolders([1 => 1], [1], 0));
+    }
+
+    public function testNewHolderIsTheFirstOfNewHolders(): void
+    {
+        $outputs = [1 => 3, 2 => 9, 3 => 3, 4 => 1];
+        foreach ([[1, 2, 3, 4], [4, 3, 2, 1], [2, 4, 1, 3]] as $order) {
+            self::assertSame(CharmTransfer::newHolders($outputs, $order, 1)[0], CharmTransfer::newHolder($outputs, $order));
+        }
+    }
 }

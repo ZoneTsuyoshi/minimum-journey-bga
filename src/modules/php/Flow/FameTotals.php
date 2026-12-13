@@ -42,16 +42,16 @@ final class FameTotals
      */
     public function totals(array $seatOrder): array
     {
-        $holder = $this->cards->amuletHolders()[0] ?? null;
         $unknownAcquirer = $this->globals->unknownAcquirer();
         $result = [];
         foreach ($seatOrder as $playerId) {
+            $amuletCardNo = $this->heldAmuletCardNo($playerId);
             $result[$playerId] = FinalScorer::score(
                 $this->deckCardNos($playerId),
-                $holder === $playerId,
+                $amuletCardNo !== null,
                 $unknownAcquirer === $playerId,
                 null,
-                $this->amuletCardNo(),
+                $amuletCardNo,
             )->fame();
         }
         return $result;
@@ -66,17 +66,17 @@ final class FameTotals
      */
     public function tieBreakSummaries(array $seatOrder): array
     {
-        $holder = $this->cards->amuletHolders()[0] ?? null;
         $unknownAcquirer = $this->globals->unknownAcquirer();
         $result = [];
         foreach ($seatOrder as $playerId) {
             $nos = $this->deckCardNos($playerId);
+            $amuletCardNo = $this->heldAmuletCardNo($playerId);
             $score = FinalScorer::score(
                 $nos,
-                $holder === $playerId,
+                $amuletCardNo !== null,
                 $unknownAcquirer === $playerId,
                 null,
-                $this->amuletCardNo(),
+                $amuletCardNo,
             );
             $result[$playerId] = ['fame' => $score->fame(), 'unknown' => $score->unknownAcquired]
                 + $score->symbols + ['earth' => FinalScorer::earthCount($nos)];
@@ -85,11 +85,11 @@ final class FameTotals
     }
 
     /**
-     * 持っているお守りのカード番号（誰も持っていなければ null）。
+     * そのプレイヤーが持っているお守りのカード番号（持っていなければ null。021 §8-3）。
      */
-    public function amuletCardNo(): ?int
+    public function heldAmuletCardNo(int $playerId): ?int
     {
-        return $this->cards->list(Zone::Amulet)[0]->cardNo ?? null;
+        return $this->cards->heldAmulet($playerId)?->cardNo;
     }
 
     /**

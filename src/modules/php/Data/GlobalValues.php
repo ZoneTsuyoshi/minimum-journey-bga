@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Data;
 
 use Bga\GameFramework\Db\Globals;
+use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
  * ゲーム全体の値（$this->bga->globals。仕様書 007 §4.2）のアクセサ。
@@ -64,6 +65,34 @@ final class GlobalValues
     public static function emptyNextChoiceRecords(): array
     {
         return ['forceDraw' => false, 'restrictions' => [], 'late' => null];
+    }
+
+    /**
+     * このゲームの探査山札のコスト（小さい順。021 §7-1。グローバル値 `explore_costs`）。
+     * 値がない古いテーブル（このキーを持たない進行中のゲーム）は、5A の既定 [2, 4, 6, 8] を返す。
+     *
+     * @return list<int>
+     */
+    public function exploreCosts(): array
+    {
+        $costs = $this->intList('explore_costs');
+        return $costs === [] ? GameSetup::EXPLORE_COSTS : $costs;
+    }
+
+    /**
+     * @param list<int> $costs 探査山札のコスト（小さい順）
+     */
+    public function setExploreCosts(array $costs): void
+    {
+        $this->globals->set('explore_costs', $costs);
+    }
+
+    /**
+     * 最も遠い探査山札のコスト（終了条件の判定に使う。018 §2-3 S-5）。`max(exploreCosts())`。
+     */
+    public function farthestCost(): int
+    {
+        return max($this->exploreCosts());
     }
 
     public function roundNo(): int

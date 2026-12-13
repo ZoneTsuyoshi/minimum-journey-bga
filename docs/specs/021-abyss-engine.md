@@ -423,6 +423,15 @@ ABYSS の効果は、1 つの効果が別の効果を起こす（除外 → 除�
 
 【実測】お守りが 1 枚の前提がある所（`Zone::Amulet` を使う 6 ファイル）: `Setup/GameSetup.php`（作成）、`Data/CardRepository.php`（`amuletHolders`）、`Data/BoardView.php`（`charm` が 1 つ）、`Flow/FameTotals.php`（名声）、`Flow/ExploreOutputCalculator.php`（お守りの探査力）、`Flow/ReturnPhase.php`（移動・獲得時）。`grep -rn "Zone::Amulet" src/modules/php`。
 
+#### 8-1b. 実装（I-41）で決まったこと
+
+- 解決の順・探査手番の基準になる持ち主は `CardRepository::orderHolder()`（（強）があれば（強）の持ち主、なければ 1 枚の持ち主）。`Flow/` のクラスは `Game` を持たないので実体はここに置き、`Game::mjOrderHolder()` はこれを呼ぶだけ。
+- `getAllDatas` の `charmStrong` は、（強）がないゲームでも**キーを常に出し、値を `null`** にする（§16）。`charm` は（弱）。1 枚だけのときはその 1 枚。
+- 帰還のお守りの移動（`ReturnPhase::moveCharmStep`）は、お守りを強い順に 1 枚ずつ、探査出力の小さい人から渡す（`CharmTransfer::newHolders`）。厄除けの獲得時は、カードの番号ではなく効果の種別（`AcquireExcludePrep`）で判定する。**2 枚の獲得時の同時の選択と、`amuletMoved` の `strong` は I-45 で足す**（I-41 は通知を変えない）。
+- `EffectSources`（§6-0）は、準備場のカード（付加カードを含む）とお守りを返す。通したのは、探査中のコストの計算・手番の初めの行動の判定・追加探査の判定・お守りの探査力。**通していない所**: `DrawResolver` の行の作成（5A は引いたカード自身の行だけを作り、準備場を源として読まない。整備中(ドロー時) の行を作る I-44a で通す）、`PowerMod`（準備場の入力がノードの構造）、`FameModifiers`（デッキ全体のカード番号を読む）。
+- 探査コストの一覧は `GlobalValues::exploreCosts()`（グローバル値 `explore_costs`。値のない古いテーブルは `[2, 4, 6, 8]`）。Unknown は `Flow/UnknownBand`（区分で判定し、コストはカードの定義から）。終了の文（「Cost 8 の山札が尽きた」）は固定のままで、I-46 で直す。
+- 挙動が変わっていないことは、通しのテストの**全ゲームのハッシュ**（全通知と、最後のカード・プレイヤーの表）が、変更の前後で一致することで確かめた（`MJ_PLAYTHROUGH_REPORT=1` で `[digest]` が出る。`tests/README.md`）。以後の「挙動を変えない」タスクも同じ方法で確かめる。
+
 #### 8-2. セットアップ
 
 - 3〜4 人・2 人: 弱 1 枚（オプション 100 の面）。5〜6 人: 強 1 枚（オプション 106 の面）＋弱 1 枚（100 の面）。

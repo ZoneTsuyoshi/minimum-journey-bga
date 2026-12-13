@@ -19,7 +19,6 @@ use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Material\Trigger;
-use Bga\Games\MinimumJourney\Setup\GameSetup;
 
 /**
  * ドロー時効果の解決エンジン（状態 30。018 §5、006 §5.2）の DB を使う部分。
@@ -190,12 +189,7 @@ final class DrawResolver
      */
     private function order(): array
     {
-        return PriorityOrder::players(($this->seatOrder)(), $this->amuletHolder());
-    }
-
-    private function amuletHolder(): ?int
-    {
-        return $this->cards->amuletHolders()[0] ?? null;
+        return PriorityOrder::players(($this->seatOrder)(), $this->cards->orderHolder());
     }
 
     /**
@@ -882,7 +876,7 @@ final class DrawResolver
     public function laserCandidates(): array
     {
         $result = [];
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             array_push($result, ...$this->cards->list(Zone::Row, $cost));
         }
         return $result;
@@ -1094,7 +1088,7 @@ final class DrawResolver
     public function copyCandidates(): array
     {
         $result = [];
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
                 $definition = DrawEffects::definitionOf($card->cardNo);
                 $draw = $definition?->effectsFor(Trigger::Draw)[0] ?? null;

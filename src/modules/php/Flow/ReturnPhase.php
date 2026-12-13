@@ -13,7 +13,8 @@ use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\PlayerValues;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
-use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\EffectDefinition;
+use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\Trigger;
 use Bga\Games\MinimumJourney\Setup\GameSetup;
 
@@ -65,8 +66,9 @@ final class ReturnPhase
     {
         $this->globals->setPhase(GlobalValues::PHASE_RETURN);
 
-        $charm = $this->cards->list(Zone::Amulet)[0] ?? null;
-        if ($charm === null) {
+        // お守りは 1〜2 枚（強が先頭。021 §8-1）。5A は（弱）1 枚だけ
+        $charms = $this->cards->amuletCards();
+        if ($charms === []) {
             return new ExploreStepResult('next', []);
         }
         $outputs = [];
@@ -74,34 +76,55 @@ final class ReturnPhase
             $outputs[$playerId] = $this->players->exploreOutput($playerId) ?? 0;
         }
         $order = $this->globals->exploreOrder();
-        $newHolder = CharmTransfer::newHolder($outputs, $order === [] ? $seatOrder : $order);
+        // 探査出力が小さい順の新しい所有者。i 番目に強いお守りが i 番目の人へ（強が最小、弱が 2 番目。021 §8-3）
+        $newHolders = CharmTransfer::newHolders($outputs, $order === [] ? $seatOrder : $order, count($charms));
 
         $notifications = [];
-        if ($newHolder !== null && $newHolder !== $charm->locationArg) {
-            $this->cards->move($charm, Zone::Amulet, $newHolder, 0);
-            $notifications[] = new Notification(
-                null,
-                'amuletMoved',
-                clienttranslate('${card_name} moves to ${player_name}'),
-                [
-                    'player_id' => $newHolder,
-                    'player_name' => ($this->playerName)($newHolder),
-                    'from_player_id' => $charm->locationArg,
-                    'card' => self::cardView($charm),
-                    'card_name' => self::cardName($charm),
-                    'i18n' => ['card_name'],
-                ],
-            );
+        $excludeHolder = null;
+        foreach ($charms as $rank => $charm) {
+            $newHolder = $newHolders[$rank] ?? null;
+            if ($newHolder !== null && $newHolder !== $charm->locationArg) {
+                $this->cards->move($charm, Zone::Amulet, $newHolder, 0);
+                $notifications[] = new Notification(
+                    null,
+                    'amuletMoved',
+                    clienttranslate('${card_name} moves to ${player_name}'),
+                    [
+                        'player_id' => $newHolder,
+                        'player_name' => ($this->playerName)($newHolder),
+                        'from_player_id' => $charm->locationArg,
+                        'card' => self::cardView($charm),
+                        'card_name' => self::cardName($charm),
+                        'i18n' => ['card_name'],
+                    ],
+                );
+            }
+            // 058 の獲得時効果（準備場の 1 枚を任意で除外。状態 51）: 新所有者が最大 1 枚を除外する（所有者が変わらなくても発動。001 §11 No.10）
+            $holder = $newHolder ?? $charm->locationArg;
+            $ward = self::prepExcludeEffect($charm);
+            // 新所有者が AI なら、任意の獲得時は使わず先へ進む（020 §6-1。Q636。状態 51 に入らず、AI をアクティブにもしない）
+            $aiSkips = AiSeat::isAi($holder) && $ward !== null && $this->ai->skipsOptional($ward);
+            if ($ward !== null && !$aiSkips && $excludeHolder === null && $this->cards->count(Zone::Prep, $holder) > 0) {
+                $excludeHolder = $holder;
+            }
         }
-        // 058 の獲得時効果: 新所有者が準備場から最大 1 枚を除外する（所有者が変わらなくても発動。001 §11 No.10）
-        $holder = $newHolder ?? $charm->locationArg;
-        // 新所有者が AI なら、任意の獲得時は使わず先へ進む（020 §6-1。Q636。状態 51 に入らず、AI をアクティブにもしない）
-        $ward = $charm->is(CardKey::WardCharm) ? CardDefinitions::get(sprintf('%03d', $charm->cardNo))?->effectsFor(Trigger::Gain)[0] ?? null : null;
-        $aiSkips = AiSeat::isAi($holder) && $ward !== null && $this->ai->skipsOptional($ward);
-        if ($charm->is(CardKey::WardCharm) && !$aiSkips && $this->cards->count(Zone::Prep, $holder) > 0) {
-            return new ExploreStepResult('exclude', $notifications, $holder);
+        if ($excludeHolder !== null) {
+            return new ExploreStepResult('exclude', $notifications, $excludeHolder);
         }
         return new ExploreStepResult('next', $notifications);
+    }
+
+    /**
+     * お守りの獲得時効果のうち、準備場の 1 枚を任意で除外するもの（158。状態 51）。なければ null。
+     */
+    private static function prepExcludeEffect(Card $charm): ?EffectDefinition
+    {
+        foreach (CardDefinitions::get(sprintf('%03d', $charm->cardNo))?->effectsFor(Trigger::Gain) ?? [] as $effect) {
+            if ($effect->kind === EffectKind::AcquireExcludePrep) {
+                return $effect;
+            }
+        }
+        return null;
     }
 
     /**
@@ -207,7 +230,7 @@ final class ReturnPhase
         $notifications = [];
         $piles = [];
         // 補充の前に、各列を 0 の側に詰める（作者の指示 2026-11-18）。探査フェイズ中は穴を残す
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             $slots = [];
             foreach ($this->cards->list(Zone::Row, $cost) as $card) {
                 $slots[$card->id] = $card->order;
@@ -223,7 +246,7 @@ final class ReturnPhase
             }
             $notifications[] = new Notification(null, 'rowCompacted', '', ['cost' => $cost, 'cards' => $cards]);
         }
-        foreach (GameSetup::EXPLORE_COSTS as $cost) {
+        foreach ($this->globals->exploreCosts() as $cost) {
             $need = RowRefill::count(
                 $sizes[$cost],
                 $this->cards->count(Zone::Row, $cost),
@@ -251,7 +274,7 @@ final class ReturnPhase
         }
 
         // 補充中に尽きた場合も終了条件を満たす（Q-19、E11）。次のラウンドは行わない
-        if ($this->cards->count(Zone::ExploreDeck, GameSetup::farthestCost()) === 0) {
+        if ($this->cards->count(Zone::ExploreDeck, $this->globals->farthestCost()) === 0) {
             array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_FARTHEST_PILE, 0));
         }
 
@@ -265,18 +288,18 @@ final class ReturnPhase
      */
     public function finalScoring(array $seatOrder): FinalScoringResult
     {
-        $holder = $this->cards->amuletHolders()[0] ?? null;
         $unknownAcquirer = $this->globals->unknownAcquirer();
 
         $scores = [];
         $notifications = [];
         foreach ($seatOrder as $playerId) {
+            $amuletCardNo = (new FameTotals($this->cards, $this->globals))->heldAmuletCardNo($playerId);
             $score = FinalScorer::score(
                 $this->deckCardNos($playerId),
-                $holder === $playerId,
+                $amuletCardNo !== null,
                 $unknownAcquirer === $playerId,
                 null,
-                (new FameTotals($this->cards, $this->globals))->amuletCardNo(),
+                $amuletCardNo,
             );
             $scores[$playerId] = $score;
             $notifications[] = new Notification(
