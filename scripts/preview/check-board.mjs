@@ -842,6 +842,109 @@ for (const [fixture, want] of /** @type {[string, any][]} */ ([
   await moving.context.close();
 }
 
+// ---- 5〜6 人の配置（022 §6。I-65） ----
+/**
+ * 列の数・カード幅の期待値（022 §6-3 の表。画面の幅 → 人数 → [列の数, カード幅 c]）。
+ * 表は盤面の幅（画面の幅 − 16）で計算してある。プレビューのデスクトップ（980 px 以上）は右にプレイヤーパネルの列（260 px）があり、
+ * ゲーム領域が狭いので、同じ画面の幅でも表より列が少ない・カードが小さい。c はプレビューの測定値（表の値から 3〜4 px 引いた値）の ±4 を許す。
+ */
+const EXPECT_LAYOUT = {
+  360: { 5: [2, 59], 6: [3, 48] },
+  768: { 5: [3, 120], 6: [3, 116] },
+  1024: { 5: [3, 120], 6: [3, 111] },
+  1280: { 5: [5, 104], 6: [3, 120] },
+  1440: { 5: [5, 120], 6: [6, 104] },
+  1920: { 5: [5, 106], 6: [6, 120] },
+};
+const readMany = () => {
+  const board = /** @type {HTMLElement} */ (document.getElementById('mj-board'));
+  const boardRect = board.getBoundingClientRect();
+  const players = [...document.querySelectorAll('#mj-board .mj-player')].map((el) => el.getBoundingClientRect());
+  const xs = new Set(players.map((r) => Math.round(r.x)));
+  const rows = new Set(players.map((r) => Math.round(r.y)));
+  let overlap = 0;
+  for (let i = 0; i < players.length; i++) {
+    for (let j = i + 1; j < players.length; j++) {
+      const a = players[i];
+      const b = players[j];
+      if (a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1) overlap++;
+    }
+  }
+  const explore = /** @type {HTMLElement} */ (document.getElementById('mj-explore'));
+  const er = explore.getBoundingClientRect();
+  const outside = [...explore.querySelectorAll('.mj-card, .mj-pile')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && (r.right > er.right + 1 || r.left < er.left - 1);
+  }).length;
+  const rowSlots = Object.fromEntries([...explore.querySelectorAll('.mj-row')].map((row) => [/** @type {HTMLElement} */ (row).dataset.cost, row.querySelectorAll('.mj-row-slots > *').length]));
+  const small = [...document.querySelectorAll('#mj-board button, #mj-board .mj-selectable, #mj-board .mj-dock-more, #page-title button')]
+    .filter((el) => /** @type {HTMLElement} */ (el).checkVisibility())
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => r.width > 0 && (r.width < 32 || r.height < 32))
+    .map(({ el, r }) => `${el.className} ${Math.round(r.width)}x${Math.round(r.height)}`);
+  const statText = [...document.querySelectorAll('.mj-panel .mj-stat-text')].map((el) => getComputedStyle(el).display);
+  const panels = [...document.querySelectorAll('.mj-panel')].map((el) => el.getBoundingClientRect());
+  const panelTop = Math.min(...panels.map((r) => r.top));
+  const panelBottom = Math.max(...panels.map((r) => r.bottom));
+  const labelled = [...document.querySelectorAll('.mj-panel .mj-stat[data-mj-stat="chosen"]:not([hidden]), .mj-panel .mj-stat[data-mj-stat="prepDone"]:not([hidden])')].map((el) => el.getAttribute('aria-label') ?? '');
+  const bust = [...document.querySelectorAll('.mj-panel .mj-stat[data-mj-kind="bust"]:not([hidden]) [data-mj-mark]')].map((el) => getComputedStyle(el, '::before').content);
+  return {
+    pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    boardOverflow: board.scrollWidth - board.clientWidth,
+    boardRight: Math.round(boardRect.right),
+    cols: xs.size,
+    gridRows: rows.size,
+    count: players.length,
+    overlap,
+    outside,
+    rowSlots,
+    small,
+    cw: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mj-cw')),
+    layout: board.dataset.mjLayout,
+    statText,
+    panelHeight: Math.round(panelBottom - panelTop),
+    labelled,
+    bust,
+    expl: Math.round(er.width),
+  };
+};
+for (const fixture of ['5p-abyss', '6p-abyss']) {
+  const players = fixture === '5p-abyss' ? 5 : 6;
+  for (const width of [360, 768, 1024, 1280, 1440, 1920]) {
+    const size = `${width}x${width === 360 ? 780 : width === 768 ? 1024 : width === 1920 ? 1080 : 800}`;
+    const label = `${size} ${fixture}`;
+    const { page, context, errors } = await openPage(size, fixture);
+    const r = await page.evaluate(readMany);
+    console.log(`  ${label}: layout=${r.layout} cols=${r.cols} rows=${r.gridRows} c=${r.cw} panel=${r.panelHeight}px slots=${JSON.stringify(r.rowSlots)}`);
+    check(label, '5〜6 人: ページ・盤面が横にはみ出さない', r.pageOverflow <= 0 && r.boardOverflow <= 0, `page ${r.pageOverflow} board ${r.boardOverflow}`);
+    check(label, '5〜6 人: 領域が人数ぶんあり、重ならない', r.count === players && r.overlap === 0, `${r.count} 人・重なり ${r.overlap}`);
+    check(label, '5〜6 人: 列の数が 022 §6-3 の表のとおり', r.cols === EXPECT_LAYOUT[width][players][0], `${r.cols} 列（期待 ${EXPECT_LAYOUT[width][players][0]}）`);
+    check(label, '5〜6 人: カード幅が 022 §6-3 の表のとおり（±4）', Math.abs(r.cw - EXPECT_LAYOUT[width][players][1]) <= 4, `c=${r.cw}（期待 ${EXPECT_LAYOUT[width][players][1]} 前後）`);
+    check(label, '5〜6 人: 探査場のカード・山が探査場の幅に収まる', r.outside === 0, `${r.outside} 個`);
+    check(label, '5〜6 人: 探査列の枚数が規定枚数（016 §3-9）', r.rowSlots['2'] === (players === 6 ? 5 : 4) && r.rowSlots['4'] === 4 && r.rowSlots['6'] === 3 && r.rowSlots['10'] === 2, JSON.stringify(r.rowSlots));
+    check(label, '5〜6 人: 押す対象が 32 px 以上', r.small.length === 0, r.small.join(', '));
+    const compact = width < 600;
+    check(label, compact ? '5〜6 人のモバイル: パネルの状態の文字が畳まれる' : '5〜6 人のデスクトップ: パネルの状態の文字がある', r.statText.length > 0 && r.statText.every((d) => (d === 'none') === compact), r.statText.join(','));
+    if (fixture === '6p-abyss') {
+      check(label, '6 人: パネルの状態に aria-label がある（Chosen / Stopped / Bust）', r.labelled.length >= 3 && r.labelled.every((t) => t !== ''), r.labelled.join(','));
+      if (compact) {
+        check(label, '6 人のモバイル: 準備失敗は印（✕）で分かる', r.bust.length >= 1 && r.bust.every((c) => c.includes('✕')), r.bust.join(','));
+        check(label, '6 人のモバイル: パネルの高さが画面の 1/3 以内', r.panelHeight <= 780 / 3, `${r.panelHeight}px`);
+      }
+    }
+    check(label, '5〜6 人: ページのエラーが無い', errors.length === 0, errors.join(' / '));
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `many-${fixture}-${size}.png`), fullPage: true });
+    await context.close();
+  }
+}
+// 2〜4 人のモバイルでは、パネルの状態の文字は畳まれない（5〜6 人だけ）
+{
+  const { page, context } = await openPage('360x780', '4p-prep-late');
+  const d = await page.evaluate(() => [...document.querySelectorAll('.mj-panel .mj-stat-text')].map((el) => getComputedStyle(el).display));
+  check('360x780 4p-prep-late', '3〜4 人: パネルの状態の文字は畳まれない', d.length > 0 && d.every((x) => x !== 'none'), d.join(','));
+  await context.close();
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 // ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）

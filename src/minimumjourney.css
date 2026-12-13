@@ -96,10 +96,16 @@ body::before {
     min-width: 0;
 }
 
-/* 狭い: 2 列（自分が先頭、席順）。列の幅は .mj-player の固定幅 */
+/* 狭い: 2 列（自分が先頭、席順）。5〜6 人は 3 列のこともある（列の数は Game.js が --mj-player-cols に入れる）。列の幅は .mj-player の固定幅 */
 .mj-board[data-mj-layout="narrow"] .mj-players {
     display: grid;
-    grid-template-columns: repeat(2, auto);
+    grid-template-columns: repeat(var(--mj-player-cols, 2), auto);
+}
+
+/* 標準で 5〜6 人が 1 行に入らないとき: ceil(P/2) 列（3 列）の 2 段（022 §6-2 の案 B） */
+.mj-board[data-mj-layout="standard"][data-mj-stacked] .mj-players {
+    display: grid;
+    grid-template-columns: repeat(var(--mj-player-cols), auto);
 }
 
 /* ---- マット（013 §6）。半透明の薄い区画。UI パネルの箱ではなく、卓に敷いた布のようなもの ---- */
@@ -1002,6 +1008,26 @@ body::before {
     border-radius: 10px;
     font-weight: bold;
     white-space: nowrap;
+}
+
+/* 5〜6 人のモバイル: 状態の文字（Chosen・Stopped・Bust）を畳み、アイコンだけにする（022 §6-4）。文字は aria-label と tooltip */
+@media (width <= 599px) {
+    .mj-panel-many .mj-stat-text {
+        display: none;
+    }
+
+    .mj-panel-many .mj-stat[data-mj-stat="prepDone"] {
+        padding: 0 4px;
+    }
+
+    .mj-panel-many .mj-stat[data-mj-kind="bust"] [data-mj-mark] {
+        font-size: 0;
+    }
+
+    .mj-panel-many .mj-stat[data-mj-kind="bust"] [data-mj-mark]::before {
+        content: "✕";
+        font-size: 13px;
+    }
 }
 
 .mj-card-icon {
