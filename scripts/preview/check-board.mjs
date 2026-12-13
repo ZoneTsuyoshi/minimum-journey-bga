@@ -606,10 +606,190 @@ for (const size of ['360x780', '1280x800']) {
   await context.close();
 }
 
+// ---- 整備場（022 §4。I-64） ----
+/** ページ側: 各プレイヤーの整備場（見えるカードの ID・向き・幅・高さ・「+N」の札・見出し）を読む */
+const readDocks = () => {
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const root of document.querySelectorAll('.mj-player')) {
+    const pid = /** @type {HTMLElement} */ (root).dataset.mjPid ?? '?';
+    const wrap = root.querySelector('.mj-dock-wrap');
+    const cards = [...(wrap?.querySelectorAll('.mj-dock > .mj-card') ?? [])].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { key: /** @type {HTMLElement} */ (el).dataset.mjKey, sideways: el.classList.contains('mj-sideways'), aria: el.getAttribute('aria-label') ?? '', w: r.width, h: r.height, x: r.x, y: r.y, mark: el.querySelector(':scope > .mj-sideways-mark') !== null, chip: el.querySelector(':scope > .mj-chip') !== null };
+    });
+    const more = /** @type {HTMLElement | null} */ (wrap?.querySelector('.mj-dock-more') ?? null);
+    const mr = more?.getBoundingClientRect();
+    out[pid] = {
+      exists: wrap !== null && wrap !== undefined,
+      visible: wrap?.getClientRects().length ? wrap.getClientRects().length > 0 : false,
+      height: wrap?.getBoundingClientRect().height ?? 0,
+      count: wrap?.querySelector('.mj-dock-count')?.textContent ?? null,
+      note: wrap?.querySelector('.mj-dock-note:not([hidden])')?.textContent ?? null,
+      cards,
+      more: more === null ? null : { text: more.textContent, w: mr?.width ?? 0, h: mr?.height ?? 0 },
+      right: (wrap?.getBoundingClientRect().right ?? 0) - (root.getBoundingClientRect().right),
+    };
+  }
+  return out;
+};
+for (const size of ['360x780', '768x1024', '1280x800']) {
+  // 0 枚の卓（整備場が空の既存の fixture）には、整備場の部品が無い
+  for (const fixture of ['4p-explore', '2p-prep-ai']) {
+    const { page, context } = await openPage(size, fixture);
+    const n = await page.evaluate(() => document.querySelectorAll('.mj-dock-wrap, .mj-dock, #mj-dock-modal, .mj-return-dock').length);
+    check(`${size} ${fixture}`, '整備場が空の卓（ABYSS を使わない）に整備場の部品が無い', n === 0, `${n} 個`);
+    await context.close();
+  }
+  // 基本の fixture
+  {
+    const label = `${size} 4p-abyss-dock`;
+    const { page, context, errors } = await openPage(size, '4p-abyss-dock');
+    const d = await page.evaluate(readDocks);
+    const ids = Object.keys(d);
+    const me = d[ids[0]];
+    check(label, '整備場が整備した順（左から）・向き（縦 / 横）どおりに並ぶ', me.cards.map((c) => `${c.key}${c.sideways ? 's' : 'u'}`).join(',') === '1009u,1019s,1021s,1029u', JSON.stringify(me.cards.map((c) => `${c.key}${c.sideways ? 's' : 'u'}`)));
+    check(label, '整備場の見出しの枚数と、横向きの枚数の文字', me.count === '4' && me.note === '2 sideways', `${me.count} / ${me.note}`);
+    check(label, '整備場の人ごとの枚数（1・6・2）', [d[ids[1]].count, d[ids[2]].count, d[ids[3]].count].join(',') === '1,6,2', JSON.stringify([d[ids[1]].count, d[ids[2]].count, d[ids[3]].count]));
+    check(label, '6 枚は畳まない（「+N」の札が無い）', d[ids[2]].cards.length === 6 && d[ids[2]].more === null, `${d[ids[2]].cards.length} 枚`);
+    const all = ids.flatMap((id) => d[id].cards);
+    check(label, '整備場のカードの幅が 32 px 以上', all.every((c) => c.w >= 31.5 && c.h >= 31.5), all.map((c) => c.w.toFixed(1)).join(','));
+    check(label, '横向きのカードに斜線と aria-label（Sideways）があり、縦向きには斜線が無い', all.every((c) => (c.sideways ? c.mark && /dock(?: of [^·]+)? · Sideways/.test(c.aria) : !c.mark && /dock(?: of [^·]+)? · Upright/.test(c.aria))), '手がかりが揃っていません');
+    check(label, '整備場のカードに数字のチップを付けない', all.every((c) => !c.chip), 'チップがあります');
+    check(label, '整備場が領域の幅の内側にある', ids.every((id) => d[id].right <= 0.5), ids.map((id) => d[id].right).join(','));
+    const wrapped = await page.evaluate(() => {
+      // 折り返しの行が崩れない: 同じ行のカードの上下の中心がそろい、行の間でカードが重ならない
+      /** @type {string[]} */
+      const bad = [];
+      for (const dock of document.querySelectorAll('.mj-dock')) {
+        const rects = [...dock.querySelectorAll(':scope > .mj-card')].map((el) => {
+          const sides = el.querySelector('.bga-cards_card-sides')?.getBoundingClientRect() ?? el.getBoundingClientRect();
+          return sides;
+        });
+        for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+          const a = rects[i]; const b = rects[j];
+          if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${i}-${j}`);
+        }
+      }
+      return bad;
+    });
+    check(label, '整備場のカード（回転後の見た目）が重ならない', wrapped.length === 0, wrapped.join(','));
+    check(label, '帰還整備のマークが、準備場の表向きの印つきカードだけに出る（横向きの準備失敗には出ない）', await page.evaluate(() => {
+      const marks = [...document.querySelectorAll('.mj-return-dock')];
+      const bust = document.querySelector('.mj-prep > .mj-card[data-mj-key="1009"]');
+      return marks.length === 1 && marks.every((m) => m.closest('.mj-prep') !== null && m.getAttribute('aria-label') === 'Return Dock' && getComputedStyle(m).pointerEvents === 'none') && bust !== null && bust.querySelector('.mj-return-dock') === null;
+    }), 'マークの数・位置が違います');
+    check(label, '整備場の見出し・部品に title 属性が無い', await page.evaluate(() => document.querySelectorAll('.mj-dock-wrap [title], #mj-dock-modal [title]').length === 0), 'title があります');
+    check(label, 'ページが横にはみ出さない', await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0), '横にはみ出します');
+    // 拡大表示（状態の行に向きの意味）
+    if (!(Number(size.split('x')[0]) < MOBILE_MAX_WIDTH)) {
+      await page.locator('.mj-dock > .mj-card.mj-sideways').first().scrollIntoViewIfNeeded();
+      const box = await page.locator('.mj-dock > .mj-card.mj-sideways').first().boundingBox();
+      if (box !== null) {
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(650);
+        const text = await page.evaluate(() => (document.getElementById('mj-zoom')?.hidden === false ? document.getElementById('mj-zoom-text')?.textContent ?? '' : null));
+        check(label, '整備場のカードを拡大表示でき、状態の行に向きの意味が出る', text !== null && /dock(?: of [^·]+)? · Sideways: not shuffled/.test(text), String(text));
+        await page.mouse.move(2, 2);
+      }
+    } else {
+      // タッチ: 長押しの代わりに、拡大の関数で状態の行を確かめる
+      const text = await page.evaluate(() => {
+        const game = /** @type {any} */ (window).__mjGame;
+        const el = document.querySelector('.mj-dock > .mj-card.mj-sideways');
+        return el === null ? null : game.zoomStateHtml(el, game.cardInfo[el.getAttribute('data-mj-key') ?? ''] ?? undefined);
+      });
+      check(label, '整備場のカードの状態の行に向きの意味が出る', text !== null && /dock(?: of [^·]+)? · Sideways: not shuffled/.test(text), String(text));
+    }
+    check(label, 'ページのエラーが無い', errors.length === 0, errors.join(' / '));
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `dock-${size}.png`), fullPage: true });
+    await context.close();
+  }
+  // 畳み
+  {
+    const label = `${size} 4p-abyss-dock-many`;
+    const { page, context, errors } = await openPage(size, '4p-abyss-dock-many');
+    const d = await page.evaluate(readDocks);
+    const ids = Object.keys(d);
+    const me = d[ids[0]];
+    check(label, '9 枚は左から 5 枚 + 「+4」の札（見える要素が 6）', me.cards.length === 5 && me.more?.text === '+4' && me.count === '9', JSON.stringify({ n: me.cards.length, more: me.more, count: me.count }));
+    check(label, '7 枚は 5 枚 + 「+2」', d[ids[1]].cards.length === 5 && d[ids[1]].more?.text === '+2', JSON.stringify(d[ids[1]].more));
+    check(label, '「+N」の札が 32 px 以上', me.more !== null && me.more.w >= 31.5 && me.more.h >= 31.5, JSON.stringify(me.more));
+    check(label, '0 枚の整備場は場所を取らない', d[ids[3]].visible === false && d[ids[3]].height === 0, JSON.stringify([d[ids[3]].visible, d[ids[3]].height]));
+    await page.locator('.mj-player').first().locator('.mj-dock-more').click();
+    await page.waitForTimeout(150);
+    const list = await page.evaluate(() => {
+      const modal = document.getElementById('mj-dock-modal');
+      const dialog = modal?.querySelector('.mj-pile-dialog');
+      const scrollers = [...(dialog?.querySelectorAll('*') ?? [])].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY)).length
+        + (dialog !== null && dialog !== undefined && ['auto', 'scroll'].includes(getComputedStyle(dialog).overflowY) ? 1 : 0);
+      return {
+        open: modal !== null && !modal.hidden,
+        order: [...(modal?.querySelectorAll('.mj-dock-item .mj-card') ?? [])].map((el) => `${el.getAttribute('data-mj-key')}${el.classList.contains('mj-sideways') ? 's' : 'u'}`),
+        states: [...(modal?.querySelectorAll('.mj-dock-item-state') ?? [])].map((el) => el.textContent),
+        scrollers,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    check(label, '「+N」を押すと一覧が開き、9 枚が整備した順・向きつきで並ぶ', list.open && list.order.join(',') === '1009u,1019s,1021u,1029u,1017s,1020s,1023u,1026u,1036s', list.order.join(','));
+    check(label, '一覧に向きの文字（Upright / Sideways）がある', list.states.length === 9 && list.states[1] === 'Sideways' && list.states[0] === 'Upright', JSON.stringify(list.states));
+    check(label, '一覧に入れ子のスクロールが無い（1 つまで）・横にはみ出さない', list.scrollers <= 1 && list.overflow <= 0, `${list.scrollers} / ${list.overflow}`);
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `dock-list-${size}.png`) });
+    await page.locator('#mj-dock-close').click();
+    check(label, '閉じるボタンで一覧が閉じる', await page.evaluate(() => document.getElementById('mj-dock-modal')?.hidden === true), '閉じません');
+    // 全部並べる（選択のときの用意。setDockExpanded）
+    await page.evaluate(() => /** @type {any} */ (window).__mjGame.setDockExpanded(true));
+    await page.waitForTimeout(100);
+    const open = await page.evaluate(readDocks);
+    check(label, '全部並べる（setDockExpanded）と 9 枚が並び「+N」が消え、畳み直すと戻る', open[ids[0]].cards.length === 9 && open[ids[0]].more === null, JSON.stringify(open[ids[0]].cards.length));
+    await page.evaluate(() => /** @type {any} */ (window).__mjGame.setDockExpanded(false));
+    const back = await page.evaluate(readDocks);
+    check(label, '畳み直すと 5 枚 + 「+4」に戻る', back[ids[0]].cards.length === 5 && back[ids[0]].more?.text === '+4', JSON.stringify(back[ids[0]].more));
+    check(label, 'ページが横にはみ出さない・エラーが無い', errors.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0), errors.join(' / '));
+    if (saveShots) await page.screenshot({ path: path.join(shotDir, `dock-many-${size}.png`), fullPage: true });
+    await context.close();
+  }
+}
+// 通知の後の状態（4p-abyss-dock-flow）と帰還の動き（4p-abyss-return）。アニメーションの有無で最終の状態が同じ
+/** ページ側: 自分の整備場の画面の状態と、データの状態 */
+const readFlow = () => {
+  const game = /** @type {any} */ (window).__mjGame;
+  const me = Number(Object.keys(game.stats)[0]);
+  const shown = [...document.querySelectorAll(`#mj-dock-${me} > .mj-card`)].map((el) => `${el.getAttribute('data-mj-key')}${el.classList.contains('mj-sideways') ? 's' : 'u'}`);
+  const entries = game.dockEntries[me].map((/** @type {any} */ e) => `${e.cardNo}${e.sideways ? 's' : 'u'}`);
+  const more = document.querySelector(`#mj-dock-${me} > .mj-dock-more`)?.textContent ?? null;
+  const prep = game.areas[me].prep.getCards().map((/** @type {any} */ c) => c.cardNo);
+  const row2 = game.rowStocks[2].getCards().map((/** @type {any} */ c) => `${c.slot}:${c.cardNo}`).sort();
+  return { shown, entries, more, prep, row2, count: document.getElementById(`mj-dock-count-${me}`)?.textContent, deck: game.areas[me].deck.getCardNumber(), voidCount: game.voidCards.length, dockStat: game.stats[me].dockCount };
+};
+for (const [fixture, want] of /** @type {[string, any][]} */ ([
+  ['4p-abyss-dock-flow', { entries: '1013s,1019u,1018s,1024s,1033s', more: null, count: '5', voidCount: 1, deck: 9 }],
+  ['4p-abyss-return', { entries: '1019u,1021u,1018u', more: null, count: '3', voidCount: 0 }],
+])) {
+  const size = '1280x800';
+  const label = `${size} ${fixture}`;
+  const quiet = await openPage(size, fixture);
+  const moving = await openPage(size, fixture, { animations: '1' });
+  const a = await quiet.page.evaluate(readFlow);
+  const b = await moving.page.evaluate(readFlow);
+  check(label, '通知の後の整備場のデータが期待どおり（整備した順・向き）', a.entries.join(',') === want.entries, `${a.entries.join(',')} / 期待 ${want.entries}`);
+  check(label, '通知の後の画面がデータと一致し（畳み・枚数・件数）', a.shown.join(',') === a.entries.join(',') && a.more === want.more && a.count === want.count && a.dockStat === Number(want.count) && a.voidCount === want.voidCount && (want.deck === undefined || a.deck === want.deck), JSON.stringify(a));
+  check(label, 'アニメーションの有無で最終の状態が同じ', JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} / ${JSON.stringify(b)}`);
+  if (fixture === '4p-abyss-dock-flow') {
+    check(label, '探査列との交換（rowSwap）で、列のスロット 1 に整備場のカードが入る', a.row2.includes('1:1009'), a.row2.join(','));
+    check(label, '整備場から準備場へ動いたカードが準備場にある', a.prep.includes(1029), a.prep.join(','));
+  }
+  if (saveShots) await quiet.page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true });
+  await quiet.context.close();
+  await moving.context.close();
+}
+
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----
 // カード名（Safe Voyage Charm・Ward Charm）は残ってよいので、Charm は名前の一部のときだけ許す
 // ABYSS のカード名（Send-off Charm・Fortune Charm）と、整備場の効果文（`in your dock sideways`。terms.csv で決定）は、古い用語ではない（022 I-62）
 const OLD_TERMS = /Unknown Region|When Drawn|When Acquired|Exploration (Power|power|Cost|cost|output|Output|pile|field|turn|order)|from the game|Prepared cards|(?<!Voyage |Ward |Send-off |Fortune )\bCharm\b|\b[Ee]xclude|\b[Aa]cquir(e|es|ed)\b|Sideways|(?<!dock )\bsideways|prep area|explore output|draw pile/;
+/** 整備場の向きの語（dock の Sideways / Upright。022 §4-4）は古い用語（準備失敗の Sideways）ではない。「dock · Sideways」「dock of 名前 · Sideways」「N sideways」と、語だけの文字（一覧の向きの文字）を除いて検査する */
+const stripDockSideways = (/** @type {string} */ text) => text.replace(/dock(?: of [^·]+)? · (Sideways|Upright)/g, 'dock').replace(/(?:\d+|\$\{\w+\}) sideways\b/g, '').replace(/^Sideways$/gm, '');
 const LOWER_TERMS = /\b(?:fame|power|cost|output|amulet)\b/;
 const fixtureNames = (await readdir(path.join(here, 'fixtures'))).filter((name) => name.endsWith('.json') && !name.startsWith('card-info')).map((name) => name.replace('.json', ''));
 for (const fixture of fixtureNames) {
@@ -620,7 +800,7 @@ for (const fixture of fixtureNames) {
     ...[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label') ?? ''),
     ...[...document.querySelectorAll('[data-mj-tip]')].map((el) => el.getAttribute('data-mj-tip') ?? ''),
   ]);
-  const old = texts.map((text) => OLD_TERMS.exec(text)?.[0]).filter((word) => word !== undefined);
+  const old = texts.map((text) => OLD_TERMS.exec(stripDockSideways(text))?.[0]).filter((word) => word !== undefined);
   check(label, '画面の文字に古い用語が無い', old.length === 0, [...new Set(old)].join(', '));
   check(label, 'ページのエラーが無い（用語）', errors.length === 0, errors.join(' / '));
   await context.close();
@@ -635,7 +815,7 @@ for (const file of sourceFiles) {
   const text = await readFile(path.join(here, '../..', file), 'utf8');
   const strings = [...text.matchAll(/(?:\b_|clienttranslate)\((['"])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2]);
   const names = file.endsWith('.jsonc') ? [...text.matchAll(/"(?:name|tmdisplay|tie_breaker_description)": "([^"]*)"/g)].map((m) => m[1]) : [];
-  const old = [...strings, ...names].filter((value) => OLD_TERMS.test(value));
+  const old = [...strings, ...names].filter((value) => OLD_TERMS.test(stripDockSideways(value)));
   check(file, 'ソースの文言に古い用語が無い', old.length === 0, old.join(' / '));
   // 設定ファイルの表示名では、用語 Power・Cost・Fame・Output・Amulet を大文字で始める（terms.md）。コードの文言は引数名があるので見ない
   const lower = names.map((value) => LOWER_TERMS.exec(value)?.[0]).filter((word) => word !== undefined);

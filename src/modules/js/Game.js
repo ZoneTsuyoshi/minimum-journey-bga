@@ -1300,6 +1300,8 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  * @property {number | null} [attachedTo] 付加カードのとき、本体（カード番号 46）の ID
  * @property {boolean} [hasAttached] 付加カードを持つ本体か
  * @property {number} [slot] 探査場の列のスロット番号。0 が探査山札からいちばん遠い端（ROW_SLOT0_EDGE）
+ * @property {number} [dockOf] 整備場のカードのとき、その持ち主のプレイヤー ID（ABYSS。022 §4）。このとき sideways は「整備場の横向き」（準備失敗の横向きとは別）
+ * @property {number} [order] 整備場のカードの整備した順（小さいほど左。DockService の card_order）
  */
 
 /**
@@ -1315,6 +1317,7 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  * @property {number} outputNow
  * @property {number | null} output
  * @property {number | null} fame
+ * @property {number} [dockCount] 整備場の枚数（countersUpdate が運ぶ値の控え。画面の枚数は dockEntries から数える）
  */
 
 /**
@@ -1809,6 +1812,8 @@ function defaultRowQuota(playerCount) {
  * @property {any} prep LineStock
  * @property {any} acquired AllVisibleDeck
  * @property {any} charm LineStock
+ * @property {any} [dock] 整備場の LineStock（ABYSS を使う卓だけ。022 §4。畳んだときは見える 5 枚だけを持つ）
+ * @property {HTMLElement} [dockWrap] 整備場の見出しとカードを包む要素（0 枚のとき隠す）
  * @property {HTMLElement} facedownWrap 裏向きの山を包む要素（0 枚のとき隠す）
  * @property {HTMLElement} charmWrap お守りを包む要素（所持者だけ表示）
  * @property {HTMLElement} acquiredWrap 獲得カードを包む要素（1 枚以上のときだけ表示）
@@ -1955,6 +1960,13 @@ const DRAW_PILE_ID_OFFSET = 2000000;
 /** 除外場の積みの天辺・一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
 const VOID_TOP_ID_OFFSET = 3000000;
 const VOID_LIST_ID_OFFSET = 4000000;
+/** 整備場の一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
+const DOCK_LIST_ID_OFFSET = 5000000;
+/** 整備場の畳み方（022 §4-5）: この枚数を超えたら、左から DOCK_FOLD_SHOWN 枚 + 「+N」の札にする */
+const DOCK_FOLD_MAX = 6;
+const DOCK_FOLD_SHOWN = 5;
+/** 整備場のカードの向きが変わる時間（ms。ガイドライン D.3。CSS の .mj-dock の transition と同じ値） */
+const DOCK_TURN_MS = 300;
 /**
  * 探査列のスロット 0 が画面のどちらの端か（019 §9.2・U-16）。'far' = 探査山札から遠い端（山札が左なら右端。改訂版）、'near' = 探査山札に近い端（初版）。
  * 切り替えは #mj-board の data-mj-row0 と CSS（.mj-row-slots の向き）で効く。
@@ -2004,6 +2016,16 @@ export class Game {
         this.voidCards = [];
         /** @type {HTMLElement | null} */
         this.voidModal = null;
+        /** @type {any} 除外場の積みの天辺の stock（描き直すたびに作り直す） */
+        this.voidTopStock = null;
+        /** @type {Record<number, { id: number, cardNo: number, art: number, sideways: boolean, order: number }[]>} プレイヤー ID => 整備場のカード（整備した順 = 左から。畳んでいても全部を持つ。これが画面の真実） */
+        this.dockEntries = {};
+        /** 整備場を畳まずに全部並べる（022 §4-5。整備場から選ぶ状態の間だけ true にできる。setDockExpanded） */
+        this.dockExpanded = false;
+        /** @type {HTMLElement | null} 整備場の一覧（山札・除外場の一覧と同じ部品。ABYSS を使う卓だけ） */
+        this.dockModal = null;
+        /** @type {number | null} 整備場の一覧を開いているプレイヤー */
+        this.dockModalPlayer = null;
         /** @type {any} */
         this.cardsManager = null;
         /** @type {Record<number, number>} */
@@ -2209,6 +2231,7 @@ export class Game {
             this.myDrawPile = gamedatas.myDrawPile;
             this.setupDrawPileViewer(me);
         }
+        this.setupDockModal();
         this.setupZoom();
         this.setupNotifications();
         this.showLastTurnBannerOnLoad();
@@ -2487,9 +2510,15 @@ export class Game {
         const cards = this.voidCards;
         wrap.hidden = cards.length === 0; // 0 枚の枠は出さない（013 §5.2）
         top.replaceChildren();
+        // 同じ要素に stock を重ねて登録しない（積みを描き直すたびに、前の stock を外す）
+        if (this.voidTopStock !== null) {
+            this.cardsManager.removeStock(this.voidTopStock);
+            this.voidTopStock = null;
+        }
         const last = cards[cards.length - 1];
         if (last !== undefined) {
-            new BgaCards.LineStock(this.cardsManager, top, { gap: '0' }).addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id });
+            this.voidTopStock = new BgaCards.LineStock(this.cardsManager, top, { gap: '0' });
+            this.voidTopStock.addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id });
         }
         const count = document.getElementById('mj-void-count');
         if (count !== null) {
@@ -2562,7 +2591,18 @@ export class Game {
         const name = this.playerNameHtml(playerId);
         const isAi = isAiId(playerId);
         const container = /** @type {HTMLElement} */ (document.getElementById('mj-players'));
-        // 上から: 名前（AI は「AI」のバッジとダイスの出目つき）→ 山札・裏向きの山 → 準備場 → お守り → 獲得カード（013 §5.1）。空のものは場所を取らない
+        // 整備場（ABYSS を使う卓だけ。ABYSS でない卓には DOM も作らない。022 §4-2 の案 A: 準備場の下）。0 枚のときは hidden で場所を取らない
+        const hasDock = abyssEnabled || ((data.dock ?? []).length > 0);
+        const dockHtml = hasDock ? `
+                <div class="mj-dock-wrap" data-mj-dock-pid="${playerId}" hidden>
+                    <div id="mj-dock-head-${playerId}" class="mj-dock-head">
+                        <span class="mj-dock-title">${_('Dock')}</span>
+                        <span id="mj-dock-count-${playerId}" class="mj-count mj-dock-count"></span>
+                        <span id="mj-dock-note-${playerId}" class="mj-dock-note" hidden></span>
+                    </div>
+                    <div id="mj-dock-${playerId}" class="mj-dock"></div>
+                </div>` : '';
+        // 上から: 名前（AI は「AI」のバッジとダイスの出目つき）→ 山札・裏向きの山 → 準備場 → 整備場（ABYSS）→ お守り → 獲得カード（013 §5.1）。空のものは場所を取らない
         container.insertAdjacentHTML('beforeend', `
             <section id="mj-player-${playerId}" class="mj-player mj-mat mj-scope${isAi ? ' mj-player-ai' : ''}" data-mj-pid="${playerId}" role="group" aria-label="${escapeHtml(this.plainName(playerId))}">
                 <h3 class="mj-player-name${isDimColor(name) ? ' mj-name-dim' : ''}">${name}${isAi ? ` <span class="mj-ai-badge">${_('AI')}</span>` : ''}</h3>
@@ -2577,7 +2617,7 @@ export class Game {
                 </div>
                 <div class="mj-prep-wrap">
                     <div id="mj-prep-${playerId}" class="mj-prep"></div>
-                </div>
+                </div>${dockHtml}
                 <div class="mj-charm-wrap" hidden>
                     <div id="mj-charm-${playerId}" class="mj-charm"></div>
                 </div>
@@ -2606,6 +2646,21 @@ export class Game {
             charmWrap: /** @type {HTMLElement} */ (el('mj-charm').parentElement),
             acquiredWrap: /** @type {HTMLElement} */ (el('mj-acquired').parentElement),
         };
+        if (hasDock) {
+            // 整備した順（order の昇順）に左から並べる。折り返す。選択の枠・記号は準備場・列と同じ（後の選択のタスクが使う）
+            area.dock = this.registerStock(new BgaCards.LineStock(this.cardsManager, el('mj-dock'), {
+                direction: 'row',
+                wrap: 'wrap',
+                gap: '3px',
+                center: false,
+                sort: (/** @type {MjCard} */ a, /** @type {MjCard} */ b) => (a.order ?? 0) - (b.order ?? 0),
+                selectableCardStyle: { class: 'mj-selectable' },
+                unselectableCardStyle: { class: 'mj-unselectable' },
+                selectedCardStyle: { class: 'mj-selected' },
+            }));
+            area.dockWrap = /** @type {HTMLElement} */ (el('mj-dock').parentElement);
+            this.bga.gameui.addTooltip(`mj-dock-head-${playerId}`, _('Docked effects work while the cards are here.'), '');
+        }
         this.areas[playerId] = area;
 
         // 新しいカードほど上（先頭）。準備した順の逆に並べる
@@ -2614,9 +2669,17 @@ export class Game {
         }
         area.acquired.addCards(acquired.map((c) => this.toCard(c)));
 
+        if (hasDock) {
+            this.dockEntries[playerId] = (/** @type {any[]} */ (data.dock ?? [])).map((entry) => ({
+                id: int(entry.card.id), cardNo: int(entry.card.cardNo), art: int(entry.card.art), sideways: entry.sideways === true, order: int(entry.order),
+            })).sort((a, b) => a.order - b.order);
+            this.renderDock(playerId);
+        }
+
         this.stats[playerId] = {
             deckCount,
             facedownCount,
+            dockCount: (this.dockEntries[playerId] ?? []).length,
             acquiredCount: int(data.acquiredCount ?? acquired.length),
             prepCount: int(data.prepCount ?? prep.length),
             prepFinished: data.prepFinished === true,
@@ -3067,30 +3130,63 @@ export class Game {
     }
 
     /**
-     * カード要素に付ける共通の属性（アクセシビリティ、横向き、付加カード）。
+     * カード要素に付ける共通の属性（アクセシビリティ、横向き、付加カード）。作成時に 1 回呼ばれる。
      *
      * @param {MjCard} card
      * @param {HTMLDivElement} div
      */
     setupCardDiv(card, div) {
         div.classList.add('mj-card');
+        this.applyCardFlags(card, div);
+    }
+
+    /**
+     * カードの状態に依る属性（読み上げの名前・チップ・横向き・整備場・付加カード）を、要素に付け直す。冪等。
+     * カードが別の置き場所へ移ったとき（準備場 ⇔ 整備場 ⇔ 探査列。作成時の setupDiv は走り直さない）にも呼ぶ。
+     *
+     * @param {MjCard} card
+     * @param {HTMLElement} div
+     */
+    applyCardFlags(card, div) {
+        const inDock = card.dockOf !== undefined;
         if (card.cardNo > 0) {
             div.dataset.mjKey = String(card.cardNo);
             div.dataset.mjFace = String(this.faceIndexOf(card));
-            // 英語名を代替テキストにする（009 §6、§11）
+            // 英語名を代替テキストにする（009 §6、§11）。整備場の向きは文字でも伝える（022 §4-4。色・回転だけに頼らない）
             const info = this.cardInfo[card.cardNo];
-            div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : this.cardAriaLabel(info))
-                + (card.sideways === true ? `, ${_('Bust: its Power and effects are ignored')}` : ''));
+            let state = '';
+            if (inDock) {
+                state = `, ${this.dockStateText(/** @type {number} */ (card.dockOf), card.sideways === true)}`;
+            } else if (card.sideways === true) {
+                state = `, ${_('Bust: its Power and effects are ignored')}`;
+            }
+            div.setAttribute('aria-label', (info === undefined ? `${_('Card')} ${String(card.cardNo).padStart(3, '0')}` : this.cardAriaLabel(info)) + state);
             div.setAttribute('role', 'img');
         }
         // 準備場の重なり順: 後からめくったカードほど前（上）
         div.style.zIndex = card.stack === undefined ? '' : String(card.stack);
-        this.renderChips(div, card, 0);
+        // 整備場のカードには数字のチップを付けない（022 §4-7・U-11。小さい面に 16 px のチップは隠れる。数字は拡大表示で読む）
+        if (inDock) {
+            div.querySelectorAll(':scope > .mj-chip').forEach((chip) => chip.remove());
+        } else {
+            this.renderChips(div, card, 0);
+        }
         div.classList.toggle('mj-sideways', card.sideways === true);
+        div.classList.toggle('mj-in-dock', inDock);
+        if (inDock) {
+            div.dataset.mjDockOf = String(card.dockOf);
+        } else {
+            delete div.dataset.mjDockOf;
+        }
         div.classList.toggle('mj-attached', card.attachedTo !== undefined && card.attachedTo !== null);
         div.classList.toggle('mj-has-attached', card.hasAttached === true);
+        div.querySelectorAll(':scope > .mj-sideways-mark').forEach((mark) => mark.remove());
         if (card.sideways === true) {
             div.insertAdjacentHTML('beforeend', `<span class="mj-sideways-mark" aria-hidden="true"></span>`);
+        }
+        // 帰還整備のマークは準備場の表向きのカードだけ（refreshChips が付ける）。整備場へ移ったカードからは外す
+        if (inDock || card.sideways === true) {
+            div.querySelectorAll(':scope > .mj-return-dock').forEach((mark) => mark.remove());
         }
     }
 
@@ -3140,6 +3236,474 @@ export class Game {
         const index = found.stock.getCards().findIndex((/** @type {MjCard} */ c) => c.id === cardId);
         await found.stock.removeCard(found.card);
         await found.stock.addCard(next, { index });
+    }
+
+    // ---- 整備場（ABYSS。022 §4） ------------------------------------------------
+
+    /**
+     * 整備場のカードの状態の文（読み上げと拡大表示の状態の行。022 §9-2）。準備失敗の横向き（Bust）とは別の状態なので、必ず「In your dock」「In the dock of 名前」を前置する。翻訳の文字列にアポストロフィを入れない（BGA の文字列の抽出で、エスケープした引用符を避けるため）。
+     *
+     * @param {number} ownerId 整備場の持ち主
+     * @param {boolean} sideways
+     * @returns {string}
+     */
+    dockStateText(ownerId, sideways) {
+        const mine = !this.bga.players.isCurrentPlayerSpectator() && ownerId === int(this.bga.players.getCurrentPlayerId());
+        if (mine) {
+            return sideways
+                ? _('In your dock · Sideways: not shuffled into your deck this Return phase')
+                : _('In your dock · Upright: will be shuffled into your deck at the next Return phase');
+        }
+        const name = this.plainName(ownerId);
+        return fmt(sideways
+            ? _('In the dock of ${name} · Sideways: not shuffled into their deck this Return phase')
+            : _('In the dock of ${name} · Upright: will be shuffled into their deck at the next Return phase'), { name });
+    }
+
+    /**
+     * 整備場の 1 件を、盤面のカードにする。
+     *
+     * @param {{ id: number, cardNo: number, art: number, sideways: boolean, order: number }} entry
+     * @param {number} playerId
+     * @returns {MjCard}
+     */
+    dockCardOf(entry, playerId) {
+        return { id: entry.id, cardNo: entry.cardNo, art: entry.art, sideways: entry.sideways, dockOf: playerId, order: entry.order };
+    }
+
+    /**
+     * 画面に出す整備場のカード（畳んでいるときは左から 5 枚。022 §4-5）。
+     *
+     * @param {number} playerId
+     */
+    shownDockEntries(playerId) {
+        const entries = this.dockEntries[playerId] ?? [];
+        return !this.dockExpanded && entries.length > DOCK_FOLD_MAX ? entries.slice(0, DOCK_FOLD_SHOWN) : entries;
+    }
+
+    /**
+     * 整備場を畳まずに全部並べる／畳み直す（022 §4-5。整備場のカードを選ぶ状態の間は、選べないカードが隠れないように全部並べる）。
+     *
+     * @param {boolean} expanded
+     */
+    setDockExpanded(expanded) {
+        if (this.dockExpanded === expanded) {
+            return;
+        }
+        this.dockExpanded = expanded;
+        for (const playerId of Object.keys(this.dockEntries)) {
+            this.renderDock(int(playerId));
+        }
+    }
+
+    /**
+     * 整備場の画面を this.dockEntries に合わせる（見えるカードの出し入れ・向き・見出し・「+N」の札）。アニメーションは付けない
+     * （移動のアニメーションは通知の受け口が先に済ませ、これは最後の整合に使う）。整備場が 0 枚なら、見出しも含めて隠して場所を取らない（013 §5.2）。
+     *
+     * @param {number} playerId
+     */
+    renderDock(playerId) {
+        const area = this.areas[playerId];
+        const stock = area?.dock;
+        const wrap = area?.dockWrap;
+        if (area === undefined || stock === undefined || wrap === undefined) {
+            return;
+        }
+        const entries = this.dockEntries[playerId] ?? [];
+        const shown = this.shownDockEntries(playerId);
+        const shownIds = new Set(shown.map((entry) => entry.id));
+        for (const card of [...stock.getCards()]) {
+            if (!shownIds.has(int(card.id))) {
+                stock.removeCard(card);
+            }
+        }
+        wrap.hidden = entries.length === 0;
+        for (const entry of shown) {
+            const card = this.dockCardOf(entry, playerId);
+            const current = /** @type {MjCard | undefined} */ (stock.getCards().find((/** @type {MjCard} */ c) => int(c.id) === entry.id));
+            if (current === undefined) {
+                stock.addCard(card);
+            } else if (current.order !== card.order) {
+                // 整備した順が変わった（最後尾へ動いた）。並べ直すので入れ直す
+                stock.removeCard(current);
+                stock.addCard(card);
+            } else if (current.sideways !== card.sideways) {
+                this.turnDockCard(playerId, card);
+            }
+        }
+        const sidewaysCount = entries.filter((entry) => entry.sideways).length;
+        const count = document.getElementById(`mj-dock-count-${playerId}`);
+        if (count !== null) {
+            count.textContent = String(entries.length);
+        }
+        const note = document.getElementById(`mj-dock-note-${playerId}`);
+        if (note !== null) {
+            note.hidden = sidewaysCount === 0;
+            note.textContent = sidewaysCount === 0 ? '' : fmt(_('${count} sideways'), { count: sidewaysCount });
+        }
+        this.describe(stock.getElement(), `${_('Dock')} (${entries.length})`, false);
+        // 「+N」の札は、カードと同じ流れの最後（stock の最後の子。bga-cards の挿入位置の計算はカードの数だけを見るので、最後に置いておけば崩れない）
+        const element = /** @type {HTMLElement} */ (stock.getElement());
+        let more = /** @type {HTMLElement | null} */ (element.querySelector(':scope > .mj-dock-more'));
+        const hidden = entries.length - shown.length;
+        if (hidden <= 0) {
+            more?.remove();
+        } else {
+            if (more === null) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'mj-dock-more';
+                button.addEventListener('click', () => this.toggleDock(true, playerId));
+                more = button;
+            }
+            more.textContent = `+${hidden}`;
+            more.setAttribute('aria-label', fmt(_('Show all ${count} cards in the dock'), { count: entries.length }));
+            element.appendChild(more);
+        }
+        const s = this.stats[playerId];
+        if (s !== undefined) {
+            s.dockCount = entries.length;
+        }
+        if (this.dockModalPlayer === playerId) {
+            this.renderDockModal();
+        }
+    }
+
+    /**
+     * 整備場のカードの向きを変える。回転は bga-cards の CSS の transition（updateCardInformations が回転の変数を書き換える）。
+     * クラスの切り替えだけで、同じ stock の再配置を起こさない（022 §4-8）。アニメーションを切っているときは、transition を一瞬止めて即時にする。
+     *
+     * @param {number} playerId
+     * @param {MjCard} card 新しい向きのカード
+     */
+    turnDockCard(playerId, card) {
+        const stock = this.areas[playerId]?.dock;
+        const element = stock?.getCardElement(card);
+        if (stock === undefined || element === undefined || element === null) {
+            return;
+        }
+        const sides = /** @type {HTMLElement | null} */ (element.querySelector(':scope > .bga-cards_card-sides'));
+        const instant = !this.animationsOn();
+        if (instant && sides !== null) {
+            sides.style.transition = 'none';
+        }
+        this.cardsManager.updateCardInformations(card);
+        this.applyCardFlags(card, element);
+        if (instant && sides !== null) {
+            void sides.offsetWidth; // 変更を反映させてから transition を戻す
+            sides.style.transition = '';
+        }
+    }
+
+    /**
+     * 見えている要素だけを返す（見えない要素を出発点にすると、画面の隅から飛んでくる）。
+     *
+     * @param {HTMLElement | null | undefined} element
+     * @returns {HTMLElement | undefined}
+     */
+    visibleElement(element) {
+        return element !== null && element !== undefined && element.getClientRects().length > 0 ? element : undefined;
+    }
+
+    /**
+     * 整備の元の場所（通知 cardDocked の from）に当たる要素。元のカードが盤面にないとき（山札・除外場）の、飛んでくる出発点。
+     *
+     * @param {number} playerId
+     * @param {string} from
+     * @returns {HTMLElement | undefined}
+     */
+    dockFromElement(playerId, from) {
+        const area = this.areas[playerId];
+        switch (from) {
+            case 'rig':
+                return this.visibleElement(area?.prep.getElement());
+            case 'deck':
+            case 'deckTop':
+                return this.visibleElement(area?.deck.getElement());
+            case 'gained':
+                return this.visibleElement(area?.acquired.getElement());
+            case 'void':
+                return this.visibleElement(document.getElementById('mj-void-top')) ?? this.visibleElement(document.getElementById('mj-void-wrap'));
+            default:
+                return undefined;
+        }
+    }
+
+    /**
+     * 整備場の一覧（山札・除外場の一覧と同じ部品。022 §4-5）。ABYSS を使う卓だけ作る。拡大表示（setupZoom）より先に作る。
+     */
+    setupDockModal() {
+        if (!abyssEnabled && Object.keys(this.dockEntries).length === 0) {
+            return;
+        }
+        document.body.insertAdjacentHTML('beforeend', `
+            <div id="mj-dock-modal" class="mj-pile-modal" hidden>
+                <div class="mj-pile-dialog mj-scope" role="dialog" aria-modal="true" aria-label="${_('Dock')}">
+                    <div class="mj-pile-dialog-head">
+                        <span class="mj-label"><span id="mj-dock-modal-title">${_('Dock')}</span> <span id="mj-dock-modal-count"></span></span>
+                        <button type="button" id="mj-dock-close" class="mj-pile-close" aria-label="${_('Close')}">×</button>
+                    </div>
+                    <p class="mj-pile-note">${_('In the order they were docked, from the left.')}</p>
+                    <div id="mj-dock-modal-cards" class="mj-dock-list"></div>
+                </div>
+            </div>`);
+        const modal = /** @type {HTMLElement} */ (document.getElementById('mj-dock-modal'));
+        this.dockModal = modal;
+        document.getElementById('mj-dock-close')?.addEventListener('click', () => this.toggleDock(false));
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                this.toggleDock(false);
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.hidden) {
+                this.toggleDock(false);
+            }
+        });
+    }
+
+    /**
+     * @param {boolean} open
+     * @param {number} [playerId] 開くときの持ち主
+     */
+    toggleDock(open, playerId) {
+        if (this.dockModal === null) {
+            return;
+        }
+        this.dockModalPlayer = open && playerId !== undefined ? playerId : null;
+        this.dockModal.hidden = !open;
+        if (open) {
+            this.hideZoom();
+            this.renderDockModal();
+        }
+    }
+
+    /** 整備場の一覧を、開いている持ち主の整備場（整備した順・向きつき）に合わせて描き直す。向きは文字でも添える（色・回転だけに頼らない） */
+    renderDockModal() {
+        const playerId = this.dockModalPlayer;
+        if (this.dockModal === null || this.dockModal.hidden || playerId === null) {
+            return;
+        }
+        const entries = this.dockEntries[playerId] ?? [];
+        const title = document.getElementById('mj-dock-modal-title');
+        if (title !== null) {
+            title.textContent = fmt(_('Dock of ${name}'), { name: this.plainName(playerId) });
+        }
+        const count = document.getElementById('mj-dock-modal-count');
+        if (count !== null) {
+            count.textContent = `(${entries.length})`;
+        }
+        const list = /** @type {HTMLElement} */ (document.getElementById('mj-dock-modal-cards'));
+        list.replaceChildren();
+        for (const entry of entries) {
+            const item = document.createElement('div');
+            item.className = 'mj-dock-item';
+            const holder = document.createElement('div');
+            item.appendChild(holder);
+            list.appendChild(item);
+            new BgaCards.LineStock(this.cardsManager, holder, { gap: '0' }).addCard({ ...this.dockCardOf(entry, playerId), id: DOCK_LIST_ID_OFFSET + entry.id });
+            const state = document.createElement('span');
+            state.className = 'mj-dock-item-state';
+            state.textContent = entry.sideways ? _('Sideways') : _('Upright');
+            item.appendChild(state);
+        }
+    }
+
+    /**
+     * 整備した（cardDocked）。カードを元の場所から整備場の最後尾へ動かす。複数枚（帰還整備）は同時に。
+     * 元のカードが盤面にあれば（準備場・獲得カード）そこから、なければ（山札・除外場）元の場所の要素から飛んでくる。畳みで隠れる位置のカードは、整備場の札へ飛ぶ。
+     *
+     * @param {{ player_id: number, cards: { id: number, cardNo: number, art: number }[], from?: string, sideways?: boolean, orders?: number[] }} args
+     */
+    async notif_cardDocked(args) {
+        const playerId = int(args.player_id);
+        const area = this.areas[playerId];
+        const stock = area?.dock;
+        if (area === undefined || stock === undefined || area.dockWrap === undefined) {
+            return;
+        }
+        const entries = this.dockEntries[playerId] ?? (this.dockEntries[playerId] = []);
+        const sideways = args.sideways !== false;
+        let lastOrder = Math.max(0, ...entries.map((entry) => entry.order));
+        const added = args.cards.map((raw, index) => {
+            const id = int(raw.id);
+            const old = entries.findIndex((entry) => entry.id === id);
+            if (old >= 0) {
+                entries.splice(old, 1);
+            }
+            const given = args.orders?.[index];
+            lastOrder = given === undefined ? lastOrder + 1 : int(given);
+            const entry = { id, cardNo: int(raw.cardNo), art: int(raw.art), sideways, order: lastOrder };
+            entries.push(entry);
+            return entry;
+        });
+        entries.sort((a, b) => a.order - b.order);
+        const shownIds = new Set(this.shownDockEntries(playerId).map((entry) => entry.id));
+        area.dockWrap.hidden = false; // 移動先を先に見えるようにする（013 §5.2）
+        const from = String(args.from ?? '');
+        /** @type {Promise<unknown>[]} */
+        const moves = [];
+        for (const entry of added) {
+            const card = this.dockCardOf(entry, playerId);
+            let found = this.locate(entry.id);
+            if (found !== null && found.stock === stock) {
+                // 整備場の中で最後尾へ動く。入れ直す
+                stock.removeCard(found.card);
+                found = null;
+            }
+            if (found !== null) {
+                // 元のカードが盤面にある。枚数は元の置き場所のものを減らす
+                if (found.stock === area.prep && (found.card.attachedTo === undefined || found.card.attachedTo === null)) {
+                    this.bumpStats(playerId, { prepCount: -1 });
+                } else if (found.stock === area.acquired) {
+                    this.bumpStats(playerId, { acquiredCount: -1 });
+                }
+                if (shownIds.has(entry.id)) {
+                    moves.push(stock.addCard(card));
+                    const element = stock.getCardElement(card);
+                    if (element !== null && element !== undefined) {
+                        this.applyCardFlags(card, element);
+                    }
+                } else {
+                    moves.push(found.stock.removeCard(found.card, { slideTo: area.dockWrap }));
+                }
+            } else {
+                if (from === 'deck' || from === 'deckTop') {
+                    this.bumpStats(playerId, { deckCount: -1 });
+                }
+                if (shownIds.has(entry.id)) {
+                    moves.push(stock.addCard(card, { fromElement: this.dockFromElement(playerId, from) }));
+                }
+            }
+        }
+        await Promise.all(moves);
+        this.renderDock(playerId);
+        this.refreshChips(playerId);
+        this.refreshStats(playerId);
+    }
+
+    /**
+     * 整備場のカードの向きを変える（dockTurned。reason = effect は効果、return は帰還での縦向き）。整備した順は変わらない。
+     *
+     * @param {{ player_id: number, cards: { id: number, sideways: boolean }[], reason?: string }} args
+     */
+    async notif_dockTurned(args) {
+        await this.turnDockCards(int(args.player_id), args.cards.map((c) => ({ id: int(c.id), sideways: c.sideways === true })));
+    }
+
+    /**
+     * 帰還で横向きが縦向きになる（dockUprighted。021 §13-3 が dockTurned にまとめてもよいとした通知。来たときのために受ける）。
+     *
+     * @param {{ player_id: number, ids: number[] }} args
+     */
+    async notif_dockUprighted(args) {
+        await this.turnDockCards(int(args.player_id), args.ids.map((id) => ({ id: int(id), sideways: false })));
+    }
+
+    /**
+     * @param {number} playerId
+     * @param {{ id: number, sideways: boolean }[]} changes
+     */
+    async turnDockCards(playerId, changes) {
+        const entries = this.dockEntries[playerId];
+        if (entries === undefined) {
+            return;
+        }
+        for (const change of changes) {
+            const entry = entries.find((e) => e.id === change.id);
+            if (entry !== undefined) {
+                entry.sideways = change.sideways;
+            }
+        }
+        this.renderDock(playerId);
+        if (this.animationsOn()) {
+            await new Promise((resolve) => setTimeout(resolve, DOCK_TURN_MS));
+        }
+    }
+
+    /**
+     * 整備場から動かした（dockMoved）。to = deckTop: 山札の上へ。rig: 準備場の最後尾（最前面）へ。rowSwap: 探査列のカードと入れ替わる
+     * （探査列のカードが整備場の順と向きを受け継ぐ。A134）。
+     *
+     * @param {{ player_id: number, card: { id: number, cardNo: number, art: number }, to: string, swapped?: { card: { id: number, cardNo: number, art: number }, slot: number } | null }} args
+     */
+    async notif_dockMoved(args) {
+        const playerId = int(args.player_id);
+        const area = this.areas[playerId];
+        const stock = area?.dock;
+        const entries = this.dockEntries[playerId];
+        if (area === undefined || stock === undefined || area.dockWrap === undefined || entries === undefined) {
+            return;
+        }
+        const id = int(args.card.id);
+        const index = entries.findIndex((entry) => entry.id === id);
+        const old = index >= 0 ? entries.splice(index, 1)[0] : undefined;
+        const found = this.locate(id);
+        const onScreen = found !== null && found.stock === stock ? found : null;
+        /** @type {Promise<unknown>[]} */
+        const moves = [];
+        if (args.to === 'deckTop') {
+            this.bumpStats(playerId, { deckCount: 1 });
+            if (onScreen !== null) {
+                moves.push(stock.removeCard(onScreen.card, { slideTo: area.deck.getElement() }));
+            }
+        } else if (args.to === 'rig') {
+            const top = Math.max(0, ...area.prep.getCards().map((/** @type {MjCard} */ c) => Math.floor((c.stack ?? 0) / 2)));
+            const card = this.toCard(args.card, { stack: (top + 1) * 2 });
+            this.bumpStats(playerId, { prepCount: 1 });
+            moves.push(area.prep.addCard(card, onScreen !== null ? { index: 0 } : { index: 0, fromElement: this.visibleElement(area.dockWrap) }));
+            const element = area.prep.getCardElement(card);
+            if (element !== null && element !== undefined) {
+                this.applyCardFlags(card, element);
+            }
+        } else if (args.to === 'rowSwap' && args.swapped !== null && args.swapped !== undefined) {
+            const swapped = args.swapped;
+            const rowId = int(swapped.card.id);
+            const rowCard = this.cardInfo[int(swapped.card.cardNo)];
+            const rowStock = this.rowStocks[int(rowCard?.cost ?? 0)];
+            const rowFound = this.locate(rowId);
+            if (old !== undefined) {
+                // 探査列のカードは、整備場のカードの順と向きをそのまま受け継ぐ
+                entries.push({ id: rowId, cardNo: int(swapped.card.cardNo), art: int(swapped.card.art), sideways: old.sideways, order: old.order });
+                entries.sort((a, b) => a.order - b.order);
+            }
+            if (rowStock !== undefined) {
+                const toRow = this.toCard(args.card, { slot: int(swapped.slot) });
+                moves.push(rowStock.addCard(toRow, onScreen !== null ? {} : { fromElement: this.visibleElement(area.dockWrap) }));
+                const toRowElement = rowStock.getCardElement(toRow);
+                if (toRowElement !== null && toRowElement !== undefined) {
+                    this.applyCardFlags(toRow, toRowElement);
+                }
+            }
+            const newEntry = entries.find((entry) => entry.id === rowId);
+            if (newEntry !== undefined && rowFound !== null) {
+                if (this.shownDockEntries(playerId).some((entry) => entry.id === rowId)) {
+                    const toDock = this.dockCardOf(newEntry, playerId);
+                    moves.push(stock.addCard(toDock));
+                    const toDockElement = stock.getCardElement(toDock);
+                    if (toDockElement !== null && toDockElement !== undefined) {
+                        this.applyCardFlags(toDock, toDockElement);
+                    }
+                } else {
+                    moves.push(rowFound.stock.removeCard(rowFound.card, { slideTo: area.dockWrap }));
+                }
+            }
+        }
+        await Promise.all(moves);
+        this.renderDock(playerId);
+        this.refreshChips(playerId);
+        this.refreshStats(playerId);
+    }
+
+    /**
+     * 除外場から外れた（cardLeftVoid。A133 などで除外場のカードを整備したとき。続く cardDocked が整備場へ動かす）。
+     *
+     * @param {{ card_ids: number[] }} args
+     */
+    async notif_cardLeftVoid(args) {
+        const ids = new Set((args.card_ids ?? []).map(int));
+        this.voidCards = this.voidCards.filter((card) => !ids.has(card.id));
+        this.renderVoid();
     }
 
     // ---- 数字のチップ（019 §6.2・§9.1） ----------------------------------------
@@ -3220,6 +3784,29 @@ export class Game {
                 .filter((c) => c.attachedTo !== undefined && c.attachedTo !== null && int(c.attachedTo) === int(card.id))
                 .reduce((sum, c) => sum + int(this.cardInfo[c.cardNo]?.fame ?? 0), 0);
             this.renderChips(div, card, attachedFame);
+            this.renderReturnDockMark(div, card);
+        }
+    }
+
+    /**
+     * 準備場の表向きのカードのうち、帰還整備の印を持つもの（cardInfo.returnDock。ABYSS の卓だけにある項目）に、小さな帰還整備のマークを重ねる（022 §4-7・U-02）。
+     * 画像の左下の緑のバッジは盤面の幅（55〜120 px）では読めないため。準備失敗で横向きのカード（帰還整備されない。016 §3-5）と付加カードには出さない。
+     * 押せない飾り（pointer-events: none）。意味は aria-label と、拡大表示の状態の行（文字）で伝える。
+     *
+     * @param {HTMLElement} div
+     * @param {MjCard} card
+     */
+    renderReturnDockMark(div, card) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        const wanted = info?.returnDock === true && card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
+        const existing = div.querySelector(':scope > .mj-return-dock');
+        if (!wanted) {
+            existing?.remove();
+            return;
+        }
+        if (existing === null) {
+            const label = escapeHtml(triggerLabels()['return-dock']?.label ?? 'Return Dock');
+            div.insertAdjacentHTML('beforeend', `<span class="mj-return-dock" role="img" aria-label="${label}"><span class="mj-ti mj-ti-return-dock" aria-hidden="true"></span></span>`);
         }
     }
 
@@ -3466,7 +4053,7 @@ export class Game {
 
     setupZoom() {
         const board = /** @type {HTMLElement} */ (document.getElementById('mj-board'));
-        const modals = [this.drawPileModal, this.voidModal].flatMap((m) => (m === null ? [] : [m]));
+        const modals = [this.drawPileModal, this.voidModal, this.dockModal].flatMap((m) => (m === null ? [] : [m]));
         const cardOf = (/** @type {EventTarget | null} */ target) => {
             const found = target instanceof Element ? target.closest('.mj-card') : null;
             return found instanceof HTMLElement && found.dataset.mjKey !== undefined ? found : null;
@@ -3617,7 +4204,10 @@ export class Game {
         if (cardEl.classList.contains('mj-locked')) {
             lines.push(_('Locked by ${card}: other players cannot gain this card').replace('${card}', this.cardNameOf(CARD_TYPE_ID.laserSight)));
         }
-        if (cardEl.classList.contains('mj-sideways')) {
+        if (cardEl.classList.contains('mj-in-dock')) {
+            // 整備場の向き（準備失敗の横向き Bust とは別の状態。022 §4-9・§9-2）
+            lines.push(this.dockStateText(int(cardEl.dataset.mjDockOf ?? 0), cardEl.classList.contains('mj-sideways')));
+        } else if (cardEl.classList.contains('mj-sideways')) {
             lines.push(_('Bust: its Power and effects are ignored'));
         }
         if (cardEl.classList.contains('mj-has-attached')) {
@@ -4146,6 +4736,15 @@ export class Game {
             }
         }
         this.trimRowSlots();
+        if (args.from === 'dock') {
+            // 整備場から除外した（021 §13-3）。見えているカードは上で消えている。持ち主の整備場の一覧からも外す
+            const entries = this.dockEntries[playerId];
+            if (entries !== undefined) {
+                const ids = new Set(cards.map((raw) => int(raw.id)));
+                this.dockEntries[playerId] = entries.filter((entry) => !ids.has(entry.id));
+                this.renderDock(playerId);
+            }
+        }
         if (args.to === 'void') {
             for (const raw of cards) {
                 this.voidCards.push(voidEntry(raw, playerId));
@@ -4277,22 +4876,38 @@ export class Game {
     }
 
     /**
-     * 帰還フェイズで全カードが山札へ戻る（N29）。
+     * 帰還フェイズで全カードが山札へ戻る（N29）。整備場の縦向きのカードも山札へ混ざる（022 §4-8。作り直しの後に横向きが縦向きになるのは、
+     * 続く dockTurned（reason = return）が運ぶ）。
+     * 整備場から混ざったカードは、gathered に含まれているか、fromDock（021 §13-3。混ぜた整備場のカード ID。プレイヤー ID => ID の配列、または ID の配列）で来る。
+     * どちらの形でも動くようにしてある（サーバーの形は I-45 で確定する）。
      *
-     * @param {{ gathered: Record<string, number[]>, counts: Record<string, number> }} args
+     * @param {{ gathered: Record<string, number[]>, counts: Record<string, number>, fromDock?: Record<string, number[]> | number[] }} args
      */
     async notif_cardsGatheredToDecks(args) {
         const moves = [];
+        /** @type {Set<number>} 整備場から混ざったカードを持つプレイヤー */
+        const dockPlayers = new Set();
         for (const [pid, ids] of Object.entries(args.gathered)) {
-            const area = this.areas[int(pid)];
-            for (const id of ids.map(int)) {
+            const playerId = int(pid);
+            const area = this.areas[playerId];
+            const fromDock = Array.isArray(args.fromDock) ? args.fromDock : args.fromDock?.[pid] ?? [];
+            const all = [...new Set([...ids, ...fromDock].map(int))];
+            const entries = this.dockEntries[playerId];
+            for (const id of all) {
                 const found = this.locate(id);
                 if (found !== null && area !== undefined) {
                     moves.push(found.stock.removeCard(found.card, { slideTo: area.deck.getElement() }));
                 }
+                if (entries !== undefined && entries.some((entry) => entry.id === id)) {
+                    this.dockEntries[playerId] = this.dockEntries[playerId].filter((entry) => entry.id !== id);
+                    dockPlayers.add(playerId);
+                }
             }
         }
         await Promise.all(moves);
+        for (const playerId of dockPlayers) {
+            this.renderDock(playerId);
+        }
         for (const [pid, count] of Object.entries(args.counts)) {
             const s = this.stats[int(pid)];
             if (s !== undefined) {
@@ -4317,7 +4932,12 @@ export class Game {
             if (s === undefined) {
                 continue;
             }
-            for (const key of /** @type {const} */ (['deckCount', 'facedownCount', 'acquiredCount', 'prepCount', 'outputNow'])) {
+            const dockShown = this.dockEntries[int(pid)]?.length;
+            if (values.dockCount !== undefined && dockShown !== undefined && dockShown !== int(values.dockCount)) {
+                // 整備場の枚数が、画面が通知から数えた枚数と食い違う。受け取っていない整備場の変化がある（開発者向けの警告）
+                console.warn(`dockCount mismatch: player ${pid} server ${values.dockCount} client ${dockShown}`);
+            }
+            for (const key of /** @type {const} */ (['deckCount', 'facedownCount', 'acquiredCount', 'prepCount', 'outputNow', 'dockCount'])) {
                 if (values[key] !== undefined) {
                     s[key] = int(values[key]);
                 }

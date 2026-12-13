@@ -311,6 +311,20 @@ ABYSS の画像は文字なしで、**所属の色・枠・帰還整備のバッ
 - 状態の行: 「In your dock · Upright」「In your dock · Sideways」。文字の層は 5A のまま。
 - 整備場の小さなカード（32〜54 px）は、拡大表示を**長押しで出す**。単発タップは「選べるカードなら選ぶ」「選べないなら何もしない」（014 §2.3 の規則のまま）。
 
+### 4-10. 実装（I-64）で決まったこと
+
+- **置き場所**は §4-2 の案 A（各プレイヤーの領域の中・準備場の下）。カードの幅は `max(32px, 0.45c)`。見出しは「Dock」＋枚数＋横向きがあるときの「N sideways」。0 枚のときは見出しごと隠す。ABYSS を使わない卓（`options.abyss` が true でなく、どの人の `dock` も空）には、整備場・一覧・帰還整備のマークの要素を DOM に作らない。
+- **画面の真実は `dockEntries`**（プレイヤー → 整備した順のカード。畳んでいても全部を持つ）。通知の受け口は、これを先に更新し、animation を `await` してから `renderDock` で画面を合わせる。向きの変更はクラスの切り替えだけ（0.3 秒。同じ stock の再配置を起こさない）。
+- **向き**は、回転・斜線・文字の 3 つで示す。文字は `aria-label` と拡大表示の状態の行。自分の整備場は `In your dock · Sideways: …`／`In your dock · Upright: …`（§9-2 のとおり）、他の人の整備場は `In the dock of ${name} · …`。翻訳の文字列にアポストロフィを入れない形にした（エスケープした引用符を、BGA の文字列の抽出に渡さないため）。
+- **畳み**: 7 枚以上は、左から 5 枚と「+N」の札（カードと同じ大きさの破線の札。32 px 以上のボタン）。押すと整備場の一覧（山札・除外場の一覧と同じ部品。題は `Dock of ${name}`。カードごとに `Upright`／`Sideways` の文字）。選択の状態では `setDockExpanded(true)` で全部並べる（使うのは I-67）。
+- 整備場のカードに数字のチップは付けない（U-11 の案）。**帰還整備のマーク**（U-02 の案）は、準備場の表向きで `cardInfo.returnDock` のカードの左下に、18 px の丸で重ねる。準備失敗で横向きのカードと付加カードには出さない。押せない飾りで、意味は `aria-label`（Return Dock）と拡大表示で伝える。
+- **通知の受け口**: `cardDocked`（`from` は `rig`・`deck`・`deckTop`・`gained`・`void`。元のカードが盤面にあればそこから、なければ元の場所の要素から動かす）、`dockTurned`、`dockMoved`（`deckTop`・`rig`・`rowSwap`。探査列と交換したカードは、整備場の順と向きを受け継ぐ）、`cardLeftVoid`、`cardsRemoved` の `from: 'dock'`、`cardsGatheredToDecks` の `fromDock`、`countersUpdate` の `dockCount`（画面が数えた枚数と食い違えば、コンソールに警告を出す）。`dockUprighted` は、来たときのために受ける。
+- **021 で決めること（I-45）**: `cardsGatheredToDecks` の `fromDock` の形（画面は「プレイヤー ID → ID の配列」と「ID の配列」のどちらも受ける）。`dockMoved` の `to: 'rig'` は準備場での順を運ばないので、画面は準備場の最前面に置く。
+- 除外場の積みの天辺の stock を、描き直すたびに重ねて登録していたのを直した（5A からあった。見た目は変わらない）。
+- fixture は `4p-abyss-dock`（縦・横・人ごとの枚数）・`4p-abyss-dock-many`（畳み・一覧）・`4p-abyss-dock-flow`（通知の後の状態）・`4p-abyss-return`（帰還の動き）。§14-1 の `6p-abyss-return` は 6 人の配置（I-65）の後、`2p-explore-ai-abyss`（AI の整備場）は I-69 で作る。
+- 古い用語の検査（`check-board.mjs`）は、整備場の形（`dock · Sideways`・`N sideways`・一覧の向きの文字）の Sideways／Upright だけを許す。準備失敗の意味の Sideways は、これまでどおり検出する。
+- 1280×800・768×1024・360×780 px で、整備場が領域の幅に収まり、ページが横にはみ出さない。
+
 ## 5. コスト 10 の段（探査場）
 
 ### 5-1. 構成
