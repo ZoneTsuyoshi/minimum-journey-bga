@@ -31,5 +31,6 @@
 | 019 | 改訂版のカード面・アセット・UI（段階 5A） | Implemented | T-019 |
 | 020 | 2 人用 AI ルールの実装方針（段階 5B） | Implemented | T-020 |
 | 021 | ABYSS のエンジン（段階 5C: 整備場・新しい発動条件・コスト 10・5〜6 人） | Approved | T-021 |
+| 022 | ABYSS の UI（段階 5C） | Approved | T-022 |
 
 各仕様書は別ブランチ（`docs/spec-NNN-<slug>`）で作成し、PR のマージで `main` に入る。
