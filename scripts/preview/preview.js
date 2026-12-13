@@ -229,6 +229,12 @@ const bga = {
   images: {
     getImgUrl: (/** @type {string} */ file) => `/src/img/${file}`,
     dontPreloadImages() {},
+    // サブフォルダの画像を先に読む（実物は BGA が行う）。プレビューではふつうの Image で読む
+    preloadImages(/** @type {string[]} */ files) {
+      for (const file of files) {
+        new Image().src = `/src/img/${file}`;
+      }
+    },
   },
   gameui: {
     bgaAnimationsActive: () => animations,
@@ -259,6 +265,8 @@ async function main() {
   const gamedatas = fixture.gamedatas;
   if (gamedatas.cardInfo === undefined) {
     gamedatas.cardInfo = await (await fetch('/scripts/preview/fixtures/card-info.json')).json();
+    // ABYSS の fixture が足す、ABYSS のカードの最小の情報（face・語・数字。名前・効果文は I-62 の範囲）
+    Object.assign(gamedatas.cardInfo, meta.cardInfoExtra ?? {});
   }
   if (isPseudo || isJa) {
     const convert = isJa ? toJa : pseudo;

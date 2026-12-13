@@ -6,7 +6,10 @@
 //       <source>/build/png/back/drift.png（裏面）、<source>/build/png/en/standard/*.png（文字入り。文字が残っていないことの検査の比較相手）、
 //       <source>/data/card_renumber.csv・data/en/cards.csv、<source>/build/fonts/。ほかに scripts/card-registry.json（018 の登録簿）。
 // 出力: src/img/cards_*.webp・icons_inline.webp、scripts/data/sprite-manifest.json・revised-source.json、src/modules/php/Material/FaceCells.php。
-// --check は検査だけを行い、何も書かない。--set abyss は 5C（未実装。019 §3.8）。
+// --check は検査だけを行い、何も書かない。
+// --set abyss は ABYSS の 56 面（A101〜A156。face 80〜135）を src/img/abyss/ のシート 4 枚にする（022 §3-2。I-60）。入力は <textless>/abyss/*.png と、
+//   <source>/build/png/en/abyss/*.png（文字入りの比較相手）、data/en/cards.csv・data/cards_v2.csv の**コミット済み**の内容（作業ツリーの未コミットの編集は読まない）。
+//   STANDARD のシート・マニフェストの standard の部分・FaceCells.php の STANDARD の行には触らない（追記だけ。019 §3.8）。
 // `data/` には何も足さない。revision のリポジトリには書き込まない（読むだけ）。
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -16,10 +19,11 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { parseCsvObjects } from './lib/csv.mjs';
 import {
+  ABYSS_FACE_FIRST, ABYSS_FACE_COUNT, ABYSS_FACE_RANGES, ABYSS_TYPE_FIRST, abyssFaceCell,
   FACE_BACK, FACE_COUNT, FACE_RANGES, INLINE_ICON_NAMES, INLINE_ICONS_REQUIRED, INLINE_ICON_COLS, INLINE_ICON_ROWS, INLINE_ICON_CELL, INLINE_ICON_FILE,
   faceCell,
 } from './lib/sprite-layout.mjs';
-import { buildFaceSprites, buildInlineIcons, DEFAULT_QUALITY } from './build-sprites.mjs';
+import { buildAbyssSprites, buildFaceSprites, buildInlineIcons, DEFAULT_QUALITY } from './build-sprites.mjs';
 import { checkSprites, DEFAULT_MANIFEST } from './check-sprites.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -161,8 +165,12 @@ async function run(opts) {
     console.error('使い方: node scripts/import-revised-faces.mjs --source <revision のチェックアウト> [--textless <フォルダ>] [--check]');
     process.exit(2);
   }
+  if (opts.set === 'abyss') {
+    await runAbyss(opts);
+    return;
+  }
   if (opts.set !== 'standard') {
-    console.error(`--set ${opts.set} は未対応です（ABYSS は 5C。019 §3.8）`);
+    console.error(`--set ${opts.set} は未対応です（standard か abyss）`);
     process.exit(2);
   }
   const source = path.resolve(opts.source);
@@ -441,11 +449,15 @@ async function run(opts) {
     faces: manifestFaces,
     inlineIcons: { file: INLINE_ICON_FILE, cell: INLINE_ICON_CELL, cols: INLINE_ICON_COLS, rows: INLINE_ICON_ROWS, items },
   };
+  // ABYSS の部分（--set abyss が書く）は、STANDARD の取り込みで消さない
+  const prevManifest = readJsonIfExists(opts.manifest);
+  if (prevManifest?.abyss !== undefined) manifest.abyss = prevManifest.abyss;
   mkdirSync(path.dirname(opts.manifest), { recursive: true });
   writeFileSync(opts.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
 
   // 取り込みの記録。ハッシュを先、ファイル名を後にした 1 行の文字列にする（gitleaks の誤検知を避ける）
   const hashLine = (/** @type {string} */ file, /** @type {string} */ name) => `${sha(readFileSync(file))}  ${name}`;
+  const prevRecord = readJsonIfExists(opts.sourceJson);
   const record = {
     version: 1,
     source: { commit, importedAt: opts.date ?? new Date().toISOString().slice(0, 10) },
@@ -456,6 +468,8 @@ async function run(opts) {
         inline: svgNames.map((n) => hashLine(path.join(inlineDir, `${n}.svg`), `inline/${n}.svg`)),
         layoutCommon: { ...common, affColors, styles },
       },
+      // ABYSS の部分（--set abyss が書く）は、STANDARD の取り込みで消さない
+      ...(prevRecord?.sets?.abyss === undefined ? {} : { abyss: prevRecord.sets.abyss }),
     },
   };
   // 入力が同じなら、前回の取り込みの日付を保つ（再実行で同じ出力になる）
@@ -476,7 +490,15 @@ async function run(opts) {
     const w = cards[f.id].words ?? [];
     if (w.length > 0) words.set(f.typeId, w.map((/** @type {any} */ x) => ({ text: x.s, row: x.row, x: x.center_x, y: x.mid_y, size: x.size_px })));
   }
-  writeFileSync(opts.cellsOut, faceCellsPhp(commit, words));
+  const prevParts = existsSync(opts.cellsOut) ? readFaceCellsParts(readFileSync(opts.cellsOut, 'utf8')) : null;
+  writeFileSync(opts.cellsOut, faceCellsPhp({
+    commit,
+    faceLines: FACE_RANGES.map((r) => faceLine(r.typeId, r.first)),
+    wordLines: wordLinesOf(words),
+    abyssCommit: prevParts?.abyssCommit ?? null,
+    abyssFaceLines: prevParts?.abyssFaceLines ?? [],
+    abyssWordLines: prevParts?.abyssWordLines ?? [],
+  }));
 
   if (opts.finalCheck) {
     const ok = await checkSprites({ out: opts.out, manifest: opts.manifest });
@@ -487,22 +509,59 @@ async function run(opts) {
 const phpString = (/** @type {string} */ s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const phpFloat = (/** @type {number} */ n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
-/** Material/FaceCells.php の中身（typeId → face と語。019 §3.3・§4.9） */
-function faceCellsPhp(/** @type {string} */ commit, /** @type {Map<number, { text: string, row: number, x: number, y: number, size: number }[]>} */ words) {
-  const lines = [];
-  for (const r of FACE_RANGES) lines.push(`        ${r.typeId} => ${r.first},`);
-  const wordLines = [];
-  for (const [typeId, ws] of [...words].sort((p, q) => p[0] - q[0])) {
-    const items = ws.map((w) => `['text' => ${phpString(w.text)}, 'row' => ${w.row}, 'x' => ${phpFloat(w.x)}, 'y' => ${phpFloat(w.y)}, 'size' => ${phpFloat(w.size)}]`);
-    wordLines.push(`        ${typeId} => [${items.join(', ')}],`);
+const readJsonIfExists = (/** @type {string} */ file) => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
   }
+};
+
+const faceLine = (/** @type {number} */ typeId, /** @type {number} */ first) => `        ${typeId} => ${first},`;
+
+/** @param {Map<number, { text: string, row: number, x: number, y: number, size: number }[]>} words */
+function wordLinesOf(words) {
+  return [...words].sort((p, q) => p[0] - q[0]).map(([typeId, ws]) => {
+    const items = ws.map((w) => `['text' => ${phpString(w.text)}, 'row' => ${w.row}, 'x' => ${phpFloat(w.x)}, 'y' => ${phpFloat(w.y)}, 'size' => ${phpFloat(w.size)}]`);
+    return `        ${typeId} => [${items.join(', ')}],`;
+  });
+}
+
+/**
+ * 既存の FaceCells.php を、STANDARD の部分（typeId < 1000）と ABYSS の部分（typeId >= 1000）に分けて読む。
+ * 片方の取り込みがもう片方の行を 1 字も変えないようにするため（019 §3.8「追記だけ」）。
+ * @param {string} php
+ */
+function readFaceCellsParts(php) {
+  const block = (/** @type {string} */ name) => (new RegExp(`private const ${name} = \\[\\n([\\s\\S]*?)\\n    \\];`).exec(php)?.[1] ?? '').split('\n').filter((l) => /^ {8}\d+ => /.test(l));
+  const isAbyss = (/** @type {string} */ l) => Number(/^ {8}(\d+)/.exec(l)?.[1]) >= ABYSS_TYPE_FIRST - 1;
+  const faces = block('FACES');
+  const words = block('WORDS');
+  return {
+    commit: /取り込んだ revision のコミット: ([0-9a-f]{40})/.exec(php)?.[1] ?? null,
+    abyssCommit: /ABYSS（typeId 1001 以降）の取り込み元の revision のコミット: ([0-9a-f]{40})/.exec(php)?.[1] ?? null,
+    faceLines: faces.filter((l) => !isAbyss(l)),
+    wordLines: words.filter((l) => !isAbyss(l)),
+    abyssFaceLines: faces.filter(isAbyss),
+    abyssWordLines: words.filter(isAbyss),
+  };
+}
+
+/**
+ * Material/FaceCells.php の中身（typeId → face と語。019 §3.3・§4.9）。
+ * @param {{ commit: string, faceLines: string[], wordLines: string[], abyssCommit: string | null, abyssFaceLines: string[], abyssWordLines: string[] }} p
+ */
+function faceCellsPhp(p) {
+  const lines = [...p.faceLines, ...p.abyssFaceLines];
+  const wordLines = [...p.wordLines, ...p.abyssWordLines];
+  const abyssHeader = p.abyssCommit === null ? '' : `\n// ABYSS（typeId 1001 以降）の取り込み元の revision のコミット: ${p.abyssCommit}（同じ記録の sets.abyss）`;
   return `<?php
 
 declare(strict_types=1);
 
 // phpcs:disable Generic.Files.LineLength
 // 生成物。手で編集しない。\`node scripts/import-revised-faces.mjs --source <revision のチェックアウト>\` で作る（019 §3.3）。
-// 取り込んだ revision のコミット: ${commit}（scripts/data/revised-source.json に面ごとの SHA-256 がある）
+// 取り込んだ revision のコミット: ${p.commit}（scripts/data/revised-source.json に面ごとの SHA-256 がある）${abyssHeader}
 
 namespace Bga\\Games\\MinimumJourney\\Material;
 
@@ -542,6 +601,258 @@ ${wordLines.join('\n')}
     }
 }
 `;
+}
+
+/** 取り込み元の git の HEAD にコミット済みのファイルの内容。git の外（テスト）は作業ツリーのファイル */
+function committedText(/** @type {string} */ source, /** @type {string} */ rel) {
+  try {
+    return execFileSync('git', ['-C', source, 'show', `HEAD:${rel}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  } catch {
+    return readFileSync(path.join(source, rel), 'utf8');
+  }
+}
+
+// ---- ABYSS の取り込み（022 §3-2。I-60） ----
+
+/**
+ * @param {ReturnType<typeof parseArgs>} opts
+ */
+async function runAbyss(opts) {
+  const source = path.resolve(/** @type {string} */ (opts.source));
+  const textless = opts.textless ?? path.join(source, 'build/textless');
+  const errors = [];
+  const fail = (/** @type {string} */ message) => errors.push(message);
+  const need = (/** @type {string} */ file) => {
+    if (!existsSync(file)) {
+      console.error(`入力が見つかりません: ${file}`);
+      process.exit(2);
+    }
+    return file;
+  };
+  let commit = opts.sourceCommit;
+  if (commit === undefined) {
+    try {
+      commit = execFileSync('git', ['-C', source, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    } catch {
+      console.error(`revision のコミットを読めません（git -C ${source} rev-parse HEAD）。git の外のときは --source-commit を渡してください`);
+      process.exit(2);
+    }
+  }
+  if (!/^[0-9a-f]{40}$/.test(commit)) fail(`revision のコミットが 40 桁の 16 進数ではありません: ${commit}`);
+
+  const registry = JSON.parse(readFileSync(need(opts.registry), 'utf8'));
+  const abyssCards = registry.cards.filter((/** @type {any} */ c) => c.set === 'abyss');
+  const prevRecord = readJsonIfExists(opts.sourceJson);
+  const standardCommon = prevRecord?.sets?.standard?.layoutCommon;
+  if (standardCommon === undefined) fail('revised-source.json に sets.standard.layoutCommon がありません（先に STANDARD を取り込んでください）');
+
+  // ---- 期待する面の一覧（登録簿の ABYSS の順 = typeId 1001〜1056 = A101〜A156） ----
+  /** @type {{ face: number, typeId: number, id: string, file: string }[]} */
+  const faces = [];
+  if (abyssCards.length !== ABYSS_FACE_COUNT) fail(`登録簿の ABYSS が ${abyssCards.length} 枚です（想定 ${ABYSS_FACE_COUNT}）`);
+  for (const [i, range] of ABYSS_FACE_RANGES.entries()) {
+    const entry = abyssCards[i];
+    if (entry === undefined) continue;
+    // face index は登録簿の typeId の順（STANDARD の漂流カードと同じ。印刷の ID の順ではない。ID は付け替わっている）
+    const id = entry.lastId;
+    if (entry.typeId !== range.typeId) fail(`登録簿の ABYSS の ${i + 1} 番目の typeId が ${entry.typeId} です（想定 ${range.typeId}）`);
+    if (!/^A1(0[1-9]|[1-4]\d|5[0-6])$/.test(id)) fail(`登録簿の typeId ${entry.typeId} の lastId が ${id} です（A101〜A156 のはず）`);
+    faces.push({ face: range.first, typeId: range.typeId, id, file: path.join(textless, 'abyss', `${id}.png`) });
+  }
+  if (new Set(faces.map((f) => f.id)).size !== faces.length) fail('登録簿の ABYSS の lastId に重複があります');
+  const wantNames = faces.map((f) => `${f.id}.png`).sort();
+  const gotNames = list(need(path.join(textless, 'abyss')), '.png');
+  const missing = wantNames.filter((n) => !gotNames.includes(n));
+  const extra = gotNames.filter((n) => !wantNames.includes(n));
+  if (gotNames.length !== ABYSS_FACE_COUNT || missing.length > 0 || extra.length > 0) fail(`abyss/ の PNG が ${gotNames.length} 枚で、登録簿と一致しません。欠け: [${missing}] 余り: [${extra}]`);
+
+  // ---- layout.json の領域 ----
+  const layout = JSON.parse(readFileSync(need(path.join(textless, 'layout.json')), 'utf8'));
+  const cards = layout.cards ?? {};
+  const layoutKeys = Object.keys(cards).filter((k) => cards[k].part === 'abyss').sort();
+  const wantKeys = faces.map((f) => f.id).sort();
+  if (JSON.stringify(layoutKeys) !== JSON.stringify(wantKeys)) fail(`layout.json の cards（abyss）のキーが A101〜A156 と一致しません。欠け: [${wantKeys.filter((k) => !layoutKeys.includes(k))}] 余り: [${layoutKeys.filter((k) => !wantKeys.includes(k))}]`);
+
+  // ---- layout.json と、コミット済みの CSV の一致（カード名・効果文。022 §3-1） ----
+  const enRows = new Map(parseCsvObjects(committedText(source, 'data/en/cards.csv')).map((r) => [r.id, r]));
+  const v2Rows = new Map(parseCsvObjects(committedText(source, 'data/cards_v2.csv')).filter((r) => r.ext === 'ABYSS').map((r) => [r.id, r]));
+  if (v2Rows.size !== ABYSS_FACE_COUNT || wantKeys.some((k) => !v2Rows.has(k))) fail(`cards_v2.csv（コミット済み）の ABYSS が A101〜A156 の ${ABYSS_FACE_COUNT} 枚ではありません（${v2Rows.size} 枚）`);
+  const tokens = new Set();
+  for (const id of wantKeys) {
+    const card = cards[id];
+    const en = enRows.get(id);
+    const v2 = v2Rows.get(id);
+    if (card === undefined) continue;
+    if (en === undefined) {
+      fail(`data/en/cards.csv（コミット済み）に ${id} がありません`);
+      continue;
+    }
+    if (card.name?.en !== en.name) fail(`${id}: カード名が違います。画像 ${JSON.stringify(card.name?.en)} / CSV ${JSON.stringify(en.name)}`);
+    if ((card.text1?.en ?? '') !== en.e1) fail(`${id}: 効果文 1 が違います。画像 ${JSON.stringify(card.text1?.en)} / CSV ${JSON.stringify(en.e1)}`);
+    if ((card.text2?.en ?? '') !== en.e2) fail(`${id}: 効果文 2 が違います。画像 ${JSON.stringify(card.text2?.en)} / CSV ${JSON.stringify(en.e2)}`);
+    if (v2 !== undefined) {
+      if ((v2.e1 !== '') !== (card.text1 !== undefined)) fail(`${id}: cards_v2.csv の e1 の有無と画像の効果文 1 の有無が違います`);
+      if ((v2.e2 !== '') !== (card.text2 !== undefined)) fail(`${id}: cards_v2.csv の e2 の有無と画像の効果文 2 の有無が違います`);
+    }
+    for (const col of [en.e1, en.e2]) for (const m of col.matchAll(/\[(\w+)\]/g)) tokens.add(m[1]);
+  }
+  for (const t of tokens) if (!INLINE_ICON_NAMES.includes(t)) fail(`ABYSS の効果文のトークン [${t}] が INLINE_ICON_NAMES にありません（文中アイコンのシートに無い）`);
+
+  // ---- 共通の値（STANDARD の記録と同じこと。022 §3-5） ----
+  /** @type {Record<string, { color: string, halo: string }>} */
+  const affColors = {};
+  const rectOf = (/** @type {any} */ r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, mid_y: r.mid_y, align: r.align });
+  for (const id of wantKeys) {
+    const card = cards[id];
+    if (card === undefined) continue;
+    for (const k of ['name', 'text1', 'text2', 'flavor']) {
+      if (card[k] === undefined) {
+        if (k === 'name' || k === 'flavor') fail(`layout.json ${id}: ${k} がありません`);
+        continue;
+      }
+      if (standardCommon !== undefined && JSON.stringify(standardCommon[k]) !== JSON.stringify(rectOf(card[k]))) fail(`layout.json ${id}: ${k} の矩形が STANDARD の共通の値と違います`);
+    }
+    if (card.text1 !== undefined && card.text2 !== undefined && card.text1.y + card.text1.h > card.text2.y) fail(`layout.json ${id}: 効果文の 2 段が重なっています`);
+    if (card.text2 !== undefined && card.text1 === undefined) fail(`layout.json ${id}: text2 だけがあります`);
+    if ((card.aff_names ?? []).length === 0) fail(`layout.json ${id}: 所属名がありません（ABYSS は全 56 枚にあるはず）`);
+    for (const a of card.aff_names ?? []) {
+      const r = { x: a.x, y: a.y, w: a.w, h: a.h, baseline_y: a.baseline_y, size_px: a.size_px, letter_spacing_px: a.letter_spacing_px, halo_px: a.halo_px };
+      if (standardCommon !== undefined && JSON.stringify(standardCommon.aff) !== JSON.stringify(r)) fail(`layout.json ${id}: 所属名の位置・大きさが STANDARD の共通の値と違います`);
+      const prev = affColors[a.s];
+      if (prev === undefined) affColors[a.s] = { color: a.color, halo: a.halo_color };
+      else if (prev.color !== a.color || prev.halo !== a.halo_color) fail(`layout.json ${id}: 所属 ${a.s} の色が他のカードと違います`);
+    }
+    for (const w of card.words ?? []) {
+      if (!WORD_KINDS.has(w.s)) fail(`layout.json ${id}: 語 ${JSON.stringify(w.s)} は想定の 10 種に入っていません`);
+      if (!(w.size_px > 0) || w.center_x < 0 || w.center_x > IMAGE.w || w.mid_y < 0 || w.mid_y > IMAGE.h) fail(`layout.json ${id}: 語の位置・大きさが画像の外です`);
+      if (standardCommon !== undefined && w.color !== standardCommon.styles?.word?.color) fail(`layout.json ${id}: 語の色が STANDARD と違います`);
+    }
+    if ((card.words ?? []).length > 1) fail(`layout.json ${id}: 語が 2 つ以上あります（1 枚に 1 つの想定）`);
+  }
+
+  // ---- 寸法・形式 ----
+  for (const f of faces) {
+    if (!existsSync(f.file)) continue;
+    const meta = await sharp(f.file).metadata();
+    if (meta.width !== IMAGE.w || meta.height !== IMAGE.h) fail(`${f.id}.png の寸法が ${meta.width}x${meta.height} です（想定 ${IMAGE.w}x${IMAGE.h}）`);
+    if (meta.format !== 'png' || meta.channels !== 4 || !meta.hasAlpha) fail(`${f.id}.png が RGBA の PNG ではありません（${meta.format}・${meta.channels} チャンネル）`);
+  }
+
+  // ---- 文字が残っていないこと（STANDARD と同じ方法。比較相手は build/png/en/abyss） ----
+  /** @type {Record<string, number[]>} */
+  const stds = { name: [], text1: [], text2: [], flavor: [] };
+  /** @type {Map<string, Record<string, number>>} */
+  const cardStd = new Map();
+  /** @type {Record<string, number>} */
+  const minRemoved = {};
+  let maxOutside = 0;
+  if (errors.length === 0) {
+    for (const f of faces) {
+      const enFile = path.join(source, 'build/png/en/abyss', `${f.id}.png`);
+      if (!existsSync(enFile)) {
+        fail(`文字入りの画像がありません（文字が残っていないことの検査の比較相手）: build/png/en/abyss/${f.id}.png`);
+        continue;
+      }
+      const a = await sharp(f.file).raw().toBuffer();
+      const b = await sharp(enFile).raw().toBuffer();
+      if (a.length !== b.length) {
+        fail(`${f.id}.png と文字入りの画像の寸法が違います`);
+        continue;
+      }
+      const card = cards[f.id];
+      const regions = textRegions(card);
+      const { insideCount, outside, first } = diffCounts(a, b, regions);
+      maxOutside = Math.max(maxOutside, outside);
+      if (outside > 0) fail(`${f.id}.png: 文字の領域の外に、文字入りの画像との差が ${outside} 画素あります（最初は (${first}）。絵や枠が文字なし以外の変更をされています。画像の書き出しの時期がずれている疑い）`);
+      for (const [kind] of regions) {
+        const n = insideCount[kind] ?? 0;
+        minRemoved[kind] = Math.min(minRemoved[kind] ?? Infinity, n);
+        if (n < MIN_REMOVED_PIXELS[/** @type {keyof typeof MIN_REMOVED_PIXELS} */ (kind)]) fail(`${f.id}.png: ${kind} の領域で文字入りとの差が ${n} 画素しかありません（文字が消えていない疑い）`);
+      }
+      /** @type {Record<string, number>} */
+      const std = {};
+      for (const k of Object.keys(stds)) {
+        if (card[k] === undefined) continue;
+        const sd = lumaStd(a, card[k]);
+        stds[k].push(sd);
+        std[k] = sd;
+      }
+      cardStd.set(f.id, std);
+    }
+    for (const [id, std] of cardStd) {
+      for (const [k, sd] of Object.entries(std)) {
+        const limit = median(stds[k]) * STD_FACTOR + STD_SLACK;
+        if (sd > limit) fail(`${id}.png: ${k} の領域の輝度のばらつき ${sd.toFixed(1)} が中央値 ${median(stds[k]).toFixed(1)} を超えています（文字が残っている疑い）`);
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    console.error(`import-revised-faces（abyss）: 検査に失敗しました（${errors.length} 件）`);
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+  }
+  console.log(`import-revised-faces（abyss）: 検査 OK（面 ${faces.length}、revision ${commit.slice(0, 7)}。layout.json と CSV のカード名・効果文が ${faces.length} 枚とも一致）`);
+  console.log(`  文字の領域の外の差: 最大 ${maxOutside} 画素。領域の中で文字が消えた画素の最小: ${Object.entries(minRemoved).map(([k, v]) => `${k} ${v}`).join('、')}`);
+  console.log(`  領域の輝度のばらつき（中央値）: ${Object.entries(stds).map(([k, v]) => `${k} ${median(v).toFixed(1)}`).join('、')}`);
+  if (opts.check) {
+    console.log('import-revised-faces: --check のため、何も書きません');
+    return;
+  }
+
+  // ---- 出力（STANDARD のシートには触らない） ----
+  const faceFiles = new Map(faces.map((f) => [f.face, f.file]));
+  const tiers = await buildAbyssSprites(faceFiles, opts.out, opts.quality);
+
+  const manifest = readJsonIfExists(opts.manifest);
+  if (manifest === null) throw new Error(`マニフェストを読めません: ${opts.manifest}（先に STANDARD を取り込んでください）`);
+  /** @type {Record<string, any>} */
+  const manifestFaces = {};
+  for (let face = ABYSS_FACE_FIRST; face < ABYSS_FACE_FIRST + ABYSS_FACE_COUNT; face++) {
+    manifestFaces[face] = {};
+    for (const tier of /** @type {const} */ (['base', 'zoom'])) {
+      const { sheet, col, row } = abyssFaceCell(face, tier);
+      manifestFaces[face][tier] = { sheet, col, row };
+    }
+  }
+  manifest.abyss = { source: { first: ABYSS_FACE_FIRST, count: ABYSS_FACE_COUNT }, tiers, faces: manifestFaces };
+  writeFileSync(opts.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
+
+  const hashLine = (/** @type {string} */ file, /** @type {string} */ name) => `${sha(readFileSync(file))}  ${name}`;
+  const abyssRecord = {
+    source: { commit, importedAt: opts.date ?? new Date().toISOString().slice(0, 10) },
+    faces: faces.map((f) => hashLine(f.file, `abyss/${f.id}.png`)),
+    layout: [hashLine(path.join(textless, 'layout.json'), 'layout.json')],
+    layoutCommon: { affColors },
+  };
+  if (prevRecord.sets.abyss !== undefined && opts.date === undefined) {
+    const same = JSON.stringify({ ...prevRecord.sets.abyss, source: { ...prevRecord.sets.abyss.source, importedAt: '' } }) === JSON.stringify({ ...abyssRecord, source: { ...abyssRecord.source, importedAt: '' } });
+    if (same) abyssRecord.source.importedAt = prevRecord.sets.abyss.source.importedAt;
+  }
+  prevRecord.sets.abyss = abyssRecord;
+  writeFileSync(opts.sourceJson, `${JSON.stringify(prevRecord, null, 2)}\n`);
+
+  /** @type {Map<number, { text: string, row: number, x: number, y: number, size: number }[]>} */
+  const words = new Map();
+  for (const f of faces) {
+    const w = cards[f.id].words ?? [];
+    if (w.length > 0) words.set(f.typeId, w.map((/** @type {any} */ x) => ({ text: x.s, row: x.row, x: x.center_x, y: x.mid_y, size: x.size_px })));
+  }
+  const prevParts = readFaceCellsParts(readFileSync(need(opts.cellsOut), 'utf8'));
+  if (prevParts.commit === null) throw new Error('FaceCells.php の STANDARD のコミットを読めません');
+  writeFileSync(opts.cellsOut, faceCellsPhp({
+    commit: prevParts.commit,
+    faceLines: prevParts.faceLines,
+    wordLines: prevParts.wordLines,
+    abyssCommit: commit,
+    abyssFaceLines: ABYSS_FACE_RANGES.map((r) => faceLine(r.typeId, r.first)),
+    abyssWordLines: wordLinesOf(words),
+  }));
+
+  if (opts.finalCheck) {
+    const ok = await checkSprites({ out: opts.out, manifest: opts.manifest });
+    if (!ok) process.exit(1);
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

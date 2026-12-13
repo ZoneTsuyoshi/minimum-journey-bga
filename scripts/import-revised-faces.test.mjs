@@ -53,11 +53,11 @@ async function png(/** @type {string} */ file, /** @type {number} */ shade, /** 
 }
 
 /** 合成の revision 一式を作る。`textlessRects` で文字なしの面に残る「文字」を、`enRects` で文字入りの面の「文字」を足せる */
-async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: [number, number], dropSvg?: boolean, wrongRenumber?: boolean, uncommonName?: boolean }} */ o = {}) {
+async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: [number, number], dropSvg?: boolean, wrongRenumber?: boolean, uncommonName?: boolean, abyss?: boolean, abyssNameMismatch?: boolean, abyssDropPng?: boolean }} */ o = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'mj-faces-'));
   const src = path.join(dir, 'revision');
   const textless = path.join(src, 'build/textless');
-  for (const d of ['build/textless/standard', 'build/textless/inline', 'build/png/en/standard', 'build/png/back', 'build/fonts', 'data/en']) mkdirSync(path.join(src, d), { recursive: true });
+  for (const d of ['build/textless/standard', 'build/textless/abyss', 'build/png/en/abyss', 'build/textless/inline', 'build/png/en/standard', 'build/png/back', 'build/fonts', 'data/en']) mkdirSync(path.join(src, d), { recursive: true });
   const ids = faceIds();
   const cards = {};
   for (const [i, { typeId, id }] of ids.entries()) {
@@ -75,6 +75,29 @@ async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: 
     await png(path.join(textless, 'standard', `${id}.png`), shade, o.leftover && id === '104' ? textRects.slice(0, 1).map((r) => ({ ...r, x: r.x + 3, w: 3, h: 40, c: 250 })) : [], ...(o.size && id === '105' ? o.size : []));
     await png(path.join(src, 'build/png/en/standard', `${id}.png`), shade, [...textRects, ...(o.outside && id === '106' ? [{ x: 10, y: 500, w: 5, h: 5, c: 255 }] : [])]);
   }
+  // ABYSS の合成の入力（o.abyss）: 56 面。1001 は語 ANY、typeId が 5 の倍数のカードは 2 段
+  const abyssCsv = [];
+  const v2Csv = ['id,ext,kind,name,e1,e2'];
+  if (o.abyss) {
+    for (const c of registry.cards.filter((/** @type {any} */ x) => x.set === 'abyss')) {
+      const id = c.lastId;
+      const shade = 100 + (c.typeId - 1001);
+      const card = {
+        part: 'abyss', key: id, name: { ...NAME, en: `Name ${id}` }, text1: { ...TEXT1, en: `Text ${id} [Power]` }, flavor: FLAVOR,
+        aff_names: [{ s: 'ABYSS', ...AFF, color: '#120E18', halo_color: '#CD864B' }],
+      };
+      if (c.typeId % 5 === 0) card.text2 = { ...TEXT2, en: `Second ${id}` };
+      if (c.typeId === 1001) card.words = [{ s: 'ANY', row: 1, center_x: 251.4, mid_y: 693.5, size_px: 28.29, color: '#F0ECDF' }];
+      cards[id] = card;
+      const textRects = [NAME, TEXT1, FLAVOR, ...(card.text2 ? [TEXT2] : [])].map((r) => ({ x: Math.ceil(r.x) + 5, y: Math.ceil(r.y) + 5, w: 60, h: 20, c: 255 }));
+      textRects.push({ x: 180, y: 565, w: 80, h: 12, c: 255 });
+      if (card.words) textRects.push({ x: 230, y: 685, w: 50, h: 16, c: 255 });
+      if (!(o.abyssDropPng && id === 'A110')) await png(path.join(textless, 'abyss', `${id}.png`), shade);
+      await png(path.join(src, 'build/png/en/abyss', `${id}.png`), shade, textRects);
+      abyssCsv.push(`${id},${o.abyssNameMismatch && id === 'A120' ? 'Other' : card.name.en},${card.text1.en},${card.text2?.en ?? ''},`);
+      v2Csv.push(`${id},ABYSS,card,名,${card.text1.en},${card.text2?.en ?? ''}`);
+    }
+  }
   writeFileSync(path.join(textless, 'layout.json'), JSON.stringify({ image: {}, styles: STYLES, cards }));
   await png(path.join(src, 'build/png/back/drift.png'), 5);
   for (const n of INLINE_ICON_NAMES) {
@@ -82,7 +105,8 @@ async function setup(/** @type {{ leftover?: boolean, outside?: boolean, size?: 
     writeFileSync(path.join(textless, 'inline', `${n}.svg`), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><circle cx="50" cy="50" r="40" fill="#336"/></svg>');
   }
   for (const f of ['BarlowSemiCondensed-Medium.ttf', 'BarlowSemiCondensed-ExtraBold.ttf', 'Spectral-SemiBoldItalic.ttf', 'ChakraPetch-Bold.ttf', 'Tektur[wdth,wght].ttf']) writeFileSync(path.join(src, 'build/fonts', f), 'x');
-  writeFileSync(path.join(src, 'data/en/cards.csv'), 'id,name,e1,e2,note\n104,Gamble,"+1 [Power] and [OnDraw]",,\n');
+  writeFileSync(path.join(src, 'data/en/cards.csv'), `id,name,e1,e2,note\n104,Gamble,"+1 [Power] and [OnDraw]",,\n${abyssCsv.join('\n')}${abyssCsv.length > 0 ? '\n' : ''}`);
+  writeFileSync(path.join(src, 'data/cards_v2.csv'), `${v2Csv.join('\n')}\n`);
   const rows = registry.cards.map((/** @type {any} */ c) => `${c.lastId},${o.wrongRenumber && c.typeId === 4 ? '099' : String(c.typeId).padStart(3, '0')},,x,${c.lastId}`);
   writeFileSync(path.join(src, 'data/card_renumber.csv'), `id,v1,r62,name,r1129\n${rows.join('\n')}\n`);
   const run = (/** @type {string[]} */ extra = [], name = 'out') => spawnSync('node', [
@@ -228,10 +252,98 @@ describe('import-revised-faces', () => {
     assert.match(r.stderr, /欠け: \[130\.png\]/);
   });
 
-  it('--set abyss は未対応（5C）', async () => {
+  it('未知の --set は失敗する', async () => {
     const t = await setup();
-    const r = t.run(['--set', 'abyss']);
+    const r = t.run(['--set', 'nope']);
     assert.equal(r.status, 2);
     assert.match(r.stderr, /未対応/);
+  });
+});
+
+describe('import-revised-faces --set abyss（022 §3-2。I-60）', () => {
+  it('ABYSS のシート 4 枚を作り、STANDARD の出力を 1 字も変えず、追記だけにする。再実行・STANDARD の再取り込みで変わらない', async () => {
+    const t = await setup({ abyss: true });
+    const std = t.run();
+    assert.equal(std.status, 0, std.stderr + std.stdout);
+    const stdSheets = readdirSync(path.join(t.dir, 'out')).sort();
+    const before = { manifest: JSON.parse(t.read('out-manifest.json')), record: JSON.parse(t.read('out-source.json')), php: t.read('out-FaceCells.php') };
+
+    const r = t.run(['--set', 'abyss']);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /検査 OK（面 56/);
+    const abyssFiles = readdirSync(path.join(t.dir, 'out/abyss')).sort();
+    assert.deepEqual(abyssFiles, ['cards_abyss_a.webp', 'cards_abyss_b.webp', 'cards_zoom_abyss_a.webp', 'cards_zoom_abyss_b.webp']);
+    assert.deepEqual(readdirSync(path.join(t.dir, 'out')).sort(), [...stdSheets, 'abyss'].sort(), 'STANDARD のシートは増えも減りもしない');
+    const base = await sharp(path.join(t.dir, 'out/abyss/cards_abyss_a.webp')).metadata();
+    assert.deepEqual([base.width, base.height], [2100, 1676], 'base は 7 列×4 行（300×419）');
+    const zoom = await sharp(path.join(t.dir, 'out/abyss/cards_zoom_abyss_b.webp')).metadata();
+    assert.deepEqual([zoom.width, zoom.height], [2800, 2236], 'zoom は 7 列×4 行（400×559）');
+
+    const manifest = JSON.parse(t.read('out-manifest.json'));
+    const { abyss, ...manifestRest } = manifest;
+    assert.deepEqual(manifestRest, before.manifest, 'マニフェストの STANDARD の部分は変わらない');
+    assert.equal(Object.keys(abyss.faces).length, 56);
+    assert.deepEqual(abyss.faces[80].base, { sheet: 'abyss_a', col: 0, row: 0 });
+    assert.deepEqual(abyss.faces[108].zoom, { sheet: 'abyss_b', col: 0, row: 0 });
+    assert.deepEqual(abyss.faces[135].base, { sheet: 'abyss_b', col: 6, row: 3 });
+
+    const record = JSON.parse(t.read('out-source.json'));
+    assert.deepEqual(record.sets.standard, before.record.sets.standard);
+    assert.equal(record.sets.abyss.source.commit, COMMIT);
+    assert.equal(record.sets.abyss.faces.length, 56);
+    assert.match(record.sets.abyss.faces[0], /^[0-9a-f]{64} {2}abyss\/A\d{3}\.png$/);
+
+    // FaceCells.php: STANDARD の行は 1 字も変わらず、ABYSS の行が足される
+    const php = t.read('out-FaceCells.php');
+    const addedOnly = php.split('\n').filter((l) => !before.php.split('\n').includes(l));
+    assert.ok(addedOnly.every((l) => /^( {8}(10\d\d) => |\/\/ ABYSS（typeId 1001 以降）)/.test(l)), `追記だけのはず: ${addedOnly.filter((l) => !/^ {8}10\d\d => /.test(l))}`);
+    assert.equal(addedOnly.filter((l) => /^ {8}10\d\d => \d+,$/.test(l)).length, 56);
+    assert.match(php, /1001 => 80,/);
+    assert.match(php, /1056 => 135,/);
+    assert.match(php, /1001 => \[\['text' => 'ANY', 'row' => 1, 'x' => 251\.4, 'y' => 693\.5, 'size' => 28\.29\]\],/);
+    assert.match(php, /8 => \[\['text' => 'COPY'/);
+
+    // 再実行で同じ出力
+    const hashes = (/** @type {string} */ name) => abyssFiles.map((f) => readFileSync(path.join(t.dir, name, 'abyss', f)).toString('base64'));
+    const first = hashes('out');
+    const again = t.run(['--set', 'abyss']);
+    assert.equal(again.status, 0, again.stderr);
+    assert.deepEqual(hashes('out'), first);
+    assert.equal(t.read('out-FaceCells.php'), php);
+    assert.equal(t.read('out-source.json'), JSON.stringify(record, null, 2) + '\n');
+
+    // STANDARD を取り込み直しても、ABYSS の部分を消さない
+    const std2 = t.run();
+    assert.equal(std2.status, 0, std2.stderr);
+    assert.equal(t.read('out-FaceCells.php'), php);
+    assert.deepEqual(JSON.parse(t.read('out-manifest.json')), manifest);
+    assert.deepEqual(JSON.parse(t.read('out-source.json')), record);
+  });
+
+  it('--check は何も書かない', async () => {
+    const t = await setup({ abyss: true });
+    assert.equal(t.run().status, 0);
+    const manifest = t.read('out-manifest.json');
+    const r = t.run(['--set', 'abyss', '--check']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /何も書きません/);
+    assert.throws(() => readdirSync(path.join(t.dir, 'out/abyss')));
+    assert.equal(t.read('out-manifest.json'), manifest);
+  });
+
+  it('画像のカード名とコミット済みの CSV のカード名が違うと失敗する', async () => {
+    const t = await setup({ abyss: true, abyssNameMismatch: true });
+    assert.equal(t.run().status, 0);
+    const r = t.run(['--set', 'abyss', '--check']);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /A120: カード名が違います/);
+  });
+
+  it('PNG が 1 枚足りないと失敗する', async () => {
+    const t = await setup({ abyss: true, abyssDropPng: true });
+    assert.equal(t.run().status, 0);
+    const r = t.run(['--set', 'abyss', '--check']);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /欠け: \[A110\.png\]/);
   });
 });

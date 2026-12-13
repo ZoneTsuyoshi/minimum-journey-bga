@@ -131,7 +131,7 @@ STANDARD だけ（3〜4 人。変わらない）        ABYSS あり（2〜6 人
 
 019 §3.2・§3.8 の「追記だけ・動かさない」に従う。
 
-- face index は **80〜135**（56 面）。並びは A101〜A156 の昇順【提案】（021 の `typeId`（ABYSS は 1001〜1056。018 §3-3）の順と同じ。登録簿の順に従う）。`FaceCells.php` に追記する（`typeId` → `face`・`words`）。
+- face index は **80〜135**（56 面）。並びは、**登録簿の `typeId` の順**（ABYSS は 1001〜1056。018 §3-3）で、`face = 80 + (typeId − 1001)`。**印刷の ID（A101〜A156）の昇順ではない**（ID の付け替えで、`typeId` の順と印刷の ID の順は 25 枚で食い違う。例: `typeId` 1009 は A110、1010 は A109。I-60 で分かった）。画像のファイルは、登録簿の印刷の ID（`lastId`）で引く。`FaceCells.php` に追記する（`typeId` → `face`・`words`）。
 - シート（`set: 'abyss'`。`img/abyss/` に置く）【計算】:
 
 | シート | 収録 | 列×行 | 寸法 | 見積り |
@@ -143,6 +143,13 @@ STANDARD だけ（3〜4 人。変わらない）        ABYSS あり（2〜6 人
 
 - 56 面を 1 枚にすると base 約 1.8 MB（2 MB 目安の手前）、zoom 約 2.9 MB（超過）になるので、**base も 2 枚に分ける**（019 §3.8 は「base も 2 枚」としている）。どのシートも 4096 px 以下で、2 MB 以下の見込み。
 - 面の並び（`FACE_RANGES`・`SHEET_PLAN`・`Game.js` の `SHEETS`）は、5A の仕組みに足すだけ。`faceCell` の規則は変えない（019 §3.8）。
+
+**実装（I-60・I-61）で決まったこと**:
+
+- できたシートは 4 枚で、合計 4,431,078 バイト（base 854,348 と 811,538、zoom 1,418,234 と 1,346,958）。`src/img` の合計は約 11.0 MB（見積りの約 11.2 MB より少し小さい）。同じ入力から作り直すと、同じファイルになる。
+- 取り込みは `npm run import:faces -- --source <revision> --set abyss`。検査（`--check`）は、`layout.json` の 56 枚のカード名・効果文を revision の**コミット済み**の CSV と照らす。取り込んだ版は `07b9518`、画像の書き出しは 2026-12-12 14:36。A152 の優先度の点は、画像では 2 段とも 5 個（コミット済みのデータと同じ。U-10）。
+- 画面は、`gamedatas.options.abyss === true` の卓だけで ABYSS のシートを読み込む（base は `preloadImages`、zoom は 5A と同じく起動後の空き時間）。使わない卓では、ABYSS のシートへの要求は 1 件も出ず、ABYSS の face index のカードは裏面になる（`scripts/preview/check-abyss-sprites.mjs` が確かめる）。スプライトの `background-image` は JS が要素ごとに付けていて、CSS に画像の URL はない。
+- サーバーが `options.abyss` を返すのは 021 の I-46 から。それまで、本物のゲームでは ABYSS の画像は読み込まれない。**Studio で `img/abyss/` の画像が読めるか（U-03）は、I-46 の後に確かめる**。
 
 ### 3-3. ファイル数・総量・読み込み時間
 
