@@ -12,10 +12,11 @@ use Bga\Games\MinimumJourney\Material\ExploringStage;
 use Bga\Games\MinimumJourney\Material\Trigger;
 
 /**
- * プレイヤーの効果の源の統一した読み口（021 §6-0）。いまは準備場の横向きでないカード（と付加カード）とお守りだけを返す。
- * ABYSS（5C）の整備場は I-42 がここに足すので、源を読む所はこのクラスを通す（4 か所に同じ分岐を足さない）。
+ * プレイヤーの効果の源の統一した読み口（021 §6-0）。準備場の横向きでないカード（と付加カード）・整備場のカード（縦・横）・お守りを返す。
+ * 源を読む所はこのクラスを通す（4 か所に同じ分岐を足さない）。
  *
- * 出所の順は Q086: 準備場のカード（準備場の並び順。付加カードは宿主の直後）→（整備場）→ お守り。
+ * 整備場の効果は `$withDock = true` のときだけ返す（既定は false。I-44 が、整備中の効果を読む所で true にする）。
+ * 出所の順は Q086: 準備場のカード（準備場の並び順。付加カードは宿主の直後）→ 整備場（整備した順）→ お守り。
  */
 final class EffectSources
 {
@@ -52,16 +53,37 @@ final class EffectSources
     }
 
     /**
+     * 整備場のカード（縦・横とも。整備した順 = 左から）。
+     *
+     * @return list<Card>
+     */
+    public function dockCards(int $playerId): array
+    {
+        return $this->cards->list(Zone::Dock, $playerId);
+    }
+
+    /**
      * そのプレイヤーの、指定の発動条件（と段階）の効果を、出所の種類つきで返す。
+     *
+     * `$withDock` が true なら、整備場のカードの `Trigger::Docked` で中の発動条件（`dockedInner`）が `$trigger` に合う効果も返す
+     * （準備場の後・お守りの前）。段階（`$stage`）は、整備中の効果が段階を持たないとき `Ongoing`（常時）として扱う【暫定。I-44b で確定】。
+     * 準備場の横向き（準備失敗）のカードと違い、整備場のカードは縦・横とも働く（016 No.12）。
      *
      * @return list<EffectSource>
      */
-    public function forPlayer(int $playerId, Trigger $trigger, ?ExploringStage $stage = null): array
+    public function forPlayer(int $playerId, Trigger $trigger, ?ExploringStage $stage = null, bool $withDock = false): array
     {
         $result = [];
         foreach ($this->activePrepCards($playerId) as $entry) {
             foreach (self::effectsOf($entry['card'], $trigger, $stage) as $index => $effect) {
                 $result[] = new EffectSource(EffectSource::PREP, $entry['card'], $entry['host'], $effect, $index);
+            }
+        }
+        if ($withDock) {
+            foreach ($this->dockCards($playerId) as $card) {
+                foreach (self::dockedEffectsOf($card, $trigger, $stage) as $index => $effect) {
+                    $result[] = new EffectSource(EffectSource::DOCK, $card, $card, $effect, $index);
+                }
             }
         }
         $charm = $this->heldAmulet($playerId);
@@ -79,5 +101,20 @@ final class EffectSources
     private static function effectsOf(Card $card, Trigger $trigger, ?ExploringStage $stage): array
     {
         return CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor($trigger, $stage) ?? [];
+    }
+
+    /**
+     * 整備場のカードの、整備中（Docked）の効果のうち、中の発動条件が $inner に合うもの。
+     *
+     * @return list<\Bga\Games\MinimumJourney\Material\EffectDefinition>
+     */
+    private static function dockedEffectsOf(Card $card, Trigger $inner, ?ExploringStage $stage): array
+    {
+        $effects = CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Docked) ?? [];
+        return array_values(array_filter(
+            $effects,
+            static fn($e): bool => $e->dockedInner === $inner
+                && ($stage === null || ($e->exploringStage ?? ExploringStage::Ongoing) === $stage),
+        ));
     }
 }

@@ -76,6 +76,12 @@ final class BoardView
                 'output' => $this->players->exploreOutput($playerId),
                 'outputNow' => $this->calculator?->outputNow($playerId) ?? 0,
                 'rigCards' => $this->calculator?->rigCards($playerId) ?? [],
+                // 整備場（ABYSS。全員に公開。整備した順 = 左から。ABYSS でないゲームは空と 0。021 §16）
+                'dock' => array_map(
+                    static fn(Card $card): array => ['card' => self::cardView($card), 'sideways' => $card->sideways, 'order' => $card->order],
+                    $this->cards->list(Zone::Dock, $playerId),
+                ),
+                'dockCount' => $this->cards->count(Zone::Dock, $playerId),
             ];
         }
 

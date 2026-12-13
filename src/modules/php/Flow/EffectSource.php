@@ -16,11 +16,13 @@ final class EffectSource
     public const PREP = 'prep';
     /** お守り */
     public const CHARM = 'charm';
+    /** 整備場のカード（縦・横。整備中の効果。021 §6-0） */
+    public const DOCK = 'dock';
 
     /**
-     * @param string $kind 出所の種類（PREP・CHARM。整備場は 5C の I-42 が足す）
+     * @param string $kind 出所の種類（PREP・DOCK・CHARM）
      * @param Card $card 効果を持つカード（付加カードならその付加カード）
-     * @param Card $host 効果が有効な場所にあるカード（付加カードなら宿主の準備場のカード。そうでなければ $card と同じ）
+     * @param Card $host 効果が有効な場所にあるカード（付加カードなら宿主の準備場のカード。そうでなければ $card と同じ。整備場のカードは自身）
      * @param EffectDefinition $effect 効果の定義
      * @param int $index 同じカードの、検索した発動条件（と段階）に合う効果の中での位置（0 から）
      */

@@ -55,6 +55,7 @@ final class GlobalValues
         $this->setGameEndTriggered(false);
         $this->setEndReason(null);
         $this->setUnknownAcquirer(null);
+        $this->setAbyss(false);
     }
 
     /**
@@ -85,6 +86,21 @@ final class GlobalValues
     public function setExploreCosts(array $costs): void
     {
         $this->globals->set('explore_costs', $costs);
+    }
+
+    /**
+     * ABYSS（深淵の拡張）を入れたゲームか（021 §13-2。グローバル値 `abyss`）。
+     * 値がない古いテーブル（このキーを持たない進行中のゲーム）は false。`setupNewGame` は false を書く（true にするのは 5C の I-46）。
+     * 既存の通知に足す ABYSS 用の args（`dockCount` など）は、true のときだけ付ける（STANDARD の通知を変えない）。
+     */
+    public function isAbyss(): bool
+    {
+        return (bool) $this->globals->get('abyss', false);
+    }
+
+    public function setAbyss(bool $value): void
+    {
+        $this->globals->set('abyss', $value);
     }
 
     /**

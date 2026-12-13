@@ -113,7 +113,7 @@ final class CardRepository
     }
 
     /**
-     * 055 の解決中だけ本人に見せる、山札・準備場・獲得カード・facedown の一覧。
+     * 055 の解決中だけ本人に見せる、山札・準備場・獲得カード・facedown・整備場の一覧（デッキに数える場所すべて）。
      * 山の順序を出さないよう card_no の昇順で返す（007 §3.5、§7.5）。付加カードも含む。
      *
      * @return list<Card>
@@ -200,6 +200,33 @@ final class CardRepository
             // 付加カードは 046 と同じ order に置く（同順位は ID の昇順で並ぶ）
             $this->place($a->id, $zone, $arg, $order);
         }
+    }
+
+    /**
+     * カードを整備場（Zone::Dock）の最後尾に置く（021 §5-1）。order は持ち主の整備場の最大 + 1（先が小さい = 左）。
+     * 整備場から出て戻ったカードも最後尾。046 は付加カードも一緒に動き、同じ order・向きで置く。戻り値は置いた order。
+     */
+    public function moveToDock(Card $card, int $playerId, bool $sideways = true): int
+    {
+        $attached = $this->attachedTo($card);
+        $order = DeckMath::topOrder($this->extreme('MAX', Zone::Dock, $playerId, $card->id));
+        $this->move($card, Zone::Dock, $playerId, $order);
+        $this->setSideways($card, $sideways);
+        foreach ($attached as $a) {
+            $this->setSideways($a, $sideways);
+        }
+        return $order;
+    }
+
+    /**
+     * 整備場のカードと探査列のカードを入れ替える（A134。整備でも獲得でもない。021 §9）。
+     * 列のカードは整備場のカードの order と向きをそのまま受け継ぎ、整備場のカードは列のカードのスロットに入る。
+     */
+    public function swapDockWithRow(Card $dockCard, Card $rowCard): void
+    {
+        $this->move($dockCard, Zone::Row, $rowCard->locationArg, $rowCard->order);
+        $this->move($rowCard, Zone::Dock, $dockCard->locationArg, $dockCard->order);
+        $this->setSideways($rowCard, $dockCard->sideways);
     }
 
     /**
