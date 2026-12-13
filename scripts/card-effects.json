@@ -735,6 +735,863 @@
           "action": "actExcludePrepCard"
         }
       }
+    ],
+    "funda_crane": [
+      {
+        "trigger": "return",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "rig",
+          "filter": {
+            "symbol": "EARTH"
+          },
+          "count": "any",
+          "dest": "dock"
+        }
+      }
+    ],
+    "naughty_screwdriver": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DOCK_TURN",
+        "params": {
+          "from": "upright",
+          "to": "sideways",
+          "count": {
+            "upTo": 1
+          }
+        },
+        "optional": true
+      }
+    ],
+    "teleportation_eye": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "prev",
+          "count": "optional",
+          "dest": "dock",
+          "then": {
+            "refill": 1
+          }
+        },
+        "optional": true
+      }
+    ],
+    "drowsy_second_hand": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_TOP_PEEK",
+        "params": {
+          "n": 1,
+          "mode": "DOCK_OR_RETURN"
+        }
+      }
+    ],
+    "magic_hand": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "pile",
+          "filter": {
+            "symbol": "EARTH"
+          },
+          "count": {
+            "exact": 1
+          },
+          "dest": "dock",
+          "then": {
+            "shuffleDeck": true
+          }
+        }
+      }
+    ],
+    "emergency_button": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DOCK_MOVE",
+        "params": {
+          "from": "dock",
+          "to": "deckTop",
+          "count": {
+            "upTo": 1
+          }
+        },
+        "optional": true
+      }
+    ],
+    "short_fuse_wrench": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "exploringStage": "REACTION",
+        "params": {
+          "source": "gained",
+          "count": "optional",
+          "dest": "dock"
+        },
+        "optional": true
+      }
+    ],
+    "shuffle_banana": [
+      {
+        "trigger": "return",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "rig",
+          "filter": {
+            "faceUp": true
+          },
+          "count": {
+            "exact": 1
+          },
+          "dest": "dock"
+        }
+      }
+    ],
+    "sparrow_box": [
+      {
+        "trigger": "exclude",
+        "priority": 2,
+        "kind": "GAIN_TO_TOP",
+        "params": {
+          "max_cost": 6,
+          "count": 1,
+          "from": "row_or_pile_top"
+        }
+      }
+    ],
+    "ever_watching_skylight": [
+      {
+        "trigger": "maintaining",
+        "priority": 2,
+        "kind": "LOOK_TOP_ANYTIME"
+      }
+    ],
+    "missionarys_last_letter": [
+      {
+        "trigger": "return",
+        "priority": 1,
+        "kind": "AMULET_FLIP",
+        "params": {
+          "when": "gained"
+        },
+        "optional": true
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "HOLDS_CHARM",
+          "amount": 1
+        }
+      }
+    ],
+    "astro_hamaya": [
+      {
+        "trigger": "maintaining:power-change",
+        "priority": 2,
+        "kind": "AMULET_POWER",
+        "params": {
+          "amount": 1
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "HOLDS_CHARM",
+          "amount": 1
+        }
+      }
+    ],
+    "operator_comms": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": 1,
+          "scope": "EXPLORE_FIELD"
+        },
+        "condition": {
+          "dock": "empty"
+        }
+      }
+    ],
+    "weavers_tear": [
+      {
+        "trigger": "maintain",
+        "priority": 2,
+        "kind": "GAIN_TO_TOP",
+        "params": {
+          "max_cost": 4,
+          "count": 1,
+          "from": "row_or_pile_top"
+        }
+      }
+    ],
+    "micro_gray_hole_maker": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_TOP_PEEK",
+        "params": {
+          "n": 1,
+          "mode": "BANISH_OR_RETURN"
+        }
+      }
+    ],
+    "veterans_toolkit": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -1,
+          "scope": "EXPLORE_FIELD"
+        },
+        "condition": {
+          "dock": "most"
+        }
+      }
+    ],
+    "tome_of_twin_summoning": [
+      {
+        "trigger": "maintaining:draw",
+        "priority": 2,
+        "kind": "DRAW_TWICE",
+        "optional": true
+      }
+    ],
+    "giant_seesaw": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "DOCK_COUNT",
+          "amount": 1,
+          "max": 3
+        }
+      }
+    ],
+    "failing_gps": [
+      {
+        "trigger": "maintaining:exploring",
+        "priority": 2,
+        "kind": "EXPLORE_BAN",
+        "params": {
+          "scope": "ROW",
+          "except": "UNKNOWN"
+        }
+      }
+    ],
+    "mega_megaphone": [
+      {
+        "trigger": "maintaining:draw",
+        "priority": 3,
+        "kind": "PREP_STOP_TO_DRAW",
+        "params": {
+          "mode": "ON_OWN_DRAW"
+        },
+        "optional": true
+      }
+    ],
+    "blue_flame_guide_map": [
+      {
+        "trigger": "maintaining:exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "params": {
+          "amount": 1,
+          "scope": "EXPLORE_FIELD"
+        }
+      }
+    ],
+    "auto_maintenance_bot": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "pile",
+          "count": {
+            "exact": 1
+          },
+          "dest": "dock",
+          "then": {
+            "shuffleDeck": true
+          }
+        }
+      }
+    ],
+    "swapping_bolt": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DOCK_SWAP_PREP",
+        "params": {
+          "mode": "SELF_TO_DOCK"
+        },
+        "optional": true
+      },
+      {
+        "trigger": "maintaining:draw",
+        "priority": 2,
+        "kind": "DOCK_SWAP_PREP",
+        "params": {
+          "mode": "DRAWN_TO_DOCK"
+        },
+        "optional": true
+      }
+    ],
+    "launch_site_stock": [
+      {
+        "trigger": "explore-start",
+        "priority": 3,
+        "kind": "TURN_ORDER_AMONG_EQUAL",
+        "params": {
+          "by": "PREP_COUNT"
+        }
+      }
+    ],
+    "eager_conveyor": [
+      {
+        "trigger": "return",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "rig",
+          "count": "any",
+          "dest": "dock"
+        }
+      }
+    ],
+    "remote_scope": [
+      {
+        "trigger": "maintaining:exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "params": {
+          "amount": -1,
+          "scope": "EXPLORE_FIELD"
+        }
+      }
+    ],
+    "otherworld_codex": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DOCK_TURN",
+        "params": {
+          "from": "upright",
+          "to": "sideways",
+          "count": "any"
+        }
+      }
+    ],
+    "pocket_zero_g_sphere": [
+      {
+        "trigger": "maintaining",
+        "priority": 2,
+        "kind": "ALL_OPTIONAL",
+        "params": {
+          "scope": "RIG_EFFECTS",
+          "includes_return_dock": true
+        }
+      }
+    ],
+    "anomaly_sensor": [
+      {
+        "trigger": "maintaining:draw",
+        "priority": 2,
+        "kind": "DECK_BOTTOM_REFILL",
+        "params": {
+          "refill": 1
+        },
+        "optional": true
+      }
+    ],
+    "pitch_black_map": [
+      {
+        "trigger": "exploring",
+        "priority": 2,
+        "kind": "COST_MODIFIER",
+        "exploringStage": "ONGOING",
+        "params": {
+          "amount": -2,
+          "scope": "EXPLORE_FIELD",
+          "symbol_filter": [
+            "LANIAKEA",
+            "ABYSS"
+          ]
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "COUNT_SYMBOL",
+          "symbols": [
+            "LANIAKEA",
+            "ABYSS"
+          ],
+          "per": 1
+        },
+        "readsDeck": true
+      }
+    ],
+    "trinity_smelter": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "deckTop",
+          "n": 3,
+          "count": {
+            "exact": 3
+          },
+          "dest": "dock",
+          "then": {
+            "dockMore": {
+              "to": "deckTop",
+              "count": {
+                "upTo": 1
+              }
+            }
+          }
+        }
+      }
+    ],
+    "micro_wormhole_maker": [
+      {
+        "trigger": "draw",
+        "priority": 3,
+        "kind": "DECK_TOP_PEEK",
+        "params": {
+          "n": 1,
+          "mode": "BANISH_THEN_GAIN_TO_TOP",
+          "cost_plus": 2
+        },
+        "optional": true
+      }
+    ],
+    "black_hole_extractor": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "deck",
+          "include_dock": true,
+          "count": {
+            "upTo": 5
+          },
+          "dest": "banish",
+          "then": {
+            "fromVoid": {
+              "count": "same",
+              "dest": "dock"
+            }
+          }
+        },
+        "readsDeck": true
+      }
+    ],
+    "mass_sync_gate": [
+      {
+        "trigger": "draw",
+        "priority": 3,
+        "kind": "DOCK_MOVE",
+        "params": {
+          "mode": "SWAP_WITH_ROW",
+          "same_cost": true
+        },
+        "optional": true
+      }
+    ],
+    "dark_matters": [
+      {
+        "trigger": "explore-start",
+        "priority": 5,
+        "kind": "SUPPRESS_OTHERS",
+        "targets": [
+          "explore-start",
+          "exploring"
+        ]
+      }
+    ],
+    "perception_rewriter": [
+      {
+        "trigger": "maintaining:preparing",
+        "priority": 2,
+        "kind": "PREP_STOP_TO_DRAW",
+        "params": {
+          "mode": "ON_OWN_STOP",
+          "min_drawers": 2
+        },
+        "optional": true
+      }
+    ],
+    "athena_cor": [
+      {
+        "trigger": "maintaining:power-change",
+        "priority": 2,
+        "kind": "POWER_BOOST_FILTER",
+        "params": {
+          "filter": {
+            "trigger": "fame-change"
+          },
+          "amount": 2,
+          "max": 2
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "COUNT_TRIGGER",
+          "trigger": "fame-change",
+          "per": 1
+        },
+        "readsDeck": true
+      }
+    ],
+    "angels_blue_feather": [
+      {
+        "trigger": "maintaining:power-change",
+        "priority": 2,
+        "kind": "POWER_BOOST_FILTER",
+        "params": {
+          "filter": {
+            "symbol": "EARTH"
+          },
+          "amount": 2,
+          "max": 2
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "COUNT_SYMBOL",
+          "symbol": "EARTH",
+          "per": 1
+        },
+        "readsDeck": true
+      }
+    ],
+    "angels_red_feather": [
+      {
+        "trigger": "maintaining:power-change",
+        "priority": 2,
+        "kind": "POWER_BOOST_FILTER",
+        "params": {
+          "filter": {
+            "symbol": "SOLAR_SYSTEM"
+          },
+          "amount": 2,
+          "max": 2
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "COUNT_SYMBOL",
+          "symbol": "SOLAR_SYSTEM",
+          "per": 1
+        },
+        "readsDeck": true
+      }
+    ],
+    "goddesss_breath": [
+      {
+        "trigger": "maintaining:power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "KIND_COUNT",
+          "amount": 1,
+          "max": "PREP_COUNT"
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "KIND_COUNT",
+          "per": 2
+        },
+        "readsDeck": true
+      }
+    ],
+    "aurora_curtain": [
+      {
+        "trigger": "maintaining:power-change",
+        "priority": 2,
+        "kind": "POWER_BOOST_FILTER",
+        "params": {
+          "filter": {
+            "trigger": "power-change"
+          },
+          "amount": 1,
+          "max": 3
+        }
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "COUNT_TRIGGER",
+          "trigger": "power-change",
+          "per": 2
+        },
+        "readsDeck": true
+      }
+    ],
+    "white_hole_generator": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "EXCLUDE_FROM_DECK",
+        "params": {
+          "count": "any"
+        },
+        "readsDeck": true
+      },
+      {
+        "trigger": "fame-change",
+        "priority": 2,
+        "kind": "FAME_BONUS",
+        "params": {
+          "rule": "VOID_COUNT",
+          "per": 2,
+          "max": 4
+        }
+      }
+    ],
+    "subspace_storage": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_SEARCH_TO_TOP",
+        "params": {
+          "symbol": null,
+          "count": 2
+        },
+        "optional": true
+      }
+    ],
+    "hero_statue": [
+      {
+        "trigger": "power-change",
+        "priority": 4,
+        "kind": "POWER_REWRITE",
+        "params": {
+          "target": "all",
+          "mode": "higher_of",
+          "basis": "FAME"
+        },
+        "fameChangeExempt": true
+      }
+    ],
+    "celestial_gift": [
+      {
+        "trigger": "maintaining:gain",
+        "priority": 2,
+        "kind": "ADDITIONAL_GAIN_ON_GAIN",
+        "params": {
+          "cost_diff_at_least": 2,
+          "once_per_round": true
+        }
+      }
+    ],
+    "via_lucis": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "deck",
+          "include_dock": false,
+          "count": {
+            "upTo": 4
+          },
+          "dest": "dock",
+          "then": {
+            "shuffleDeck": true
+          }
+        },
+        "readsDeck": true
+      }
+    ],
+    "book_of_providence": [
+      {
+        "trigger": "draw",
+        "priority": 2,
+        "kind": "DECK_TOP_PEEK",
+        "params": {
+          "n": 3,
+          "mode": "EACH_DEST",
+          "dest": [
+            "dock",
+            "banish",
+            "deckTop",
+            "deckBottom"
+          ]
+        }
+      }
+    ],
+    "void_armillary": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "self",
+          "count": {
+            "exact": 1
+          },
+          "dest": "dock"
+        }
+      },
+      {
+        "trigger": "return",
+        "priority": 1,
+        "kind": "MARK_TOP_AFTER_SHUFFLE",
+        "params": {
+          "source": "rig"
+        }
+      }
+    ],
+    "tombstone_of_fate": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "deck",
+          "include_dock": true,
+          "count": {
+            "upTo": 5
+          },
+          "dest": "dock"
+        },
+        "readsDeck": true
+      },
+      {
+        "trigger": "return",
+        "priority": 2,
+        "kind": "DOCK_TURN",
+        "params": {
+          "mode": "KEEP_STATE",
+          "count": {
+            "upTo": 3
+          }
+        }
+      }
+    ],
+    "kairos_glass": [
+      {
+        "trigger": "maintaining:preparing",
+        "priority": 1,
+        "kind": "PREP_LATE_ALWAYS"
+      }
+    ],
+    "fallen_stone": [
+      {
+        "trigger": "maintaining:power-change",
+        "priority": 5,
+        "kind": "SUPPRESS_OTHERS",
+        "targets": [
+          "power-rise"
+        ]
+      }
+    ],
+    "slumber_incense": [
+      {
+        "trigger": "maintaining:draw",
+        "priority": 5,
+        "kind": "SUPPRESS_OTHERS",
+        "targets": [
+          "draw"
+        ]
+      },
+      {
+        "trigger": "maintaining:exploring",
+        "priority": 5,
+        "kind": "SUPPRESS_OTHERS",
+        "targets": [
+          "exploring"
+        ]
+      }
+    ],
+    "unknown_ii": [],
+    "unknown_iii": [],
+    "send_off_charm": [
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "SUM_OF",
+          "parts": [
+            {
+              "rule": "ROUND_AT_LEAST",
+              "round": 2,
+              "amount": 1
+            },
+            {
+              "rule": "SYMBOL_AT_MOST",
+              "symbol": "EARTH",
+              "max": 1,
+              "amount": 1
+            }
+          ]
+        }
+      }
+    ],
+    "fortune_charm": [
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "CARD_DISPOSE",
+        "params": {
+          "source": "deck",
+          "include_dock": true,
+          "count": {
+            "upTo": 2
+          },
+          "dest": [
+            "dock",
+            "banish"
+          ]
+        },
+        "readsDeck": true
+      }
     ]
   }
 }

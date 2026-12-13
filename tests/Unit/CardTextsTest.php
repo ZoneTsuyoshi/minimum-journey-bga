@@ -24,10 +24,11 @@ final class CardTextsTest extends TestCase
 
     public function testEveryCardHasTextsMatchingItsDefinition(): void
     {
-        self::assertCount(58, CardTexts::all());
-        foreach (CardDefinitions::all() as $cardNo => $definition) {
-            $texts = CardTexts::get($cardNo);
-            self::assertNotNull($texts, $cardNo);
+        self::assertCount(114, CardTexts::all(), 'STANDARD 58 + ABYSS 56');
+        self::assertCount(114, CardDefinitions::all(null));
+        foreach (CardDefinitions::all(null) as $cardNo => $definition) {
+            $texts = CardTexts::get((string) $cardNo);
+            self::assertNotNull($texts, (string) $cardNo);
             self::assertSame($definition->nameEn, $texts['name'], "{$cardNo} の英語名（ログに出る名前）と一致");
             self::assertSame($definition->id, $definition->key()->value);
 
@@ -37,7 +38,7 @@ final class CardTextsTest extends TestCase
                 "{$cardNo} の発動条件",
             );
             foreach ($texts['effects'] as $effect) {
-                self::assertNotSame('', trim($effect['text']), $cardNo);
+                self::assertNotSame('', trim($effect['text']), (string) $cardNo);
             }
             if ($definition->subtype !== null) {
                 self::assertCount($definition->artCount, $texts['flavors'] ?? [], "{$cardNo}: 絵柄ごとのフレーバー");
@@ -65,7 +66,8 @@ final class CardTextsTest extends TestCase
         $info = CardInfoView::build(static fn(string $text): string => strtoupper($text));
         $key = static fn(CardKey $k): int => $k->typeId();
 
-        self::assertCount(58, $info);
+        self::assertCount(58, $info, 'ABYSS のカードは画面の cardInfo に出ない（まだ使わない）');
+        self::assertArrayNotHasKey(CardKey::FundaCrane->typeId(), $info);
         $arm = $info[$key(CardKey::RobotArm)];
         self::assertSame('ROBOT ARM', $arm['name']);
         self::assertSame('Robot Arm', $arm['nameEn']);

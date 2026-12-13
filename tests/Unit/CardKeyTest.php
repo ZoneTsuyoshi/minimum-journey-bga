@@ -10,6 +10,7 @@ use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardCategory;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\CardSet;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 final class CardKeyTest extends TestCase
 {
     /**
-     * @return list<array{typeId: int, key: string, v1: string, lastId: string}>
+     * @return list<array{typeId: int, key: string, v1: string, lastId: string, set: string}>
      */
     private static function registry(): array
     {
@@ -27,8 +28,8 @@ final class CardKeyTest extends TestCase
         self::assertIsString($json);
         $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($data);
-        self::assertSame(1, $data['version']);
-        /** @var list<array{typeId: int, key: string, v1: string, lastId: string}> $cards */
+        self::assertSame(2, $data['version']);
+        /** @var list<array{typeId: int, key: string, v1: string, lastId: string, set: string}> $cards */
         $cards = $data['cards'];
         return $cards;
     }
@@ -36,22 +37,34 @@ final class CardKeyTest extends TestCase
     public function testRegistryAndEnumAgree(): void
     {
         $registry = self::registry();
-        self::assertCount(58, $registry);
-        self::assertCount(58, CardKey::cases());
+        self::assertCount(114, $registry, 'STANDARD 58 + ABYSS 56');
+        self::assertCount(114, CardKey::cases());
         foreach ($registry as $entry) {
             $key = CardKey::from($entry['key']);
             self::assertSame($entry['typeId'], $key->typeId(), $entry['key']);
             self::assertSame($key, CardKey::fromTypeId($entry['typeId']), $entry['key']);
-            self::assertSame($entry['v1'], $key->cardNo(), $entry['key']);
-            self::assertSame($entry['typeId'], (int) $entry['v1'], 'STANDARD の typeId は v1 の数値');
+            self::assertSame(sprintf('%03d', $entry['typeId']), $key->cardNo(), $entry['key']);
+            if ($entry['set'] === 'standard') {
+                self::assertSame($entry['v1'], $key->cardNo(), $entry['key']);
+                self::assertSame($entry['typeId'], (int) $entry['v1'], 'STANDARD の typeId は v1 の数値');
+            } else {
+                self::assertSame('abyss', $entry['set'], $entry['key']);
+                self::assertMatchesRegularExpression('/^A\d{3}$/', $entry['v1'], $entry['key']);
+                self::assertSame($entry['typeId'], 1000 + (int) substr($entry['v1'], 1), 'ABYSS の typeId は 1000 + v1 の数値（021 §3-3）');
+            }
+            self::assertSame(
+                $entry['set'] === 'standard' ? CardSet::Standard : CardSet::Abyss,
+                CardDefinitions::get($key->cardNo())?->set,
+                '登録簿のセットと定義のセットが一致',
+            );
         }
     }
 
-    public function testTypeIdsAreUniqueAndCoverTheStandardSet(): void
+    public function testTypeIdsAreUniqueAndCoverTheStandardAndAbyssSets(): void
     {
         $ids = array_map(static fn(CardKey $k): int => $k->typeId(), CardKey::cases());
         sort($ids);
-        self::assertSame(range(1, 58), $ids);
+        self::assertSame([...range(1, 58), ...range(1001, 1056)], $ids);
     }
 
     public function testLookups(): void
@@ -64,6 +77,10 @@ final class CardKeyTest extends TestCase
         self::assertSame(CardKey::OreMixer, CardKey::fromTypeId(19));
         self::assertNull(CardKey::tryFromTypeId(0));
         self::assertNull(CardKey::tryFromTypeId(59));
+        self::assertNull(CardKey::tryFromTypeId(1000));
+        self::assertNull(CardKey::tryFromTypeId(1057));
+        self::assertSame(CardKey::FundaCrane, CardKey::fromTypeId(1001));
+        self::assertSame('1001', CardKey::FundaCrane->cardNo());
         self::assertTrue(CardKey::GravityInverter->matches(48));
         self::assertFalse(CardKey::GravityInverter->matches(47));
         self::assertSame('043', CardKey::RunawayTeleportPod->cardNo());
@@ -72,12 +89,13 @@ final class CardKeyTest extends TestCase
     public function testFromTypeIdThrowsForUnknown(): void
     {
         $this->expectException(\ValueError::class);
-        CardKey::fromTypeId(1001);
+        CardKey::fromTypeId(1057);
     }
 
     public function testEveryDefinitionHasAKey(): void
     {
         self::assertCount(58, CardDefinitions::all());
+        self::assertCount(114, CardDefinitions::all(null));
         foreach (CardKey::cases() as $key) {
             $definition = CardDefinitions::get($key->cardNo());
             self::assertNotNull($definition, $key->value);

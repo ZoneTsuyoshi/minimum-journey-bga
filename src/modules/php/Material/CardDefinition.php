@@ -21,6 +21,10 @@ final readonly class CardDefinition
      * @param int $artCount 絵柄の数（card_art は 1〜artCount）
      * @param list<EffectDefinition> $effects
      * @param string|null $subtype 初期カードの種別（'flag'・'crew'・'ship'。017 §3.1）。それ以外は null
+     * @param CardSet $set どのセットのカードか（STANDARD 58 種・ABYSS 56 種。021 §3-2）
+     * @param bool $returnDock 帰還整備のバッジ（revision の return_maintain。017 §3.6。効果ではなくカードの属性）
+     * @param AmuletStrength|null $amuletStrength お守りの強弱（revision の data/amulets.csv。お守り以外は null）
+     * @param CardKey|null $amuletBack お守りの表裏の相手のキー（両面 1 枚。お守り以外は null）
      */
     public function __construct(
         public string $cardNo,
@@ -37,6 +41,10 @@ final readonly class CardDefinition
         public int $artCount,
         public array $effects = [],
         public ?string $subtype = null,
+        public CardSet $set = CardSet::Standard,
+        public bool $returnDock = false,
+        public ?AmuletStrength $amuletStrength = null,
+        public ?CardKey $amuletBack = null,
     ) {
     }
 

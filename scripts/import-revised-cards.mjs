@@ -1,8 +1,9 @@
-// 改訂版（revision リポジトリ）の STANDARD 58 種の CSV から、カード定義の PHP を生成する（018 §3-4。I-22b）。
+// 改訂版（revision リポジトリ）の STANDARD 58 種と ABYSS 56 種の CSV から、カード定義の PHP を生成する（018 §3-4・021 §3。I-22b・I-40）。
+// `ext` が BASE（STANDARD）か ABYSS の行だけを読む。BLUR・CREW・DOUBLE などは読まない。
 //
 //   node scripts/import-revised-cards.mjs --source <revision のチェックアウト> [--registry <file>] [--check]
 //
-// 入力: <source>/data/cards_v2.csv・card_renumber.csv・en/cards.csv・en/flavor.csv・icon_tokens.csv と、
+// 入力: <source>/data/cards_v2.csv・card_renumber.csv・en/cards.csv・en/flavor.csv・icon_tokens.csv・amulets.csv と、
 //       手で書く効果の表 scripts/card-effects.json（kind・params など。CSV にない情報）。
 // 出力: src/modules/php/Material/CardDefinitions.php・CardTexts.php・CardKey.php と、登録簿 scripts/card-registry.json。
 // --out-dir・--effects は出力先と効果の表の差し替え（テスト用）。--check は何も書かず、いまの生成物が入力から作り直した結果と一致するかだけを調べる（一致しなければ終了コード 1）。
@@ -21,8 +22,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** CSV の所属のキー → Symbol の case 名 */
 const SYMBOLS = {
   earth: 'Earth', solar: 'SolarSystem', milkyway: 'MilkyWay', virgo: 'VirgoCluster', laniakea: 'Laniakea',
-  unknown: 'Unknown', amulet: 'Amulet',
+  abyss: 'Abyss', unknown: 'Unknown', amulet: 'Amulet',
 };
+
+/** CSV の ext → セット（021 §3-4。ここにない ext の行は読まない） */
+const EXT_SETS = { BASE: 'standard', ABYSS: 'abyss' };
+const SET_CASES = { standard: 'Standard', abyss: 'Abyss' };
+/** amulets.csv の強弱 → AmuletStrength の case 名 */
+const STRENGTHS = { 強: ['strong', 'Strong'], 弱: ['weak', 'Weak'] };
 
 /** CSV の発動条件のキー → Trigger の case 名（018 §4-1。exclude・maintain は用語に合わせて Banish・Dock） */
 const TRIGGERS = {
@@ -35,6 +42,9 @@ const INNER_TRIGGERS = {
 };
 /** CSV の種別 → CardDefinition の subtype */
 const SUBTYPES = { 国旗: 'flag', 乗組員: 'crew', 探査船: 'ship' };
+
+/** 効果の表の exploringStage → ExploringStage の case 名 */
+const EXPLORING_STAGES = { START_ACTION: 'StartAction', ONGOING: 'Ongoing', REACTION: 'Reaction' };
 
 /** 効果文に使えるトークンの種類（icon_tokens.csv の category） */
 const TOKEN_CATEGORIES = new Set(['affiliation', 'stat', 'trigger', 'subtype']);
@@ -79,6 +89,7 @@ const inputs = {
   'data/en/cards.csv': readInput('data/en/cards.csv'),
   'data/en/flavor.csv': readInput('data/en/flavor.csv'),
   'data/icon_tokens.csv': readInput('data/icon_tokens.csv'),
+  'data/amulets.csv': readInput('data/amulets.csv'),
 };
 const effectsFile = path.resolve(root, option('--effects') ?? 'scripts/card-effects.json');
 const effectsText = readFileSync(effectsFile);
@@ -89,7 +100,8 @@ const hashLines = [
 ];
 const csv = (/** @type {keyof typeof inputs} */ name) => parseCsvObjects(inputs[name].toString('utf8'));
 
-const cardRows = csv('data/cards_v2.csv').filter((r) => r.ext === 'BASE');
+const cardRows = csv('data/cards_v2.csv').filter((r) => Object.hasOwn(EXT_SETS, r.ext));
+const amuletRows = new Map(csv('data/amulets.csv').map((r) => [r.key, r]));
 const renumber = new Map(csv('data/card_renumber.csv').map((r) => [r.id, r]));
 const enRows = new Map(csv('data/en/cards.csv').map((r) => [r.id, r]));
 const flavorRows = new Map(csv('data/en/flavor.csv').map((r) => [r.key, r.flavor]));
@@ -100,8 +112,9 @@ const effectTable = JSON.parse(effectsText.toString('utf8'));
 
 const registryText = readFileSync(registryPath, 'utf8');
 const registry = JSON.parse(registryText);
-/** @type {{ typeId: number, key: string, v1: string, lastId: string }[]} */
-const regCards = registry.cards.map((c) => ({ ...c }));
+/** 登録簿の項目。set は version 1 の登録簿にはない（typeId が 1000 以上なら ABYSS）。strength・back はお守りだけ（amulets.csv から毎回作り直す） */
+/** @type {{ typeId: number, key: string, v1: string, lastId: string, set: string, strength?: string, back?: string }[]} */
+const regCards = registry.cards.map((c) => ({ ...c, set: c.set ?? (c.typeId >= 1000 ? 'abyss' : 'standard') }));
 const reported = [];
 
 /** @param {string} name */
@@ -119,14 +132,18 @@ function findOrRegister(row) {
     ?? regCards.find((c) => c.key === slugOf(en));
   if (entry === undefined) {
     const max = Math.max(...regCards.map((c) => c.typeId));
-    const typeId = v1 !== '' && /^\d+$/.test(v1) ? Number(v1) : Math.max(max, 2000) + 1;
-    entry = { typeId, key: slugOf(en), v1, lastId: row.id };
+    // STANDARD は v1 の数値、ABYSS は 1000 + v1 の数値（A001 → 1001。018 §3-3・021 §3-3）。それ以外は 2001 から
+    const typeId = row.ext === 'BASE' && /^\d+$/.test(v1) ? Number(v1)
+      : row.ext === 'ABYSS' && /^A\d+$/.test(v1) ? 1000 + Number(v1.slice(1))
+        : Math.max(max, 2000) + 1;
+    entry = { typeId, key: slugOf(en), v1, lastId: row.id, set: EXT_SETS[row.ext] };
     regCards.push(entry);
     reported.push(`新しいカードを登録簿に追加: ${row.id} ${en} → typeId ${typeId}, key ${entry.key}`);
   } else if (entry.lastId !== row.id) {
     reported.push(`ID の変更: ${entry.key}（typeId ${entry.typeId}）の印刷の ID ${entry.lastId} → ${row.id}`);
     entry.lastId = row.id;
   }
+  if (entry.set !== EXT_SETS[row.ext]) fail(`${row.id}: 登録簿のセット（${entry.set}）が CSV の ext（${row.ext}）と合いません`);
   return entry;
 }
 
@@ -199,6 +216,8 @@ for (const row of cardRows) {
   });
   const cost = row.cost === '-' ? null : stat(row.cost, `${where} cost`);
   const subtype = row.subtype === '' ? null : (SUBTYPES[row.subtype] ?? null);
+  if (!['', '1'].includes(row.return_maintain)) fail(`${where}: return_maintain は空か 1 のはずです: ${row.return_maintain}`);
+  const returnDock = row.return_maintain === '1';
   if (row.subtype !== '' && subtype === null) fail(`${where}: 未知の種別 ${row.subtype}`);
 
   // 効果: CSV の t・p と、効果の表（kind・params ほか）を突き合わせる
@@ -221,6 +240,7 @@ for (const row of cardRows) {
       const defTrigger = triggerOf(def.trigger, `${where} 表`);
       if (defTrigger.trigger !== trigger || defTrigger.inner !== inner) fail(`${where} ${entry.key} 段 ${i + 1}: 発動条件が CSV（${seg.t}）と表（${def.trigger}）で違います`);
       if (def.priority !== priority) fail(`${where} ${entry.key} 段 ${i + 1}: 優先度が CSV（${priority}）と表（${def.priority}）で違います`);
+      if (def.exploringStage !== undefined && EXPLORING_STAGES[def.exploringStage] === undefined) fail(`${where} ${entry.key} 段 ${i + 1}: 未知の exploringStage ${def.exploringStage}`);
       if ((trigger === 'Exploring') !== (def.exploringStage !== undefined)) fail(`${where} ${entry.key} 段 ${i + 1}: exploringStage は探査中の効果にだけ付けます`);
     }
     if (seg.e === '') fail(`${where}: 段 ${i + 1} の英語の効果文がありません`);
@@ -250,8 +270,29 @@ for (const row of cardRows) {
   cards.push({
     entry, row, nameEn: en.name, nameJa: row.name, symbols, cost,
     power: stat(row.power, `${where} power`), fame: stat(row.fame, `${where} fame`),
-    count: flavors === null ? 1 : flavors.length, subtype, effects, texts, flavor, flavors,
+    count: flavors === null ? 1 : flavors.length, subtype, effects, texts, flavor, flavors, returnDock,
   });
+}
+// お守りの表裏と強弱（amulets.csv。021 §8-1）。表と裏は同じ強さの組で、お互いを指す
+const entryByPrintedId = new Map(cards.map((c) => [c.row.id, c.entry]));
+for (const c of cards) {
+  if (c.symbols.length !== 1 || c.symbols[0] !== 'Amulet') continue;
+  const a = amuletRows.get(c.row.id);
+  const strength = a === undefined ? undefined : STRENGTHS[a.strength];
+  if (a === undefined || strength === undefined) {
+    fail(`${c.row.id}: amulets.csv に行がない、または強弱を読めません`);
+    continue;
+  }
+  const back = entryByPrintedId.get(a.back);
+  const backRow = amuletRows.get(a.back);
+  if (back === undefined || backRow === undefined || backRow.back !== c.row.id || backRow.strength !== a.strength) {
+    fail(`${c.row.id}: 裏面 ${a.back} が見つからない、または同じ強さの組になっていません`);
+    continue;
+  }
+  c.entry.strength = strength[0];
+  c.entry.back = back.key;
+  c.strength = strength[1];
+  c.back = back.key;
 }
 for (const [key, n] of seen) if (n > 1) fail(`key ${key} が複数の行に当たります`);
 for (const key of knownKeys) if (!usedKeys.has(key)) fail(`card-effects.json の ${key} に対応する CSV の行がありません`);
@@ -283,12 +324,14 @@ function renderEffect(/** @type {any} */ e, /** @type {string} */ indent) {
   const named = [];
   if (d.optional === true) named.push('optional: true');
   if (e.inner !== null) named.push(`dockedInner: Trigger::${e.inner}`);
-  if (d.exploringStage !== undefined) named.push(`exploringStage: ExploringStage::${d.exploringStage === 'START_ACTION' ? 'StartAction' : 'Ongoing'}`);
+  if (d.exploringStage !== undefined) named.push(`exploringStage: ExploringStage::${EXPLORING_STAGES[d.exploringStage]}`);
   if (d.supersetOf !== undefined && d.supersetOf.length > 0) named.push(`supersetOf: [${d.supersetOf.map((k) => `CardKey::${pascal(k)}`).join(', ')}]`);
   if (d.fameChangeExempt === true) named.push('fameChangeExempt: true');
   if (d.suppressRule !== undefined) named.push(`suppressRule: ${php(d.suppressRule)}`);
   if (d.choice !== undefined) named.push(`choice: ${php(d.choice)}`);
   if (d.readsDeck === true) named.push('readsDeck: true');
+  if (d.condition !== undefined) named.push(`condition: ${php(d.condition)}`);
+  if (d.targets !== undefined) named.push(`targets: ${php(d.targets)}`);
   const kind = pascal(d.kind.toLowerCase());
   const parts = [`Trigger::${e.trigger}`, String(e.priority), `EffectKind::${kind}`];
   if (d.params !== undefined && Object.keys(d.params).length > 0) parts.push(php(d.params));
@@ -302,6 +345,10 @@ function renderDefinitions() {
     const effects = c.effects.length === 0 ? '' : `\n${c.effects.map((e) => renderEffect(e, '                ')).join('\n')}\n            `;
     const tail = [];
     if (c.subtype !== null) tail.push(String(c.count), php(c.subtype));
+    // STANDARD の既定値（set・帰還整備なし・お守りでない）と同じ引数は書かない
+    if (c.entry.set !== 'standard') tail.push(`set: CardSet::${SET_CASES[c.entry.set]}`);
+    if (c.returnDock) tail.push('returnDock: true');
+    if (c.strength !== undefined) tail.push(`amuletStrength: AmuletStrength::${c.strength}`, `amuletBack: CardKey::${pascal(c.back)}`);
     return `            self::card(CardKey::${pascal(c.entry.key)}, ${php(c.row.id)}, ${php(c.nameEn)}, ${php(c.nameJa)}, ${symbolList(c.symbols)}, ${c.cost === null ? 'null' : c.cost}, ${c.power}, ${c.fame}, [${effects}]${tail.length > 0 ? `, ${tail.join(', ')}` : ''}),`;
   }).join('\n');
   return `<?php
@@ -314,27 +361,32 @@ ${header}
 namespace Bga\\Games\\MinimumJourney\\Material;
 
 /**
- * 改訂版 STANDARD 58 種のカードの静的な定義（017 §4、018 §4）。typeId（K-1）の昇順。
+ * 改訂版 STANDARD 58 種と ABYSS 56 種のカードの静的な定義（017 §4・§6、018 §4、021 §3）。typeId（K-1）の昇順。
+ *
+ * 一覧を返す関数（\`all\`・\`byCost\`・\`bySymbol\`・\`byCategory\`・\`byTrigger\`・\`totalCount\`）は、既定で STANDARD だけを返す。
+ * ABYSS のカードがゲームのどこからも使われない（ゲームオプションで選べるのは 5C の最後。021 §15-2）ようにするため。
+ * ABYSS を引くときは \`CardSet::Abyss\` を、全セットを引くときは null を渡す。\`get\`・\`getById\` は、セットによらず引ける。
  */
 final class CardDefinitions
 {
-    /** @var array<string, CardDefinition>|null カード番号（typeId を 3 桁にした文字列）=> 定義 */
+    /** @var array<string, CardDefinition>|null 全セットのカード。カード番号（typeId を 3 桁以上にした文字列）=> 定義 */
     private static ?array $cache = null;
 
     /**
-     * カード番号（'001'〜'058'。typeId を 3 桁にした文字列）で定義を引く。存在しなければ null。
+     * カード番号（STANDARD は '001'〜'058'、ABYSS は '1001'〜'1056'。typeId を 3 桁に 0 埋めした文字列）で定義を引く。
+     * セットによらず引ける。存在しなければ null。
      */
     public static function get(string $cardNo): ?CardDefinition
     {
-        return self::all()[$cardNo] ?? null;
+        return self::everything()[$cardNo] ?? null;
     }
 
     /**
-     * 英語識別子（CardKey の値）で定義を引く。存在しなければ null。
+     * 英語識別子（CardKey の値）で定義を引く。セットによらず引ける。存在しなければ null。
      */
     public static function getById(string $id): ?CardDefinition
     {
-        foreach (self::all() as $card) {
+        foreach (self::everything() as $card) {
             if ($card->id === $id) {
                 return $card;
             }
@@ -343,79 +395,96 @@ final class CardDefinitions
     }
 
     /**
-     * 全カード（typeId の昇順、カード番号がキー）。
+     * 指定のセットの全カード（typeId の昇順、カード番号がキー）。既定は STANDARD だけ。null なら全セット。
      *
      * @return array<string, CardDefinition>
      */
-    public static function all(): array
+    public static function all(?CardSet $set = CardSet::Standard): array
     {
-        return self::$cache ??= self::build();
+        $everything = self::everything();
+        if ($set === null) {
+            return $everything;
+        }
+        return array_filter($everything, static fn(CardDefinition $c): bool => $c->set === $set);
     }
 
     /**
-     * 探査コスト別のカード。お守りは $cost = null で引く。
+     * 探査コスト別のカード。お守りは $cost = null で引く。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function byCost(?int $cost): array
+    public static function byCost(?int $cost, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => $c->cost === $cost,
         ));
     }
 
     /**
-     * 指定のシンボルを（複数のうち 1 つでも）持つカード。
+     * 指定のシンボルを（複数のうち 1 つでも）持つカード。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function bySymbol(Symbol $symbol): array
+    public static function bySymbol(Symbol $symbol, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => $c->hasSymbol($symbol),
         ));
     }
 
     /**
-     * 指定の区分のカード。
+     * 指定の区分のカード。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function byCategory(CardCategory $category): array
+    public static function byCategory(CardCategory $category, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => $c->category === $category,
         ));
     }
 
     /**
-     * 指定の発動条件の効果を持つカード。
+     * 指定の発動条件の効果を持つカード。既定は STANDARD だけ。
      *
      * @return list<CardDefinition>
      */
-    public static function byTrigger(Trigger $trigger): array
+    public static function byTrigger(Trigger $trigger, ?CardSet $set = CardSet::Standard): array
     {
         return array_values(array_filter(
-            self::all(),
+            self::all($set),
             static fn(CardDefinition $c): bool => in_array($trigger, $c->triggers(), true),
         ));
     }
 
     /**
-     * 物理的な総枚数（78 枚になる）。157 と 158 は両面 1 枚なので、お守りは合わせて 1 枚と数える。
+     * 物理的な総枚数（STANDARD は 78 枚になる）。お守りは表と裏が両面 1 枚なので、組を 1 枚と数える。既定は STANDARD だけ。
      */
-    public static function totalCount(): int
+    public static function totalCount(?CardSet $set = CardSet::Standard): int
     {
-        $total = 1; // お守り（157/158）
-        foreach (self::all() as $c) {
-            if ($c->category !== CardCategory::CharmCard) {
+        $total = 0;
+        $charms = 0;
+        foreach (self::all($set) as $c) {
+            if ($c->category === CardCategory::CharmCard) {
+                $charms++;
+            } else {
                 $total += $c->count;
             }
         }
-        return $total;
+        return $total + intdiv($charms, 2);
+    }
+
+    /**
+     * 全セットのカード（キャッシュ）。
+     *
+     * @return array<string, CardDefinition>
+     */
+    private static function everything(): array
+    {
+        return self::$cache ??= self::build();
     }
 
     /**
@@ -434,6 +503,10 @@ final class CardDefinitions
         array $effects = [],
         int $count = 1,
         ?string $subtype = null,
+        CardSet $set = CardSet::Standard,
+        bool $returnDock = false,
+        ?AmuletStrength $amuletStrength = null,
+        ?CardKey $amuletBack = null,
     ): CardDefinition {
         // 区分は番号の範囲でなく、種別（初期カード）とシンボル（未確認帯域・お守り）で決める（018 §3-5）
         $category = match (true) {
@@ -458,6 +531,10 @@ final class CardDefinitions
             $count,
             $effects,
             $subtype,
+            $set,
+            $returnDock,
+            $amuletStrength,
+            $amuletBack,
         );
     }
 
@@ -496,7 +573,7 @@ namespace Bga\\Games\\MinimumJourney\\Material;
  * コードはカードを数字で直接参照せず、このキーで参照する。
  *
  * \`typeId()\` は DB の \`card_no\`・通知の \`cardNo\` と同じ整数（初版の番号。K-1）で、印刷の ID でも順序でもない。
- * 一覧は登録簿から生成する。
+ * 一覧は登録簿から生成する。STANDARD の typeId は 1〜58、ABYSS は 1001〜1056（1000 + 初版の番号。021 §3-3）。
  */
 enum CardKey: string
 {
@@ -542,7 +619,7 @@ ${ids}
     }
 
     /**
-     * \`CardDefinitions\` の引き用の 3 桁の文字列（typeId を 0 埋めしたもの。'001'〜'058'）。
+     * \`CardDefinitions\` の引き用の文字列（typeId を 3 桁に 0 埋めしたもの。STANDARD は '001'〜'058'、ABYSS は '1001'〜'1056'）。
      */
     public function cardNo(): string
     {
@@ -618,10 +695,13 @@ function renderRegistry() {
       return registry.revisionCommit ?? null;
     }
   })();
-  const lines = regCards.map((c) => `    { "typeId": ${c.typeId}, "key": "${c.key}", "v1": "${c.v1}", "lastId": "${c.lastId}" }`);
+  const lines = regCards.map((c) => {
+    const amulet = c.strength === undefined ? '' : `, "strength": "${c.strength}", "back": "${c.back}"`;
+    return `    { "typeId": ${c.typeId}, "key": "${c.key}", "v1": "${c.v1}", "lastId": "${c.lastId}", "set": "${c.set}"${amulet} }`;
+  });
   const commitLine = check ? registry.revisionCommit : commit;
   return `{
-  "version": 1,${commitLine ? `\n  "revisionCommit": "${commitLine}",` : ''}
+  "version": 2,${commitLine ? `\n  "revisionCommit": "${commitLine}",` : ''}
   "cards": [
 ${lines.join(',\n')}
   ]
