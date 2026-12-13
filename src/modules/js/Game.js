@@ -1426,11 +1426,19 @@ const FACE_TOKENS = /** @type {Record<string, { term?: string, trigger?: string 
     Flag: { term: 'flag' }, Crew: { term: 'crew' },
     OnDraw: { trigger: 'draw' }, PowerChange: { trigger: 'power-change' }, FameChange: { trigger: 'fame-change' },
     Exploring: { trigger: 'exploring' }, ExploreStart: { trigger: 'explore-start' },
+    // ABYSS（022 §3-5）。[Docked] は発動条件の「整備中」、[ReturnDock] は帰還整備の印（発動条件ではないが、同じ「アイコン + 名前」の形）
+    Abyss: { term: 'abyss' }, Ship: { term: 'ship' },
+    OnGain: { trigger: 'gain' }, OnBanish: { trigger: 'banish' }, OnDock: { trigger: 'dock' }, OnReturn: { trigger: 'return' },
+    ReturnDock: { trigger: 'return-dock' }, Docked: { trigger: 'maintaining' },
 });
 
-/** 発動条件（カード定義の trigger）→ 凡例の行に出す文中アイコンの名前（INLINE_ICON_NAMES） */
+/**
+ * 発動条件（カード定義の trigger）→ 凡例の行に出す文中アイコンの名前（INLINE_ICON_NAMES）。
+ * 'return-dock' は帰還整備の印（カードの属性）。準備中（preparing）のアイコンは無い（revision の icon_tokens.csv に無い）ので、名前だけで出す。
+ */
 const FACE_TRIGGER_ICONS = /** @type {Record<string, string>} */ ({
     draw: 'OnDraw', 'power-change': 'PowerChange', 'fame-change': 'FameChange', gain: 'OnGain', exploring: 'Exploring', 'explore-start': 'ExploreStart',
+    return: 'OnReturn', banish: 'OnBanish', dock: 'OnDock', maintaining: 'Docked', 'return-dock': 'ReturnDock',
 });
 
 /**
@@ -1520,6 +1528,8 @@ function termLabels() {
         charm: _('Amulet'),
         flag: _('Flag'),
         crew: _('Crew'),
+        abyss: _('Abyss'),
+        ship: _('Ship'),
     };
 }
 
@@ -1536,6 +1546,12 @@ function triggerLabels() {
         gain: { label: _('On Gain'), css: 'acquire' },
         exploring: { label: _('Exploring'), css: 'during' },
         'explore-start': { label: _('Explore Start'), css: 'explore' },
+        return: { label: _('On Return'), css: 'return' },
+        banish: { label: _('On Banish'), css: 'banish' },
+        dock: { label: _('On Dock'), css: 'dock' },
+        maintaining: { label: _('Docked'), css: 'docked' },
+        preparing: { label: _('Prepping'), css: 'prepping' },
+        'return-dock': { label: _('Return Dock'), css: 'return-dock' },
     };
 }
 
@@ -1591,6 +1607,29 @@ function faceIconHtml(token, label) {
 }
 
 /**
+ * 凡例の行（拡大表示の下の欄）の、発動条件の部分（022 §3-5）。アイコン（文中アイコンの名前と読み上げ用の名前）と、翻訳した名前。
+ * 整備中の効果は「Docked のアイコン + 中の発動条件のアイコン」の 2 つ組で、名前は `Docked (On Draw)`。中の発動条件が無い（ずっと働く）ものは `Docked (always)`。
+ *
+ * @param {{ trigger: string, dockedInner?: string | null }} effect cardInfo の効果 1 件
+ * @returns {{ icons: { token: string, label: string }[], label: string }}
+ */
+function triggerLegendParts(effect) {
+    const labels = triggerLabels();
+    /** @param {string} key */
+    const labelOf = (key) => labels[key]?.label ?? key;
+    /** @param {string} key */
+    const iconOf = (key) => (FACE_TRIGGER_ICONS[key] === undefined ? [] : [{ token: FACE_TRIGGER_ICONS[key], label: labelOf(key) }]);
+    if (effect.trigger !== 'maintaining') {
+        return { icons: iconOf(effect.trigger), label: labelOf(effect.trigger) };
+    }
+    const inner = effect.dockedInner ?? null;
+    return {
+        icons: [...iconOf('maintaining'), ...(inner === null ? [] : iconOf(inner))],
+        label: inner === null ? _('Docked (always)') : fmt(_('Docked (${trigger})'), { trigger: labelOf(inner) }),
+    };
+}
+
+/**
  * 効果文を HTML にする（019 §4.6）。翻訳の**後**に、[Power] などのトークンを文中アイコンに差し替える（他の文字は全て無害化する）。
  * トークンとその前後の記号（"[Power])." など）は、アイコンだけが行末に残らないよう折り返さない。空白と「/」の後ろでは折り返せる。
  *
@@ -1631,6 +1670,7 @@ function faceAffLabels() {
         MILKY_WAY: { label: _('Milky Way'), color: 'MILKY WAY' },
         VIRGO_CLUSTER: { label: _('Virgo Cluster'), color: 'VIRGO CLUSTER' },
         LANIAKEA: { label: _('Laniakea'), color: 'LANIAKEA' },
+        ABYSS: { label: _('Abyss'), color: 'ABYSS' },
         UNKNOWN: { label: _('Unknown'), color: 'UNKNOWN' },
         AMULET: { label: _('Amulet'), color: 'AMULET' },
     };
@@ -1644,6 +1684,7 @@ function faceAffLabels() {
 function faceWordLabels() {
     return {
         FIRST: _('FIRST'), LAST: _('LAST'), MIN: _('MIN'), 'R≧2': _('R≧2'), ONLY: _('ONLY'), WAIT: _('WAIT'), MUST: _('MUST'), COPY: _('COPY'),
+        ANY: _('ANY'), MAX: _('MAX'),
     };
 }
 
@@ -3380,13 +3421,12 @@ export class Game {
         if (need.has('flavor') && texts.flavor !== '') {
             full.push(`<p class="mj-tip-effect mj-tip-full mj-tip-full-flavor">${escapeHtml(texts.flavor)}</p>`);
         }
-        const labels = triggerLabels();
-        const legend = info.effects.map((/** @type {{ trigger: string, priority: number }} */ effect) => {
-            const label = labels[effect.trigger]?.label ?? effect.trigger;
-            const icon = FACE_TRIGGER_ICONS[effect.trigger] === undefined ? '' : `${faceIconHtml(FACE_TRIGGER_ICONS[effect.trigger], label)} `;
-            return `<p class="mj-tip-effect mj-tip-legend">${icon}<span>${escapeHtml(label)} · ${escapeHtml(fmt(_('Priority ${n}'), { n: effect.priority }))}</span></p>`;
+        const legend = info.effects.map((/** @type {{ trigger: string, priority: number, dockedInner?: string | null }} */ effect) => {
+            const parts = triggerLegendParts(effect);
+            const icons = parts.icons.map((icon) => `${faceIconHtml(icon.token, icon.label)} `).join('');
+            return `<p class="mj-tip-effect mj-tip-legend">${icons}<span>${escapeHtml(parts.label)} · ${escapeHtml(fmt(_('Priority ${n}'), { n: effect.priority }))}</span></p>`;
         });
-        return full.join('') + legend.join('') + this.zoomStateHtml(cardEl)
+        return full.join('') + legend.join('') + this.zoomStateHtml(cardEl, info)
             + (tapHint ? `<p class="mj-tip-effect">${escapeHtml(_('Tap the card to select it'))}</p>` : '');
     }
 
@@ -3535,9 +3575,10 @@ export class Game {
      * 拡大表示に足す、カードの状態の説明（014 §3）。
      *
      * @param {HTMLElement} cardEl
+     * @param {any} [info] cardInfo の 1 件（ABYSS の帰還整備の印を出すのに使う）
      * @returns {string} HTML
      */
-    zoomStateHtml(cardEl) {
+    zoomStateHtml(cardEl, info) {
         const lines = [];
         if (cardEl.classList.contains('mj-locked')) {
             lines.push(_('Locked by ${card}: other players cannot gain this card').replace('${card}', this.cardNameOf(CARD_TYPE_ID.laserSight)));
@@ -3548,7 +3589,13 @@ export class Game {
         if (cardEl.classList.contains('mj-has-attached')) {
             lines.push(_('The attached card is placed beside this card: its Power, effects and symbols are added to this card'));
         }
-        return lines.map((line) => `<p class="mj-tip-effect mj-tip-state">${escapeHtml(line)}</p>`).join('');
+        let html = lines.map((line) => `<p class="mj-tip-effect mj-tip-state">${escapeHtml(line)}</p>`).join('');
+        // 帰還整備の印（カードの属性。画像の左下の緑のバッジの意味を文字で教える。022 §3-5・§9-2。ABYSS の卓の cardInfo だけが持つ）
+        if (info?.returnDock === true) {
+            const label = _('Return Dock: moves to your dock at the start of the Return phase');
+            html += `<p class="mj-tip-effect mj-tip-state mj-tip-state-icon">${faceIconHtml('ReturnDock', triggerLabels()['return-dock']?.label ?? 'Return Dock')} <span>${escapeHtml(label)}</span></p>`;
+        }
+        return html;
     }
 
     /**

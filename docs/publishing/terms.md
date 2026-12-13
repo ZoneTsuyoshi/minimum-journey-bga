@@ -67,6 +67,16 @@
 | AI（2 人用の 3 人目の席） | AI | AI | 案 | そのまま。名前は AI、見出しのバッジも AI（020 §5-2・§6-6）。文は「AI is exploring」「AI rolled ${die} with ${count} cards in rig: ${choice}」 | 見出し、パネル、状態の説明、ログ、ダイスの説明 |
 | ダイス・出目 | ダイス・出目 | die・roll（rolls） | 案 | AI のダイスの表示（出目は数字）。ログは `${player_name} rolls ${die} (${prep_count} cards in rig): ${choice_label}` | ログ、ダイスの aria-label・ツールチップ |
 | 2 人とも AI に負け | 両者が AI に負け | Both players scored less than the AI | 案 | 結果の段の見出しとログ（`${ai_fame} Fame` を添える） | 結果、ログ |
+| 整備場・整備 | 整備場・整備 | dock（名詞・動詞） | 決定 | そのまま（ABYSS のカードの効果文に出る。画面の文言は I-64 から） | カードの効果文 |
+| 帰還整備 | 帰還整備 | Return Dock | 決定 | そのまま。凡例・状態の行（`Return Dock: moves to your dock at the start of the Return phase`。案） | 拡大表示の下の欄 |
+| 帰還時 | 帰還時 | On Return | 決定 | そのまま | 拡大表示の凡例 |
+| 整備時 | 整備時 | On Dock | 決定 | そのまま | 同上 |
+| 除外時 | 除外時 | On Banish | 決定 | そのまま | 同上 |
+| 整備中(〜) | 整備中 | Docked (…) | 決定 | `Docked (On Draw)` の形（中の発動条件を括弧に入れる。案）。中の条件が無い（ずっと働く）ものは `Docked (always)`（案） | 同上 |
+| 準備中 | 準備中 | Prepping | 案 | 暫定で採用（`Docked (Prepping)`。アイコンは無い） | 同上 |
+| 深淵 | 深淵 | Abyss | 決定 | そのまま（所属名・`[Abyss]`） | カード面の所属名・効果文 |
+| 語（ABYSS） | 任意・最大 | ANY・MAX | 案 | 画像に重ねる語。英字のまま（`LAST`・`R≧2` と同じ扱い） | カード面 |
+| 探査船 | 探査船 | Ship | 決定 | `[Ship]` のアイコンの読み上げ名 | 効果文 |
 | 国家など（5C・DUAL・CREW の語） | — | 5A の画面に出ない | 案 | 使わない | なし |
 
 ## カード名を引数にする文

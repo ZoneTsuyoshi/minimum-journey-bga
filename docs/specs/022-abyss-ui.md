@@ -192,6 +192,16 @@ ABYSS の画像は文字なしで、**所属の色・枠・帰還整備のバッ
 - `termLabels()`・`triggerLabels()` に ABYSS の語を足す（§9 の表）。
 - 拡大表示の「状態の行」（`zoomStateHtml`）に、整備場の向き（§4-4）と「Return Dock」（そのカードが帰還整備の印を持つ）を足す。画像の緑のバッジの意味を文字で教える。
 
+**実装（I-62）で決まったこと**:
+
+- `gamedatas.cardInfo` は、ABYSS を使うゲームのときだけ 114 種（STANDARD 58 ＋ ABYSS 56）を返し、そのとき全カードに `set`・`returnDock`・`amuletStrength`・`amuletBack`・`effects[].dockedInner`・`effects[].optional` を付ける。**ABYSS を使わないゲームでは、58 種のままで、新しい項目も付けない**（いまの `getAllDatas` を 1 字も変えないため。画面は、項目がなければ既定値として扱う）。
+- ABYSS の効果文が実際に使う新しいトークンは `[Abyss]` だけだった（`[Docked]`・`[ReturnDock]` などは効果文に出ない。凡例のアイコンとして使う）。`FACE_LAYOUT` は変えていない。
+- 凡例: 整備中の効果は「Docked のアイコン＋中の発動条件のアイコン」と、名前 `Docked (On Draw)` の形。中の発動条件がないものは `Docked (always)`。**準備中（Prepping）にはアイコンがない**（revision の `icon_tokens.csv` にトークンがない）ので、名前だけで出す。
+- 帰還整備の印を持つカードには、拡大表示の状態の行に 1 行（アイコン＋「Return Dock: moves to your dock at the start of the Return phase」）を出す。§3-5 と §9-2 に分けて書いていたものを 1 行にまとめた。
+- 枠に収まるかの検査（`check-faces.mjs`）の結果（ABYSS の 56 枚・235 層）: 英語は縮めた層 6・切れた層 0、日本語は縮めた層 15・切れた層 0（日本語の結果は、環境の書体で変わる）。擬似言語（長い文の模擬）は縮めた層 99・切れた層 15 で、切れた分は下の欄に全文が出る（STANDARD と同じ扱い）。
+- 日本語の文の一覧 `docs/publishing/card-text-ja.csv` に、ABYSS のぶん 179 行を足した（I-70 の予定を前倒しした。プレビューの `?lang=ja` の検査に要るため）。元は revision のコミット済みの `07b9518`。
+- 古い用語の検査（`check-board.mjs`）は、ABYSS のお守りの名前（Send-off Charm・Fortune Charm）と、効果文の「in your dock sideways」を、古い用語に数えない（どちらも revision の英語の正の表記）。
+
 ### 3-6. 枠に収まるかの検査
 
 - `check-faces.mjs` の対象に ABYSS の 56 枚を足す（英語・擬似言語・日本語の 3 言語。019 §10.2 の規則のまま）。英語は最長 79 文字で、STANDARD より短いので全て `f = 1.0` の見込み【計算。実測は実装で】。日本語の ABYSS の文は `export-translation-list.mjs` が `card-text-ja.csv` に出す（019 §5.5。ABYSS の分を足す。I-70）。

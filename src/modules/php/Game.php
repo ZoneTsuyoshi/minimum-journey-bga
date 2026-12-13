@@ -398,7 +398,7 @@ class Game extends \Bga\GameFramework\Table
         }
 
         // ツールチップ用の静的なカード情報と、ゲームオプション（007 §8.2）
-        $result['cardInfo'] = CardInfoView::build(fn(string $text): string => $this->_($text));
+        $result['cardInfo'] = CardInfoView::build(fn(string $text): string => $this->_($text), $this->globalValues->isAbyss());
         $result['options'] = [
             'charmSide' => $this->bga->tableOptions->get(GameSetup::OPTION_CHARM_SIDE),
             'showFame' => $this->bga->tableOptions->get(GameSetup::OPTION_SHOW_FAME),

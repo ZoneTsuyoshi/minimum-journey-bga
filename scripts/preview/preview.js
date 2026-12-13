@@ -264,9 +264,9 @@ async function main() {
   meta = fixture.preview;
   const gamedatas = fixture.gamedatas;
   if (gamedatas.cardInfo === undefined) {
-    gamedatas.cardInfo = await (await fetch('/scripts/preview/fixtures/card-info.json')).json();
-    // ABYSS の fixture が足す、ABYSS のカードの最小の情報（face・語・数字。名前・効果文は I-62 の範囲）
-    Object.assign(gamedatas.cardInfo, meta.cardInfoExtra ?? {});
+    // ABYSS を使うゲームは、ABYSS の 56 種と ABYSS 用の項目を含む cardInfo（build-card-info.mjs が CardInfoView から作る。022 I-62）
+    const file = gamedatas.options?.abyss === true ? 'card-info-abyss.json' : 'card-info.json';
+    gamedatas.cardInfo = await (await fetch(`/scripts/preview/fixtures/${file}`)).json();
   }
   if (isPseudo || isJa) {
     const convert = isJa ? toJa : pseudo;

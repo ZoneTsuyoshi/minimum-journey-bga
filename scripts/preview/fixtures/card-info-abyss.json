@@ -1,0 +1,3576 @@
+{
+ "1": {
+  "cardNo": 1,
+  "printedId": "101",
+  "name": "Flag",
+  "nameEn": "Flag",
+  "nameJa": "国旗",
+  "cost": 0,
+  "power": 0,
+  "fame": 3,
+  "symbols": [
+   "EARTH"
+  ],
+  "effects": [],
+  "flavor": [
+   "Five stars, and a vow to come home.",
+   "The crescent promises a full moon yet unseen.",
+   "Wherever we go, the sun stays over this flag.",
+   "The farther we go, the more we miss this blue.",
+   "Like a comet: fast, and far.",
+   "We'll find fuel for the way back out there."
+  ],
+  "face": 0,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "2": {
+  "cardNo": 2,
+  "printedId": "102",
+  "name": "Crew",
+  "nameEn": "Crew",
+  "nameJa": "乗組員",
+  "cost": 0,
+  "power": 1,
+  "fame": 2,
+  "symbols": [
+   "EARTH"
+  ],
+  "effects": [],
+  "flavor": [
+   "A journey without fear is no journey.",
+   "One thumb says most of it.",
+   "No mishaps, no stories.",
+   "\"Beep-boop\" mostly means \"nice to meet you.\"",
+   "When the ears go up, something's coming.",
+   "A bolt he tightens never comes loose.",
+   "Paw pads flip star charts fastest.",
+   "Flightless on Earth. Out here, I soar.",
+   "The voyage isn't over until you're home.",
+   "Don't know? Let's go and find out.",
+   "A crew, like an army, flies on its stomach.",
+   "To him, an all-night watch is just daytime."
+  ],
+  "face": 6,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "3": {
+  "cardNo": 3,
+  "printedId": "103",
+  "name": "Starter Ship",
+  "nameEn": "Starter Ship",
+  "nameJa": "初期探査船",
+  "cost": 0,
+  "power": 2,
+  "fame": 1,
+  "symbols": [
+   "EARTH"
+  ],
+  "effects": [],
+  "flavor": [
+   "The smaller the ship the farther it goes.",
+   "Pack light, dream heavy.",
+   "On these wings, first to the next star.",
+   "Any fool can go up. Landing is the art.",
+   "You never forget your first orbit.",
+   "Ignition in three. No turning back."
+  ],
+  "face": 18,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "4": {
+  "cardNo": 4,
+  "printedId": "107",
+  "name": "Colony Camp",
+  "nameEn": "Colony Camp",
+  "nameJa": "コロニーキャンプ",
+  "cost": 2,
+  "power": 2,
+  "fame": 0,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Banish 1 card in your rig.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Every frontier town was once one tent.",
+  "face": 28,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "5": {
+  "cardNo": 5,
+  "printedId": "105",
+  "name": "Robot Arm",
+  "nameEn": "Robot Arm",
+  "nameJa": "ロボットアーム",
+  "cost": 2,
+  "power": 2,
+  "fame": 0,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top 2 cards and put them back in any order.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Even cosmic relics are seized by this one arm.",
+  "face": 29,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "6": {
+  "cardNo": 6,
+  "printedId": "106",
+  "name": "Torn Map",
+  "nameEn": "Torn Map",
+  "nameJa": "破れた地図",
+  "cost": 2,
+  "power": 2,
+  "fame": 0,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "[MilkyWay]/[Laniakea]: [Cost]-1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Half a map is still half the way.",
+  "face": 30,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "7": {
+  "cardNo": 7,
+  "printedId": "108",
+  "name": "Laser Sight",
+  "nameEn": "Laser Sight",
+  "nameJa": "レーザー照準器",
+  "cost": 2,
+  "power": 2,
+  "fame": 1,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "Choose 1 card in the row (not [Unknown]). Only you can gain it.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "A star winked beyond the crosshairs.",
+  "face": 31,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "8": {
+  "cardNo": 8,
+  "printedId": "111",
+  "name": "Observation Satellite",
+  "nameEn": "Observation Satellite",
+  "nameJa": "観測衛星",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may trigger the [OnDraw] of 1 [Solar]/[MilkyWay] card in the row.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Circling Earth, it was always looking out.",
+  "face": 32,
+  "words": [
+   {
+    "text": "COPY",
+    "row": 1,
+    "x": 224.6,
+    "y": 752.2,
+    "size": 31.81
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "9": {
+  "cardNo": 9,
+  "printedId": "109",
+  "name": "Fickle Drill",
+  "nameEn": "Fickle Drill",
+  "nameJa": "気まぐれなドリル",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may redraw the previous card.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "It spins when it's in the mood.",
+  "face": 33,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "10": {
+  "cardNo": 10,
+  "printedId": "110",
+  "name": "Lean Dev Manual",
+  "nameEn": "Lean Dev Manual",
+  "nameJa": "効率的な開発マニュアル",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top card. Put it on the top or bottom.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Every sticky note is someone's all-nighter.",
+  "face": 34,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "11": {
+  "cardNo": 11,
+  "printedId": "113",
+  "name": "Wide-Area Radar",
+  "nameEn": "Wide-Area Radar",
+  "nameJa": "広範囲レーダー",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 3,
+    "text": "You may add the top card of 1 supply pile to the row.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "A blip nobody can name, at the screen's edge.",
+  "face": 35,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "12": {
+  "cardNo": 12,
+  "printedId": "114",
+  "name": "Towable Container",
+  "nameEn": "Towable Container",
+  "nameJa": "牽引可能コンテナ",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You may explore 1 more card if the total [Cost] is within your Output.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Don't ask what's inside. Courier's code.",
+  "face": 36,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "13": {
+  "cardNo": 13,
+  "printedId": "115",
+  "name": "Local Map",
+  "nameEn": "Local Map",
+  "nameJa": "局所的な地図",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You may banish this card from your rig: [Cost]-2.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "A map that's done its job stays here.",
+  "face": 37,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "14": {
+  "cardNo": 14,
+  "printedId": "112",
+  "name": "Recycler",
+  "nameEn": "Recycler",
+  "nameJa": "リサイクル装置",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may redraw all [Earth] in your rig.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "One crew's junk is another's launchpad.",
+  "face": 38,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "15": {
+  "cardNo": 15,
+  "printedId": "116",
+  "name": "Rover Probe",
+  "nameEn": "Rover Probe",
+  "nameJa": "ローバー探査機",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If your Output is the lowest, [Cost]-2.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The smallest wheels roll the farthest.",
+  "face": 39,
+  "words": [
+   {
+    "text": "MIN",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "16": {
+  "cardNo": 16,
+  "printedId": "117",
+  "name": "Patriot Robot",
+  "nameEn": "Patriot Robot",
+  "nameJa": "愛国ロボット",
+  "cost": 2,
+  "power": 2,
+  "fame": 1,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+3 [Power] if your rig has a [Flag].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Its patriotism is second to none.",
+  "face": 40,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "17": {
+  "cardNo": 17,
+  "printedId": "118",
+  "name": "Relay Camera",
+  "nameEn": "Relay Camera",
+  "nameJa": "中継カメラ",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+2 [Power] if a [Crew] was prepped before this card.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Starlight, straight to the living-room couch.",
+  "face": 41,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "18": {
+  "cardNo": 18,
+  "printedId": "104",
+  "name": "Gamble Charger",
+  "nameEn": "Gamble Charger",
+  "nameJa": "ギャンブルチャージャー",
+  "cost": 2,
+  "power": 0,
+  "fame": 1,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "If this is the Nth card in your rig, +N [Power] (max 5 [Power]).",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Hand on the lever, heart in the throat.",
+  "face": 42,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "19": {
+  "cardNo": 19,
+  "printedId": "121",
+  "name": "Ore Mixer",
+  "nameEn": "Ore Mixer",
+  "nameJa": "鉱石ミキサー",
+  "cost": 4,
+  "power": 2,
+  "fame": 4,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 4,
+    "text": "If the next card is not [FameChange], its [PowerChange] doesn't trigger and its [Fame] becomes its [Power].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "All that glitters is fuel.",
+  "face": 43,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "20": {
+  "cardNo": 20,
+  "printedId": "120",
+  "name": "Solar Survey Manual",
+  "nameEn": "Solar Survey Manual",
+  "nameJa": "太陽系探査マニュアル",
+  "cost": 4,
+  "power": 2,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may search for a [Solar].",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "We know the least about the stars next door.",
+  "face": 44,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "21": {
+  "cardNo": 21,
+  "printedId": "122",
+  "name": "Virgo Cluster Map",
+  "nameEn": "Virgo Cluster Map",
+  "nameJa": "乙女座銀河団の地図",
+  "cost": 4,
+  "power": 2,
+  "fame": 4,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "[Virgo]: [Cost]-1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "A thousand galaxies on one sheet of vellum.",
+  "face": 45,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "22": {
+  "cardNo": 22,
+  "printedId": "125",
+  "name": "Microsatellite",
+  "nameEn": "Microsatellite",
+  "nameJa": "小型衛星",
+  "cost": 4,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 1,
+    "text": "+1 [Power] if your rig size is no more than your left neighbor's.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Small enough to slip through the gaps.",
+  "face": 46,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "23": {
+  "cardNo": 23,
+  "printedId": "126",
+  "name": "Trusty Joystick",
+  "nameEn": "Trusty Joystick",
+  "nameJa": "こだわりの操縦桿",
+  "cost": 4,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if the previous card is not [Solar], or this is your first card.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Any other grip, and it just feels wrong.",
+  "face": 47,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "24": {
+  "cardNo": 24,
+  "printedId": "127",
+  "name": "Fuel Overflow",
+  "nameEn": "Fuel Overflow",
+  "nameJa": "溢れ出る燃料",
+  "cost": 4,
+  "power": 3,
+  "fame": 2,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "Each player who has stopped: Refill 1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Spilled fuel. Cry later, grab a rag!",
+  "face": 48,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "25": {
+  "cardNo": 25,
+  "printedId": "129",
+  "name": "Clouded Telescope",
+  "nameEn": "Clouded Telescope",
+  "nameJa": "曇った宇宙望遠鏡",
+  "cost": 4,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You can't explore cards in the row (except [Unknown]).",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "It peered in, trying to see the unseen.",
+  "face": 49,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "26": {
+  "cardNo": 26,
+  "printedId": "130",
+  "name": "Brute Engine",
+  "nameEn": "Brute Engine",
+  "nameJa": "大振りエンジン",
+  "cost": 4,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You can't explore cards of [Cost] 4 or less.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The mount screams, but the flame never stops.",
+  "face": 50,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "27": {
+  "cardNo": 27,
+  "printedId": "131",
+  "name": "Expiring Space Food",
+  "nameEn": "Expiring Space Food",
+  "nameJa": "賞味期限が近い宇宙食",
+  "cost": 4,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If you go last, [Cost]+1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Best before: sooner than you'd like.",
+  "face": 51,
+  "words": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "28": {
+  "cardNo": 28,
+  "printedId": "128",
+  "name": "Memory Album",
+  "nameEn": "Memory Album",
+  "nameJa": "思い出のアルバム",
+  "cost": 4,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 1,
+    "text": "Your next choice must be Draw.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Launch morning, everyone cried a little.",
+  "face": 52,
+  "words": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 237.5,
+    "y": 752.2,
+    "size": 30.29
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "29": {
+  "cardNo": 29,
+  "printedId": "132",
+  "name": "Safety Lock",
+  "nameEn": "Safety Lock",
+  "nameJa": "安全装置",
+  "cost": 4,
+  "power": 4,
+  "fame": 2,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 1,
+    "text": "Your next choice must be Stop.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "One press, and that's all, folks.",
+  "face": 53,
+  "words": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 237.5,
+    "y": 752.2,
+    "size": 30.29
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "30": {
+  "cardNo": 30,
+  "printedId": "133",
+  "name": "Nuclear Booster",
+  "nameEn": "Nuclear Booster",
+  "nameJa": "核熱ブースター",
+  "cost": 4,
+  "power": 4,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 3,
+    "text": "The previous card's [Power] becomes 0, and its [PowerChange] is negated.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The lower stage exists to burn out.",
+  "face": 54,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "31": {
+  "cardNo": 31,
+  "printedId": "119",
+  "name": "Unbreakable Mirror",
+  "nameEn": "Unbreakable Mirror",
+  "nameJa": "割れない鏡",
+  "cost": 4,
+  "power": 1,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 1,
+    "text": "+[Power] equal to the previous card's [Power] (with [PowerChange]; max 4).",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The hammer gave up first.",
+  "face": 55,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "32": {
+  "cardNo": 32,
+  "printedId": "123",
+  "name": "Pedal Generator",
+  "nameEn": "Pedal Generator",
+  "nameJa": "人力発電機",
+  "cost": 4,
+  "power": 2,
+  "fame": 1,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per [Earth] in your rig (max 3 [Power]).",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 [Earth] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "No pain, no light.",
+  "face": 56,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "33": {
+  "cardNo": 33,
+  "printedId": "124",
+  "name": "Solar Array",
+  "nameEn": "Solar Array",
+  "nameJa": "太陽光発電設備",
+  "cost": 4,
+  "power": 2,
+  "fame": 1,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per [Solar] in your rig (max 2 [Power]).",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 [Solar] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Make hay while the Sun shines.",
+  "face": 57,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "34": {
+  "cardNo": 34,
+  "printedId": "136",
+  "name": "Dust Vacuum",
+  "nameEn": "Dust Vacuum",
+  "nameJa": "粉塵バキューマ",
+  "cost": 6,
+  "power": 3,
+  "fame": 2,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Gain 1 card of [Cost] 4 or less.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Sift enough dust and you strike gold.",
+  "face": 58,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "35": {
+  "cardNo": 35,
+  "printedId": "137",
+  "name": "Milky Way Survey Manual",
+  "nameEn": "Milky Way Survey Manual",
+  "nameJa": "天の川探査マニュアル",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may search for a [MilkyWay].",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "If lost, read the spiral from outside in.",
+  "face": 59,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "36": {
+  "cardNo": 36,
+  "printedId": "138",
+  "name": "Pocket Wormhole",
+  "nameEn": "Pocket Wormhole",
+  "nameJa": "簡易ワームホール",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "You may swap your top card with a card of the same [Cost] in the row.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "A pocket-sized shortcut to the other side.",
+  "face": 60,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "37": {
+  "cardNo": 37,
+  "printedId": "139",
+  "name": "Fluffy Bed",
+  "nameEn": "Fluffy Bed",
+  "nameJa": "ふかふかのベッド",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If this is the last card you prepped, [Cost]-1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Early to bed, late to rise, and still the wisest crew aboard.",
+  "face": 61,
+  "words": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "38": {
+  "cardNo": 38,
+  "printedId": "141",
+  "name": "Rough Map",
+  "nameEn": "Rough Map",
+  "nameJa": "大まかな地図",
+  "cost": 6,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If you go first, [Cost]-1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Sort out the details when you get there.",
+  "face": 62,
+  "words": [
+   {
+    "text": "FIRST",
+    "row": 1,
+    "x": 277.9,
+    "y": 693.5,
+    "size": 31.51
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "39": {
+  "cardNo": 39,
+  "printedId": "140",
+  "name": "Signal Jammer",
+  "nameEn": "Signal Jammer",
+  "nameJa": "妨害電波発信機",
+  "cost": 6,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 5,
+    "text": "For this draw, everyone triggers only the [OnDraw] of [Virgo].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "For now, only our frequency gets through.",
+  "face": 63,
+  "words": [
+   {
+    "text": "ONLY",
+    "row": 1,
+    "x": 222,
+    "y": 752.2,
+    "size": 22.57
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "40": {
+  "cardNo": 40,
+  "printedId": "143",
+  "name": "Pioneer's Beacon",
+  "nameEn": "Pioneer's Beacon",
+  "nameJa": "先駆者の道標",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "On return, after shuffling, put this card on top of your deck.",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if this is your first card.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The first to walk this way left a light.",
+  "face": 64,
+  "words": [
+   {
+    "text": "FIRST",
+    "row": 2,
+    "x": 277.9,
+    "y": 863.6,
+    "size": 31.51
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "41": {
+  "cardNo": 41,
+  "printedId": "144",
+  "name": "Purification Wand",
+  "nameEn": "Purification Wand",
+  "nameJa": "祓串",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if you hold the [Amulet].",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] if you hold the [Amulet].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Cleanse the stain, and the route runs clear.",
+  "face": 65,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "42": {
+  "cardNo": 42,
+  "printedId": "142",
+  "name": "Upgrade Patch",
+  "nameEn": "Upgrade Patch",
+  "nameJa": "アップグレードパッチ",
+  "cost": 6,
+  "power": 3,
+  "fame": 2,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if the previous card is [Solar]/[MilkyWay].",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per pair of [Solar] and [MilkyWay] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "New wisdom for an old ship.",
+  "face": 66,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "43": {
+  "cardNo": 43,
+  "printedId": "145",
+  "name": "Runaway Teleport Pod",
+  "nameEn": "Runaway Teleport Pod",
+  "nameJa": "暴走転送ポッド",
+  "cost": 6,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 4,
+    "text": "Other players may redraw the card they drew on this draw.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "One bad apple spoils the schedule.",
+  "face": 67,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "44": {
+  "cardNo": 44,
+  "printedId": "134",
+  "name": "Knowledge Database",
+  "nameEn": "Knowledge Database",
+  "nameJa": "ナレッジデータベース",
+  "cost": 6,
+  "power": 0,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per card in your rig (max 5 [Power]).",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "To err is human. To archive it, divine.",
+  "face": 68,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "45": {
+  "cardNo": 45,
+  "printedId": "135",
+  "name": "Upgrade Parts",
+  "nameEn": "Upgrade Parts",
+  "nameJa": "アップグレードパーツ",
+  "cost": 6,
+  "power": 1,
+  "fame": 1,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per affiliation type in your rig (max 3 [Power]).",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 affiliation types you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "If it plugs in, it runs.",
+  "face": 69,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "46": {
+  "cardNo": 46,
+  "printedId": "146",
+  "name": "Mystery Part",
+  "nameEn": "Mystery Part",
+  "nameJa": "何かの部品",
+  "cost": 8,
+  "power": 2,
+  "fame": 3,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 5,
+    "text": "Draw 1 card beside this. Add its [Power], [Fame], effects, and affiliations.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The manual is 30,000 light-years away.",
+  "face": 70,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "47": {
+  "cardNo": 47,
+  "printedId": "148",
+  "name": "Map to Glory",
+  "nameEn": "Map to Glory",
+  "nameJa": "栄光への地図",
+  "cost": 8,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "[Unknown]: [Cost]-2.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "X marks a spot no one has seen.",
+  "face": 71,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "48": {
+  "cardNo": 48,
+  "printedId": "147",
+  "name": "Gravity Inverter",
+  "nameEn": "Gravity Inverter",
+  "nameJa": "重力反転装置",
+  "cost": 8,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 4,
+    "text": "Every card in your rig without [PowerChange] uses its [Fame] as its [Power].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "What goes up must come down. Usually.",
+  "face": 72,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "49": {
+  "cardNo": 49,
+  "printedId": "150",
+  "name": "Time Stopper",
+  "nameEn": "Time Stopper",
+  "nameJa": "時間停止装置",
+  "cost": 8,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 1,
+    "text": "Make your next choice after the other players.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Sorry. We're on different clocks.",
+  "face": 73,
+  "words": [
+   {
+    "text": "WAIT",
+    "row": 1,
+    "x": 288.4,
+    "y": 722.9,
+    "size": 30.29
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "50": {
+  "cardNo": 50,
+  "printedId": "149",
+  "name": "Cosmic Survey Manual",
+  "nameEn": "Cosmic Survey Manual",
+  "nameJa": "宇宙探査マニュアル",
+  "cost": 8,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may search for any 1 card.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "The final page is the missing piece.",
+  "face": 74,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "51": {
+  "cardNo": 51,
+  "printedId": "151",
+  "name": "Zeus Material",
+  "nameEn": "Zeus Material",
+  "nameJa": "ゼウスマテリアル",
+  "cost": 8,
+  "power": 4,
+  "fame": 3,
+  "symbols": [
+   "EARTH",
+   "SOLAR_SYSTEM",
+   "MILKY_WAY",
+   "VIRGO_CLUSTER",
+   "LANIAKEA"
+  ],
+  "effects": [],
+  "flavor": "Each of the five colors came from another sky.",
+  "face": 75,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "52": {
+  "cardNo": 52,
+  "printedId": "152",
+  "name": "Scales of Fate",
+  "nameEn": "Scales of Fate",
+  "nameJa": "運命の天秤",
+  "cost": 8,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top 2 cards. Put 1 on top and the other on the bottom.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Light and dark never weigh quite the same.",
+  "face": 76,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "53": {
+  "cardNo": 53,
+  "printedId": "153",
+  "name": "Superflare Trigger",
+  "nameEn": "Superflare Trigger",
+  "nameJa": "スーパーフレア誘発装置",
+  "cost": 8,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 5,
+    "text": "On this draw, other players' [OnDraw] don't trigger.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "In the flash, every gauge goes blind.",
+  "face": 77,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "54": {
+  "cardNo": 54,
+  "printedId": "154",
+  "name": "Big Bang Seed",
+  "nameEn": "Big Bang Seed",
+  "nameJa": "ビッグバンの種",
+  "cost": 8,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 6,
+    "text": "Everyone's next choice is Draw (even players who stopped).",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Once it sprouts, there's no talking it down.",
+  "face": 78,
+  "words": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 237.5,
+    "y": 752.2,
+    "size": 30.29
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "55": {
+  "cardNo": 55,
+  "printedId": "155",
+  "name": "Black Hole Generator",
+  "nameEn": "Black Hole Generator",
+  "nameJa": "ブラックホール発生機",
+  "cost": 8,
+  "power": 4,
+  "fame": 6,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Banish up to 2 of your cards.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Out of sight, out of mind, out of the universe.",
+  "face": 79,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "56": {
+  "cardNo": 56,
+  "printedId": "156",
+  "name": "Unknown",
+  "nameEn": "Unknown",
+  "nameJa": "Unknown",
+  "cost": 10,
+  "power": 10,
+  "fame": 10,
+  "symbols": [
+   "UNKNOWN"
+  ],
+  "effects": [],
+  "flavor": "No one has decided what to call it.",
+  "face": 24,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "57": {
+  "cardNo": 57,
+  "printedId": "157",
+  "name": "Safe Voyage Charm",
+  "nameEn": "Safe Voyage Charm",
+  "nameJa": "航路安全のお守り",
+  "cost": null,
+  "power": 0,
+  "fame": 1,
+  "symbols": [
+   "AMULET"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] from round 2 on.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The blessing kicks in once you know the road.",
+  "face": 25,
+  "words": [
+   {
+    "text": "R≧2",
+    "row": 1,
+    "x": 251.4,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": "weak",
+  "amuletBack": 58
+ },
+ "58": {
+  "cardNo": 58,
+  "printedId": "158",
+  "name": "Ward Charm",
+  "nameEn": "Ward Charm",
+  "nameJa": "厄除けのお守り",
+  "cost": null,
+  "power": 0,
+  "fame": 1,
+  "symbols": [
+   "AMULET"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "You may banish 1 card in your rig.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Leave the bad things right here.",
+  "face": 26,
+  "words": [],
+  "set": "standard",
+  "returnDock": false,
+  "amuletStrength": "weak",
+  "amuletBack": 57
+ },
+ "1001": {
+  "cardNo": 1001,
+  "printedId": "A101",
+  "name": "Funda Crane",
+  "nameEn": "Funda Crane",
+  "nameJa": "ファンダクレーン",
+  "cost": 2,
+  "power": 2,
+  "fame": 1,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "return",
+    "priority": 2,
+    "text": "Dock any number of [Earth] in your rig.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Every load at the base passes under this arm.",
+  "face": 80,
+  "words": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 251.4,
+    "y": 693.5,
+    "size": 28.29
+   }
+  ],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1002": {
+  "cardNo": 1002,
+  "printedId": "A102",
+  "name": "Naughty Screwdriver",
+  "nameEn": "Naughty Screwdriver",
+  "nameJa": "やんちゃなドライバー",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may turn 1 upright card in your dock sideways.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Look away, and it's on another screw.",
+  "face": 81,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1003": {
+  "cardNo": 1003,
+  "printedId": "A103",
+  "name": "Teleportation Eye",
+  "nameEn": "Teleportation Eye",
+  "nameJa": "テレポーション・アイ",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may dock the previous card: Refill 1.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "No one has ever heard it blink.",
+  "face": 82,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1004": {
+  "cardNo": 1004,
+  "printedId": "A104",
+  "name": "Drowsy Second Hand",
+  "nameEn": "Drowsy Second Hand",
+  "nameJa": "まどろみの秒針",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top card. Dock it or put it back.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Five more minutes... the next job can sleep.",
+  "face": 83,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1005": {
+  "cardNo": 1005,
+  "printedId": "A105",
+  "name": "Magic Hand",
+  "nameEn": "Magic Hand",
+  "nameJa": "マジックハンド",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Dock 1 [Earth] from your deck, then shuffle your deck.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Plucks up whatever is out of reach.",
+  "face": 84,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1006": {
+  "cardNo": 1006,
+  "printedId": "A106",
+  "name": "Emergency Button",
+  "nameEn": "Emergency Button",
+  "nameJa": "エマージェンシーボタン",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may put 1 card from your dock on top of your deck.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Once in a lifetime, they told me.",
+  "face": 85,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1007": {
+  "cardNo": 1007,
+  "printedId": "A107",
+  "name": "Short-Fuse Wrench",
+  "nameEn": "Short-Fuse Wrench",
+  "nameJa": "短気なスパナ",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "You may dock the card you gained.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Loose bolts make it steam.",
+  "face": 86,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1008": {
+  "cardNo": 1008,
+  "printedId": "A108",
+  "name": "Shuffle Banana",
+  "nameEn": "Shuffle Banana",
+  "nameJa": "シャッフルバナナ",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "return",
+    "priority": 2,
+    "text": "Dock 1 face-up card in your rig.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Every peel, the inside has changed.",
+  "face": 87,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1009": {
+  "cardNo": 1009,
+  "printedId": "A110",
+  "name": "Ever-Watching Skylight",
+  "nameEn": "Ever-Watching Skylight",
+  "nameJa": "常視の天体窓",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "You may look at the top card of your deck at any time.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Someone is always watching through that window.",
+  "face": 88,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1010": {
+  "cardNo": 1010,
+  "printedId": "A109",
+  "name": "Sparrow Box",
+  "nameEn": "Sparrow Box",
+  "nameJa": "スパローボックス",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "banish",
+    "priority": 2,
+    "text": "Gain 1 card of [Cost] 6 or less and put it on top of your deck.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "A small gift, as it leaves the nest.",
+  "face": 89,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1011": {
+  "cardNo": 1011,
+  "printedId": "A111",
+  "name": "Missionary's Last Letter",
+  "nameEn": "Missionary's Last Letter",
+  "nameJa": "宣教師の遺筆",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "return",
+    "priority": 1,
+    "text": "If you gained the [Amulet], you may flip it.",
+    "dockedInner": null,
+    "optional": true
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] if you hold the [Amulet].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The last letter prayed for a safe journey.",
+  "face": 90,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1012": {
+  "cardNo": 1012,
+  "printedId": "A112",
+  "name": "Astro Hamaya",
+  "nameEn": "Astro Hamaya",
+  "nameJa": "アストロ破魔矢",
+  "cost": 2,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "The [Amulet] gets +1 [Power].",
+    "dockedInner": "power-change",
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] if you hold the [Amulet].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "It flies through space to pierce misfortune.",
+  "face": 91,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1013": {
+  "cardNo": 1013,
+  "printedId": "A113",
+  "name": "Operator Comms",
+  "nameEn": "Operator Comms",
+  "nameJa": "オペレーター通信装置",
+  "cost": 2,
+  "power": 3,
+  "fame": 1,
+  "symbols": [
+   "SOLAR_SYSTEM"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If your dock is empty, [Cost]+1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Lose the signal, and home gets farther.",
+  "face": 92,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1014": {
+  "cardNo": 1014,
+  "printedId": "A114",
+  "name": "Weaver's Tear",
+  "nameEn": "Weaver's Tear",
+  "nameJa": "織姫の涙",
+  "cost": 4,
+  "power": 2,
+  "fame": 1,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "dock",
+    "priority": 2,
+    "text": "Gain 1 card of [Cost] 4 or less and put it on top of your deck.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "A yearly tear, sent across the Milky Way.",
+  "face": 93,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1015": {
+  "cardNo": 1015,
+  "printedId": "A115",
+  "name": "Micro Gray Hole Maker",
+  "nameEn": "Micro Gray Hole Maker",
+  "nameJa": "極小グレーホール生成器",
+  "cost": 4,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top card. Banish it or put it back.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Swallow or spare? Gray is the color of doubt.",
+  "face": 94,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1016": {
+  "cardNo": 1016,
+  "printedId": "A116",
+  "name": "Veteran's Toolkit",
+  "nameEn": "Veteran's Toolkit",
+  "nameJa": "熟練の工具キット",
+  "cost": 4,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "If your dock has the most cards, [Cost]-1.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Worn grips tell the owner's skill.",
+  "face": 95,
+  "words": [
+   {
+    "text": "MAX",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1017": {
+  "cardNo": 1017,
+  "printedId": "A118",
+  "name": "Giant Seesaw",
+  "nameEn": "Giant Seesaw",
+  "nameJa": "巨大シーソー",
+  "cost": 4,
+  "power": 2,
+  "fame": 2,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] per card in your dock (max 3 [Power]).",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The heavier that side, the higher this one.",
+  "face": 96,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1018": {
+  "cardNo": 1018,
+  "printedId": "A120",
+  "name": "Mega Megaphone",
+  "nameEn": "Mega Megaphone",
+  "nameJa": "特大拡声器",
+  "cost": 4,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 3,
+    "text": "When you Draw, players who stopped may switch to Draw.",
+    "dockedInner": "draw",
+    "optional": true
+   }
+  ],
+  "flavor": "They say it carries to the next galaxy.",
+  "face": 97,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1019": {
+  "cardNo": 1019,
+  "printedId": "A117",
+  "name": "Tome of Twin Summoning",
+  "nameEn": "Tome of Twin Summoning",
+  "nameJa": "パラレルサモンの書",
+  "cost": 4,
+  "power": 2,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "When you Draw, you may trigger its [OnDraw] twice.",
+    "dockedInner": "draw",
+    "optional": true
+   }
+  ],
+  "flavor": "One spell, cast in two worlds at once.",
+  "face": 98,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1020": {
+  "cardNo": 1020,
+  "printedId": "A119",
+  "name": "Failing GPS",
+  "nameEn": "Failing GPS",
+  "nameJa": "壊れかけのGPS",
+  "cost": 4,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "You can't explore cards in the row (except [Unknown]).",
+    "dockedInner": "exploring",
+    "optional": false
+   }
+  ],
+  "flavor": "Location: ???. Destination: that way?",
+  "face": 99,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1021": {
+  "cardNo": 1021,
+  "printedId": "A121",
+  "name": "Blue Flame Guide Map",
+  "nameEn": "Blue Flame Guide Map",
+  "nameJa": "蒼炎のガイドマップ",
+  "cost": 4,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "MILKY_WAY"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "[Cost]+1.",
+    "dockedInner": "exploring",
+    "optional": false
+   }
+  ],
+  "flavor": "A map that never burns out takes the long way.",
+  "face": 100,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1022": {
+  "cardNo": 1022,
+  "printedId": "A122",
+  "name": "Auto-Maintenance Bot",
+  "nameEn": "Auto-Maintenance Bot",
+  "nameJa": "オートメンテナンスロボ",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Dock 1 card from your deck, then shuffle your deck.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Fixing something, asked or not.",
+  "face": 101,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1023": {
+  "cardNo": 1023,
+  "printedId": "A123",
+  "name": "Swapping Bolt",
+  "nameEn": "Swapping Bolt",
+  "nameJa": "スワッピングボルト",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may dock this card: prep 1 card from your dock.",
+    "dockedInner": null,
+    "optional": true
+   },
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "You may dock the card you drew: prep this card.",
+    "dockedInner": "draw",
+    "optional": true
+   }
+  ],
+  "flavor": "Which end is the head? Spin it and see.",
+  "face": 102,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1024": {
+  "cardNo": 1024,
+  "printedId": "A124",
+  "name": "Launch Site Stock",
+  "nameEn": "Launch Site Stock",
+  "nameJa": "発射施設の株券",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "explore-start",
+    "priority": 3,
+    "text": "Go before players with the same rig size.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Under the wax seal, a launchpad dream.",
+  "face": 103,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1025": {
+  "cardNo": 1025,
+  "printedId": "A125",
+  "name": "Eager Conveyor",
+  "nameEn": "Eager Conveyor",
+  "nameJa": "張り切りコンベアー",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "return",
+    "priority": 2,
+    "text": "Dock any number of cards in your rig.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Parcels come in, parcels go out.",
+  "face": 104,
+  "words": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1026": {
+  "cardNo": 1026,
+  "printedId": "A129",
+  "name": "Anomaly Sensor",
+  "nameEn": "Anomaly Sensor",
+  "nameJa": "異常検知センサー",
+  "cost": 6,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "You may put this and the drawn card on the bottom of your deck: Refill 1.",
+    "dockedInner": "draw",
+    "optional": true
+   }
+  ],
+  "flavor": "Every spike, the base lights go red.",
+  "face": 105,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1027": {
+  "cardNo": 1027,
+  "printedId": "A126",
+  "name": "Remote Scope",
+  "nameEn": "Remote Scope",
+  "nameJa": "リモートスコープ",
+  "cost": 6,
+  "power": 3,
+  "fame": 3,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "[Cost]-1.",
+    "dockedInner": "exploring",
+    "optional": false
+   }
+  ],
+  "flavor": "Look before you leap, all the way to the edge.",
+  "face": 106,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1028": {
+  "cardNo": 1028,
+  "printedId": "A127",
+  "name": "Otherworld Codex",
+  "nameEn": "Otherworld Codex",
+  "nameJa": "異世界の古文書",
+  "cost": 6,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Turn any number of upright cards in your dock sideways.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Unreadable script changes how you sit.",
+  "face": 107,
+  "words": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1029": {
+  "cardNo": 1029,
+  "printedId": "A128",
+  "name": "Pocket Zero-G Sphere",
+  "nameEn": "Pocket Zero-G Sphere",
+  "nameJa": "簡易無重力スフィア",
+  "cost": 6,
+  "power": 3,
+  "fame": 4,
+  "symbols": [
+   "VIRGO_CLUSTER"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "All effects in your rig become optional.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Weightless, and no strings attached.",
+  "face": 108,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1030": {
+  "cardNo": 1030,
+  "printedId": "A130",
+  "name": "Pitch-Black Map",
+  "nameEn": "Pitch-Black Map",
+  "nameJa": "真っ黒な地図",
+  "cost": 8,
+  "power": 3,
+  "fame": 0,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "exploring",
+    "priority": 2,
+    "text": "[Laniakea]/[Abyss]: [Cost]-2.",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per [Laniakea]/[Abyss] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The path lies where nothing is drawn.",
+  "face": 109,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1031": {
+  "cardNo": 1031,
+  "printedId": "A132",
+  "name": "Micro Wormhole Maker",
+  "nameEn": "Micro Wormhole Maker",
+  "nameJa": "極小ワームホール生成器",
+  "cost": 8,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "You may banish your top card: gain a card up to its [Cost]+2 as your top card.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "The hole on the desk opens onto some shelf.",
+  "face": 110,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1032": {
+  "cardNo": 1032,
+  "printedId": "A131",
+  "name": "Trinity Smelter",
+  "nameEn": "Trinity Smelter",
+  "nameJa": "トリニティ精錬炉",
+  "cost": 8,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Dock your top 3 cards. You may put 1 from your dock on top of your deck.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Three chimneys breathe with one flame.",
+  "face": 111,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1033": {
+  "cardNo": 1033,
+  "printedId": "A133",
+  "name": "Black Hole Extractor",
+  "nameEn": "Black Hole Extractor",
+  "nameJa": "ブラックホール抽出器",
+  "cost": 8,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Banish up to 5 of your cards, then dock as many from the void.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "From the bottomless pit, one glowing thread.",
+  "face": 112,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1034": {
+  "cardNo": 1034,
+  "printedId": "A134",
+  "name": "Mass Sync Gate",
+  "nameEn": "Mass Sync Gate",
+  "nameJa": "質量同調化の門",
+  "cost": 8,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 3,
+    "text": "You may swap 1 card in your dock with a card of the same [Cost] in the row.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "The twin pillars balanced from day one.",
+  "face": 113,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1035": {
+  "cardNo": 1035,
+  "printedId": "A135",
+  "name": "Dark Matters",
+  "nameEn": "Dark Matters",
+  "nameJa": "ダーク・マターズ",
+  "cost": 8,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "explore-start",
+    "priority": 5,
+    "text": "Other players' [ExploreStart] and [Exploring] don't trigger.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "What you can't see still weighs on you.",
+  "face": 114,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1036": {
+  "cardNo": 1036,
+  "printedId": "A136",
+  "name": "Perception Rewriter",
+  "nameEn": "Perception Rewriter",
+  "nameJa": "認識書き換え装置",
+  "cost": 8,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "LANIAKEA"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "If you stopped and 2+ players Draw, you may switch to Draw.",
+    "dockedInner": "preparing",
+    "optional": true
+   }
+  ],
+  "flavor": "I can't recall who I was before I wore it.",
+  "face": 115,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1037": {
+  "cardNo": 1037,
+  "printedId": "A142",
+  "name": "White Hole Generator",
+  "nameEn": "White Hole Generator",
+  "nameJa": "ホワイトホール発生機",
+  "cost": 10,
+  "power": 4,
+  "fame": 3,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Banish any number of your cards.",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 cards in the void (max 4 [Fame]).",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Too bright for anyone to see inside.",
+  "face": 116,
+  "words": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 278.2,
+    "y": 693.5,
+    "size": 31.81
+   }
+  ],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1038": {
+  "cardNo": 1038,
+  "printedId": "A141",
+  "name": "Aurora Curtain",
+  "nameEn": "Aurora Curtain",
+  "nameJa": "オーロラのカーテン",
+  "cost": 10,
+  "power": 4,
+  "fame": 2,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "[PowerChange] cards get +1 [Power] (max 3 cards).",
+    "dockedInner": "power-change",
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 [PowerChange] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Pull the cord, and polar night fills the room.",
+  "face": 117,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1039": {
+  "cardNo": 1039,
+  "printedId": "A140",
+  "name": "Goddess's Breath",
+  "nameEn": "Goddess's Breath",
+  "nameJa": "女神の息吹",
+  "cost": 10,
+  "power": 4,
+  "fame": 1,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "+1 [Power] per affiliation type in your rig (up to your rig size).",
+    "dockedInner": "power-change",
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per 2 affiliation types you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "One breath, and the colorful stars awaken.",
+  "face": 118,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1040": {
+  "cardNo": 1040,
+  "printedId": "A137",
+  "name": "Athena Cor",
+  "nameEn": "Athena Cor",
+  "nameJa": "アテネ・コル",
+  "cost": 10,
+  "power": 4,
+  "fame": 1,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "[FameChange] cards get +2 [Power] (max 2 cards).",
+    "dockedInner": "power-change",
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per [FameChange] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Each night, the owl clasp guards the heart.",
+  "face": 119,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1041": {
+  "cardNo": 1041,
+  "printedId": "A138",
+  "name": "Angel's Blue Feather",
+  "nameEn": "Angel's Blue Feather",
+  "nameJa": "天使の蒼き羽",
+  "cost": 10,
+  "power": 4,
+  "fame": 1,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "[Earth] cards get +2 [Power] (max 2 cards).",
+    "dockedInner": "power-change",
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per [Earth] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The blue feather is for those who remember home.",
+  "face": 120,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1042": {
+  "cardNo": 1042,
+  "printedId": "A139",
+  "name": "Angel's Red Feather",
+  "nameEn": "Angel's Red Feather",
+  "nameJa": "天使の紅き羽",
+  "cost": 10,
+  "power": 4,
+  "fame": 1,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "[Solar] cards get +2 [Power] (max 2 cards).",
+    "dockedInner": "power-change",
+    "optional": false
+   },
+   {
+    "trigger": "fame-change",
+    "priority": 2,
+    "text": "+1 [Fame] per [Solar] you own.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The red feather was born near the Sun.",
+  "face": 121,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1043": {
+  "cardNo": 1043,
+  "printedId": "A150",
+  "name": "Kairos Glass",
+  "nameEn": "Kairos Glass",
+  "nameJa": "カイロスグラス",
+  "cost": 10,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 1,
+    "text": "Make your choices after the other players.",
+    "dockedInner": "preparing",
+    "optional": false
+   }
+  ],
+  "flavor": "The sand falls upward, ever upward.",
+  "face": 122,
+  "words": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 288.4,
+    "y": 722.9,
+    "size": 30.29
+   }
+  ],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1044": {
+  "cardNo": 1044,
+  "printedId": "A145",
+  "name": "Celestial Gift",
+  "nameEn": "Celestial Gift",
+  "nameJa": "サレスチャルギフト",
+  "cost": 10,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 2,
+    "text": "When you gain a card, also gain 1 card at least 2 [Cost] lower (once).",
+    "dockedInner": "gain",
+    "optional": false
+   }
+  ],
+  "flavor": "Untying the ribbon sounds like starlight.",
+  "face": 123,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1045": {
+  "cardNo": 1045,
+  "printedId": "A144",
+  "name": "Hero Statue",
+  "nameEn": "Hero Statue",
+  "nameJa": "英雄像",
+  "cost": 10,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 4,
+    "text": "Each card in your rig uses the higher of its [Power] and [Fame] as its [Power].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Who keeps changing the wreath on the pedestal?",
+  "face": 124,
+  "words": [
+   {
+    "text": "MAX",
+    "row": 1,
+    "x": 219.2,
+    "y": 752.2,
+    "size": 24.71
+   }
+  ],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1046": {
+  "cardNo": 1046,
+  "printedId": "A146",
+  "name": "Via Lucis",
+  "nameEn": "Via Lucis",
+  "nameJa": "ヴィア・ルキス",
+  "cost": 10,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Dock up to 4 of your cards, then shuffle your deck.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "The road of light shines even where you rest.",
+  "face": 125,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1047": {
+  "cardNo": 1047,
+  "printedId": "A147",
+  "name": "Book of Providence",
+  "nameEn": "Book of Providence",
+  "nameJa": "理の予言書",
+  "cost": 10,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "Look at your top 3 cards. Dock, banish, or put each on the top or bottom.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Only the last page is still blank.",
+  "face": 126,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1048": {
+  "cardNo": 1048,
+  "printedId": "A149",
+  "name": "Tombstone of Fate",
+  "nameEn": "Tombstone of Fate",
+  "nameJa": "運命の墓標",
+  "cost": 10,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Dock up to 5 of your cards.",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "return",
+    "priority": 2,
+    "text": "Up to 3 cards in your dock keep their state.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Those who rest here are still on their way.",
+  "face": 127,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1049": {
+  "cardNo": 1049,
+  "printedId": "A151",
+  "name": "Fallen Stone",
+  "nameEn": "Fallen Stone",
+  "nameJa": "堕落の石",
+  "cost": 10,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 5,
+    "text": "Other players' [Power] can't rise from [PowerChange].",
+    "dockedInner": "power-change",
+    "optional": false
+   }
+  ],
+  "flavor": "All who touch it are drained by the stone.",
+  "face": 128,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1050": {
+  "cardNo": 1050,
+  "printedId": "A143",
+  "name": "Subspace Storage",
+  "nameEn": "Subspace Storage",
+  "nameJa": "亜空間収納",
+  "cost": 10,
+  "power": 4,
+  "fame": 4,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "draw",
+    "priority": 2,
+    "text": "You may search for any 2 cards.",
+    "dockedInner": null,
+    "optional": true
+   }
+  ],
+  "flavor": "Under the lid, a small night sky is stored.",
+  "face": 129,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1051": {
+  "cardNo": 1051,
+  "printedId": "A148",
+  "name": "Void Armillary",
+  "nameEn": "Void Armillary",
+  "nameJa": "虚空の天球儀",
+  "cost": 10,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Dock this card.",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "return",
+    "priority": 1,
+    "text": "After shuffling, put this card on top of your deck.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Stars keep circling the empty center.",
+  "face": 130,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1052": {
+  "cardNo": 1052,
+  "printedId": "A152",
+  "name": "Slumber Incense",
+  "nameEn": "Slumber Incense",
+  "nameJa": "惰眠香",
+  "cost": 10,
+  "power": 4,
+  "fame": 5,
+  "symbols": [
+   "ABYSS"
+  ],
+  "effects": [
+   {
+    "trigger": "maintaining",
+    "priority": 5,
+    "text": "Other players' [OnDraw] don't trigger.",
+    "dockedInner": "draw",
+    "optional": false
+   },
+   {
+    "trigger": "maintaining",
+    "priority": 5,
+    "text": "Other players' [Exploring] don't trigger.",
+    "dockedInner": "exploring",
+    "optional": false
+   }
+  ],
+  "flavor": "Where there's smoke, there's a nap.",
+  "face": 131,
+  "words": [],
+  "set": "abyss",
+  "returnDock": true,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1053": {
+  "cardNo": 1053,
+  "printedId": "A153",
+  "name": "Unknown II",
+  "nameEn": "Unknown II",
+  "nameJa": "Unknown II",
+  "cost": 12,
+  "power": 12,
+  "fame": 12,
+  "symbols": [
+   "UNKNOWN"
+  ],
+  "effects": [],
+  "flavor": "The face you should see in it isn't there.",
+  "face": 132,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1054": {
+  "cardNo": 1054,
+  "printedId": "A154",
+  "name": "Unknown III",
+  "nameEn": "Unknown III",
+  "nameJa": "Unknown III",
+  "cost": 13,
+  "power": 13,
+  "fame": 13,
+  "symbols": [
+   "UNKNOWN"
+  ],
+  "effects": [],
+  "flavor": "Follow the front, and you end up on the back.",
+  "face": 133,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": null,
+  "amuletBack": null
+ },
+ "1055": {
+  "cardNo": 1055,
+  "printedId": "A155",
+  "name": "Send-off Charm",
+  "nameEn": "Send-off Charm",
+  "nameJa": "門出のお守り",
+  "cost": null,
+  "power": 0,
+  "fame": 2,
+  "symbols": [
+   "AMULET"
+  ],
+  "effects": [
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] from round 2 on. +1 more if your rig has 1 or fewer [Earth].",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "Handed over on the day of departure.",
+  "face": 134,
+  "words": [
+   {
+    "text": "R≧2",
+    "row": 1,
+    "x": 201.4,
+    "y": 693.5,
+    "size": 25.8
+   }
+  ],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": "strong",
+  "amuletBack": 1056
+ },
+ "1056": {
+  "cardNo": 1056,
+  "printedId": "A156",
+  "name": "Fortune Charm",
+  "nameEn": "Fortune Charm",
+  "nameJa": "招福のお守り",
+  "cost": null,
+  "power": 0,
+  "fame": 2,
+  "symbols": [
+   "AMULET"
+  ],
+  "effects": [
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "Dock/banish up to 2 of your cards.",
+    "dockedInner": null,
+    "optional": false
+   }
+  ],
+  "flavor": "To invite luck, first free your hands.",
+  "face": 135,
+  "words": [],
+  "set": "abyss",
+  "returnDock": false,
+  "amuletStrength": "strong",
+  "amuletBack": 1055
+ }
+}

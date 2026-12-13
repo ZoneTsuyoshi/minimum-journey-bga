@@ -195,3 +195,182 @@ key,kind,en,ja
 156:flavor,flavor,No one has decided what to call it.,それを何と呼ぶか、誰も決めていない。
 157:flavor,flavor,The blessing kicks in once you know the road.,旅慣れたころに、ご利益が効いてくる。
 158:flavor,flavor,Leave the bad things right here.,悪いものは、ここで置いていきなさい。
+A101:name,name,Funda Crane,ファンダクレーン
+A101:e1,effect,Dock any number of [Earth] in your rig.,準備場の[Earth]を好きな枚数整備する。
+A102:name,name,Naughty Screwdriver,やんちゃなドライバー
+A102:e1,effect,You may turn 1 upright card in your dock sideways.,整備場の縦の1枚を横にしてよい。
+A103:name,name,Teleportation Eye,テレポーション・アイ
+A103:e1,effect,You may dock the previous card: Refill 1.,直前のカードを任意整備：補充1。
+A104:name,name,Drowsy Second Hand,まどろみの秒針
+A104:e1,effect,Look at your top card. Dock it or put it back.,山札の上1枚を見て、整備/上に戻す。
+A105:name,name,Magic Hand,マジックハンド
+A105:e1,effect,"Dock 1 [Earth] from your deck, then shuffle your deck.",山札から[Earth]1枚を整備し、山札をシャッフルする。
+A106:name,name,Emergency Button,エマージェンシーボタン
+A106:e1,effect,You may put 1 card from your dock on top of your deck.,整備場の1枚を山札の上に置いてよい。
+A107:name,name,Short-Fuse Wrench,短気なスパナ
+A107:e1,effect,You may dock the card you gained.,獲得したカードを任意整備。
+A108:name,name,Shuffle Banana,シャッフルバナナ
+A108:e1,effect,Dock 1 face-up card in your rig.,準備場の表向きの1枚を整備する。
+A109:name,name,Sparrow Box,スパローボックス
+A109:e1,effect,Gain 1 card of [Cost] 6 or less and put it on top of your deck.,[Cost]6以下を1枚獲得し、山札の上に置く。
+A110:name,name,Ever-Watching Skylight,常視の天体窓
+A110:e1,effect,You may look at the top card of your deck at any time.,いつでも山札の上1枚を見てよい。
+A111:name,name,Missionary's Last Letter,宣教師の遺筆
+A111:e1,effect,"If you gained the [Amulet], you may flip it.",[Amulet]を獲得したら、それを裏返してよい。
+A111:e2,effect,+1 [Fame] if you hold the [Amulet].,[Amulet]を保持していれば[Fame]+1。
+A112:name,name,Astro Hamaya,アストロ破魔矢
+A112:e1,effect,The [Amulet] gets +1 [Power].,[Amulet]の[Power]+1。
+A112:e2,effect,+1 [Fame] if you hold the [Amulet].,[Amulet]を保持していれば[Fame]+1。
+A113:name,name,Operator Comms,オペレーター通信装置
+A113:e1,effect,"If your dock is empty, [Cost]+1.",整備場が0枚なら[Cost]+1。
+A114:name,name,Weaver's Tear,織姫の涙
+A114:e1,effect,Gain 1 card of [Cost] 4 or less and put it on top of your deck.,[Cost]4以下を1枚獲得し、山札の上に置く。
+A115:name,name,Micro Gray Hole Maker,極小グレーホール生成器
+A115:e1,effect,Look at your top card. Banish it or put it back.,山札の上1枚を見て、除外/上に戻す。
+A116:name,name,Veteran's Toolkit,熟練の工具キット
+A116:e1,effect,"If your dock has the most cards, [Cost]-1.",整備場の枚数が最多なら[Cost]-1。
+A117:name,name,Tome of Twin Summoning,パラレルサモンの書
+A117:e1,effect,"When you Draw, you may trigger its [OnDraw] twice.",ドローしたら、[OnDraw]を2回発動してよい。
+A118:name,name,Giant Seesaw,巨大シーソー
+A118:e1,effect,+1 [Power] per card in your dock (max 3 [Power]).,整備場1枚につき[Power]+1（最大3）。
+A119:name,name,Failing GPS,壊れかけのGPS
+A119:e1,effect,You can't explore cards in the row (except [Unknown]).,探査列のカードを探査できない（[Unknown]除く）。
+A120:name,name,Mega Megaphone,特大拡声器
+A120:e1,effect,"When you Draw, players who stopped may switch to Draw.",自分がドローしたら、ストップした人はドローにしてよい。
+A121:name,name,Blue Flame Guide Map,蒼炎のガイドマップ
+A121:e1,effect,[Cost]+1.,[Cost]+1。
+A122:name,name,Auto-Maintenance Bot,オートメンテナンスロボ
+A122:e1,effect,"Dock 1 card from your deck, then shuffle your deck.",山札から1枚を整備し、山札をシャッフルする。
+A123:name,name,Swapping Bolt,スワッピングボルト
+A123:e1,effect,You may dock this card: prep 1 card from your dock.,このカードを任意整備：整備場の1枚を準備する。
+A123:e2,effect,You may dock the card you drew: prep this card.,引いたカードを任意整備：このカードを準備する。
+A124:name,name,Launch Site Stock,発射施設の株券
+A124:e1,effect,Go before players with the same rig size.,準備枚数が同じ人より、手番を先にする。
+A125:name,name,Eager Conveyor,張り切りコンベアー
+A125:e1,effect,Dock any number of cards in your rig.,準備場のカードを好きな枚数整備する。
+A126:name,name,Remote Scope,リモートスコープ
+A126:e1,effect,[Cost]-1.,[Cost]-1。
+A127:name,name,Otherworld Codex,異世界の古文書
+A127:e1,effect,Turn any number of upright cards in your dock sideways.,整備場の縦のカードを好きな枚数横にする。
+A128:name,name,Pocket Zero-G Sphere,簡易無重力スフィア
+A128:e1,effect,All effects in your rig become optional.,準備場の効果は全て任意になる。
+A129:name,name,Anomaly Sensor,異常検知センサー
+A129:e1,effect,You may put this and the drawn card on the bottom of your deck: Refill 1.,引いたカードとこれを山札の下に置いてよい：補充1。
+A130:name,name,Pitch-Black Map,真っ黒な地図
+A130:e1,effect,[Laniakea]/[Abyss]: [Cost]-2.,[Laniakea]/[Abyss]の[Cost]-2。
+A130:e2,effect,+1 [Fame] per [Laniakea]/[Abyss] you own.,デッキの[Laniakea]/[Abyss]1枚につき[Fame]+1。
+A131:name,name,Trinity Smelter,トリニティ精錬炉
+A131:e1,effect,Dock your top 3 cards. You may put 1 from your dock on top of your deck.,山札3枚を整備し、整備場の1枚を山札の上に置いてよい。
+A132:name,name,Micro Wormhole Maker,極小ワームホール生成器
+A132:e1,effect,You may banish your top card: gain a card up to its [Cost]+2 as your top card.,上1枚を任意除外：[Cost]+2以下を山札の上に獲得。
+A133:name,name,Black Hole Extractor,ブラックホール抽出器
+A133:e1,effect,"Banish up to 5 of your cards, then dock as many from the void.",デッキの5枚までを除外し、同数を除外場から整備する。
+A134:name,name,Mass Sync Gate,質量同調化の門
+A134:e1,effect,You may swap 1 card in your dock with a card of the same [Cost] in the row.,整備場の1枚を、同じ[Cost]の探査列と交換してよい。
+A135:name,name,Dark Matters,ダーク・マターズ
+A135:e1,effect,Other players' [ExploreStart] and [Exploring] don't trigger.,他の人の[ExploreStart][Exploring]は発動しない。
+A136:name,name,Perception Rewriter,認識書き換え装置
+A136:e1,effect,"If you stopped and 2+ players Draw, you may switch to Draw.",ストップして2人以上がドローなら、ドローに変えてよい。
+A137:name,name,Athena Cor,アテネ・コル
+A137:e1,effect,[FameChange] cards get +2 [Power] (max 2 cards).,[FameChange]の[Power]+2（最大2枚）。
+A137:e2,effect,+1 [Fame] per [FameChange] you own.,デッキの[FameChange]1枚につき[Fame]+1。
+A138:name,name,Angel's Blue Feather,天使の蒼き羽
+A138:e1,effect,[Earth] cards get +2 [Power] (max 2 cards).,[Earth]の[Power]+2（最大2枚）。
+A138:e2,effect,+1 [Fame] per [Earth] you own.,デッキの[Earth]1枚につき[Fame]+1。
+A139:name,name,Angel's Red Feather,天使の紅き羽
+A139:e1,effect,[Solar] cards get +2 [Power] (max 2 cards).,[Solar]の[Power]+2（最大2枚）。
+A139:e2,effect,+1 [Fame] per [Solar] you own.,デッキの[Solar]1枚につき[Fame]+1。
+A140:name,name,Goddess's Breath,女神の息吹
+A140:e1,effect,+1 [Power] per affiliation type in your rig (up to your rig size).,準備場の所属1種類につき[Power]+1（準備枚数まで）。
+A140:e2,effect,+1 [Fame] per 2 affiliation types you own.,デッキの所属2種類につき[Fame]+1。
+A141:name,name,Aurora Curtain,オーロラのカーテン
+A141:e1,effect,[PowerChange] cards get +1 [Power] (max 3 cards).,[PowerChange]の[Power]+1（最大3枚）。
+A141:e2,effect,+1 [Fame] per 2 [PowerChange] you own.,デッキの[PowerChange]2枚につき[Fame]+1。
+A142:name,name,White Hole Generator,ホワイトホール発生機
+A142:e1,effect,Banish any number of your cards.,デッキのカードを好きな枚数除外する。
+A142:e2,effect,+1 [Fame] per 2 cards in the void (max 4 [Fame]).,除外場2枚につき[Fame]+1（最大4）。
+A143:name,name,Subspace Storage,亜空間収納
+A143:e1,effect,You may search for any 2 cards.,好きな2枚を探索してよい。
+A144:name,name,Hero Statue,英雄像
+A144:e1,effect,Each card in your rig uses the higher of its [Power] and [Fame] as its [Power].,準備場の全カードは[Power]と[Fame]の高い方を[Power]とする。
+A145:name,name,Celestial Gift,サレスチャルギフト
+A145:e1,effect,"When you gain a card, also gain 1 card at least 2 [Cost] lower (once).",獲得したら、それより[Cost]2以上低い1枚も獲得（1回）。
+A146:name,name,Via Lucis,ヴィア・ルキス
+A146:e1,effect,"Dock up to 4 of your cards, then shuffle your deck.",デッキの4枚までを整備し、山札をシャッフルする。
+A147:name,name,Book of Providence,理の予言書
+A147:e1,effect,"Look at your top 3 cards. Dock, banish, or put each on the top or bottom.",山札の上3枚を見て、各々を整備/除外/上/下に置く。
+A148:name,name,Void Armillary,虚空の天球儀
+A148:e1,effect,Dock this card.,このカードを整備する。
+A148:e2,effect,"After shuffling, put this card on top of your deck.",シャッフル後、このカードを山札の上に置く。
+A149:name,name,Tombstone of Fate,運命の墓標
+A149:e1,effect,Dock up to 5 of your cards.,デッキの5枚までを整備する。
+A149:e2,effect,Up to 3 cards in your dock keep their state.,整備場の3枚まで、整備状態を変えない。
+A150:name,name,Kairos Glass,カイロスグラス
+A150:e1,effect,Make your choices after the other players.,準備選択は他の人の後に選ぶ。
+A151:name,name,Fallen Stone,堕落の石
+A151:e1,effect,Other players' [Power] can't rise from [PowerChange].,他の人は[PowerChange]で[Power]が上がらない。
+A152:name,name,Slumber Incense,惰眠香
+A152:e1,effect,Other players' [OnDraw] don't trigger.,他の人の[OnDraw]は発動しない。
+A152:e2,effect,Other players' [Exploring] don't trigger.,他の人の[Exploring]は発動しない。
+A153:name,name,Unknown II,Unknown II
+A154:name,name,Unknown III,Unknown III
+A155:name,name,Send-off Charm,門出のお守り
+A155:e1,effect,+1 [Power] from round 2 on. +1 more if your rig has 1 or fewer [Earth].,2ラウンド目以降なら[Power]+1。[Earth]1枚以下なら+1。
+A156:name,name,Fortune Charm,招福のお守り
+A156:e1,effect,Dock/banish up to 2 of your cards.,デッキの2枚までを整備/除外する。
+A101:flavor,flavor,Every load at the base passes under this arm.,基地の荷はみな、この腕を一度はくぐる。
+A102:flavor,flavor,"Look away, and it's on another screw.",目を離すと、もう別のネジを回している。
+A103:flavor,flavor,No one has ever heard it blink.,まばたきの音を、聞いた者はいない。
+A104:flavor,flavor,Five more minutes... the next job can sleep.,あと五分だけ……と、次の仕事を寝かせる。
+A105:flavor,flavor,Plucks up whatever is out of reach.,届かない場所のものも、ひょいとつまむ。
+A106:flavor,flavor,"Once in a lifetime, they told me.",押すのは一生に一度、と教わった。
+A107:flavor,flavor,Loose bolts make it steam.,緩んだネジを見ると、湯気が出る。
+A108:flavor,flavor,"Every peel, the inside has changed.",皮をむくたび、中身が入れ替わっている。
+A109:flavor,flavor,"A small gift, as it leaves the nest.",巣立つときに、ちいさな贈り物をひとつ。
+A110:flavor,flavor,Someone is always watching through that window.,窓の向こうから、誰かがいつも見ている。
+A111:flavor,flavor,The last letter prayed for a safe journey.,最後の手紙は、旅の無事を祈っていた。
+A112:flavor,flavor,It flies through space to pierce misfortune.,この矢は、厄を射抜いて宇宙を飛ぶ。
+A113:flavor,flavor,"Lose the signal, and home gets farther.",交信が途切れると、帰り道も遠くなる。
+A114:flavor,flavor,"A yearly tear, sent across the Milky Way.",年に一度の涙は、天の川を渡って届く。
+A115:flavor,flavor,Swallow or spare? Gray is the color of doubt.,吸い込むか、見逃すか。灰色は迷う色。
+A116:flavor,flavor,Worn grips tell the owner's skill.,柄の擦り減り方で、持ち主の腕が分かる。
+A117:flavor,flavor,"One spell, cast in two worlds at once.",同じ呪文を、ふたつの世界で同時に。
+A118:flavor,flavor,"The heavier that side, the higher this one.",向こう側が重いほど、こちらは高く上がる。
+A119:flavor,flavor,Location: ???. Destination: that way?,現在地：不明。目的地：たぶん、あっち。
+A120:flavor,flavor,They say it carries to the next galaxy.,その声は、隣の銀河まで届くという。
+A121:flavor,flavor,A map that never burns out takes the long way.,燃え尽きない地図は、道を遠回りさせる。
+A122:flavor,flavor,"Fixing something, asked or not.",頼まなくても、どこかを直している。
+A123:flavor,flavor,Which end is the head? Spin it and see.,どちらが頭か、回すまで分からない。
+A124:flavor,flavor,"Under the wax seal, a launchpad dream.",封蝋の下に、発射台の夢が刷ってある。
+A125:flavor,flavor,"Parcels come in, parcels go out.",荷物が来たら、片っ端から運んでいく。
+A126:flavor,flavor,"Look before you leap, all the way to the edge.",宇宙の果てまで、見通しておく。
+A127:flavor,flavor,Unreadable script changes how you sit.,読めない文字が、読む者の姿勢を変える。
+A128:flavor,flavor,"Weightless, and no strings attached.",重さがなければ、従う理由もない。
+A129:flavor,flavor,"Every spike, the base lights go red.",波形が跳ねるたび、基地の灯が赤くなる。
+A130:flavor,flavor,The path lies where nothing is drawn.,描かれていないところに、道がある。
+A131:flavor,flavor,Three chimneys breathe with one flame.,三本の煙突が、ひとつの炎で息をする。
+A132:flavor,flavor,The hole on the desk opens onto some shelf.,机の上の穴は、どこか知らない棚に続く。
+A133:flavor,flavor,"From the bottomless pit, one glowing thread.",底なしの穴から、光る糸を一本ずつ。
+A134:flavor,flavor,The twin pillars balanced from day one.,双子の柱は、生まれた日から釣り合う。
+A135:flavor,flavor,What you can't see still weighs on you.,見えない重さが、みんなの足を止める。
+A136:flavor,flavor,I can't recall who I was before I wore it.,かぶる前の自分を、もう思い出せない。
+A137:flavor,flavor,"Each night, the owl clasp guards the heart.",梟の留め金が、夜ごと心臓を見守る。
+A138:flavor,flavor,The blue feather is for those who remember home.,青い羽は、ふるさとを忘れない者に。
+A139:flavor,flavor,The red feather was born near the Sun.,紅い羽は、太陽の近くで生まれた。
+A140:flavor,flavor,"One breath, and the colorful stars awaken.",ひと吹きで、色とりどりの星が目を覚ます。
+A141:flavor,flavor,"Pull the cord, and polar night fills the room.",房を引けば、極夜の夜が船に降りる。
+A142:flavor,flavor,Too bright for anyone to see inside.,まぶしすぎて、誰も中を見たことがない。
+A143:flavor,flavor,"Under the lid, a small night sky is stored.",蓋の奥に、小さな夜空がしまってある。
+A144:flavor,flavor,Who keeps changing the wreath on the pedestal?,台座の花冠は、誰が替えているのだろう。
+A145:flavor,flavor,Untying the ribbon sounds like starlight.,リボンをほどく音は、星の瞬きに似ている。
+A146:flavor,flavor,The road of light shines even where you rest.,光の道は、休む場所まで照らしている。
+A147:flavor,flavor,Only the last page is still blank.,最後の頁だけは、まだ白紙のままだ。
+A148:flavor,flavor,Stars keep circling the empty center.,空っぽの中心を、星々はめぐり続ける。
+A149:flavor,flavor,Those who rest here are still on their way.,ここに眠る者たちは、まだ旅の途中だ。
+A150:flavor,flavor,"The sand falls upward, ever upward.",砂は、上へ上へと落ちていく。
+A151:flavor,flavor,All who touch it are drained by the stone.,触れた者の力は、みな石に吸われる。
+A152:flavor,flavor,"Where there's smoke, there's a nap.",この香りの中では、誰も働く気にならない。
+A153:flavor,flavor,The face you should see in it isn't there.,映るはずの自分の顔が、そこにない。
+A154:flavor,flavor,"Follow the front, and you end up on the back.",表をたどると、いつのまにか裏にいる。
+A155:flavor,flavor,Handed over on the day of departure.,旅立ちの日に、手渡されたもの。
+A156:flavor,flavor,"To invite luck, first free your hands.",福を招くには、まず手を空けておくこと。
