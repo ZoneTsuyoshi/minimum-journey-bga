@@ -19,6 +19,7 @@ MINIMUM JOURNEY の BGA 実装に関する開発用ドキュメントの索引�
 | [development/ui-conventions.md](development/ui-conventions.md) | UI の決まり（原則・手順・PR に貼るチェックリスト） |
 | [development/revised-5a-acceptance-audit.md](development/revised-5a-acceptance-audit.md) | 改訂版（段階 5A）の受け入れ条件の監査（2026-12-13） |
 | [development/revised-rulings-coverage.md](development/revised-rulings-coverage.md) | 改訂版の Q&A の裁定とテストの対応表（食い違いの記録を含む） |
+| [development/revision-diff-2026-12-13.md](development/revision-diff-2026-12-13.md) | revision の版の差分の確認（段階 5C の前。STANDARD・2 人用への影響と、ABYSS の ID の付け替え） |
 
 ## 一次情報
 
