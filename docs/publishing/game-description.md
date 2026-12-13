@@ -1,6 +1,6 @@
 # ゲーム紹介文（英語）
 
-BoardGameGeek（BGG）のゲーム登録と、BGA の Game Metadata Manager の説明文に使う英語の紹介文。ルールの内容は、改訂版（段階 5A。STANDARD の 58 種、3〜4 人）の仕様書 016・017・018 に基づく（初版の 001 は記録）。英語の用語は、リポジトリ内の表 [terms.md](terms.md) と、その一次情報の revision の `data/en/terms.csv`（Power・Output・Fame・Cost・gain・Unknown・Virgo Cluster・Laniakea など。「決定」を優先）に合わせる。2026-12-13 に改訂版へ更新した（I-28）。
+BoardGameGeek（BGG）のゲーム登録と、BGA の Game Metadata Manager の説明文に使う英語の紹介文。ルールの内容は、改訂版（段階 5A。STANDARD の 58 種、2〜4 人。2 人は AI が 3 人目）の仕様書 016・017・018 に基づく（初版の 001 は記録）。英語の用語は、リポジトリ内の表 [terms.md](terms.md) と、その一次情報の revision の `data/en/terms.csv`（Power・Output・Fame・Cost・gain・Unknown・Virgo Cluster・Laniakea など。「決定」を優先）に合わせる。2026-12-13 に改訂版へ更新した（I-28）。
 
 ## 短い説明（Short description）
 
@@ -30,7 +30,7 @@ Push your luck against your rivals, read their Output, and decide how far to go 
 | --- | --- |
 | 名前 | MINIMUM JOURNEY |
 | 別名 | ミニマム・ジャーニー |
-| 人数 | 3–4 |
+| 人数 | 2–4（2 人は AI が 3 人目の席に座る。仕様書 020） |
 | 対象年齢 | 10+ |
 | プレイ時間 | 20–30 分（016 §3-1。`gameinfos.jsonc` の見積もりは 30 分） |
 | 発売年 | 作者に確認 |

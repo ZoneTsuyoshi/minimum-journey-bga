@@ -1,10 +1,10 @@
 # 改訂版の Q&A の裁定とテストの対応表
 
-改訂版（段階 5A。STANDARD 58 種・3〜4 人）の Q&A の裁定（仕様書 [017](../specs/017-revised-card-data.md) §9 の索引。原文は revision の `data/qa.csv`）のうち、5A の実装に直接かかわるものを、どのテストが押さえているかを一覧にする。仕様書 [018](../specs/018-revised-engine.md) §13-4 が挙げる裁定を含む。2026-12-13（I-28）に作った。
+改訂版（段階 5A・5B。STANDARD 58 種・2〜4 人）の Q&A の裁定（仕様書 [017](../specs/017-revised-card-data.md) §9 の索引。原文は revision の `data/qa.csv`）のうち、5A の実装に直接かかわるものを、どのテストが押さえているかを一覧にする。仕様書 [018](../specs/018-revised-engine.md) §13-4 が挙げる裁定を含む。2026-12-13（I-28）に作った。
 
 ## 対象と区分
 
-- 対象: `qa.csv` の `set` が STANDARD か共通で、`status` が「確認済み」「公開済み」のもの。ABYSS・BLUR・CREW & DUAL（国家・イベント・整備場・鑑定）のカードが要る裁定、2 人用ルール（AI）、`status` が想定のものは対象外（「対象外」の行に理由を書く）。
+- 対象: `qa.csv` の `set` が STANDARD か共通で、`status` が「確認済み」「公開済み」のもの。ABYSS・BLUR・CREW & DUAL（国家・イベント・整備場・鑑定）のカードが要る裁定、`status` が想定のものは対象外（2 人用ルール（AI）の STANDARD に関わる裁定は、5B で「2 人用ルール（段階 5B）」の節に入れた）（「対象外」の行に理由を書く）。
 - 期待値は、テストを書くときに**裁定の答えから導いた**。実装に合わせて期待値を変えていない。
 - 区分: **既存**（このタスクの前からテストがある。Q 番号がテストに書かれていないものも、同じ場面を見ていれば数える）、**追加**（このタスクで足したテスト。`tests/Unit/RevisedRulingsPowerTest.php`・`tests/Integration/RevisedRulingsDrawTest.php`・`tests/Integration/RevisedRulingsExploreTest.php`）、**食い違い**（裁定の答えと実装が違う。テストは裁定どおりの期待値で書き、`markTestIncomplete` にした）、**対象外**。
 
@@ -108,8 +108,35 @@
 | Q120・Q513・Q364 | CREW & DUAL・ABYSS のカードが要る（Q364 の「除外場の別の人の初期カードを獲得・整備する」は 5A に無い。除外場に同じ `typeId` のカードが並ぶことは `CardRepositoryTest::testVoidKeepsTheRemoverAndTheRemovalOrder` で見る） |
 | Q320 | 初期漂流カードのコスト 0 は、国家の初期カードと「準備場のコストが全て違えば」が要る（STANDARD の効果は、初期漂流カードのコストを使わない）。コストの値は `CardDefinitionsTest` が見る |
 | Q359 | 「シャッフル後に山札の上に置く」効果が 2 つ以上重なる場面は、先駆者の道標（143）が 1 種類しかない 5A では起きない（ABYSS のカードと重なる） |
-| Q633〜Q637・Q775・Q820 | 2 人用ルール（AI）。5A は 3〜4 人 |
+| Q820 | 2 人用ルールの物理のダイスの代用（探査手番カード）。BGA ではサーバーの乱数で振るので不要（016 §6-6） |
+| Q778・Q779〜Q782・Q796・Q798・Q804 など、2 人用ルールのうち CREW & DUAL・BLUR・ABYSS のカードが要るもの | STANDARD にないカードが要る（Q778 の STANDARD 版は、小型衛星（125）の左隣で、Q775 の行が見る） |
 | （注）Q140・Q141 | `status` は「想定」だが、016 No.7 と 018 §13-4 が挙げているので、対象に含めた（対応表の既存の行） |
+
+## 2 人用ルール（段階 5B。人 2 人 + AI）
+
+2 人用ルールの裁定（revision の `qa.csv` の「2 人用」タグ）のうち STANDARD に関わるものと、それを確かめるテストの一覧。仕様書 [020](../specs/020-two-player-ai.md) §3・§4 が実装の基準。通しのテスト（`tests/Integration/TwoPlayerPlaythroughTest.php`）は、本物の状態クラスと `Game` を、AI の席がある 100 ゲームで最後まで流し、ダイス（Q634）・探査（Q635）・勝敗（Q633）を毎ゲーム確かめる。
+
+| Q | 裁定の要点（STANDARD） | 区分 | テスト |
+| --- | --- | --- | --- |
+| Q633 | 3 人用の準備で、AI は余った初期漂流カード 1 組を持つ。お守りの初期の持ち主は人の 2 人から | 追加 | `AiSeatFoundationTest::testTwoPlayerSetupUsesThreePlayerRowsAndGivesTheAiAStarterDeck`、`testCharmStartsWithAHumanNeverTheAi` |
+| Q633 | 2 人とも AI より名声が少なければ 2 人とも負け。同点は負けではない。人 1 人でも AI に勝てば 2 人の名声で決める | 追加 | `AiOutcomeTest::testBothLostWhenBothHumansScoreLessThanTheAi`、`testTieWithTheAiIsNotALoss`、`testNotBothLostWhenOneOrBothHumansBeatTheAi`、`AiOutcomeIntegrationTest::testBothLoseWhenBothHumansScoreLessThanTheAiQ633`、`testTieWithTheAiIsNotALossQ633`、`testOneHumanBeatsTheAiAndTheOtherLoses`、`testBothHumansBeatTheAi` |
+| Q633 | AI の名声は、デッキとお守りを人と同じ計算で出す（D-1。STANDARD のお守りの名声も数える） | 追加 | `AiOutcomeIntegrationTest::testAiAmuletFameCountsLikeAHumansD1` |
+| Q634 | ダイスの出目が準備枚数より大きければドロー、そうでなければストップ。0 枚は必ずドロー、6 枚以上は必ずストップ | 追加 | `AiDiceTest::testWantsDrawFollowsTheQ634Table`、`AiPrepTest::testQ634AiDrawsWhenTheDieIsGreaterThanItsRigSize`、`testQ634AiStopsWhenTheDieIsNotGreaterThanItsRigSize`、`testQ634AiDrawsWhenTheDieIsOneMoreThanItsRigSize`、`testQ634AiAlwaysStopsWithSixOrMoreCards` |
+| Q634 | 「1 人だけドロー」は AI も数える（AI だけがドローなら AI の準備失敗。AI がストップして人 1 人だけがドローならその人の準備失敗） | 追加 | `AiPrepTest::testQ634AiDrawsWhenTheDieIsGreaterThanItsRigSize`、`testQ634LoneHumanDrawerBustsWhenTheAiStops`、`testQ634AiAndOneHumanDrawingIsNotSolo` |
+| Q634 | 通しのゲームで、ダイスを振る回・振らない回（強制・準備終了・山札 0 枚）と出目の向きが、毎回規則どおり | 追加（5B の I-36） | `TwoPlayerPlaythroughTest::testHundredTwoPlayerGamesRunFromSetupToTheFinalScoring` |
+| Q635 | Unknown を獲得できれば Unknown。そうでなければ獲得できる最も高い段の探査列のいちばん右。その段の探査列になければ探査山札の上。何もなければパス | 追加 | `AiExplorePolicyTest::testQ635UnknownIsChosenWhenItCanBeAcquiredEvenIfOtherCardsAreAvailable`、`testQ635WithoutUnknownTheHighestAffordableTierIsUsed`、`testQ635RowCardWithTheSmallestSlotNumberIsTheRightmost`、`testQ635DeckTopOfTheTierIsUsedWhenTheRowHasNoAffordableCardInThatTier`、`testQ635NothingAffordableMeansPass`、`AiExplorePhaseTest::testQ635TheAiGainsTheRightmostCardOfTheHighestAffordableRowAndNamesItInN41First`、`testQ635TheAiPrefersUnknownAndTheGameEndsAtTheEndOfTheRoundG10`、`testQ635TheAiTakesTheTopOfTheSupplyPileWhenTheTierHasNoRowCardAndDoesNotRevealItInN41`、`testQ635TheAiPassesAutomaticallyWhenNothingIsAffordable` |
+| Q635 | 獲得できるかは、探査禁止・ほかの人の予約・コストの増減を反映して決める。段は印刷のコスト | 追加 | `AiExplorePolicyTest::testQ635TheTierIsComparedByThePrintedCostNotTheEffectiveCost`、`AiExplorePhaseTest::testQ635ACardAnotherPlayerHasReservedIsSkipped`、`testQ635ExploreBansInTheAiPrepAreRespectedE8`、`testQ635LowCostExploreBanMakesTheAiPassE8` |
+| Q635 | 通しのゲームで、AI の探査の選びと獲得が毎回規則どおり（Unknown・列のいちばん右・山札の上・パス） | 追加（5B の I-36） | `TwoPlayerPlaythroughTest::testHundredTwoPlayerGamesRunFromSetupToTheFinalScoring` |
+| Q636 | AI は任意の効果（「てよい」「任意」）を使わない（見る・シャッフルもしない） | 追加 | `AiEffectPolicyTest::testQ636AiDoesNotUseAnOptionalOnDrawEffect`、`testQ636AiDoesNotUseOtherOptionalEffects`、`AiDrawEffectsTest::testCard109TheAiDoesNotReturnThePreviousCard`、`testCard112TheAiDoesNotRedrawEarthCards`、`testCard111TheAiDoesNotChooseACopySource`、`testCard138TheAiDoesNotRevealTheTopOfItsDeckOrSwapE14`、`AiAcquireEffectsTest::testCard158TheAiReceivingTheWardCharmDoesNotUseTheOptionalExcludeQ636`、`AiExplorePhaseTest::testQ636TheAiDoesNotUseTheAdditionalExploreOfTheTowableContainerButAHumanMay` |
+| Q636 | 強制の効果の選び方（山札は上から・準備場は最後に準備したカード・探査列はいちばん右）。105・110・152・108・107・136、155 は 0 枚 | 追加 | `AiEffectPolicyTest::testQ636AForcedEffectIsNotSkippedAsOptional`、`testCard105KeepsTheTwoSeenCardsInTheSeenOrder`、`testCard110PutsTheSeenCardOnTop`、`testCard152KeepsTheFirstSeenCardOnTopAndPutsTheSecondOnTheBottom`、`testCard108ReservesTheRightmostCardOfTheHighestRow`、`testCard107ExcludesTheLastPreparedCardEvenIfItIsSideways`、`testCard136GainsTheRightmostCardOfTheHighestRowAmongTheCandidates`、`testCard155ExcludesNoCardsByThe015No18Answer`、`AiAcquireEffectsTest::testCard107TheAiExcludesTheLastPreparedCardQ636` |
+| Q636 | AI の強制の効果は、人を待たずにその場で解決する（AI をアクティブにしない） | 追加 | `AiExplorePhaseTest::testCard107AForcedChoiceForTheAiIsResolvedInPlaceWithoutAHumanStateQ636`、`AiDrawEffectsTest::testCard105ForTheAiResolvesWhileAHumanStillWaitsInTheSimultaneousState`、`TwoPlayerPlaythroughTest::testHundredTwoPlayerGamesRunFromSetupToTheFinalScoring`（100 ゲームでどの状態も止まらず、AI がアクティブにならない） |
+| Q637 | AI も 1 人の人として、準備枚数・探査出力・お守りからの席順で探査手番に入り、お守りを受け取る。AI は手番の初めの行動（42）に入らない | 追加 | `AiExplorePhaseTest::testQ637TheAiTakesAPlaceInTheExploreOrderByPrepCountAndNeverEntersTheStartActionState` |
+| Q637・Q830 | 同じ優先度の効果の解決の順に AI の席も入る。AI がお守りの持ち主なら AI から（Q830 は `status` が想定） | 追加 | `PriorityOrderTest::testE7TheAiHoldingTheAmuletResolvesFirstThenClockwiseQ637`、`AiDrawEffectsTest::testE7Q830TheAiHoldingTheAmuletResolvesFirstWhen108And138ShareThePriority`、`testE7Q830WithAHumanHoldingTheAmuletTheHumanHolderResolvesFirst` |
+| Q637（145） | AI が持つ暴走転送ポッドは人 2 人が同時・非公開に決める。人が持つときは AI は引き直さない（Q636 の任意の効果） | 追加 | `AiDrawEffectsTest::testCard145WhenAHumanHoldsItTheAiIsNotAnOtherPlayerAndDoesNotRedrawE15`、`testCard145WhenOnlyTheAiDrewAnotherCardNobodyIsAskedE15`、`testCard145WhenTheAiHoldsItBothHumansDecideNormallyE16` |
+| Q775・Q778（STANDARD） | 人の効果の「左隣」「右隣」は AI を飛ばす（左隣も右隣も、もう 1 人の人）。AI の効果の隣はふつうどおり。STANDARD で隣を見るのは小型衛星（125）だけ（Q778 のネプトゥヌスの水車は CREW & DUAL。同じ左隣の判定を使う） | 追加 | `NeighborsTest::testHumansSkipTheAi`、`testAiHasOrdinaryNeighbors`、`testBothCountsTheSameHumanTwiceForHumans`、`testWithoutAiLeftIsNextSeatAndWrapsAround`、`AiSeatFoundationTest::testMicrosatelliteLeftNeighborSkipsTheAiForHumans` |
+| （Q633 の席・BGA の仕組み） | AI が BGA のプレイヤーでないことによる、通知の宛先・得点の保存・統計・多重アクティブ・`getAllDatas` の扱い。3〜4 人のゲームが `playerextra` に触れない | 追加 | `TwoPlayerPlaythroughTest::testHundredTwoPlayerGamesRunFromSetupToTheFinalScoring`、`testThreeAndFourPlayerGamesRunWithoutTheAiAndWithoutTouchingPlayerextra`、`NoPlayerextraTest::testWholeRoundRunsWithoutThePlayerextraTable` |
+
+通しのテストの代用品が、本物の BGA と同じ厳しさかを確かめるテストは `TwoPlayerPlaythroughTest::testTheStateMachineRejectsWhatTheRealFrameworkRejects`。強制の効果のカードの番号の対応は `testTheForcedAiCardsAreMappedToTheRightCardTypes`。
 
 ## 数
 
@@ -121,6 +148,8 @@
 | うち、すでにテストがあった（既存） | 78 |
 | うち、このタスクでテストを足した（追加） | 16（Q003・Q018・Q019・Q023・Q029・Q058・Q108・Q127・Q147・Q326・Q327・Q346・Q368・Q429・Q470・Q504。足したテストは 17 件で、うち Q058 は 2 件。Q411 は I-23d で修正して通る） |
 | うち、食い違い（`markTestIncomplete`） | 0（Q411 は I-23d で修正） |
-| 対象外にした裁定 | 42（ABYSS・BLUR・CREW & DUAL のカードが要る裁定、2 人用ルールなど。上の表） |
+| 対象外にした裁定 | 36（ABYSS・BLUR・CREW & DUAL のカードが要る裁定など。上の表。以前は 42 で、うち 2 人用ルールの 6 件（Q633〜Q637・Q775）は、5B で下の「2 人用ルール」の節に移した。Q820 は対象外のまま。Q778 など 2 人用で STANDARD にないカードが要るものは、数えていない） |
 
 既存のテストは Q 番号がコメントに書かれていないものが多いので、対応は場面で見て数えた。018 §13-4 の表の Q（約 50 件）は全て、「既存」「追加」「食い違い」のどれかに入っている（Q364・Q077 は対象外）。
+
+2 人用ルール（段階 5B）の節は、上の 95 件には入れず、別に数える。Q 番号は Q633・Q634・Q635・Q636・Q637・Q775・Q778・Q830 の 8 つ（Q633 は 3 行、Q634・Q635・Q636・Q637 は複数行に分けた）。表の行は 17。Q778 は STANDARD に無いカードの裁定なので、STANDARD 版（小型衛星 125 の左隣）として Q775 の行で見る。Q830 は `status` が想定。

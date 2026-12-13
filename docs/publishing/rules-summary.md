@@ -42,7 +42,7 @@ BGA での表示に合わせた制約。
 
 ```text
 __NOTOC__
-'''MINIMUM JOURNEY''' is a card game for 3 to 4 players (20-30 minutes). Each round you flip cards from your deck to build up Power, use it to explore and gain new cards from deep space, then shuffle everything together again. The player with the most Fame at the end wins.
+'''MINIMUM JOURNEY''' is a card game for 2 to 4 players (20-30 minutes). Each round you flip cards from your deck to build up Power, use it to explore and gain new cards from deep space, then shuffle everything together again. The player with the most Fame at the end wins.
 
 == Goal ==
 
@@ -144,6 +144,20 @@ Add up the Fame of all your cards (deck, rig and cards gained this round), inclu
 
 • A card's Cost never goes below 0.
 
+== 2-player game ==
+
+With 2 players, an '''AI''' takes the third seat. Set up as a 3-player game. The AI gets the leftover set of Starter cards (1 Flag, 2 Crew, 1 Starter Ship) and a deck of its own. It sits to the left of the second player; the first player is to the left of the AI. Only the 2 players can receive the Amulet at the start. The AI is not a BGA player: it is never "active", and the game plays for it.
+
+'''Prep.''' After the 2 players have revealed their choices, the game rolls a six-sided die for the AI and shows the result to everyone. If the die is greater than the number of cards in the AI's rig (sideways cards included), the AI draws. Otherwise it stops. With 0 cards it always draws, and with 6 or more cards it always stops. The AI counts when deciding whether only one player drew: if the AI is the only one to draw, the AI busts; if the AI stops and only one of the 2 players draws, that player busts. When an effect forces the AI to draw or stop, or when the AI has stopped or has no cards left in its deck, no die is rolled.
+
+'''Explore.''' The AI takes its turn in the usual order. It gains the Unknown card if it can. If not, it picks the highest Cost at which it can gain a card (a card in the row, or the top card of the supply pile), and gains the rightmost card it can gain in that Cost's row. If the row has no such card, it gains the top card of that Cost's supply pile. If it can gain nothing, it passes. The AI never explores a second card.
+
+'''Effects.''' The AI never uses an optional effect ("may", "optional"). When a mandatory effect makes the AI choose, it takes the top card of its deck, the last card prepped in its rig, or the rightmost card in a row. "Up to N cards" means 0 cards. This is also true when the AI holds the Amulet. When effects of the same priority resolve, the AI's seat counts too: the order starts from the Amulet holder, even if that is the AI.
+
+'''Neighbors.''' For the effects of a player's cards, the AI is skipped: the other player is both your left and right neighbor. For the AI's own cards, the neighbors are the usual ones.
+
+'''End of the game.''' The AI scores Fame like a player, including the Amulet. If both players have less Fame than the AI, both lose (a tie with the AI is not a loss). Otherwise the 2 players are compared as usual. When both lose, the 2 players are tied in the BGA ranking, and their real Fame and the AI's Fame are shown in the game log.
+
 == Tips ==
 
 • '''Count the others' Output.''' Drawing alone is usually a loss. Look at the other players' current Output and guess whether they will draw again.
@@ -167,7 +181,7 @@ Official site: https://danjiri-concerto.github.io/minimum-journey/
 
 ```text
 __NOTOC__
-'''MINIMUM JOURNEY''' は 3〜4 人で遊ぶカードゲームです（20〜30 分）。毎ラウンド、山札からカードをめくって探査力を稼ぎ、その力で宇宙のカードを探査して獲得し、最後に全カードを混ぜ直します。ゲーム終了時に名声がもっとも多い人の勝ちです。
+'''MINIMUM JOURNEY''' は 2〜4 人で遊ぶカードゲームです（20〜30 分）。毎ラウンド、山札からカードをめくって探査力を稼ぎ、その力で宇宙のカードを探査して獲得し、最後に全カードを混ぜ直します。ゲーム終了時に名声がもっとも多い人の勝ちです。
 
 == 目的 ==
 
@@ -269,6 +283,20 @@ __NOTOC__
 
 • 探査コストは 0 未満になりません。
 
+== 2 人用ルール ==
+
+2 人のときは、3 人目の席に'''AI'''が座ります。準備は 3 人用です。AI は、余った初期漂流カードの 1 組（国旗 1 枚・乗組員 2 枚・初期探査船 1 枚）で自分の山札を持ちます。AI は 2 人目の左隣に座り、1 人目は AI の左隣です。最初にお守りを持つのは、人の 2 人のうちのどちらかです。AI は BGA のプレイヤーではなく、「手番のプレイヤー」にもなりません。ゲームが代わりに動かします。
+
+'''準備。''' 人の 2 人が選択を公開した後に、ゲームが AI のために 6 面ダイスを振り、出目を全員に見せます。出目が AI の準備枚数（横向きのカードを含む）より大きければ AI はドロー、そうでなければストップです。準備枚数が 0 枚なら必ずドロー、6 枚以上なら必ずストップです。「1 人だけがドローしたか」は AI も数えます。AI だけがドローしたら AI は準備失敗です。AI がストップして人の 2 人のうち 1 人だけがドローしたら、その人が準備失敗です。効果で AI がドローまたはストップを強制されるとき、AI がすでにストップしているとき、AI の山札が 0 枚のときは、ダイスを振りません。
+
+'''探査。''' AI は通常の順番で探査します。獲得できるなら Unknown を獲得します。獲得できないときは、獲得できるカード（探査列のカードか、探査山札の一番上のカード）がある最も高いコストを選び、そのコストの探査列の獲得できるカードのうち、いちばん右のカードを獲得します。探査列に獲得できるカードがなければ、そのコストの探査山札の一番上のカードを獲得します。何も獲得できなければパスします。AI がもう 1 枚探査することはありません。
+
+'''効果。''' AI は任意の効果（「してよい」「任意」）を使いません。AI が強制の効果で選ぶときは、山札は一番上、準備場は最後に準備したカード、探査列はいちばん右のカードを選びます。「最大 N 枚」は 0 枚です。AI がお守りを持っていても同じです。同じ優先度の効果を解決する順には AI の席も入り、AI がお守りの持ち主なら AI から始まります。
+
+'''隣。''' 人のカードの効果では、AI を飛ばします。もう 1 人の人が、左隣でも右隣でもあります。AI 自身のカードの隣は、ふつうどおりです。
+
+'''ゲームの終了。''' AI も人と同じように名声を数え、お守りの名声も数えます。人の 2 人がどちらも AI より名声が少なければ、2 人とも負けです（AI と同点なら負けではありません）。そうでなければ、2 人をふつうに比べます。2 人とも負けのときは、BGA の順位では 2 人が同順位になり、2 人と AI の実際の名声はログに表示されます。
+
 == コツ ==
 
 • '''他人の探査出力を計算しよう。''' 自分だけがドローすると、基本的には損をします。ほかの人が次もドローするかが大事です。ほかの人の今の探査出力を見て、次にドローするかを想像してみましょう。
@@ -294,3 +322,4 @@ __NOTOC__
 | --- | --- |
 | 2026-11-10 | 英語版・日本語版の文面と掲載手順を作成。wiki への掲載は未 |
 | 2026-12-13 | 改訂版（段階 5A）に合わせて文面を更新（I-28）。優先度、ビッグバンの種の後の準備終了、探査列の詰め方、探査時の廃止、お守りの名声、除外場、規定枚数の選び方、英語の用語（terms.csv）。wiki への掲載は未（5A がそろうまで再申請しない。018 §12-1） |
+| 2026-12-13 | 2 人用ルール（AI の席・ダイス・AI の探査・AI の効果・隣・2 人とも AI に負け）の節を足し、人数を 2〜4 人に直した（I-36）。wiki への掲載は未 |

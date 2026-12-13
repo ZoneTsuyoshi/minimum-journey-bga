@@ -26,4 +26,12 @@ namespace {
             return $text;
         }
     }
+
+    // BGA の乱数。本物は暗号論的な乱数。テストでは GameRandom の種つきの乱数に差し替える（既定は種 1）
+    if (!function_exists('bga_rand')) {
+        function bga_rand(int $min, int $max): int
+        {
+            return \MinimumJourneyTests\Support\Framework\GameRandom::next($min, $max);
+        }
+    }
 }

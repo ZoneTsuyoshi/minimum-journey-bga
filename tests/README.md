@@ -18,6 +18,19 @@ npm run test:integration
 
 `vendor/` はリポジトリ直下に作られる（`.gitignore` 済み）。
 
+## 通しのテスト（2 人用。`TwoPlayerPlaythroughTest`）
+
+本物の `Game` と `States/*.php` の全部の状態クラスを、MariaDB の実テーブルの上で、`setupNewGame` から最終得点（状態 60）まで流す（I-36）。BGA のフレームワークは `tests/Support/Bga/`（`Table`・`GameState`・`StateType`・属性など。`tests/bootstrap.php` の autoload で読む）と `tests/Support/Framework/` の代用品で置き換える。
+
+| パス | 内容 |
+| --- | --- |
+| `Support/Framework/StateMachine.php` | `$this->gamestate` の代用品。状態クラスの遷移の宣言どおりに動かし、宣言のない遷移・止まった GAME 状態・AI のアクティブ化・アクティブでない人のアクションを失敗にする |
+| `Support/Framework/RandomHumans.php` | 人の操作。`getArgs` から許される操作を作り、種を固定した乱数で選び、本物の `act*` を呼ぶ |
+| `Support/Framework/PlaythroughChecker.php` | 状態に入る直前ごとの見張り（カードの総数・置き場所・AI のダイスと探査の規則・最終得点） |
+| `Support/Framework/Environment.php` ほか | 通知・得点・オプション・乱数（`bga_rand`）の代用品。通知の args は JSON にでき、`${key}` に対応する値があること、個人あての通知は player テーブルの人にだけ送ることを確かめる |
+
+100 ゲームで約 3 分かかる（1 ラウンドあたり SQL が約 500 本。`MJ_PLAYTHROUGH_REPORT=1` を付けると、集計（AI のダイス・探査・強制の効果の回数、状態ごとの入場数、アクションの回数）を標準エラーに出す）。
+
 ## 単体テスト
 
 `Unit/` は BGA にも DB にも依存しない純粋なロジック（`Flow/RoundFlow` の状態遷移の判定と進行度、`Flow/PrepClassifier` の準備フェイズの分類と開示後の計画、`Flow/ExploreOutput` の探査出力、`Flow/PowerMod` の探査力変動（011 §6 の検証例）、`Flow/ExploreOrder` の探査手番（001 §8-1 の例）、`Flow/ExploreRules` の探査できる対象の判定、`Flow/DrawRules` の解決順の規則、`Flow/CostContext` の探査中の補正と禁止、`Flow/FameModifiers` の名声変動）のテスト。`composer test:integration` が一緒に実行する（DB 接続は使わない）。
