@@ -210,4 +210,36 @@ final class AiEffectPolicyTest extends TestCase
 
         self::assertSame([], $this->policy->deckExclusion($deck));
     }
+
+    // ---- ABYSS（021 §11-1・I-43a） ----
+
+    public function testA104AndA115TheAiReturnsEveryViewedCardToTheTopNo6(): void
+    {
+        $viewed = [self::card(1, Zone::Deck, -1, 5, 1), self::card(2, Zone::Deck, -1, 4, 2)];
+
+        self::assertSame([1 => 'deckTop', 2 => 'deckTop'], $this->policy->topAssignment($viewed, ['dock', 'deckTop']));
+        self::assertSame([1 => 'deckTop', 2 => 'deckTop'], $this->policy->topAssignment($viewed, ['banish', 'deckTop']));
+        self::assertSame([], $this->policy->topAssignment([], ['dock', 'deckTop']));
+    }
+
+    public function testA105AndA122TheAiPicksTheFirstCandidateFromTheTopNo6(): void
+    {
+        $fromTheTop = [self::card(9, Zone::Deck, -1, 7, 2), self::card(4, Zone::Deck, -1, 3, 1)];
+
+        self::assertSame(9, $this->policy->deckPick($fromTheTop)?->id);
+        self::assertNull($this->policy->deckPick([]), '候補がなければ何もしない');
+    }
+
+    public function testTheAiChoosesZeroCardsForAForcedEffectWithAChosenCount021S17(): void
+    {
+        self::assertSame(0, $this->policy->disposeCount(['type' => 'pick', 'min' => 0, 'max' => 5]));
+    }
+
+    public function testTheAiTakesTheLeftmostCardOfTheDock(): void
+    {
+        $dock = [self::card(5, Zone::Dock, -1, 3), self::card(6, Zone::Dock, -1, 1), self::card(7, Zone::Dock, -1, 2)];
+
+        self::assertSame(6, $this->policy->dockTarget($dock)?->id, '整備した順（card_order）が最小 = いちばん左');
+        self::assertNull($this->policy->dockTarget([]));
+    }
 }

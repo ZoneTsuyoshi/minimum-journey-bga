@@ -16,6 +16,7 @@ use Bga\Games\MinimumJourney\Material\EffectDefinition;
  * - 準備場は最後に準備したカード（107。AI-RIG。card_order が最大）。
  * - 探査列はいちばん右（スロット番号が最小）。段は、候補のある最も高い段（No.6）。108 は AI-LOCK、136 は AI-FREE（AI-EXPLORE と同じ決め方）。
  * - 枚数を選ぶ強制の効果は 0 枚（155。015 No.18）。
+ * - ABYSS（021 §11・5C）: 山札の上を見て選ぶ効果は上に戻す、山札から選ぶ効果は山札の上から数えて最初の候補、整備場は整備した順の先頭。
  */
 final class LiteralAiEffectPolicy implements AiEffectPolicy
 {
@@ -78,5 +79,35 @@ final class LiteralAiEffectPolicy implements AiEffectPolicy
     public function deckExclusion(array $deckCards): array
     {
         return [];
+    }
+
+    public function topAssignment(array $cards, array $dests): array
+    {
+        $assignment = [];
+        foreach ($cards as $card) {
+            $assignment[$card->id] = in_array('deckTop', $dests, true) ? 'deckTop' : (string) ($dests[0] ?? 'deckTop');
+        }
+        return $assignment;
+    }
+
+    public function deckPick(array $candidates): ?Card
+    {
+        return $candidates[0] ?? null;
+    }
+
+    public function disposeCount(array $request): int
+    {
+        return 0;
+    }
+
+    public function dockTarget(array $dockCards): ?Card
+    {
+        $first = null;
+        foreach ($dockCards as $card) {
+            if ($first === null || $card->order < $first->order) {
+                $first = $card;
+            }
+        }
+        return $first;
     }
 }

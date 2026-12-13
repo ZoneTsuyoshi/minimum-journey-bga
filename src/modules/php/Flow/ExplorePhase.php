@@ -50,7 +50,7 @@ final class ExplorePhase
         $this->sources = new EffectSources($cards);
         // 136 の候補がいまのコストの増減を見るために、AcquirePhase へ costContext を渡す
         $this->acquire = new AcquirePhase($cards, $globals, $playerName, $calculator, $this->costContext(...));
-        $this->removal = new CardRemoval($cards, $playerName);
+        $this->removal = new CardRemoval($cards, $playerName, new EffectQueue($globals));
     }
 
     public function acquirePhase(): AcquirePhase

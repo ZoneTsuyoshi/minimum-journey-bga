@@ -65,4 +65,38 @@ interface AiEffectPolicy
      * @return list<int> 除外するカード ID
      */
     public function deckExclusion(array $deckCards): array;
+
+    // ---- ABYSS（021 §11-2。5C の I-43） ----
+
+    /**
+     * 山札の上を見て各カードの行き先を選ぶ強制の効果（A104・A115。021 §11-1・未確定 No.6）の動き。5B の「動かさない」: すべて山札の上に戻す。
+     *
+     * @param list<Card> $cards 見たカード（山札の上から）
+     * @param list<string> $dests 選べる行き先（'deckTop'（上に戻す）を含む）
+     * @return array<int, string> カード ID → 行き先
+     */
+    public function topAssignment(array $cards, array $dests): array;
+
+    /**
+     * 山札から 1 枚を選ぶ強制の効果（A105・A122。021 §11-1・No.6）の選択。山札の上から数えて最初の候補。候補がなければ null（何もしない）。
+     *
+     * @param list<Card> $candidates 候補（山札の上から）
+     */
+    public function deckPick(array $candidates): ?Card;
+
+    /**
+     * 枚数を選ぶ強制の効果（A101・A125・A127・A133・A142・A146・A149・A156 の「好きな枚数・N 枚まで」。015 No.18）で選ぶ枚数。0 枚。
+     * 020 §9 の `count()` に当たる（021 §17）。
+     *
+     * @param array<string, mixed> $request `EffectRequests::build` の要求
+     */
+    public function disposeCount(array $request): int;
+
+    /**
+     * 整備場から強制で選ぶ効果の対象（021 §11-1）。整備した順がいちばん左（card_order が最小）のカード。なければ null。
+     * ABYSS の 56 種にこの場面はない（BLUR・CREW & DUAL 用に備える）。
+     *
+     * @param list<Card> $dockCards 整備場のカード
+     */
+    public function dockTarget(array $dockCards): ?Card;
 }

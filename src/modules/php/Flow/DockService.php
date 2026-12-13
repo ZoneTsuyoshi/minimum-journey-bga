@@ -7,15 +7,18 @@ namespace Bga\Games\MinimumJourney\Flow;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\Zone;
+use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\Trigger;
 
 /**
  * 整備場（Zone::Dock。ABYSS）の唯一の操作口（021 §5・§6-5・§13-3）。カードを整備場へ置く（整備）・向きを変える・整備場から動かす。
  * 整備場は全員に公開なので、通知はカードの券面（id・cardNo・art）を全員に出す。
  *
  * 整備した順（card_order。先が小さい = 左）は、動かす・向きを変えるときに変えない。整備場から出て戻ったカードは最後尾（021 §5-1）。
- * このクラスは置き場所の変更と通知の組み立てだけをする。**整備時の効果（A114 など）をキューに積む処理は I-43 が `dock()` の後に足す**
- * （呼び出し側が `dock()` の結果を受けて `EffectRunner` に積む。ここでは積まない）。帰還フェイズの縦にする処理（I-45）は
- * `turn(..., reason: 'return')` を呼ぶ。
+ * 置き場所の変更と通知の組み立てのほか、`dock()` は、整備したカードに**整備時**の効果（A114 など）があれば、整備の出来事を効果の列
+ * （`EffectQueue`。021 §6-6）の先頭に積む（コンストラクターに列を渡したときだけ。5A のゲームに整備時を持つカードはないので何も積まれない）。
+ * 呼び出し側は、列の中の解決待ちを先に進めてから整備し、整備の後に列を解決する（EffectRunner::drain）。
+ * 帰還フェイズの縦にする処理（I-45）は `turn(..., reason: 'return')` を呼ぶ。
  */
 final class DockService
 {
@@ -37,9 +40,13 @@ final class DockService
 
     /**
      * @param callable(int): string $playerName
+     * @param EffectQueue|null $queue 整備時の効果を積む列（なければ積まない）
      */
-    public function __construct(private readonly CardRepository $cards, callable $playerName)
-    {
+    public function __construct(
+        private readonly CardRepository $cards,
+        callable $playerName,
+        private readonly ?EffectQueue $queue = null,
+    ) {
         $this->playerName = $playerName;
     }
 
@@ -60,6 +67,7 @@ final class DockService
         /** @var array<string, list<array{card: Card, order: int}>> $groups */
         $groups = [];
         $leftVoid = [];
+        $events = [];
         foreach ($cards as $card) {
             $cardFrom = $from ?? self::fromOf($card, $playerId);
             if ($card->zone === Zone::Void) {
@@ -67,7 +75,12 @@ final class DockService
             }
             $order = $this->cards->moveToDock($card, $playerId, true);
             $groups[$cardFrom][] = ['card' => $card, 'order' => $order];
+            // 整備場の中で最後尾へ動くだけ（元が整備場）のカードは、整備ではないので出来事にしない
+            if ($cardFrom !== 'dock' && (CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Dock) ?? []) !== []) {
+                $events[] = EffectQueue::event(EffectQueue::DOCK, $playerId, $card, $cardFrom);
+            }
         }
+        $this->queue?->pushFront($events);
 
         $notifications = [];
         if ($leftVoid !== []) {
