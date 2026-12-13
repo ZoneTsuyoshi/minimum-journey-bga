@@ -30,6 +30,8 @@ final class PlaythroughChecker
     public array $counters = [];
 
     private int $cardTotal = 0;
+    /** 準備が置いたお守りの枚数（3〜4 人・2 人は 1 枚、5〜6 人は（強）と（弱）の 2 枚。021 §8-2）。ゲーム中は変わらない */
+    private int $amuletTotal = 0;
     private ?string $previous = null;
     private int $logIndex = 0;
 
@@ -62,6 +64,10 @@ final class PlaythroughChecker
         $this->cardTotal = (int) $this->db->value('SELECT COUNT(*) FROM `card`');
         if ($this->cardTotal === 0) {
             throw new \LogicException('no cards after setup');
+        }
+        $this->amuletTotal = (int) $this->db->value("SELECT COUNT(*) FROM `card` WHERE `card_location` = 'amulet'");
+        if ($this->amuletTotal !== (count($this->humans) >= 5 ? 2 : 1)) {
+            throw new \LogicException("unexpected number of amulets after setup: {$this->amuletTotal}");
         }
         if ($this->withAi) {
             Environment::$beforeWrite = function (string $sql): void {
@@ -324,6 +330,18 @@ final class PlaythroughChecker
             };
             if (!$ok) {
                 throw new \LogicException("a card is in an invalid place: $location / $arg");
+            }
+        }
+        // お守り: 枚数は変わらず、持ち主は席にいて重ならない（1 人 1 枚。021 §8-3）。2 枚のときは（強）と（弱）が 1 枚ずつ
+        $amulets = $this->db->rows("SELECT `card_no`, `card_location_arg` AS a FROM `card` WHERE `card_location` = 'amulet'");
+        $holders = array_map(static fn(array $r): int => (int) $r['a'], $amulets);
+        if (count($amulets) !== $this->amuletTotal || count(array_unique($holders)) !== count($holders) || array_diff($holders, $seats) !== []) {
+            throw new \LogicException('amulets: the count changed, a seat holds two, or the holder is not a seat');
+        }
+        if ($this->amuletTotal === 2) {
+            $strong = array_filter($amulets, static fn(array $r): bool => in_array((int) $r['card_no'], [1055, 1056], true));
+            if (count($strong) !== 1) {
+                throw new \LogicException('amulets: there must be exactly one strong amulet');
             }
         }
         // 整備場（ABYSS）は、ABYSS を入れていないゲームでは空のまま。順（card_order）は持ち主ごとに重ならない

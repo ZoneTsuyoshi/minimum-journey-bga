@@ -23,6 +23,11 @@ final class GameVariant
     /** 105 の値: ABYSS を優先して選ぶ */
     public const SELECTION_PREFER_ABYSS = 2;
 
+    /** 106 の値: （強）のお守りは門出のお守り（A155。既定） */
+    public const STRONG_SEND_OFF = 1;
+    /** 106 の値: （強）のお守りは招福のお守り（A156） */
+    public const STRONG_FORTUNE = 2;
+
     /** この人数以上は、オプションの値によらず ABYSS とコスト 10 を入れる（016 §3-9。5〜6 人） */
     public const ALWAYS_ABYSS_FROM = 5;
 
@@ -30,6 +35,7 @@ final class GameVariant
         public readonly bool $abyss = false,
         public readonly bool $cost10 = false,
         public readonly int $cardSelection = self::SELECTION_ALL,
+        public readonly int $strongCharm = self::STRONG_SEND_OFF,
     ) {
     }
 
@@ -46,14 +52,22 @@ final class GameVariant
      * 5〜6 人は値によらず ABYSS とコスト 10（隠したオプションの値は読まない。021 §12-1）。
      * 103 が ABYSS で 104・105 が null のときは、それぞれの既定（コスト 10 あり・全部から）として扱う。
      *
+     * 106（（強）のお守りの面）は 5〜6 人のゲームだけで使う。値が 2 以外（null を含む）なら既定の門出（A155）。
+     *
      * @param int $playerCount 人の数（2 人用ルールの AI は数えない）
      */
-    public static function fromOptions(int $playerCount, ?int $expansion, ?int $cost10Option, ?int $cardSelection): self
-    {
+    public static function fromOptions(
+        int $playerCount,
+        ?int $expansion,
+        ?int $cost10Option,
+        ?int $cardSelection,
+        ?int $strongCharmOption = null,
+    ): self {
         $large = $playerCount >= self::ALWAYS_ABYSS_FROM;
         $abyss = $large || $expansion === self::EXPANSION_ABYSS;
         $cost10 = $large || ($abyss && ($cost10Option ?? self::COST10_YES) === self::COST10_YES);
         $selection = $cardSelection === self::SELECTION_PREFER_ABYSS ? self::SELECTION_PREFER_ABYSS : self::SELECTION_ALL;
-        return new self($abyss, $cost10, $selection);
+        $strong = $strongCharmOption === self::STRONG_FORTUNE ? self::STRONG_FORTUNE : self::STRONG_SEND_OFF;
+        return new self($abyss, $cost10, $selection, $strong);
     }
 }

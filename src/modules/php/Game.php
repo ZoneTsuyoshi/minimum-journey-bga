@@ -188,14 +188,18 @@ class Game extends \Bga\GameFramework\Table
     public function mjGameOptions(int $playerCount): GameVariant
     {
         if (!GameSetup::$abyssOptionsDefined) {
-            // 103〜105 を gameoptions.jsonc に定義するまでは、番号を読まずに STANDARD だけ（未確定 No.43）
-            return GameVariant::standard();
+            // 103〜106 を gameoptions.jsonc に定義するまでは、番号を読まない（未確定 No.43）。3〜4 人（2 人 + AI）は STANDARD だけ。
+            // 5〜6 人は人数で ABYSS・コスト 10 が決まるので、オプションの値なし（既定の選び方・既定の（強）の面）で ABYSS になる
+            return $playerCount >= GameVariant::ALWAYS_ABYSS_FROM
+                ? GameVariant::fromOptions($playerCount, null, null, null, null)
+                : GameVariant::standard();
         }
         return GameVariant::fromOptions(
             $playerCount,
             $this->mjOptionOrNull(GameSetup::OPTION_EXPANSION),
             $this->mjOptionOrNull(GameSetup::OPTION_COST10),
             $this->mjOptionOrNull(GameSetup::OPTION_CARD_SELECTION),
+            $this->mjOptionOrNull(GameSetup::OPTION_STRONG_CHARM),
         );
     }
 
@@ -564,12 +568,15 @@ class Game extends \Bga\GameFramework\Table
             $this->mjGameOptions(count($players)),
         );
 
-        // 統計の初期化（007 §12。定義は stats.jsonc）。ABYSS・コスト 10 は、準備が決めたグローバル値から渡す
+        // 統計の初期化（007 §12。定義は stats.jsonc）。ABYSS・コスト 10 は、準備が決めたグローバル値から渡す。
+        // （強）のお守りの統計は、準備が（強）を置いたゲームだけ（人数ではなく置かれたカードで決める。記録の条件と同じ。021 §6-8b）
+        $amulets = $this->cards->amuletCards();
+        $hasStrongAmulet = $amulets !== [] && CardRepository::isStrongAmulet($amulets[0]);
         $this->stats->init(
             AiSeat::enabled(count($players)),
             $this->globalValues->isAbyss(),
             $this->globalValues->isCost10(),
-            count($players) >= 5,
+            $hasStrongAmulet,
         );
 
         // 最初の状態は GAME 状態のラウンド開始（006 §2.1）

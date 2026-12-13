@@ -43,6 +43,15 @@ final class GameVariantTest extends TestCase
         self::assertSame($cardSelection, $variant->cardSelection);
     }
 
+    public function testStrongCharmOptionDefaultsToSendOff(): void
+    {
+        self::assertSame(GameVariant::STRONG_SEND_OFF, GameVariant::fromOptions(5, null, null, null)->strongCharm);
+        self::assertSame(GameVariant::STRONG_SEND_OFF, GameVariant::fromOptions(5, null, null, null, 1)->strongCharm);
+        self::assertSame(GameVariant::STRONG_FORTUNE, GameVariant::fromOptions(6, null, null, null, 2)->strongCharm);
+        self::assertSame(GameVariant::STRONG_SEND_OFF, GameVariant::fromOptions(6, null, null, null, 9)->strongCharm);
+        self::assertSame(GameVariant::STRONG_SEND_OFF, GameVariant::standard()->strongCharm);
+    }
+
     public function testStandardIsTheDefault(): void
     {
         $variant = GameVariant::standard();
