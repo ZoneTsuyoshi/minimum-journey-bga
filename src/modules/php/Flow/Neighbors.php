@@ -51,7 +51,7 @@ final class Neighbors
     {
         // 人は AI を飛ばす（自分は残す）。AI は全員の席順で数える
         $seats = $playerId === $aiId
-            ? array_values($seatOrder)
+            ? $seatOrder
             : array_values(array_filter($seatOrder, static fn(int $id): bool => $id !== $aiId));
         $index = array_search($playerId, $seats, true);
         $count = count($seats);
