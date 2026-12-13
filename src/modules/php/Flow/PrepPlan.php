@@ -20,8 +20,9 @@ final class PrepPlan
      * @param array<int, PrepChoice> $fixed 選択が確定したプレイヤー（強制・自動）
      * @param array<int, string> $reasons 確定の理由（$fixed と同じキー）
      * @param list<int> $needChoice 21 で選ぶプレイヤー（席順）
-     * @param int|null $late 049 の後選びのプレイヤー
+     * @param int|null $late 後選びのプレイヤーの先頭の 1 人（049 の後選び 1 人の形。後選びがいなければ null）
      * @param bool $aiRoll AI が自分で選ぶ（強制でも準備終了でも山札 0 枚でもない）か。開示（24）の中でダイスを振る（020 §3-2）
+     * @param list<int> $lates 後選びのプレイヤー全員（席順。049 と A150 の人。021 §6-1）。同時に最後に選ぶ（Q350）
      */
     public function __construct(
         public readonly array $fixed,
@@ -29,6 +30,7 @@ final class PrepPlan
         public readonly array $needChoice,
         public readonly ?int $late,
         public readonly bool $aiRoll = false,
+        public readonly array $lates = [],
     ) {
     }
 

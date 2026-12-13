@@ -14,6 +14,8 @@ use Bga\Games\MinimumJourney\Data\PrepChoice;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
+use Bga\Games\MinimumJourney\Material\EffectKind;
+use Bga\Games\MinimumJourney\Material\Trigger;
 
 /**
  * 準備フェイズ（状態 20〜24。仕様書 006 §2.2・§4、001 §5）の DB を使う部分。
@@ -24,6 +26,7 @@ final class PrepPhase
     /** @var callable(int): string */
     private $playerName;
     private readonly ExploreOutputCalculator $calculator;
+    private readonly EffectSources $sources;
     /** @var callable(int, int): int */
     private $rand;
 
@@ -42,6 +45,7 @@ final class PrepPhase
         $this->playerName = $playerName;
         $this->rand = $rand ?? static fn(int $min, int $max): int => bga_rand($min, $max);
         $this->calculator = $calculator ?? new ExploreOutputCalculator($cards, $globals);
+        $this->sources = new EffectSources($cards);
     }
 
     /**
@@ -56,6 +60,7 @@ final class PrepPhase
             $this->players->prepFinishedMap(),
             $this->deckCounts($seatOrder),
             $this->globals->nextChoiceRecords(),
+            $this->lateAlwaysOwners($seatOrder),
         );
 
         $this->players->clearPrepChoices();
@@ -64,7 +69,7 @@ final class PrepPhase
         }
         // 選択者は人だけ（AI は多重アクティブにできない。AI の選択は開示（24）でダイスを振って決める。020 §3-2・§5-2・§6-1）
         $this->globals->setPrepSelectors(AiSeat::humans($plan->needChoice));
-        $this->globals->setPrepLatePlayer($plan->late);
+        $this->globals->setPrepLatePlayers($plan->lates);
         $this->globals->setPrepReasons($plan->reasons);
         $this->globals->setNextChoiceRecords(GlobalValues::emptyNextChoiceRecords());
 
@@ -72,6 +77,24 @@ final class PrepPhase
         array_push($notifications, ...$this->forcedNotifications($seatOrder, $plan));
 
         return new PrepStepResult($plan->transition(), $notifications);
+    }
+
+    /**
+     * 整備場に A150（整備中(準備中)。準備選択は他の人の後に選ぶ。021 §6-1）を持つ人（席順）。ABYSS を入れていないゲームは常に空。
+     * AI は入れない（AI の選択はもともと人の後。020 §3-2）。
+     *
+     * @param list<int> $seatOrder
+     * @return list<int>
+     */
+    private function lateAlwaysOwners(array $seatOrder): array
+    {
+        if (!$this->globals->isAbyss()) {
+            return [];
+        }
+        return array_values(array_filter(
+            AiSeat::humans($seatOrder),
+            fn(int $playerId): bool => $this->sources->dockedCardOfKind($playerId, Trigger::Prepping, EffectKind::PrepLateAlways) !== null,
+        ));
     }
 
     /**
@@ -143,34 +166,54 @@ final class PrepPhase
     }
 
     /**
-     * 状態 22。049 の後選びがいなければ 24 へ。いれば後選び以外の全員の選択を公開して 23 へ（006 §4.5、D9）。
+     * 状態 22。後選び（049・A150）がいなければ 24 へ。いれば後選び以外の全員の選択を公開して 23 へ（006 §4.5、D9）。
      *
      * @param list<int> $seatOrder
      */
     public function lock(array $seatOrder): PrepStepResult
     {
-        $late = $this->globals->prepLatePlayer();
-        if ($late === null) {
+        if ($this->globals->prepLatePlayers() === []) {
             return new PrepStepResult('reveal', []);
         }
-        return new PrepStepResult('lateChoice', $this->choiceNotifications($this->participants($seatOrder)));
+        // 後選びが 1 人のときは 5A の状態 23、2 人以上（ABYSS。Q350）は同時に選ぶ状態 28
+        $transition = count($this->globals->prepLatePlayers()) >= 2 ? 'lateChoiceMulti' : 'lateChoice';
+        return new PrepStepResult($transition, $this->choiceNotifications($this->participants($seatOrder)));
     }
 
     /**
-     * 状態 23 の後選び。押した時点で確定。
+     * 状態 23 の後選び。押した時点で確定する。後選びが複数いるときは同時に選び（Q350）、全員が選び終えたときだけ遷移名 'chosen' を返す（それまでは null）。
      *
      * @throws PrepRuleViolation
      */
     public function selectLate(int $playerId, PrepChoice $choice): PrepStepResult
     {
-        if ($playerId !== $this->globals->prepLatePlayer()) {
+        $lates = $this->globals->prepLatePlayers();
+        if (!in_array($playerId, $lates, true) || $this->players->prepChoice($playerId) !== null) {
             throw new PrepRuleViolation(PrepRuleViolation::NOT_LATE_PLAYER);
         }
         if ($choice === PrepChoice::Draw && $this->cards->count(Zone::Deck, $playerId) === 0) {
             throw new PrepRuleViolation(PrepRuleViolation::EMPTY_DECK);
         }
         $this->players->setPrepChoice($playerId, $choice);
+        foreach ($lates as $late) {
+            if ($this->players->prepChoice($late) === null) {
+                return new PrepStepResult(null, []);
+            }
+        }
         return new PrepStepResult('chosen', []);
+    }
+
+    /**
+     * 後選びのうち、まだ選んでいない人（状態 23 の多重アクティブの対象と、画面に渡す待ちの人）。席順。
+     *
+     * @return list<int>
+     */
+    public function lateWaiting(): array
+    {
+        return array_values(array_filter(
+            $this->globals->prepLatePlayers(),
+            fn(int $playerId): bool => $this->players->prepChoice($playerId) === null,
+        ));
     }
 
     /**
@@ -188,16 +231,16 @@ final class PrepPhase
         $plan = PrepClassifier::reveal($seatOrder, $choices, $this->deckCounts($seatOrder));
 
         // 049 の後選びがいたときは、他の人の分を 22 で公開済み。その人の分（と、いまダイスで決めた AI の分）だけ送る
-        $late = $this->globals->prepLatePlayer();
-        $toReveal = $late === null
+        $lates = $this->globals->prepLatePlayers();
+        $toReveal = $lates === []
             ? $this->participants($seatOrder)
             : array_values(array_filter(
                 $seatOrder,
-                static fn(int $id): bool => $id === $late || ($rolled !== null && AiSeat::isAi($id)),
+                static fn(int $id): bool => in_array($id, $lates, true) || ($rolled !== null && AiSeat::isAi($id)),
             ));
         $notifications = $rolled === null ? [] : [$rolled];
         array_push($notifications, ...$this->choiceNotifications($toReveal));
-        $this->globals->setPrepLatePlayer(null);
+        $this->globals->setPrepLatePlayers([]);
 
         $drawn = [];
         foreach ($plan->drawers as $playerId) {
@@ -219,9 +262,14 @@ final class PrepPhase
             ]);
         }
 
+        $switchable = [];
+        $reasons = $this->globals->prepReasons();
         foreach ($plan->stoppers as $playerId) {
             $this->players->setPrepFinished($playerId, true);
             if ($plan->stoppersDrawFacedown && $this->cards->drawTopToFacedown($playerId) !== null) {
+                if (!AiSeat::isAi($playerId) && ($reasons[$playerId] ?? null) !== PrepPlan::REASON_SAFETY_DEVICE) {
+                    $switchable[] = $playerId; // ストップしかできない縛り（132）の人は、ドローに変えられない（Q404）。AI は変えない
+                }
                 // 引いたカードの情報は誰にも送らない（007 N7）
                 $notifications[] = new Notification(null, 'faceDownSet', clienttranslate('${player_name} sets aside a face-down card'), [
                     'player_id' => $playerId,
@@ -246,6 +294,13 @@ final class PrepPhase
         }
 
         $notifications[] = $this->counters($plan->drawers, $plan->stoppers);
+
+        if ($this->globals->isAbyss()) {
+            // ストップ→ドロー（A136・A120。021 §6-1）の対象。ドローが 2 人以上のときだけ（1 人だけのドローは解決しない。Q082・Q399）
+            $this->globals->setSwitchWait($plan->transition === 'resolve' && $switchable !== []
+                ? ['stoppers' => $switchable, 'kind' => null, 'players' => [], 'decisions' => []]
+                : null);
+        }
 
         return new PrepStepResult($plan->transition, $notifications, false, $drawn);
     }

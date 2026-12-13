@@ -39,6 +39,8 @@ final class DrawPriorities
     public const HANDLER_COPY = 'copy';
     /** ABYSS の、カードを動かす効果を 1 つずつ解決する（A132・A134。EffectRunner。状態 44 → 27。021 §6-2） */
     public const HANDLER_EFFECT = 'effect';
+    /** ストップした人がドローに変える（A120。状態 26） */
+    public const HANDLER_SWITCH = 'switch';
 
     private function __construct()
     {
@@ -56,6 +58,7 @@ final class DrawPriorities
             5 => [
                 EffectKind::DrawSuppression->value => self::HANDLER_SUPPRESS,
                 EffectKind::AttachCard->value => self::HANDLER_ATTACH,
+                EffectKind::SuppressOthers->value => self::HANDLER_SUPPRESS, // A152（整備中(ドロー時)。他の人のドロー時を止める）
             ],
             4 => [EffectKind::ReturnDrawnCard->value => self::HANDLER_POD],
             3 => [
@@ -65,6 +68,7 @@ final class DrawPriorities
                 // ABYSS（探査場にかかわる優先度 3。A132・A134）。STANDARD に優先度 3 の山札を見る効果・整備場を動かす効果はない
                 EffectKind::DeckTopPeek->value => self::HANDLER_EFFECT,
                 EffectKind::DockMove->value => self::HANDLER_EFFECT,
+                EffectKind::PrepStopToDraw->value => self::HANDLER_SWITCH, // A120
             ],
             2 => [
                 EffectKind::DeckTopPeek->value => self::HANDLER_SIMUL,
@@ -75,6 +79,10 @@ final class DrawPriorities
                 EffectKind::CardDispose->value => self::HANDLER_SIMUL,
                 EffectKind::DockTurn->value => self::HANDLER_SIMUL,
                 EffectKind::DockMove->value => self::HANDLER_SIMUL,
+                // A117・A123・A129（整備中(ドロー時)。実行は EffectRunner）
+                EffectKind::DrawTwice->value => self::HANDLER_SIMUL,
+                EffectKind::DockSwapPrep->value => self::HANDLER_SIMUL,
+                EffectKind::DeckBottomRefill->value => self::HANDLER_SIMUL,
             ],
             1 => [EffectKind::NextChoiceRestriction->value => self::HANDLER_RECORD],
         ];

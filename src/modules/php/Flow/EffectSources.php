@@ -118,6 +118,22 @@ final class EffectSources
     }
 
     /**
+     * 整備場に、中の発動条件が $inner で種類が $kind の整備中の効果を持つカード（縦・横とも働く。整備した順の先頭）。なければ null（A136・A150 など。021 §6-1）。
+     * 整備場が空なら（STANDARD では）常に null。
+     */
+    public function dockedCardOfKind(int $playerId, Trigger $inner, EffectKind $kind): ?Card
+    {
+        foreach ($this->dockCards($playerId) as $card) {
+            foreach (self::dockedEffectsOf($card, $inner, null) as $effect) {
+                if ($effect->kind === $kind) {
+                    return $card;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * @return list<\Bga\Games\MinimumJourney\Material\EffectDefinition>
      */
     private static function effectsOf(Card $card, Trigger $trigger, ?ExploringStage $stage): array

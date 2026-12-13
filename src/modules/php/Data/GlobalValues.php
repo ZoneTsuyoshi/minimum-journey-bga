@@ -185,14 +185,119 @@ final class GlobalValues
         $this->globals->set('ai_last_roll', $value);
     }
 
+    /**
+     * 後選びのプレイヤー（準備選択で他の人の後に選ぶ人。150・A150。021 §6-1・§13-2。グローバル値 `prep_late_players`）。席順。
+     * 5A の古い値（`prep_late_player`。1 人）しかないテーブルは、その人を配列にして読む。
+     *
+     * @return list<int>
+     */
+    public function prepLatePlayers(): array
+    {
+        if ($this->globals->get('prep_late_players') === null) {
+            $legacy = $this->nullableInt('prep_late_player');
+            return $legacy === null ? [] : [$legacy];
+        }
+        return $this->intList('prep_late_players');
+    }
+
+    /**
+     * @param list<int> $playerIds
+     */
+    public function setPrepLatePlayers(array $playerIds): void
+    {
+        $this->globals->set('prep_late_players', $playerIds);
+        $this->globals->set('prep_late_player', null); // 古い形の値は、書き直した後は使わない
+    }
+
+    /**
+     * 後選びの先頭の 1 人（5A の形。後選びが 1 人のときの読み口）。いなければ null。
+     */
     public function prepLatePlayer(): ?int
     {
-        return $this->nullableInt('prep_late_player');
+        return $this->prepLatePlayers()[0] ?? null;
     }
 
     public function setPrepLatePlayer(?int $playerId): void
     {
-        $this->globals->set('prep_late_player', $playerId);
+        $this->setPrepLatePlayers($playerId === null ? [] : [$playerId]);
+    }
+
+    /**
+     * ストップ→ドローの待ち（A136・A120。021 §6-1・§13-2。グローバル値 `switch_wait`）。
+     *   - stoppers: この準備選択でストップした人（席順。ストップしか選べない縛り・山札 0 枚の人・AI を除く）。裏向きに引いたカードは、使うときに別置き場から探す
+     *     （解決の途中のシャッフルでカードの ID が付け替わるので、ID は持たない）
+     *   - kind: 決める人たちを待っている種類（'prep' = 状態 25・A136、'draw' = 状態 26・A120）。待っていなければ null
+     *   - players: 決める人（席順）
+     *   - decisions: 決めた人 → 変える（true）／変えない（false）。全員が決めるまで本人以外に送らない
+     * 変えた人は stoppers から外す。ドロー時の解決（状態 30）が終わったら消す。
+     *
+     * @return array{stoppers: list<int>, kind: string|null, players: list<int>, decisions: array<int, bool>}
+     */
+    public function switchWait(): array
+    {
+        $v = $this->globals->get('switch_wait');
+        $v = is_array($v) ? $v : [];
+        $decisions = [];
+        foreach ((array) ($v['decisions'] ?? []) as $playerId => $decision) {
+            $decisions[(int) $playerId] = (bool) $decision;
+        }
+        $kind = $v['kind'] ?? null;
+        return [
+            'stoppers' => array_map('intval', array_values((array) ($v['stoppers'] ?? []))),
+            'kind' => is_string($kind) ? $kind : null,
+            'players' => array_map('intval', array_values((array) ($v['players'] ?? []))),
+            'decisions' => $decisions,
+        ];
+    }
+
+    /**
+     * @param array{stoppers: list<int>, kind: string|null, players: list<int>, decisions: array<int, bool>}|null $value
+     */
+    public function setSwitchWait(?array $value): void
+    {
+        $this->globals->set('switch_wait', $value);
+    }
+
+    /**
+     * A117 で「ドロー時を 2 回にする」と決めた人（グローバル値 `draw_repeat`。状態 27 の回答が書き、DrawResolver が読んで消す。021 §6-2c）。
+     *
+     * @return list<int>
+     */
+    public function drawRepeats(): array
+    {
+        return $this->intList('draw_repeat');
+    }
+
+    /**
+     * @param list<int> $playerIds
+     */
+    public function setDrawRepeats(array $playerIds): void
+    {
+        $this->globals->set('draw_repeat', $playerIds);
+    }
+
+    /**
+     * 本人が選んだ、同じ優先度（2）の自分の効果を解決する順（R3。グローバル値 `draw_order`）。プレイヤー ID → 解決待ちの行 ID（先に解決する順）。
+     * ドロー時の解決（状態 30）が終わったら消す。選んでいない人（AI を含む）は行の並びのまま。
+     *
+     * @return array<int, list<int>>
+     */
+    public function drawOrder(): array
+    {
+        $v = $this->globals->get('draw_order', []);
+        $result = [];
+        foreach (is_array($v) ? $v : [] as $playerId => $rowIds) {
+            $result[(int) $playerId] = array_map('intval', array_values((array) $rowIds));
+        }
+        return $result;
+    }
+
+    /**
+     * @param array<int, list<int>> $value
+     */
+    public function setDrawOrder(array $value): void
+    {
+        $this->globals->set('draw_order', $value);
     }
 
     /**

@@ -172,6 +172,10 @@ final class RandomHumans
                     $this->act($p, 'actSelectPrep', ['choice' => $change ? 'draw' : 'stop']);
                 }
                 return;
+            case 'PrepChoiceLateMulti':
+                $draw = $args['_private'][$p]['canDraw'] === true && $this->chance($this->drawChance($p));
+                $this->act($p, 'actSelectPrepLate', ['choice' => $draw ? 'draw' : 'stop']);
+                return;
             case 'ReturnPodDecision':
                 $this->act($p, 'actDecideReturn', ['doReturn' => $this->chance(50)]);
                 return;

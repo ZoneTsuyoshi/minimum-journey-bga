@@ -17,6 +17,7 @@ use Bga\Games\MinimumJourney\Data\ResolveEntryRepository;
 use Bga\Games\MinimumJourney\Data\Zone;
 use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
+use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Material\Trigger;
 
@@ -53,6 +54,7 @@ final class DrawResolver
     private $seatOrder;
     private readonly DrawEffects $effects;
     private readonly AiEffectPolicy $ai;
+    private readonly StopSwitch $switch;
 
     /**
      * @param callable(int): string $playerName
@@ -73,6 +75,7 @@ final class DrawResolver
         $this->seatOrder = $seatOrder;
         $this->effects = new DrawEffects($cards, $playerName);
         $this->ai = $ai ?? new LiteralAiEffectPolicy();
+        $this->switch = new StopSwitch($cards, $players, $globals, $playerName);
     }
 
     // ---- 入口 ----
@@ -87,6 +90,8 @@ final class DrawResolver
     {
         $this->entries->clear();
         $this->globals->setDrawFilters([]);
+        $this->globals->setDrawOrder([]);
+        $this->globals->setDrawRepeats([]);
         $this->globals->setNextChoiceRecords(GlobalValues::emptyNextChoiceRecords());
         foreach ($this->order() as $playerId) {
             $card = $drawn[$playerId] ?? null;
@@ -94,6 +99,12 @@ final class DrawResolver
                 continue;
             }
             $this->insertRow($playerId, $card->id, $card->cardNo, ResolveEntry::ORIGIN_DRAWN, null, null);
+        }
+        if ($this->globals->isAbyss()) {
+            // 整備場の整備中(ドロー時)（A117・A120・A123・A129 は持ち主がドローしたとき。A152 は持ち主がドローしなくても。Q471・Q407）
+            foreach ($this->order() as $playerId) {
+                $this->addDockRows($playerId, isset($drawn[$playerId]), true);
+            }
         }
         $this->globals->setResolveCursor(new ResolveCursor(DrawPriorities::ORDER[0]));
     }
@@ -111,7 +122,7 @@ final class DrawResolver
                 $this->globals->setResolveCursor($cursor);
             }
             if ($this->runner !== null && $cursor->wait === ResolveCursor::WAIT_EFFECT) {
-                $back = $this->takeBack();
+                $back = $this->takeBack($notifications);
                 if ($back !== null) {
                     return $this->finish($back->transition, $notifications);
                 }
@@ -150,6 +161,11 @@ final class DrawResolver
     {
         $this->entries->clear();
         $this->globals->setDrawFilters([]);
+        $this->globals->setDrawOrder([]);
+        $this->globals->setDrawRepeats([]);
+        if ($this->globals->isAbyss()) {
+            $this->switch->clear();
+        }
         $this->globals->setResolveCursor(ResolveCursor::idle());
         return $this->finish('done', $notifications);
     }
@@ -161,6 +177,10 @@ final class DrawResolver
      */
     private function resolveRow(ResolveEntry $row, ResolveCursor $cursor, array &$notifications): ?DrawStep
     {
+        if ($row->origin === ResolveEntry::ORIGIN_DOCKED && !$this->dockRowAlive($row)) {
+            $this->settle($row); // 整備場を離れたカードの整備中の効果は働かない
+            return null;
+        }
         $effect = DrawEffects::effectOf($row);
         $handler = DrawPriorities::handlerFor((int) $row->effPriority, $effect->kind);
         switch ($handler) {
@@ -189,6 +209,8 @@ final class DrawResolver
                 return $this->stepCopy($row, $cursor);
             case DrawPriorities::HANDLER_EFFECT:
                 return $this->stepEffect($row);
+            case DrawPriorities::HANDLER_SWITCH:
+                return $this->stepSwitch($row, $cursor, $notifications);
             default:
                 $this->settle($row); // 表にない組み合わせは何もしない（S-2）
                 return null;
@@ -216,6 +238,9 @@ final class DrawResolver
     private function pendingRows(int $p): array
     {
         $index = array_flip($this->order());
+        // 本人が選んだ、同じ優先度の自分の効果の順（R3。選んでいなければ行の並び）
+        $chosen = $this->globals->drawOrder();
+        $position = static fn(ResolveEntry $e): int => ($k = array_search($e->id, $chosen[$e->player] ?? [], true)) === false ? PHP_INT_MAX : (int) $k;
         $rows = array_values(array_filter(
             $this->entries->all(),
             static fn(ResolveEntry $e): bool => $e->isPending() && $e->effPriority !== null && $e->effPriority >= $p,
@@ -223,10 +248,12 @@ final class DrawResolver
         usort($rows, static fn(ResolveEntry $a, ResolveEntry $b): int => [
             -(int) $a->effPriority,
             $index[$a->player] ?? PHP_INT_MAX,
+            $position($a),
             $a->seq,
         ] <=> [
             -(int) $b->effPriority,
             $index[$b->player] ?? PHP_INT_MAX,
+            $position($b),
             $b->seq,
         ]);
         return $rows;
@@ -361,7 +388,7 @@ final class DrawResolver
     private function suppress(ResolveEntry $row, EffectDefinition $effect): array
     {
         $this->settle($row);
-        $rule = (string) $effect->suppressRule;
+        $rule = self::suppressRuleOf($effect);
         $notifications = [];
         foreach ($this->inOrder(array_filter($this->entries->all(), static fn(ResolveEntry $e): bool => $e->isPending())) as $entry) {
             if (DrawEffects::effectOf($entry)->isImmuneToSuppression()) {
@@ -391,12 +418,23 @@ final class DrawResolver
         $symbols = DrawEffects::definitionOf($this->rootOf($entry)->typeId)->symbols ?? [];
         foreach ($this->globals->drawFilters() as $filterId) {
             $filter = $this->entries->get($filterId);
-            $rule = (string) DrawEffects::effectOf($filter)->suppressRule;
+            $rule = self::suppressRuleOf(DrawEffects::effectOf($filter));
             if (!DrawRules::passes($rule, $symbols, $entry->player, $filter->player)) {
                 return [$this->stop($entry, $filter)];
             }
         }
         return [];
+    }
+
+    /**
+     * 止める条件。A152（SUPPRESS_OTHERS の draw）は 153 と同じ、持ち主のドロー時だけ通す（他の人のドロー時を止める）。
+     */
+    private static function suppressRuleOf(EffectDefinition $effect): string
+    {
+        if ($effect->suppressRule !== null) {
+            return $effect->suppressRule;
+        }
+        return $effect->kind === EffectKind::SuppressOthers ? 'ALLOW_SAME_OWNER' : '';
     }
 
     private function stop(ResolveEntry $entry, ResolveEntry $blocker): Notification
@@ -980,11 +1018,21 @@ final class DrawResolver
      */
     private function stepSimul(array &$notifications): ?DrawStep
     {
+        $group = $this->simulGroup();
+        $ask = $this->askOwnOrder($group);
+        if ($ask !== null) {
+            return $ask;
+        }
         $waiting = false;
         $abyss = [];
-        foreach ($this->simulGroup() as $entry) {
+        $blocked = []; // 先の行が選択待ち・ABYSS の開始待ちの人の、後の行は、その後の組で解決する（選んだ順を守る。R3）
+        foreach ($group as $entry) {
+            if (isset($blocked[$entry->player])) {
+                continue;
+            }
             if (DisposeEffects::supports(DrawEffects::effectOf($entry))) {
                 $abyss[] = $entry; // ABYSS の効果は、STANDARD の同時の解決を済ませてから始める（EffectRunner）
+                $blocked[$entry->player] = true;
                 continue;
             }
             if (AiSeat::isAi($entry->player)) {
@@ -996,6 +1044,7 @@ final class DrawResolver
                 $this->settle($entry);
             } else {
                 $waiting = true;
+                $blocked[$entry->player] = true;
             }
         }
         if ($waiting) {
@@ -1004,6 +1053,69 @@ final class DrawResolver
             return new DrawStep('simul', []);
         }
         return $abyss === [] ? null : $this->startAbyssGroup($abyss, $notifications);
+    }
+
+    /**
+     * 同じ人（人）が、同じ優先度（2）の自分の効果を 2 つ以上持つとき、解決する順を本人に選ばせる（R3。Q084・Q403。状態 27 の order）。
+     * 同じカードの行（引いたカードと、その 2 回目）は 1 つと数える。選んだ順は draw_order に書かれる（選んだ人には、もう聞かない）。AI は行の並びのまま。
+     * 聞くときは DrawStep（遷移 effect）、聞かなくてよいときは null。
+     *
+     * @param list<ResolveEntry> $group
+     */
+    private function askOwnOrder(array $group): ?DrawStep
+    {
+        if ($this->runner === null) {
+            return null;
+        }
+        $chosen = $this->globals->drawOrder();
+        /** @var array<int, array<int, list<int>>> $byPlayer 人 → カード ID → 行の ID */
+        $byPlayer = [];
+        $first = [];
+        foreach ($group as $entry) {
+            if (AiSeat::isAi($entry->player) || isset($chosen[$entry->player]) || $entry->cardId === null) {
+                continue;
+            }
+            $byPlayer[$entry->player][$entry->cardId][] = $entry->id;
+            $first[$entry->player] ??= $entry;
+        }
+        $asked = false;
+        foreach ($byPlayer as $playerId => $cards) {
+            if (count($cards) < 2) {
+                continue;
+            }
+            $row = $first[$playerId];
+            $source = $this->cards->get((int) $row->cardId);
+            $docked = $row->origin === ResolveEntry::ORIGIN_DOCKED;
+            $dockedIndex = $docked ? (DrawEffects::dockedDrawEffect(DrawEffects::definitionOf($row->effectNo()))[0] ?? 0) : 0;
+            $views = [];
+            foreach (array_keys($cards) as $cardId) {
+                $card = $this->cards->get($cardId);
+                $views[] = DrawEffects::cardView($card) + ['zone' => $card->zone->value];
+            }
+            $this->runner->askDirect(EffectRequests::build(
+                $playerId,
+                EffectRequests::ORDER,
+                $source,
+                $docked ? Trigger::Docked : Trigger::Draw,
+                $dockedIndex,
+                $views,
+                count($cards),
+                count($cards),
+                [],
+                false,
+                DisposeEffects::PROMPT_DRAW_ORDER,
+                array_keys($cards),
+                null,
+                ['stage' => DisposeEffects::STAGE_DRAW_ORDER, 'order_rows' => $cards],
+            ));
+            $asked = true;
+        }
+        if (!$asked) {
+            return null;
+        }
+        $this->setWait(ResolveCursor::WAIT_EFFECT);
+        $this->runner->setResumeState(StateId::DRAW_RESOLVE);
+        return new DrawStep('effect', []);
     }
 
     /**
@@ -1112,12 +1224,25 @@ final class DrawResolver
             if ($this->runner === null || (AiSeat::isAi($entry->player) && $this->ai->skipsOptional($effect))) {
                 continue;
             }
+            $trigger = Trigger::Draw;
+            $index = 0;
+            $ctx = $this->effectCtx($entry);
+            if ($entry->origin === ResolveEntry::ORIGIN_DOCKED) {
+                // 整備中(ドロー時) の効果（A117・A123・A129）。引いたカードは、持ち主がこのドローで引いたカード
+                $drawnRow = $this->drawnRowOf($entry->player);
+                if ($effect->kind === EffectKind::DrawTwice && !$this->repeatable($drawnRow)) {
+                    continue; // 2 回にする対象がない（引いたカードにドロー時がない・止められた・準備場を離れた）
+                }
+                $trigger = Trigger::Docked;
+                $index = DrawEffects::dockedDrawEffect(DrawEffects::definitionOf($entry->effectNo()))[0] ?? 0;
+                $ctx['drawn_id'] = $drawnRow?->cardId;
+            }
             $starts[] = [
                 'player_id' => $entry->player,
                 'card' => $this->cards->get((int) $entry->cardId),
-                'trigger' => Trigger::Draw,
-                'index' => 0,
-                'ctx' => $this->effectCtx($entry),
+                'trigger' => $trigger,
+                'index' => $index,
+                'ctx' => $ctx,
             ];
         }
         if ($starts === [] || $this->runner === null) {
@@ -1151,8 +1276,10 @@ final class DrawResolver
     /**
      * 状態 44・27 から戻ってきたとき（待ち = effect）。列に残りがあれば、また渡す。なければ待ちを終えて、解決前に準備場を離れた行を外す（R9）。
      * 渡すときは DrawStep（遷移 effect か acquire）、続けてよいときは null。
+     *
+     * @param list<Notification> $notifications
      */
-    private function takeBack(): ?DrawStep
+    private function takeBack(array &$notifications): ?DrawStep
     {
         if ($this->runner === null) {
             return null;
@@ -1166,7 +1293,61 @@ final class DrawResolver
         }
         $this->setWait(null);
         $this->syncReturned();
+        array_push($notifications, ...$this->applyDrawRepeats());
         return null;
+    }
+
+    /**
+     * A117 で「2 回にする」と決めた人の、引いたカードの行に、もう 1 つ行を足す（借りた効果と同じ。R8: 優先度がいまのカーソル以上ならその場で、小さければそこまで待つ）。
+     * 引いたカードが止められた・準備場を離れたときは足さない。同じ人に A117 が 2 枚あっても、2 回までで 3 回・4 回にはならない（Q418）。
+     *
+     * @return list<Notification>
+     */
+    private function applyDrawRepeats(): array
+    {
+        $repeats = $this->globals->drawRepeats();
+        if ($repeats === []) {
+            return [];
+        }
+        $this->globals->setDrawRepeats([]);
+        $notifications = [];
+        foreach ($repeats as $playerId) {
+            $drawnRow = $this->drawnRowOf($playerId);
+            if ($drawnRow === null || !$this->repeatable($drawnRow)) {
+                continue;
+            }
+            $id = $this->insertRow($playerId, $drawnRow->cardId, $drawnRow->typeId, ResolveEntry::ORIGIN_BORROWED, $drawnRow->id, $drawnRow->typeId);
+            array_push($notifications, ...$this->applyRecordedFilters($id));
+        }
+        return $notifications;
+    }
+
+    /**
+     * 本人がこのドローで引いたカードの行（なければ null）。
+     */
+    private function drawnRowOf(int $playerId): ?ResolveEntry
+    {
+        foreach ($this->entries->all() as $entry) {
+            if ($entry->origin === ResolveEntry::ORIGIN_DRAWN && $entry->player === $playerId) {
+                return $entry;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * その行のドロー時を、もう 1 回発動できるか（効果を持ち、止められておらず、カードが準備場にある）。
+     */
+    private function repeatable(?ResolveEntry $drawnRow): bool
+    {
+        if ($drawnRow === null || $drawnRow->cardId === null || $drawnRow->effPriority === null) {
+            return false;
+        }
+        if ($drawnRow->status === ResolveEntry::STATUS_STOPPED || $drawnRow->status === ResolveEntry::STATUS_RETURNED) {
+            return false;
+        }
+        $card = $this->cards->getMany([$drawnRow->cardId])[$drawnRow->cardId] ?? null;
+        return $card !== null && $card->zone === Zone::Prep;
     }
 
     /**
@@ -1177,6 +1358,186 @@ final class DrawResolver
     private function effectCtx(ResolveEntry $row): array
     {
         return ['effect_no' => $row->effectNo(), 'anchor_id' => $this->anchorOf($row)->id];
+    }
+
+    // ---- 整備場の整備中(ドロー時)・ストップ→ドロー（A117・A120・A123・A129・A152。021 §6-1・§6-2） ----
+
+    /**
+     * 整備場のカードの整備中(ドロー時) の行を足す。$drew が true のとき、持ち主がドローしたときの効果（A117・A120・A123・A129）を足す。
+     * $withSuppress が true のとき、持ち主がドローしなくても働く止める効果（A152）を足す。整備場のカードは縦・横とも働く。
+     * 足した行の ID。
+     *
+     * @return list<int>
+     */
+    private function addDockRows(int $playerId, bool $drew, bool $withSuppress): array
+    {
+        $ids = [];
+        foreach ($this->cards->list(Zone::Dock, $playerId) as $card) {
+            $docked = DrawEffects::dockedDrawEffect(DrawEffects::definitionOf($card->cardNo));
+            if ($docked === null) {
+                continue;
+            }
+            $suppress = $docked[1]->kind === EffectKind::SuppressOthers;
+            if ($suppress ? !$withSuppress : !$drew) {
+                continue;
+            }
+            $ids[] = $this->entries->insert(
+                $playerId,
+                $card->id,
+                $card->cardNo,
+                ResolveEntry::ORIGIN_DOCKED,
+                null,
+                $docked[1]->priority,
+                $docked[1]->priority,
+                ResolveEntry::STATUS_PENDING,
+            );
+        }
+        return $ids;
+    }
+
+    /**
+     * 整備中の効果の行のカードが、まだ持ち主の整備場にあるか。
+     */
+    private function dockRowAlive(ResolveEntry $row): bool
+    {
+        if ($row->cardId === null) {
+            return false;
+        }
+        $card = $this->cards->getMany([$row->cardId])[$row->cardId] ?? null;
+        return $card !== null && $card->zone === Zone::Dock && $card->locationArg === $row->player;
+    }
+
+    /**
+     * ドローに変えた人のカードを、同じドローの行にする（Q405）。引いたカードの行と、その人の整備中(ドロー時) の行（A152 は足し済み）を足す。
+     * 優先度がいまのカーソル以上ならその場で、小さければそこまで待つ（さかのぼらない。借りた効果と同じ。未確定 No.2）。
+     *
+     * @param array<int, Card> $switched 人 → 準備したカード
+     * @return list<Notification>
+     */
+    private function addSwitchedRows(array $switched): array
+    {
+        $notifications = [];
+        foreach ($switched as $playerId => $card) {
+            $ids = [$this->insertRow($playerId, $card->id, $card->cardNo, ResolveEntry::ORIGIN_DRAWN, null, null)];
+            array_push($ids, ...$this->addDockRows($playerId, true, false));
+            foreach ($ids as $id) {
+                array_push($notifications, ...$this->applyRecordedFilters($id));
+            }
+        }
+        return $notifications;
+    }
+
+    /**
+     * 準備選択の開示の後、A136（整備中(準備中)）を持つストップした人がいれば、ドローに変えるかを決める待ちを始める（状態 25）。いなければ false。
+     */
+    public function beginPrepSwitch(): bool
+    {
+        $candidates = $this->switch->prepCandidates();
+        if ($candidates === []) {
+            return false;
+        }
+        $this->switch->begin(StopSwitch::KIND_PREP, $candidates);
+        return true;
+    }
+
+    /**
+     * 状態 25・26 の、決める人（まだ決めていない人。席順）。
+     *
+     * @return list<int>
+     */
+    public function switchUndecided(): array
+    {
+        return $this->switch->undecided();
+    }
+
+    /**
+     * 状態 25・26 の、決める人（席順）と、決めた人（内容は含まない）。
+     *
+     * @return array{players: list<int>, decided: list<int>}
+     */
+    public function switchState(): array
+    {
+        return ['players' => $this->switch->players(), 'decided' => $this->switch->decided()];
+    }
+
+    /**
+     * 本人の決定（null = 未決定）。本人以外には返さないこと。
+     */
+    public function switchDecisionOf(int $playerId): ?bool
+    {
+        return $this->switch->decisionOf($playerId);
+    }
+
+    /**
+     * 本人が決める発動元のカード（A136 は本人の整備場、A120 は持ち主の整備場）。なければ null。
+     */
+    public function switchSourceOf(int $playerId): ?Card
+    {
+        if ($this->switch->waitingKind() === StopSwitch::KIND_PREP) {
+            return $this->switch->prepSource($playerId);
+        }
+        $row = $this->waitingRow(ResolveCursor::WAIT_SWITCH);
+        return $row === null || $row->cardId === null ? null : $this->cards->getMany([$row->cardId])[$row->cardId] ?? null;
+    }
+
+    /**
+     * 本人の、裏向きのカードがあるか（変えられるか）。
+     */
+    public function canSwitch(int $playerId): bool
+    {
+        return in_array($playerId, $this->switch->eligible(), true);
+    }
+
+    /**
+     * 状態 25・26 のアクション。押した時点で確定する。決めた内容は載せない（全員が決めるまで本人以外に送らない）。
+     * 25 のとき、全員が決めたら、変える人のカードを準備して行を足す（A120 は、30 に戻ったときに適用する）。
+     *
+     * @throws DrawRuleViolation
+     */
+    public function decideSwitch(int $playerId, bool $switch): DrawStep
+    {
+        $this->switch->decide($playerId, $switch);
+        $notifications = [new Notification(null, 'switchDecided', '', [
+            'player_id' => $playerId,
+            'player_name' => ($this->playerName)($playerId),
+        ])];
+        if ($this->switch->waitingKind() === StopSwitch::KIND_PREP && $this->switch->allDecided()) {
+            $result = $this->switch->apply(fn(int $id): ?Card => $this->switch->prepSource($id));
+            array_push($notifications, ...$result['notifications']);
+            array_push($notifications, ...$this->addSwitchedRows($result['switched']));
+            return $this->finish(null, $notifications);
+        }
+        return new DrawStep(null, $notifications);
+    }
+
+    /**
+     * A120（優先度 3）。この準備選択でストップした人（A120 の持ち主以外）が、ドローに変えるかを同時に決める（状態 26）。
+     * 決めた後に 30 に戻ったとき、変える人のカードを準備して、同じドローの行を足す（Q405）。
+     *
+     * @param list<Notification> $notifications
+     */
+    private function stepSwitch(ResolveEntry $row, ResolveCursor $cursor, array &$notifications): ?DrawStep
+    {
+        if ($cursor->wait === ResolveCursor::WAIT_SWITCH) {
+            $source = $this->switchSourceOf($row->player);
+            $result = $this->switch->apply(static fn(int $id): ?Card => $source);
+            array_push($notifications, ...$result['notifications']);
+            $this->settle($row);
+            $this->setWait(null);
+            array_push($notifications, ...$this->addSwitchedRows($result['switched']));
+            return null;
+        }
+        $candidates = array_values(array_filter(
+            $this->switch->eligible(),
+            static fn(int $playerId): bool => $playerId !== $row->player,
+        ));
+        if ($candidates === []) {
+            $this->settle($row);
+            return null;
+        }
+        $this->switch->begin(StopSwitch::KIND_DRAW, $candidates);
+        $this->setWait(ResolveCursor::WAIT_SWITCH);
+        return new DrawStep('switch', []);
     }
 
     // ---- 111: 観測衛星 ----

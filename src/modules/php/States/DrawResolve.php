@@ -29,6 +29,7 @@ class DrawResolve extends GameState
                 'wormhole' => StateId::WORMHOLE_CHOICE,
                 'laser' => StateId::LASER_SIGHT_CHOICE,
                 'simul' => StateId::SIMULTANEOUS_EFFECTS,
+                'switch' => StateId::DRAW_SWITCH_CHOICE,
                 'effect' => StateId::EFFECT_CHOICE,
                 'acquire' => StateId::ACQUIRE_DISPATCH,
                 'done' => StateId::PREP_STEP_START,

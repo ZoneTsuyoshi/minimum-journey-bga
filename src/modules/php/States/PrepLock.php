@@ -10,7 +10,7 @@ use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
 /**
- * 選択の確定（006 §2.2）。049 の後選びがいれば、他の全員の選択を公開して 23 へ。いなければ開示（24）へ。
+ * 選択の確定（006 §2.2）。後選び（049・A150）がいれば、他の全員の選択を公開して 23 へ（1 人。5A のまま）か、28 へ（2 人以上。同時に選ぶ）。いなければ開示（24）へ。
  */
 class PrepLock extends GameState
 {
@@ -23,6 +23,7 @@ class PrepLock extends GameState
             type: StateType::GAME,
             transitions: [
                 'lateChoice' => StateId::PREP_CHOICE_LATE,
+                'lateChoiceMulti' => StateId::PREP_CHOICE_LATE_MULTI,
                 'reveal' => StateId::PREP_REVEAL,
             ],
         );

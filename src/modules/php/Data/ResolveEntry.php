@@ -24,6 +24,8 @@ final class ResolveEntry
     public const ORIGIN_ATTACHED = 'attached';
     /** 観測衛星が借りた効果（R8）。host は借りた側の行、borrowedTypeId はコピー元のカード */
     public const ORIGIN_BORROWED = 'borrowed';
+    /** 整備場のカードの整備中(ドロー時) の効果（A117・A120・A123・A129・A152。021 §6-2）。cardId は整備場のカード */
+    public const ORIGIN_DOCKED = 'docked';
 
     public function __construct(
         public readonly int $id,
