@@ -38,7 +38,7 @@ class DrawResolve extends GameState
     {
         $step = $this->game->drawResolver->advance();
         if ($step->activePlayer !== null) {
-            $this->game->gamestate->changeActivePlayer($step->activePlayer);
+            $this->game->mjChangeActivePlayer($step->activePlayer);
         }
         $this->game->mjSendNotifications($step->notifications);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\MinimumJourney\Stats;
 
 use Bga\GameFramework\PlayerStats;
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\GameFramework\TableStats;
 
 /**
@@ -38,18 +39,28 @@ final class BgaStatStore implements StatStore
         $this->player->init($name, $value);
     }
 
+    // AI は BGA のプレイヤーではないので、プレイヤー統計は付けられない（AI のぶんはテーブル統計。020 §6-7。I-34）
     public function playerSet(string $name, int $playerId, int|float|bool $value): void
     {
+        if (AiSeat::isAi($playerId)) {
+            return;
+        }
         $this->player->set($name, $value, $playerId);
     }
 
     public function playerInc(string $name, int $playerId, int $delta): void
     {
+        if (AiSeat::isAi($playerId)) {
+            return;
+        }
         $this->player->inc($name, $delta, $playerId);
     }
 
     public function playerGet(string $name, int $playerId): int|float|bool
     {
+        if (AiSeat::isAi($playerId)) {
+            return 0;
+        }
         return $this->player->get($name, $playerId);
     }
 }

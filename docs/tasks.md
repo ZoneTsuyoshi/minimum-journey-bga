@@ -81,6 +81,13 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | T-018 | 改訂版のエンジン（カードの参照キーと取り込み、優先度・解決順、発動条件、効果の差分。段階 5A） | `specs/018-revised-engine.md` | T-016, T-017 | 仕様承認済み（#83。未確定事項 N-1〜N-13 は暫定案で進める。N-14 は 2026-12-12 に回答済み（「今の状態使わない、本番への反映は自動」）。N-9 は案 A（統合ブランチ）で進める） |
 | T-019 | 改訂版のカード面・アセット・UI（スプライト、文字の重ね、拡大表示、用語、5A の UI。段階 5A） | `specs/019-revised-card-faces-ui.md` | T-015, T-017 | 仕様承認済み（#84。U-02・U-05・U-20 は確定。ほかは暫定案で進める。文字なしの画像は revision の `e502294` で受け取り済み） |
 | T-020 | 2 人用 AI ルールの実装方針（段階 5B。AI の席・準備・探査・効果・勝敗と BGA の結果、実装タスク I-30〜I-36） | `specs/020-two-player-ai.md` | T-016 | 完了（#108。仕様書 020。実装は I-30〜I-36） |
+| I-30 | 2 人用 AI の席の土台（段階 5B。`Ai/AiSeat`・`playerextra`・`PlayerValues` の切り替え・席順と名前・`resolve_entry.entry_player` の符号・`GameSetup` の 2 人・`getAllDatas` の AI の席・`Flow/Neighbors`・通知の宛先。AI の動きはまだ入れない） | 020 §5-2・§11-2 | T-020 | 完了（この PR） |
+| I-31 | AI の準備（`AiDice`・`PrepClassifier`／`PrepPhase::reveal`・N40・統計の記録） | 020 §3-2・§11-2 | I-30 | 未着手 |
+| I-32 | AI の探査と獲得（`AiExplorePolicy`・状態 70 `ExploreAiTurn`・N41） | 020 §3-3・§11-2 | I-30 | 未着手 |
+| I-33 | AI の効果（`AiEffectPolicy`・`DrawResolver`／`AcquirePhase` の AI の経路・145 の対象から AI を外す） | 020 §4・§11-2 | I-32 | 未着手 |
+| I-34 | 終了と結果（`AiOutcome`・`FinalScoring`・N42・テーブル統計 15〜19） | 020 §7・§11-2 | I-30 | 未着手 |
+| I-35 | 画面（AI の領域・パネル・ダイスの表示・ログ・360 px・プレビューの fixture） | 020 §6-6・§11-2 | I-31、I-32、I-34 | 未着手 |
+| I-36 | 2 人のテーブルを作れるようにする（`gameinfos.jsonc` の `players` を `[2, 3, 4]` に・ルール概要・裁定の対応表・100 ゲームの通し） | 020 §8・§11-2 | I-33、I-34、I-35 | 未着手 |
 | T-021 | ABYSS のエンジン（予定。段階 5C） | `specs/021-*.md` | T-016, T-017 | 未着手（5A の後の次の段階） |
 | T-022 | ABYSS の UI（予定。段階 5C） | `specs/022-*.md` | T-019, T-021 | 未着手（5A の後の次の段階） |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |

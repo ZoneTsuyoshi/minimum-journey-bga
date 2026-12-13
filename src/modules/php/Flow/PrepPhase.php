@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\Card;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -55,7 +56,8 @@ final class PrepPhase
         foreach ($plan->fixed as $playerId => $choice) {
             $this->players->setPrepChoice($playerId, $choice);
         }
-        $this->globals->setPrepSelectors($plan->needChoice);
+        // 選択者は人だけ（AI は多重アクティブにできない。AI の準備のダイスは I-31。020 §5-2・§6-1）
+        $this->globals->setPrepSelectors(AiSeat::humans($plan->needChoice));
         $this->globals->setPrepLatePlayer($plan->late);
         $this->globals->setPrepReasons($plan->reasons);
         $this->globals->setNextChoiceRecords(GlobalValues::emptyNextChoiceRecords());

@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS `card` (
 CREATE TABLE IF NOT EXISTS `resolve_entry` (
   `entry_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `entry_seq` SMALLINT NOT NULL,
-  `entry_player` INT UNSIGNED NOT NULL,
+  `entry_player` INT NOT NULL,
   `entry_card_id` INT UNSIGNED NULL DEFAULT NULL,
   `entry_type_id` SMALLINT UNSIGNED NOT NULL,
   `entry_origin` VARCHAR(8) NOT NULL,
@@ -54,6 +54,23 @@ CREATE TABLE IF NOT EXISTS `resolve_entry` (
   PRIMARY KEY (`entry_id`),
   KEY `idx_entry_status` (`entry_status`, `entry_eff_priority`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 AUTO_INCREMENT=1;
+
+-- 2 人用ルールの AI の席（仕様書 020 §5-2）。BGA のプレイヤーではない仮想のプレイヤー（player_id は負の値）の
+-- 色・名前・得点と、ラウンドごとの値（player の追加列と同じ名前・同じ意味）を持つ。人が 2 人のときだけ 1 行。
+-- BGA 公式の bot のページの形。player_id は負の値を入れるので符号あり。
+CREATE TABLE IF NOT EXISTS `playerextra` (
+  `player_id` INT NOT NULL,
+  `player_name` VARCHAR(32) NOT NULL,
+  `player_color` VARCHAR(6) NOT NULL,
+  `player_no` INT NOT NULL,
+  `player_score` INT NOT NULL DEFAULT 0,
+  `player_score_aux` INT NOT NULL DEFAULT 0,
+  `prep_finished` TINYINT(1) NOT NULL DEFAULT 0,
+  `prep_choice` VARCHAR(4) NULL DEFAULT NULL,
+  `is_halved` TINYINT(1) NOT NULL DEFAULT 0,
+  `explore_output` INT NULL DEFAULT NULL,
+  PRIMARY KEY (`player_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 ALTER TABLE `player` ADD `prep_finished` TINYINT(1) NOT NULL DEFAULT 0;
 ALTER TABLE `player` ADD `prep_choice` VARCHAR(4) NULL DEFAULT NULL;

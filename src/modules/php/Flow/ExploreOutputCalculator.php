@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Flow;
 
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
 use Bga\Games\MinimumJourney\Data\Zone;
@@ -86,20 +87,18 @@ final class ExploreOutputCalculator
     }
 
     /**
-     * 左隣のプレイヤー（席順で次の席。最後の席の次は最初）の準備場の枚数。横向きを数え、付加カード・裏向きは数えない。
-     * 席順が渡されていなければ null。
+     * 左隣のプレイヤー（Neighbors::left。人は AI を飛ばし、AI は席順で次の席。最後の席の次は最初）の準備場の枚数。
+     * 横向きを数え、付加カード・裏向きは数えない。席順が渡されていなければ null。
      */
     private function leftNeighborPrepCount(int $playerId): ?int
     {
         if ($this->seatOrder === null) {
             return null;
         }
-        $seats = ($this->seatOrder)();
-        $index = array_search($playerId, $seats, true);
-        if ($index === false || count($seats) < 2) {
+        $left = Neighbors::left(($this->seatOrder)(), AiSeat::ID, $playerId);
+        if ($left === null) {
             return null;
         }
-        $left = $seats[($index + 1) % count($seats)];
         return count($this->cards->list(Zone::Prep, $left));
     }
 

@@ -40,7 +40,7 @@ class SimultaneousEffects extends GameState
     public function onEnteringState(): void
     {
         $pending = array_keys($this->game->drawResolver->simulRequests());
-        $this->game->gamestate->setPlayersMultiactive($pending, 'allDone', true);
+        $this->game->gamestate->setPlayersMultiactive($this->game->mjHumansOnly($pending), 'allDone', true);
     }
 
     /**

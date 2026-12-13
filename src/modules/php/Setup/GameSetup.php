@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney\Setup;
 
+use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\CardRepository;
 use Bga\Games\MinimumJourney\Data\DeckMath;
 use Bga\Games\MinimumJourney\Data\GlobalValues;
@@ -33,8 +34,9 @@ final class GameSetup
 
     /**
      * 探査山札の規定枚数（人数 => コスト => 枚数。016 §3-9 の表。018 §2-3 S-7）。
-     * 2 人用ルール（AI）は 2〜3 人の列を使う。コスト 10 は ABYSS（5C）の枚数で、5A は使わない（EXPLORE_COSTS にない）。
-     * 5A の run() が受けるのは 3・4 人だけ。
+     * 2 人用ルール（AI）は席が 3 つ（人 2 人 + AI）になるので、run() は 3 を受け取り、3 人の列を使う（020 §3-1）。
+     * 2 人の列は 3 人と同じ値だが使わない。コスト 10 は ABYSS（5C）の枚数で、5A・5B は使わない（EXPLORE_COSTS にない）。
+     * run() が受けるのは 3・4 席だけ。
      */
     public const QUOTAS = [
         2 => [2 => 13, 4 => 13, 6 => 10, 8 => 8, 10 => 6],
@@ -58,7 +60,7 @@ final class GameSetup
     /** 初期カードの絵柄の組の数（国旗 6・乗組員 12・初期探査船 6 種。018 §8-3） */
     public const STARTER_ART_SETS = 6;
 
-    /** 5A の run() が受ける人数 */
+    /** run() が受ける席の数（人だけの 3〜4 人、または人 2 人 + AI の 3 席。020 §3-1） */
     public const SUPPORTED_PLAYER_COUNTS = [3, 4];
 
     // 5C 用に予約するゲームオプション番号（一度使った番号は使い回さない。018 §10-2）。5A では gameoptions に出さない:
@@ -99,7 +101,10 @@ final class GameSetup
     /**
      * 準備を行う。card テーブルとグローバル値が空であることを前提にする。
      *
-     * @param list<int> $playerIds 席順（player_no の昇順）のプレイヤー ID
+     * 人が 2 人のときは、席順の末尾に AI（AiSeat::ID）を足した 3 席を渡す（020 §3-1）。席が 3 つの 3 人用の準備になり、
+     * お守りの初期の持ち主は人の 2 人から無作為に選ぶ（AI は初期の持ち主にならない。016 No.14）。
+     *
+     * @param list<int> $playerIds 席順（player_no の昇順。AI がいれば末尾）のプレイヤー ID
      * @param int|null $charmOption ゲームオプション 100 の値。null なら既定（航路安全）
      */
     public function run(array $playerIds, ?int $charmOption = null): void
@@ -179,7 +184,7 @@ final class GameSetup
     }
 
     /**
-     * 未確認帯域（156 相当）を探査場に置き、選ばれた面のお守りを初期所持者（ランダム）に渡す。
+     * 未確認帯域（156 相当）を探査場に置き、選ばれた面のお守りを初期所持者（人からランダム）に渡す。
      * 獲得時効果は発動しない（001 Q-4）。
      *
      * @param list<int> $playerIds
@@ -187,7 +192,9 @@ final class GameSetup
     private function createUnknownBandAndCharm(array $playerIds, int $charmCardNo): void
     {
         $this->cards->create(CardKey::Unknown->typeId(), 0, Zone::Unknown);
-        $holder = $playerIds[($this->rand)(0, count($playerIds) - 1)];
+        // 人だけから選ぶ（AI のいない 3〜4 人では全員。乱数の呼び出しは従来と同じ）
+        $humans = AiSeat::humans($playerIds);
+        $holder = $humans[($this->rand)(0, count($humans) - 1)];
         $this->cards->create($charmCardNo, 0, Zone::Amulet, $holder);
     }
 }
