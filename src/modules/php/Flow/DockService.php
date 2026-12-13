@@ -158,8 +158,8 @@ final class DockService
             $message = '';
         } else {
             $message = $sideways
-                ? clienttranslate('${player_name} lays ${card_name} down in their dock')
-                : clienttranslate('${player_name} stands ${card_name} up in their dock');
+                ? clienttranslate('${player_name} turns ${card_name} sideways in their dock')
+                : clienttranslate('${player_name} turns ${card_name} upright in their dock');
         }
         return new Notification(null, 'dockTurned', $message, $args);
     }
