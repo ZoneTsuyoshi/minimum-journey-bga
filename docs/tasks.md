@@ -80,9 +80,9 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | T-017 | 改訂版のカードデータ（STANDARD・ABYSS） | `specs/017-revised-card-data.md` | T-015 | 仕様承認済み（#80。未確定事項 U-04〜U-14・U-16〜U-20 は暫定案で進める） |
 | T-018 | 改訂版のエンジン（カードの参照キーと取り込み、優先度・解決順、発動条件、効果の差分。段階 5A） | `specs/018-revised-engine.md` | T-016, T-017 | 仕様承認済み（#83。未確定事項 N-1〜N-13 は暫定案で進める。N-14 は 2026-12-12 に回答済み（「今の状態使わない、本番への反映は自動」）。N-9 は案 A（統合ブランチ）で進める） |
 | T-019 | 改訂版のカード面・アセット・UI（スプライト、文字の重ね、拡大表示、用語、5A の UI。段階 5A） | `specs/019-revised-card-faces-ui.md` | T-015, T-017 | 仕様承認済み（#84。U-02・U-05・U-20 は確定。ほかは暫定案で進める。文字なしの画像は revision の `e502294` で受け取り済み） |
-| T-020 | 2 人用 AI ルールの実装方針（予定） | `specs/020-*.md` | T-016 | 未着手 |
-| T-021 | ABYSS のエンジン（予定） | `specs/021-*.md` | T-016, T-017 | 未着手 |
-| T-022 | ABYSS の UI（予定） | `specs/022-*.md` | T-019, T-021 | 未着手 |
+| T-020 | 2 人用 AI ルールの実装方針（予定。段階 5B） | `specs/020-*.md` | T-016 | 未着手（5A の後の次の段階） |
+| T-021 | ABYSS のエンジン（予定。段階 5C） | `specs/021-*.md` | T-016, T-017 | 未着手（5A の後の次の段階） |
+| T-022 | ABYSS の UI（予定。段階 5C） | `specs/022-*.md` | T-019, T-021 | 未着手（5A の後の次の段階） |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
 | T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 完了（#86） |
 | I-29a | 統合ブランチ向けの CI・CD のうち `main` に入れる分（`bga-sync.yml` の手動同期のブランチの条件と Summary の step、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。`main` に入れた後、`main` を統合用のブランチに取り込む） | 005 §14.2・§14.4 | T-023 | 完了（#89） |
@@ -103,6 +103,8 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-27b | オプション 101 の表示名の用語の統一（Fame を大文字で始める）、ルール概要ほかの用語の参照の整理 | 019 §8 | I-27 | 完了（#102。統合用のブランチ `feat/revised-5a`） |
 | I-28 | Q&A の裁定から起こすテストの追加（`tests/*/RevisedRulings*`、対応表は `docs/development/revised-rulings-coverage.md`）、チュートリアル台本（012）・ルール概要（`docs/publishing/rules-summary.md`）・ゲーム紹介文の見直し、仕様書 001・002・006〜008・010・011 の改訂版の注記、018・019 への実装との差の反映 | 015 §6.3、018 §13・§14 | I-24 | 完了（#100。統合用のブランチ `feat/revised-5a`） |
 | I-28b | プレビューの検査の不足を埋める（日本語の文字の層 `?lang=ja`、探査列の補充とアニメーションを切ったときの配置） | 019 §10.2・受け入れ条件 | I-28 | 完了（#104。統合用のブランチ `feat/revised-5a`） |
+| T-024 | 5A の `main` への統合（#106）。統合用のブランチ `feat/revised-5a` を、squash せず merge commit で `main` に入れた（2026-12-13）。直後の `main` の自動同期が成功（122 ファイルを転送） | `development/git-workflow.md` | I-22b〜I-28b | 完了（#106。2026-12-13） |
+| T-024b | 5A の後始末（ワークフローから統合用のブランチの条件を外す、進め方の文書・仕様書の記録・`tasks.md` を事実に合わせる） | `.github/workflows/`、`CLAUDE.md`、`docs/development/`、`docs/specs/` | T-024 | 実装中 |
 
 ## ユーザー側の準備事項
 
@@ -120,4 +122,14 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | 英語のカード文の確認（034 の「for free」、043 の裁定 D7 を文面に足すか、056 の英語名。`src/modules/php/Material/CardTexts.php`） | アルファ申請まで | 済（2026-10-17。3 件とも案のとおり。043 は裁定 D7 を英文に追加） |
 | 仕様書 011 の未確定事項 No.1〜8 への回答（`specs/011-power-mod-priority.md` の「未確定事項」。暫定案で実装済み） | アルファ申請まで | 済（2026-10-17。全て暫定案のとおり） |
 | BGA のライセンス確認（作者が権利者として BGA の申請フォームから許諾する。手順とフォームへの記入例は [publishing/bga-license.md](publishing/bga-license.md)） | アルファ申請まで | 公式サイトに告知を公開済み（2026-10-22）。作者の X への投稿とフォームの送信待ち |
-| BGA の wiki にルール概要のページ（`Gamehelpminimumjourney`）を作る（文面と手順は `publishing/rules-summary.md`） | アルファ申請まで | 文面を用意済み（2026-11-10）。wiki への掲載は未 |
+| BGA の wiki にルール概要のページ（`Gamehelpminimumjourney`）を作る（文面と手順は `publishing/rules-summary.md`） | アルファ申請まで | 文面を用意済み（2026-11-10。改訂版の内容への見直しは I-28 で済み）。wiki への掲載・更新は作者の作業。未 |
+| BGA Studio のコントロールパネルで、ゲーム情報・ゲームオプション・統計を再読込する（改訂版で `gameinfos.jsonc`・`gameoptions.jsonc`・`stats.jsonc` が変わったため） | 5A の Studio での確認の前 | 作者の作業。未 |
+| BGA Studio の実物での動作確認（5A。Studio での確認はまだ誰も行っていない） | Public Alpha の再申請の前 | 作者の作業。未 |
+| チュートリアルの作り直し（`specs/012-tutorial-script.md` の未確定事項 No.11〜14 の「要確認」4 件） | 再申請の前 | 作者の作業。未 |
+| Public Alpha の再申請の判断 | Studio での確認の後 | 作者の判断。未 |
+
+## 5A の後に残っている作業
+
+- 作者の作業: 上の「ユーザー側の準備事項」のうち、Studio の再読込、Studio での動作確認、wiki のルール概要の更新（既存の行）、チュートリアルの作り直し、再申請の判断。
+- 次の段階: T-020（5B の仕様。2 人用ルール）、T-021・T-022（5C の仕様。ABYSS のエンジンと UI）。
+- 対応しないもの: テストのコードの、カード番号のリテラル（[監査](development/revised-5a-acceptance-audit.md)の「監査の後の対応」）。
