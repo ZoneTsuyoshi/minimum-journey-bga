@@ -30,6 +30,8 @@ class EffectChoice extends GameState
         StateId::ACQUIRE_DISPATCH => 'toAcquireDispatch',
         StateId::DRAW_RESOLVE => 'toDrawResolve',
         StateId::RETURN_START => 'toReturnStart',
+        StateId::RETURN_LATE => 'toReturnLate',
+        StateId::RETURN_SHUFFLE => 'toReturnShuffle',
     ];
 
     public function __construct(

@@ -6,6 +6,7 @@ namespace Bga\Games\MinimumJourney\States;
 
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
+use Bga\Games\MinimumJourney\Flow\EffectRunner;
 use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
@@ -23,14 +24,20 @@ class ReturnShuffle extends GameState
             type: StateType::GAME,
             transitions: [
                 'next' => StateId::RETURN_REFILL,
+                'effect' => StateId::EFFECT_CHOICE,
             ],
         );
     }
 
     public function onEnteringState(): string
     {
-        $this->game->mjSendNotifications($this->game->returnPhase->shuffle($this->game->mjSeatOrder()));
+        $result = $this->game->returnPhase->shuffleStep($this->game->mjSeatOrder());
+        $this->game->mjSendNotifications($result->notifications);
+        if ($result->transition === EffectRunner::WAIT) {
+            // ABYSS のゲームで、同じ人が山札の上に置くカードが 2 枚以上あるとき、置く順を選ばせる（状態 27。戻りは 52。021 §6-7c）
+            $this->game->explorePhase->acquirePhase()->effectRunner()->setResumeState(StateId::RETURN_SHUFFLE);
+        }
 
-        return 'next';
+        return (string) $result->transition;
     }
 }

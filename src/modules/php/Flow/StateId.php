@@ -52,6 +52,8 @@ final class StateId
     public const RETURN_REFILL = 53;
     /** 帰還フェイズの帰還時・帰還整備（GAME。ABYSS のゲームだけ。48 の次、50 の前。021 §6-7。I-45a） */
     public const RETURN_START = 54;
+    /** 帰還フェイズの優先度 1 の帰還時（A111。GAME。ABYSS のゲームだけ。お守りの移動の後、52 の前。021 §6-7c。I-45b） */
+    public const RETURN_LATE = 55;
 
     public const FINAL_SCORING = 60;
 

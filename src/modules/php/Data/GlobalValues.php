@@ -751,6 +751,46 @@ final class GlobalValues
     }
 
     /**
+     * 帰還フェイズの順 2〜4 の進み具合（グローバル値 `return_progress`。ABYSS のゲームだけ。021 §6-7c。I-45b）。
+     * `amulet`: お守りの移動（状態 50）の段（''＝まだ移していない・`gain`＝移した。獲得時の出来事を解決中・`ward`＝厄除けの除外の判断・`done`＝終わった）。
+     * `back`: 厄除け（状態 51）が終わったときに戻る状態（50 か 55）。
+     * `resolved`: お守りのカード ID → このフェイズに獲得時を解決した面（カード番号）。A111 で裏返した面の獲得時を、まだ出していなければ出すために持つ。
+     * `ward`: A111 で厄除けに裏返したとき、その獲得時（準備場の 1 枚を任意除外）を求める人（なければ null）。
+     * `shuffled`: 山札の作り直し（状態 52）を済ませて、山札の上に置く順の選択を待っているか。
+     *
+     * @return array{amulet: string, back: int, resolved: array<int, list<int>>, ward: int|null, shuffled: bool}
+     */
+    public function returnProgress(): array
+    {
+        $v = $this->globals->get('return_progress', []);
+        $v = is_array($v) ? $v : [];
+        $resolved = [];
+        foreach (is_array($v['resolved'] ?? null) ? $v['resolved'] : [] as $cardId => $faces) {
+            $resolved[(int) $cardId] = array_map('intval', array_values(is_array($faces) ? $faces : []));
+        }
+        return [
+            'amulet' => (string) ($v['amulet'] ?? ''),
+            'back' => (int) ($v['back'] ?? 0),
+            'resolved' => $resolved,
+            'ward' => isset($v['ward']) ? (int) $v['ward'] : null,
+            'shuffled' => (bool) ($v['shuffled'] ?? false),
+        ];
+    }
+
+    /**
+     * @param array{amulet: string, back: int, resolved: array<int, list<int>>, ward: int|null, shuffled: bool} $value
+     */
+    public function setReturnProgress(array $value): void
+    {
+        $this->globals->set('return_progress', $value);
+    }
+
+    public function resetReturnProgress(): void
+    {
+        $this->setReturnProgress(['amulet' => '', 'back' => 0, 'resolved' => [], 'ward' => null, 'shuffled' => false]);
+    }
+
+    /**
      * このラウンドに、「1 ラウンドに 1 回」の効果（A145。021 §6-5c）を使ったカードの ID（グローバル値 `gain_once_used`）。
      * ラウンドの初め（状態 10 RoundStart）に空にする。値がない古いテーブルは空。
      *

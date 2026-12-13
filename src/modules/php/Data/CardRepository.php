@@ -389,6 +389,18 @@ final class CardRepository
         $this->place($card->id, $zone, $arg, $this->nextTopOrder($zone, $arg));
     }
 
+    /**
+     * カードの面（カード番号）を書き換える。お守りの裏返し（A111。表と裏が組の両面 1 枚。021 §8-1）に使う。
+     */
+    public function setCardNo(Card $card, int $cardNo): void
+    {
+        $this->db->execute(sprintf(
+            'UPDATE `card` SET `card_no` = %d WHERE `card_id` = %d',
+            $cardNo,
+            $card->id,
+        ));
+    }
+
     public function setSideways(Card $card, bool $sideways): void
     {
         $this->db->execute(sprintf(

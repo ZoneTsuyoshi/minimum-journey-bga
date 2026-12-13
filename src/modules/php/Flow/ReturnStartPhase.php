@@ -21,7 +21,7 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  * 解決する前に準備場を離れた（整備・除外された）カードの効果は発動しない（R9。Q374・Q436）ので、組のたびに残りの行を確かめ直す。
  * 順で結果が変わりうるとき（残りが 2 つ以上で、動かす行が 1 つ以上ある）は、人（AI を除く）に次に解決する行を選ばせる（未確定 No.1 の暫定案）。
  *
- * 終わったら、準備場に残っている優先度 1 の帰還時の効果（A111・A148）を `return_records` の `late` に記録する（記録するだけ。解決は I-45b）。
+ * 終わったら、準備場に残っている優先度 1 の帰還時の効果（A111・A148）を `return_records` の `late` に記録する（記録するだけ。A111 は状態 55、A148 は状態 52 が解決する。I-45b）。
  */
 final class ReturnStartPhase
 {
@@ -89,6 +89,7 @@ final class ReturnStartPhase
         }
         $this->globals->setReturnCursor(['started' => true, 'rows' => $rows, 'next' => []]);
         $this->globals->setReturnRecords(['late' => [], 'keep' => []]);
+        $this->globals->resetReturnProgress();
     }
 
     /**
