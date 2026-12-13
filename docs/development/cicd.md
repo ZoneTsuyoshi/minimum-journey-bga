@@ -36,14 +36,16 @@ BGA Studio はゲームのソースを SFTP で受け取ります。`main` へ�
 - 転送するのは `src/` 直下の `img/`・`fonts/`・`modules/` と、直下のファイル（再帰しない）。`src/` 直下に知らないディレクトリがあると、転送の前にエラーで止まる（`scripts/bga-sync/sync.sh` の `known_dirs`。I-29c）。
 - 認証情報（秘密鍵・ユーザー名）は GitHub Secrets、ホスト・ポート・パス・known_hosts は Variables で管理し、リポジトリには置かない。
 - 手動実行（`workflow_dispatch`）もできるようにする。
-- **改訂版の段階 5A の間**（[git-workflow.md](git-workflow.md) の「統合用のブランチ（段階 5A）」）: 統合用のブランチ `feat/revised-5a` 宛ての PR でも lint を走らせ、`workflow_dispatch` ではそのブランチも Studio に同期できるようにする（[005 第 14 節](../specs/005-bga-sync.md)。実装は I-29a。`main` に入れた後に有効になる）。自動同期（`push`）は `main` だけのまま。Studio に同期した内容は本番（Alpha のテーブル）にも自動で出る。スプライトは作者の手元で生成してコミットし、CD は検査（`check:sprites`）だけにする（[019 §2.3](../specs/019-revised-card-faces-ui.md)。スプライトのコミットは I-25、ワークフローの変更は I-29b で、統合用のブランチ側は実装済み。`main` の CD は 5A の最後のマージまで `build:sprites` のまま）。統合用のブランチの lint（`node` job）は `check:cards`・`check:sprites`・`test:scripts` も実行し、`push` の `paths` から `data/` を外している。5A で `src/` から消えたファイルは `scripts/bga-sync/remote-delete.txt` で Studio から消す。
+- BGA Studio への同期は、事前の確認なしに行ってよい（2026-12-13 に作者が決定。「同期は常にしていいよ」）。
+- 同期できるのは `main` だけ（`sync` job の `if` は `github.ref == 'refs/heads/main'`）。改訂版の段階 5A の間は、統合用のブランチを手動で同期できるようにしていたが、2026-12-13 に 5A が `main` に入って終わったので、条件を外した（[005 第 14 節](../specs/005-bga-sync.md)。経緯は [git-workflow.md](git-workflow.md)）。lint は `main` 宛ての PR だけで走る。Studio に同期した内容は本番（Alpha のテーブル）にも自動で出る。
+- スプライトは作者の手元で生成してコミットし、CD は検査（`check:sprites`）だけにする（[019 §2.3](../specs/019-revised-card-faces-ui.md)）。`lint.yml` の `node` job は `check:cards`・`check:sprites`・`test:scripts` も実行し、`push` の `paths` から `data/` を外している。5A で `src/` から消えたファイルは `scripts/bga-sync/remote-delete.txt` で Studio から消す。
 
 仕様書で確定させる事項:
 
 - BGA Studio の SFTP 接続情報（ホスト・ポート・認証方式）と GitHub Actions からの接続可否
 - Secrets の名前と登録手順
 - 転送方式（差分転送 / ミラーリング、BGA 側にしかないファイルの扱い）
-- 同期の単位（`main` のみか、動作確認用に PR ブランチからも手動同期できるようにするか。→ 005 第 14 節で、段階 5A の間だけ統合用のブランチを手動で同期できるようにする）
+- 同期の単位（`main` のみか、動作確認用に PR ブランチからも手動同期できるようにするか。→ 005 第 14 節で、段階 5A の間だけ統合用のブランチを手動で同期できるようにしたが、5A の後は `main` だけに戻した）
 - 同期後に BGA Studio 側で必要な操作（DB スキーマや状態定義を変更した場合の再読み込みなど）
 - 失敗時の通知とリトライ
 

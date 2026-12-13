@@ -25,9 +25,9 @@
 | 013 | Public Alpha 審査の UI 指摘への対応 | Approved | T-013 |
 | 014 | Public Alpha 再申請前の UX 点検（ツールチップ・浮いた操作部・入れ子のスクロール） | Approved | T-014 |
 | 015 | 改訂版への移行と拡張の全体方針 | Approved | T-015 |
-| 016 | 改訂版のルール（STANDARD の変更・ABYSS・2〜6 人） | Approved | T-016 |
-| 017 | 改訂版のカードデータ（STANDARD・ABYSS） | Approved | T-017 |
-| 018 | 改訂版のエンジン（段階 5A: STANDARD・3〜4 人） | Approved | T-018 |
-| 019 | 改訂版のカード面・アセット・UI（段階 5A） | Approved | T-019 |
+| 016 | 改訂版のルール（STANDARD の変更・ABYSS・2〜6 人） | Approved（5A の範囲は実装済み） | T-016 |
+| 017 | 改訂版のカードデータ（STANDARD・ABYSS） | Approved（5A の範囲は実装済み） | T-017 |
+| 018 | 改訂版のエンジン（段階 5A: STANDARD・3〜4 人） | Implemented | T-018 |
+| 019 | 改訂版のカード面・アセット・UI（段階 5A） | Implemented | T-019 |
 
 各仕様書は別ブランチ（`docs/spec-NNN-<slug>`）で作成し、PR のマージで `main` に入る。
