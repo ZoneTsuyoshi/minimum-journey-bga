@@ -20,10 +20,11 @@
 -- card テーブルは ItemManager / Deck ではなく自前の CardRepository が読み書きする（007 の確認済み（I-02）を参照）。
 
 -- 列の意味（018 §11-2）:
---   card_location      deck / prep / attached / facedown / acquired / explore_deck / row / unknown / void（除外場）/ amulet（お守り）
---   card_location_arg  置き場所ごと: プレイヤー ID（deck・prep・facedown・acquired・amulet）、探査コスト（explore_deck・row）、
+--   card_location      deck / prep / attached / facedown / acquired / explore_deck / row / unknown / void（除外場）/ amulet（お守り）/ dock（整備場。ABYSS）
+--   card_location_arg  置き場所ごと: プレイヤー ID（deck・prep・facedown・acquired・amulet・dock）、探査コスト（explore_deck・row）、
 --                      付け先のカード ID（attached）、除外した人の ID（void。0 = なし。記録だけで持ち主ではない）、0（unknown）
---   card_order         山では上ほど大きい。探査列ではスロット番号（探査山札からいちばん遠い端が 0。穴を許す）。除外場では除外した順（先の除外が小さい）
+--   card_order         山では上ほど大きい。探査列ではスロット番号（探査山札からいちばん遠い端が 0。穴を許す）。除外場では除外した順（先の除外が小さい）、整備場では整備した順（先が小さい = 左）
+--   card_sideways      準備場（prep）では準備失敗で横向き、整備場（dock）では横向き（整備した直後・帰還で縦になるまで）。1 = 横向き、0 = 縦向き。ゾーンが違うので意味が衝突しない
 --   card_no            カードの種類の番号 typeId（登録簿 CardKey の整数値。列名は旧いまま）
 CREATE TABLE IF NOT EXISTS `card` (
   `card_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,

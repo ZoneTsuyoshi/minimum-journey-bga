@@ -479,12 +479,16 @@ final class AcquirePhase
      */
     private function prepCount(int $playerId): Notification
     {
-        return new Notification(null, 'countersUpdate', '', ['players' => [$playerId => [
+        $counts = [
             'prepCount' => $this->cards->count(Zone::Prep, $playerId),
             'deckCount' => $this->cards->count(Zone::Deck, $playerId),
             'facedownCount' => $this->cards->count(Zone::Facedown, $playerId),
             'acquiredCount' => $this->cards->count(Zone::Acquired, $playerId),
             'rigCards' => $this->calculator->rigCards($playerId),
-        ]]]);
+        ];
+        if ($this->globals->isAbyss()) {
+            $counts['dockCount'] = $this->cards->count(Zone::Dock, $playerId);
+        }
+        return new Notification(null, 'countersUpdate', '', ['players' => [$playerId => $counts]]);
     }
 }

@@ -239,9 +239,11 @@ final class CardRepositoryTest extends DatabaseTestCase
         self::assertSame('amulet', Zone::Amulet->value);
     }
 
-    public function testDeckZonesAreTheFourPlayerZones(): void
+    public function testDeckZonesAreTheFivePlayerZones(): void
     {
-        self::assertSame([Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown], Zone::deckZones());
+        // 021 §5-1（I-42）: 整備場がデッキに入る
+        self::assertSame([Zone::Deck, Zone::Prep, Zone::Acquired, Zone::Facedown, Zone::Dock], Zone::deckZones());
+        self::assertSame('dock', Zone::Dock->value);
     }
 
     public function testAmuletHoldersReturnsTheHolderIds(): void

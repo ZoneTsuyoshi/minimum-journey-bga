@@ -14,8 +14,8 @@ use Bga\Games\MinimumJourney\Data\Zone;
  */
 final class FameTotals
 {
-    /** 名声が変わりうる通知（獲得・除外・お守りの移動・036 の入れ替え） */
-    private const CHANGING = ['cardAcquired', 'cardsRemoved', 'amuletMoved', 'wormholeSwapped'];
+    /** 名声が変わりうる通知（獲得・除外・お守りの移動・036 の入れ替え・除外場から整備場へ戻ったカード） */
+    private const CHANGING = ['cardAcquired', 'cardsRemoved', 'amuletMoved', 'wormholeSwapped', 'cardLeftVoid'];
 
     public function __construct(
         private readonly CardRepository $cards,
@@ -93,7 +93,7 @@ final class FameTotals
     }
 
     /**
-     * デッキ（山札・準備場・獲得・裏向き。付加カードも別の 1 枚として）のカード番号。除外されたカードとお守りは含まない。
+     * デッキ（山札・準備場・獲得・裏向き・整備場。付加カードも別の 1 枚として）のカード番号。除外されたカードとお守りは含まない。
      *
      * @return list<int>
      */
@@ -116,7 +116,9 @@ final class FameTotals
      * デッキの範囲は deckCardNos と同じ（除外とお守りを含まず、付加カードも 1 枚として数える）。
      * ゲーム終了前に呼んではならない（007 §6、§8.4）。
      *
-     * @return list<array{id: int, cardNo: int, art: int}>
+     * 整備場のカードには `zone: 'dock'` の印が付く（021 §16。ほかのカードのキーは変えない）。
+     *
+     * @return list<array{id: int, cardNo: int, art: int, zone?: string}>
      */
     public function deckCards(int $playerId): array
     {
@@ -124,7 +126,11 @@ final class FameTotals
         foreach (Zone::deckZones() as $zone) {
             foreach ($this->cards->list($zone, $playerId) as $card) {
                 foreach ([$card, ...$this->cards->attachedTo($card)] as $c) {
-                    $views[] = ['id' => $c->id, 'cardNo' => $c->cardNo, 'art' => $c->art];
+                    $view = ['id' => $c->id, 'cardNo' => $c->cardNo, 'art' => $c->art];
+                    if ($zone === Zone::Dock) {
+                        $view['zone'] = Zone::Dock->value;
+                    }
+                    $views[] = $view;
                 }
             }
         }

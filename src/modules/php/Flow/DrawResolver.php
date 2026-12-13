@@ -1224,6 +1224,9 @@ final class DrawResolver
                 'outputNow' => $this->calculator->outputNow($playerId),
                 'rigCards' => $this->calculator->rigCards($playerId),
             ];
+            if ($this->globals->isAbyss()) {
+                $players[$playerId]['dockCount'] = $this->cards->count(Zone::Dock, $playerId);
+            }
         }
         return new Notification(null, 'countersUpdate', '', ['players' => $players]);
     }

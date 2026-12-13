@@ -307,7 +307,7 @@ final class PlaythroughChecker
         if ($this->withAi) {
             $seats[] = AiSeat::ID;
         }
-        $perPlayer = ['deck', 'prep', 'facedown', 'acquired', 'amulet'];
+        $perPlayer = ['deck', 'prep', 'facedown', 'acquired', 'amulet', 'dock'];
         foreach ($this->db->rows('SELECT `card_location` AS l, `card_location_arg` AS a, COUNT(*) AS n FROM `card` GROUP BY `card_location`, `card_location_arg`') as $row) {
             $location = (string) $row['l'];
             $arg = (int) $row['a'];
@@ -322,6 +322,17 @@ final class PlaythroughChecker
             if (!$ok) {
                 throw new \LogicException("a card is in an invalid place: $location / $arg");
             }
+        }
+        // 整備場（ABYSS）は、ABYSS を入れていないいまのゲームでは空のまま。順（card_order）は持ち主ごとに重ならない
+        if ((int) $this->db->value("SELECT COUNT(*) FROM `card` WHERE `card_location` = 'dock'") !== 0) {
+            throw new \LogicException('a card is in the dock of a game without ABYSS');
+        }
+        $dockDuplicates = (int) $this->db->value(
+            "SELECT COUNT(*) FROM (SELECT 1 FROM `card` WHERE `card_location` = 'dock' "
+            . 'GROUP BY `card_location_arg`, `card_order` HAVING COUNT(*) > 1) d',
+        );
+        if ($dockDuplicates !== 0) {
+            throw new \LogicException('two cards share a dock order');
         }
         $orphans = (int) $this->db->value(
             "SELECT COUNT(*) FROM `card` a LEFT JOIN `card` h ON h.`card_id` = a.`card_location_arg` "
