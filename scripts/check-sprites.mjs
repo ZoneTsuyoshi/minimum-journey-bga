@@ -3,6 +3,7 @@
 //
 // コミットされたスプライト（src/img/*.webp）と scripts/data/ の生成物だけで通る（revision が無い CI でも動く）。
 // revision の画像が要る検査（文字が残っていないこと・寸法・ID の対応）は import-revised-faces.mjs が取り込みの時に行う。
+import { readFileSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -13,6 +14,7 @@ import {
   SHEET_PLAN, ABYSS_SHEET_PLAN, ABYSS_FACE_COUNT, ABYSS_FACE_FIRST, ABYSS_FACE_RANGES, FACE_COUNT, FACE_BACK, FACE_RANGES, ICON_FILE, ICON_SHEET, INLINE_ICON_FILE, INLINE_ICON_SHEET,
   INLINE_ICON_NAMES, INLINE_ICON_COLS, INLINE_ICON_ROWS, INLINE_ICON_CELL, CELLS,
   faceCell, abyssFaceCell, sheetSize, inlineIconCells, FACE_DESIGN,
+  BOARD_SHEETS, BOARD_BACK, BOARD_SYMBOLS, BOARD_PANEL_ORIGIN, BOARD_FACE, boardSheetSize, boardCell, boardCellIndex,
 } from './lib/sprite-layout.mjs';
 import { checkFonts } from './subset-fonts.mjs';
 import { CSS_FILE, extractIconCss, generateIconCss } from './gen-icon-css.mjs';
@@ -21,12 +23,19 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_MANIFEST = path.join(ROOT, 'scripts/data/sprite-manifest.json');
 const SOURCE_JSON = path.join(ROOT, 'scripts/data/revised-source.json');
 const FACE_CELLS_PHP = path.join(ROOT, 'src/modules/php/Material/FaceCells.php');
+const CARD_INFO_ABYSS = path.join(ROOT, 'scripts/preview/fixtures/card-info-abyss.json');
 const GAME_JS = path.join(ROOT, 'src/modules/js/Game.js');
 const MAX_FILE_BYTES = 2_000_000; // 1 ファイル 2 MB（自分たちで決めた基準。004 §2.9。GameArt の目安は 2 MB）
-const MAX_TOTAL_BYTES = 15_000_000; // 総量 15 MB（009 §1.1 の Checklist）
+const MAX_TOTAL_BYTES = 15_000_000; // 総量 15 MB（009 §1.1 の Checklist）。旧い盤面用のシート（LEGACY_BOARD_SHEETS）は数えない
 const WARN_TOTAL_BYTES = 14_000_000; // 目標 14 MB（5A は 10 MB。ABYSS のシート約 4.6 MB を足した後は 14 MB。022 §3-3・019 §3.5）
 const MAX_DIM = 4096; // GameArt: モバイルで動かなくなる
 const BACKGROUND_FILE = 'background.webp';
+/**
+ * 盤面用の新しいシート（023 §5。BOARD_SHEETS・card_back・card_symbols）に替わる、旧い盤面用のシート。画面（Game.js）がまだ使っているので残してあり、
+ * 画面を新しいシートに切り替える I-58 が消す。その間は総量に数えない（消したあとの総量で 15 MB の上限を守るため）。
+ */
+const LEGACY_BOARD_SHEETS = ['cards_start.webp', 'cards_drift_a.webp', 'cards_drift_b.webp', 'abyss/cards_abyss_a.webp', 'abyss/cards_abyss_b.webp'];
+const BOARD_FILES = [...BOARD_SHEETS.map((sh) => sh.file), BOARD_BACK.file, BOARD_SYMBOLS.file];
 const WARN_BACKGROUND_BYTES = 300_000; // 背景は毎回読み込むので 300 KB 以下が目安
 const BACKGROUND_DIM = { w: 2560, h: 1440 }; // 描き起こした星空（scripts/lib/background.mjs。023 §7）
 const WARN_FILE_COUNT = 12; // GameArt の「12 個」の目安（019 §3.5）
@@ -73,6 +82,164 @@ function cellOpaque(raw, info, col, row, cw, ch) {
   return opaque;
 }
 
+/** `private const <name> = [ <typeId> => [[...], ...], ... ]` を、typeId → 語の配列にする */
+function readWordsTable(/** @type {string} */ php, /** @type {string} */ name) {
+  const block = new RegExp(`private const ${name} = \\[\\n([\\s\\S]*?)\\n    \\];`).exec(php)?.[1] ?? '';
+  /** @type {Map<number, { text: string, row: number, x: number, y: number, size: number }[]>} */
+  const out = new Map();
+  for (const line of block.split('\n')) {
+    const m = /^ {8}(\d+) => \[(.*)\],$/.exec(line);
+    if (m === null) continue;
+    out.set(Number(m[1]), [...m[2].matchAll(/\['text' => '([^']*)', 'row' => (\d+), 'x' => ([\d.]+), 'y' => ([\d.]+), 'size' => ([\d.]+)\]/g)].map((x) => ({ text: x[1], row: Number(x[2]), x: Number(x[3]), y: Number(x[4]), size: Number(x[5]) })));
+  }
+  return out;
+}
+
+/** FaceCells.php の BOARD_WORDS（盤面用の語。023 §5）が、WORDS（印刷の面の語）と同じ語・段で、効果の面の中に収まること */
+function checkBoardWords(/** @type {string} */ php, /** @type {string[]} */ errors) {
+  const words = readWordsTable(php, 'WORDS');
+  const board = readWordsTable(php, 'BOARD_WORDS');
+  if (!/private const BOARD_WORDS = \[/.test(php)) {
+    errors.push('FaceCells.php に BOARD_WORDS がありません（import:faces で作り直してください）');
+    return;
+  }
+  const keys = (/** @type {Map<number, any>} */ m) => [...m.keys()].sort((a, b) => a - b).join(',');
+  if (keys(words) !== keys(board)) errors.push(`FaceCells.php の BOARD_WORDS の typeId（${keys(board)}）が WORDS（${keys(words)}）と違います`);
+  const o = BOARD_PANEL_ORIGIN;
+  for (const [typeId, ws] of board) {
+    const want = words.get(typeId) ?? [];
+    if (JSON.stringify(ws.map((w) => [w.text, w.row])) !== JSON.stringify(want.map((w) => [w.text, w.row]))) errors.push(`FaceCells.php の BOARD_WORDS の typeId ${typeId} の語・段が WORDS と違います`);
+    for (const w of ws) {
+      // 字の中心が効果の面（左上 109,269。280×205）の中、字の大きさが正で面の高さ未満
+      if (!(w.x > o.x && w.x < o.x + 280 && w.y > o.y && w.y < o.y + 205)) errors.push(`FaceCells.php の BOARD_WORDS の typeId ${typeId} の語 ${w.text} の位置（${w.x}, ${w.y}）が効果の面の外です`);
+      if (!(w.size > 0 && w.size < 100)) errors.push(`FaceCells.php の BOARD_WORDS の typeId ${typeId} の語 ${w.text} の大きさ ${w.size} が不正です`);
+      if (w.x + w.size * 1.2 > BOARD_FACE.w) errors.push(`FaceCells.php の BOARD_WORDS の typeId ${typeId} の語 ${w.text} が面の右端に近すぎます`);
+    }
+  }
+}
+
+/** マニフェストの board（023 §5）が、sprite-layout の BOARD_SHEETS などと一致すること */
+function checkBoardManifest(/** @type {any} */ m, /** @type {string[]} */ errors) {
+  const mb = m.board;
+  if (!mb) {
+    errors.push('manifest.board がありません');
+    return;
+  }
+  for (const set of ['standard', 'abyss']) {
+    const mset = mb[set];
+    if (!mset) {
+      errors.push(`manifest.board.${set} がありません`);
+      continue;
+    }
+    for (const sheet of BOARD_SHEETS.filter((x) => x.set === set)) {
+      const ms = mset.sheets?.[sheet.name];
+      const size = boardSheetSize(sheet);
+      if (!ms || ms.file !== sheet.file || ms.cols !== sheet.cols || ms.rows !== sheet.rows || ms.first !== sheet.first || ms.count !== sheet.count || ms.w !== size.w || ms.h !== size.h
+        || ms.cell?.w !== sheet.cell.w || ms.cell?.h !== sheet.cell.h) {
+        errors.push(`manifest.board.${set}.sheets.${sheet.name} が規則（sprite-layout の BOARD_SHEETS）と違います`);
+      }
+    }
+    const panel = BOARD_SHEETS.find((x) => x.set === set && x.kind === 'panel');
+    const empty = mset.panelEmpty;
+    if (!Array.isArray(empty) || empty.some((/** @type {any} */ f) => !Number.isInteger(f) || boardCellIndex(panel, f) === null)) errors.push(`manifest.board.${set}.panelEmpty が不正です（効果の面の無い face の一覧）`);
+  }
+  if (mb.standard) {
+    if (mb.standard.back?.file !== BOARD_BACK.file || mb.standard.back?.w !== BOARD_BACK.w || mb.standard.back?.h !== BOARD_BACK.h) errors.push('manifest.board.standard.back が規則と違います');
+    const sy = mb.standard.symbols;
+    if (sy?.file !== BOARD_SYMBOLS.file || sy?.cell !== BOARD_SYMBOLS.cell || sy?.cols !== BOARD_SYMBOLS.cols || sy?.rows !== BOARD_SYMBOLS.rows || JSON.stringify(sy?.order) !== JSON.stringify(BOARD_SYMBOLS.order)) errors.push('manifest.board.standard.symbols が規則と違います');
+  }
+  // 効果のあるカード（cardInfo の effects が 1 つ以上）は、全部、効果の面のシートにセルがあり、空の一覧に入っていない。効果の無いカードは空の一覧に入っている（範囲にあれば）
+  try {
+    const info = JSON.parse(readFileSync(CARD_INFO_ABYSS, 'utf8'));
+    for (const c of Object.values(info)) {
+      const card = /** @type {any} */ (c);
+      const set = card.cardNo >= 1000 ? 'abyss' : 'standard';
+      const panel = BOARD_SHEETS.find((x) => x.set === set && x.kind === 'panel');
+      for (const face of [card.face]) {
+        const n = boardCellIndex(panel, face);
+        const empty = (mb[set]?.panelEmpty ?? []).includes(face);
+        if (card.effects.length > 0 && (n === null || empty)) errors.push(`効果のあるカード ${card.printedId}（face ${face}）が効果の面のシートに入っていません`);
+        if (card.effects.length === 0 && n !== null && !empty) errors.push(`効果の無いカード ${card.printedId}（face ${face}）が panelEmpty にありません`);
+      }
+    }
+  } catch (e) {
+    errors.push(`cardInfo の fixture を読めません: ${/** @type {Error} */ (e).message}`);
+  }
+  // boardCell が全 face を引ける
+  for (let face = 0; face < FACE_COUNT + ABYSS_FACE_COUNT; face++) {
+    if (face === FACE_BACK || (face >= FACE_COUNT && face < ABYSS_FACE_FIRST)) continue;
+    try {
+      boardCell('art', face);
+    } catch (e) {
+      errors.push(`boardCell('art', ${face}): ${/** @type {Error} */ (e).message}`);
+    }
+  }
+}
+
+/** 盤面用のシート（絵・効果の面・裏面・所属のアイコン）の実寸と、セルの中身（使うセルは不透明な画素がある。使わないセル・効果の無いカードのセルは透明） */
+async function checkBoardSheets({ out, dims, errors, warnings }) {
+  /** @type {Record<string, Set<number>>} */
+  let panelEmpty;
+  try {
+    const mb = JSON.parse(await readFile(DEFAULT_MANIFEST_PATH.value, 'utf8')).board;
+    panelEmpty = { standard: new Set(mb?.standard?.panelEmpty ?? []), abyss: new Set(mb?.abyss?.panelEmpty ?? []) };
+  } catch {
+    panelEmpty = { standard: new Set(), abyss: new Set() }; // マニフェストの不備は別に報告される
+  }
+  const opaqueIn = (data, info, cw, ch, col, row) => {
+    let n = 0;
+    const stride = info.width * info.channels;
+    for (let y = row * ch; y < (row + 1) * ch; y += 4) {
+      for (let x = col * cw; x < (col + 1) * cw; x += 4) if (data[y * stride + x * info.channels + 3] > 0) n++;
+    }
+    return n;
+  };
+  for (const sheet of BOARD_SHEETS) {
+    const d = dims.get(sheet.file);
+    if (d === undefined) continue;
+    const size = boardSheetSize(sheet);
+    if (d.w !== size.w || d.h !== size.h) {
+      errors.push(`${sheet.file}: 実寸 ${d.w}x${d.h} が規則 ${size.w}x${size.h} と一致しません`);
+      continue;
+    }
+    const { data, info } = await sharp(path.join(out, sheet.file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    // セルの番号 → face（効果の面の STANDARD は、お守りの例外のセルがある）
+    /** @type {Map<number, number>} */
+    const faceOfCell = new Map();
+    for (let face = 0; face < 200; face++) {
+      const n = boardCellIndex(sheet, face);
+      if (n !== null && !(sheet.kind === 'art' && sheet.set === 'standard' && face === FACE_BACK)) faceOfCell.set(n, face);
+    }
+    for (let n = 0; n < sheet.cols * sheet.rows; n++) {
+      const col = n % sheet.cols;
+      const row = Math.floor(n / sheet.cols);
+      const face = faceOfCell.get(n);
+      const opaque = opaqueIn(data, info, sheet.cell.w, sheet.cell.h, col, row);
+      const used = face !== undefined && !(sheet.kind === 'panel' && panelEmpty[sheet.set].has(face));
+      if (used && opaque < 50) errors.push(`${sheet.file}: face ${face}（${col},${row}）のセルがほぼ空です`);
+      if (!used && opaque > 0) errors.push(`${sheet.file}: セル ${n}（${col},${row}）は空のはず（${face === undefined ? '使わないセル' : `face ${face} は効果の無いカード`}）ですが、不透明な画素があります`);
+      if (used && sheet.kind === 'art' && opaque < (sheet.cell.w / 4) * (sheet.cell.h / 4) * 0.99) errors.push(`${sheet.file}: face ${face} の絵のセルに透明な所があります`);
+    }
+  }
+  const back = dims.get(BOARD_BACK.file);
+  if (back && (back.w !== BOARD_BACK.w || back.h !== BOARD_BACK.h)) errors.push(`${BOARD_BACK.file}: 実寸 ${back.w}x${back.h} が規則 ${BOARD_BACK.w}x${BOARD_BACK.h} と一致しません`);
+  const sym = dims.get(BOARD_SYMBOLS.file);
+  if (sym) {
+    const w = BOARD_SYMBOLS.cols * BOARD_SYMBOLS.cell;
+    const h = BOARD_SYMBOLS.rows * BOARD_SYMBOLS.cell;
+    if (sym.w !== w || sym.h !== h) errors.push(`${BOARD_SYMBOLS.file}: 実寸 ${sym.w}x${sym.h} が規則 ${w}x${h} と一致しません`);
+    else {
+      const { data, info } = await sharp(path.join(out, BOARD_SYMBOLS.file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      BOARD_SYMBOLS.order.forEach((name, i) => {
+        if (opaqueIn(data, info, BOARD_SYMBOLS.cell, BOARD_SYMBOLS.cell, i, 0) < 100) errors.push(`${BOARD_SYMBOLS.file}: ${name} のセルがほぼ空です`);
+      });
+    }
+  }
+  void warnings;
+}
+
+const DEFAULT_MANIFEST_PATH = { value: DEFAULT_MANIFEST };
+
 export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out: path.join(ROOT, 'src/img') }) {
   const errors = [];
   const warnings = [];
@@ -81,7 +248,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   // 期待するファイル（カードのシート 6 枚 + ABYSS の 4 枚、icons.webp、icons_inline.webp、background.webp）
   const expected = [];
   for (const [, plan] of ALL_PLANS) for (const t of Object.values(plan)) for (const s of t.sheets) expected.push(s.file);
-  expected.push(ICON_FILE, INLINE_ICON_FILE, BACKGROUND_FILE);
+  expected.push(ICON_FILE, INLINE_ICON_FILE, BACKGROUND_FILE, ...BOARD_FILES);
 
   let m = null;
   try {
@@ -93,7 +260,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   // ファイルの存在・余計な画像・ファイル名
   const present = await listFiles(out);
   for (const f of expected) if (!present.includes(f)) errors.push(`ファイルがありません: ${f}`);
-  const generatedLike = (f) => /(^|\/)cards_[^/]*\.webp$/.test(f) || f === ICON_FILE || f === INLINE_ICON_FILE || f === BACKGROUND_FILE;
+  const generatedLike = (f) => /(^|\/)cards?_[^/]*\.webp$/.test(f) || f === ICON_FILE || f === INLINE_ICON_FILE || f === BACKGROUND_FILE;
   for (const f of present) {
     if (expected.includes(f) || !IMAGE_EXT_RE.test(f)) continue;
     if (generatedLike(f)) errors.push(`余計な生成物があります: ${f}`);
@@ -110,7 +277,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   for (const f of present) {
     if (!IMAGE_EXT_RE.test(f)) continue;
     const size = (await stat(path.join(out, f))).size;
-    total += size;
+    if (!LEGACY_BOARD_SHEETS.includes(f)) total += size;
     let w = null;
     let h = null;
     try {
@@ -157,6 +324,8 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
       }
     }
   }
+  DEFAULT_MANIFEST_PATH.value = manifest;
+  await checkBoardSheets({ out, dims, errors, warnings });
   const iconDim = dims.get(ICON_FILE);
   if (iconDim && (iconDim.w !== ICON_SHEET.w || iconDim.h !== ICON_SHEET.h)) errors.push(`${ICON_FILE}: 実寸 ${iconDim.w}x${iconDim.h} が規則 ${ICON_SHEET.w}x${ICON_SHEET.h} と一致しません`);
   const inlineDim = dims.get(INLINE_ICON_FILE);
@@ -254,6 +423,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
         }
       }
     }
+    checkBoardManifest(m, errors);
     const mi = m.inlineIcons;
     if (!mi) errors.push('manifest.inlineIcons がありません');
     else {
@@ -341,6 +511,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
       if (got.get(r.typeId) !== r.first) errors.push(`FaceCells.php の typeId ${r.typeId} の face（${got.get(r.typeId)}）が sprite-layout（${r.first}）と違います`);
     }
     if (!new RegExp(`const BACK = ${FACE_BACK};`).test(php)) errors.push(`FaceCells.php の BACK が ${FACE_BACK} ではありません`);
+    checkBoardWords(php, errors);
   } catch (e) {
     errors.push(`FaceCells.php を読めません: ${e.message}`);
   }

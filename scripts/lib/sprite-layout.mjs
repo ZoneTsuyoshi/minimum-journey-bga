@@ -144,6 +144,75 @@ export function faceIndexOf(typeId, art = 1) {
   return range.first + offset;
 }
 
+// ---- 盤面用の素材（023 §5。I-71）。盤面のカードは、印刷の面の縮小ではなく、BGA 用に組み直した面（幅 400 × 高さ 480 の単位）にする ----
+//
+// 絵（原画。3:2）・効果の面（発動条件のタイルと式のタイル。語は抜く）・裏面・所属のアイコンの 4 種類。
+// セルの番号 = face index − そのシートの first（左上から右へ、次に下へ。例外は BOARD_PANEL_EXTRA_CELLS）。クライアント（I-58）はこの表を読む。
+
+/** 盤面用の面の単位（幅 × 高さ。縦横比 1:1.2） */
+export const BOARD_FACE = { w: 400, h: 480 };
+/** 絵のセル（420×280。原画を中央で 3:2 に合わせて縮めたもの） */
+export const BOARD_ART_CELL = { w: 420, h: 280 };
+/** 効果の面のセル（面の単位 280×205 の 2 倍） */
+export const BOARD_PANEL_CELL = { w: 560, h: 410 };
+/** 面の中の効果の面の左上（面の単位）。語の座標（boardWords）はこの位置を前提に出す */
+export const BOARD_PANEL_ORIGIN = { x: 109, y: 269 };
+/** 裏面（1:1.2 に中央で切った 1 枚） */
+export const BOARD_BACK = { file: 'card_back.webp', w: 440, h: 528 };
+/** 所属のアイコン。112×112 を 8 列 × 1 行。順は固定（追記だけ） */
+export const BOARD_SYMBOLS = {
+  file: 'card_symbols.webp', cell: 112, cols: 8, rows: 1,
+  order: ['EARTH', 'SOLAR_SYSTEM', 'MILKY_WAY', 'VIRGO_CLUSTER', 'LANIAKEA', 'UNKNOWN', 'AMULET', 'ABYSS'],
+};
+
+/**
+ * 盤面用のシート。`kind` は art（絵）か panel（効果の面）、`set` は取り込みの単位（import:faces の --set）。
+ * 絵は STANDARD の face 0〜79（27 = 裏面の番号は空）と ABYSS の face 80〜135。効果の面は、効果のある面（効果の無いカードのセルは透明）。
+ * STANDARD の効果の面は、漂流カード face 28〜79 がセル face − 28（0〜51）、例外としてお守り 2 種（face 25・26）がセル 52・53（BOARD_PANEL_EXTRA_CELLS）。
+ * セル 54・55 は空き。国旗・乗組員・初期探査船・未確認帯域（face 0〜24）には効果が無いので、シートに無い（boardCell('panel', 0〜24) は例外）。
+ */
+export const BOARD_SHEETS = [
+  { name: 'art', kind: 'art', set: 'standard', file: 'cards_art.webp', first: 0, count: 80, cols: 9, rows: 9, cell: BOARD_ART_CELL },
+  { name: 'art_abyss', kind: 'art', set: 'abyss', file: 'abyss/cards_art_abyss.webp', first: 80, count: 56, cols: 8, rows: 7, cell: BOARD_ART_CELL },
+  { name: 'panel', kind: 'panel', set: 'standard', file: 'cards_panel.webp', first: 28, count: 56, cols: 7, rows: 8, cell: BOARD_PANEL_CELL },
+  { name: 'panel_abyss', kind: 'panel', set: 'abyss', file: 'abyss/cards_panel_abyss.webp', first: 80, count: 56, cols: 7, rows: 8, cell: BOARD_PANEL_CELL },
+];
+
+/** 効果の面のシートで、face − first の規則に従わない例外（face → セルの番号）。STANDARD のお守り 2 種（face 25 = Safe Voyage Charm、26 = Ward Charm） */
+export const BOARD_PANEL_EXTRA_CELLS = /** @type {Record<number, number>} */ ({ 25: 52, 26: 53 });
+
+/**
+ * face が盤面用のシートのどのセルか（セルの番号。範囲外は null）。効果の面の STANDARD だけ、BOARD_PANEL_EXTRA_CELLS の例外がある。
+ * @param {{ kind: string, set: string, first: number, count: number }} sheet
+ * @param {number} face
+ * @returns {number | null}
+ */
+export function boardCellIndex(sheet, face) {
+  if (sheet.kind === 'panel' && sheet.set === 'standard' && face in BOARD_PANEL_EXTRA_CELLS) return BOARD_PANEL_EXTRA_CELLS[face];
+  return face >= sheet.first && face < sheet.first + sheet.count && !(sheet.kind === 'panel' && sheet.set === 'standard' && face >= sheet.first + 52) ? face - sheet.first : null;
+}
+
+/** 盤面用のシートの実寸 */
+export function boardSheetSize(/** @type {{ cols: number, rows: number, cell: { w: number, h: number } }} */ sheet) {
+  return { w: sheet.cols * sheet.cell.w, h: sheet.rows * sheet.cell.h };
+}
+
+/**
+ * face index → 盤面用のシートのセル。シートの範囲外（効果の面の無い初期カードなど）は例外。
+ * @param {'art'|'panel'} kind
+ * @param {number} faceIndex
+ */
+export function boardCell(kind, faceIndex) {
+  if (!Number.isInteger(faceIndex)) throw new Error(`face index が整数ではありません: ${faceIndex}`);
+  for (const sheet of BOARD_SHEETS) {
+    if (sheet.kind !== kind) continue;
+    const n = boardCellIndex(sheet, faceIndex);
+    if (n === null) continue;
+    return { sheet: sheet.name, file: sheet.file, col: n % sheet.cols, row: Math.floor(n / sheet.cols) };
+  }
+  throw new Error(`盤面用の ${kind} のシートに face ${faceIndex} がありません`);
+}
+
 // ---- 旧いアイコンのシート（初版の `data/icons/*.svg` から。パネルの記号・用語の札が使う。I-26 で mj-ti に切り替わるまで残す） ----
 
 export const ICON_FILE = 'icons.webp';

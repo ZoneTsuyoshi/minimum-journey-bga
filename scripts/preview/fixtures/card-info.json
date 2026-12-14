@@ -21,7 +21,8 @@
    "We'll find fuel for the way back out there."
   ],
   "face": 0,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "2": {
   "cardNo": 2,
@@ -51,7 +52,8 @@
    "To him, an all-night watch is just daytime."
   ],
   "face": 6,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "3": {
   "cardNo": 3,
@@ -75,7 +77,8 @@
    "Ignition in three. No turning back."
   ],
   "face": 18,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "4": {
   "cardNo": 4,
@@ -98,7 +101,8 @@
   ],
   "flavor": "Every frontier town was once one tent.",
   "face": 28,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "5": {
   "cardNo": 5,
@@ -121,7 +125,8 @@
   ],
   "flavor": "Even cosmic relics are seized by this one arm.",
   "face": 29,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "6": {
   "cardNo": 6,
@@ -144,7 +149,8 @@
   ],
   "flavor": "Half a map is still half the way.",
   "face": 30,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "7": {
   "cardNo": 7,
@@ -167,7 +173,8 @@
   ],
   "flavor": "A star winked beyond the crosshairs.",
   "face": 31,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "8": {
   "cardNo": 8,
@@ -198,6 +205,15 @@
     "y": 752.2,
     "size": 31.81
    }
+  ],
+  "boardWords": [
+   {
+    "text": "COPY",
+    "row": 1,
+    "x": 278.3,
+    "y": 398.9,
+    "size": 32.7
+   }
   ]
  },
  "9": {
@@ -221,7 +237,8 @@
   ],
   "flavor": "It spins when it's in the mood.",
   "face": 33,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "10": {
   "cardNo": 10,
@@ -244,7 +261,8 @@
   ],
   "flavor": "Every sticky note is someone's all-nighter.",
   "face": 34,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "11": {
   "cardNo": 11,
@@ -267,7 +285,8 @@
   ],
   "flavor": "A blip nobody can name, at the screen's edge.",
   "face": 35,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "12": {
   "cardNo": 12,
@@ -290,7 +309,8 @@
   ],
   "flavor": "Don't ask what's inside. Courier's code.",
   "face": 36,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "13": {
   "cardNo": 13,
@@ -313,7 +333,8 @@
   ],
   "flavor": "A map that's done its job stays here.",
   "face": 37,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "14": {
   "cardNo": 14,
@@ -336,7 +357,8 @@
   ],
   "flavor": "One crew's junk is another's launchpad.",
   "face": 38,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "15": {
   "cardNo": 15,
@@ -367,6 +389,15 @@
     "y": 693.5,
     "size": 31.81
    }
+  ],
+  "boardWords": [
+   {
+    "text": "MIN",
+    "row": 1,
+    "x": 336.6,
+    "y": 336,
+    "size": 39.8
+   }
   ]
  },
  "16": {
@@ -390,7 +421,8 @@
   ],
   "flavor": "Its patriotism is second to none.",
   "face": 40,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "17": {
   "cardNo": 17,
@@ -413,7 +445,8 @@
   ],
   "flavor": "Starlight, straight to the living-room couch.",
   "face": 41,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "18": {
   "cardNo": 18,
@@ -436,7 +469,8 @@
   ],
   "flavor": "Hand on the lever, heart in the throat.",
   "face": 42,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "19": {
   "cardNo": 19,
@@ -459,7 +493,8 @@
   ],
   "flavor": "All that glitters is fuel.",
   "face": 43,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "20": {
   "cardNo": 20,
@@ -482,7 +517,8 @@
   ],
   "flavor": "We know the least about the stars next door.",
   "face": 44,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "21": {
   "cardNo": 21,
@@ -505,7 +541,8 @@
   ],
   "flavor": "A thousand galaxies on one sheet of vellum.",
   "face": 45,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "22": {
   "cardNo": 22,
@@ -528,7 +565,8 @@
   ],
   "flavor": "Small enough to slip through the gaps.",
   "face": 46,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "23": {
   "cardNo": 23,
@@ -551,7 +589,8 @@
   ],
   "flavor": "Any other grip, and it just feels wrong.",
   "face": 47,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "24": {
   "cardNo": 24,
@@ -574,7 +613,8 @@
   ],
   "flavor": "Spilled fuel. Cry later, grab a rag!",
   "face": 48,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "25": {
   "cardNo": 25,
@@ -597,7 +637,8 @@
   ],
   "flavor": "It peered in, trying to see the unseen.",
   "face": 49,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "26": {
   "cardNo": 26,
@@ -620,7 +661,8 @@
   ],
   "flavor": "The mount screams, but the flame never stops.",
   "face": 50,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "27": {
   "cardNo": 27,
@@ -650,6 +692,15 @@
     "x": 278.2,
     "y": 693.5,
     "size": 31.81
+   }
+  ],
+  "boardWords": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 330.8,
+    "y": 335.4,
+    "size": 39.2
    }
   ]
  },
@@ -682,6 +733,15 @@
     "y": 752.2,
     "size": 30.29
    }
+  ],
+  "boardWords": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 287.5,
+    "y": 402.2,
+    "size": 33
+   }
   ]
  },
  "29": {
@@ -713,6 +773,15 @@
     "y": 752.2,
     "size": 30.29
    }
+  ],
+  "boardWords": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 289.4,
+    "y": 406.9,
+    "size": 34.1
+   }
   ]
  },
  "30": {
@@ -736,7 +805,8 @@
   ],
   "flavor": "The lower stage exists to burn out.",
   "face": 54,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "31": {
   "cardNo": 31,
@@ -759,7 +829,8 @@
   ],
   "flavor": "The hammer gave up first.",
   "face": 55,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "32": {
   "cardNo": 32,
@@ -787,7 +858,8 @@
   ],
   "flavor": "No pain, no light.",
   "face": 56,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "33": {
   "cardNo": 33,
@@ -815,7 +887,8 @@
   ],
   "flavor": "Make hay while the Sun shines.",
   "face": 57,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "34": {
   "cardNo": 34,
@@ -838,7 +911,8 @@
   ],
   "flavor": "Sift enough dust and you strike gold.",
   "face": 58,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "35": {
   "cardNo": 35,
@@ -861,7 +935,8 @@
   ],
   "flavor": "If lost, read the spiral from outside in.",
   "face": 59,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "36": {
   "cardNo": 36,
@@ -884,7 +959,8 @@
   ],
   "flavor": "A pocket-sized shortcut to the other side.",
   "face": 60,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "37": {
   "cardNo": 37,
@@ -914,6 +990,15 @@
     "x": 278.2,
     "y": 693.5,
     "size": 31.81
+   }
+  ],
+  "boardWords": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 330.4,
+    "y": 335.1,
+    "size": 39.5
    }
   ]
  },
@@ -946,6 +1031,15 @@
     "y": 693.5,
     "size": 31.51
    }
+  ],
+  "boardWords": [
+   {
+    "text": "FIRST",
+    "row": 1,
+    "x": 329.2,
+    "y": 339.1,
+    "size": 34.7
+   }
   ]
  },
  "39": {
@@ -976,6 +1070,15 @@
     "x": 222,
     "y": 752.2,
     "size": 22.57
+   }
+  ],
+  "boardWords": [
+   {
+    "text": "ONLY",
+    "row": 1,
+    "x": 271.8,
+    "y": 403,
+    "size": 24
    }
   ]
  },
@@ -1013,6 +1116,15 @@
     "y": 863.6,
     "size": 31.51
    }
+  ],
+  "boardWords": [
+   {
+    "text": "FIRST",
+    "row": 2,
+    "x": 309.7,
+    "y": 399.5,
+    "size": 26.4
+   }
   ]
  },
  "41": {
@@ -1041,7 +1153,8 @@
   ],
   "flavor": "Cleanse the stain, and the route runs clear.",
   "face": 65,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "42": {
   "cardNo": 42,
@@ -1069,7 +1182,8 @@
   ],
   "flavor": "New wisdom for an old ship.",
   "face": 66,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "43": {
   "cardNo": 43,
@@ -1092,7 +1206,8 @@
   ],
   "flavor": "One bad apple spoils the schedule.",
   "face": 67,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "44": {
   "cardNo": 44,
@@ -1115,7 +1230,8 @@
   ],
   "flavor": "To err is human. To archive it, divine.",
   "face": 68,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "45": {
   "cardNo": 45,
@@ -1143,7 +1259,8 @@
   ],
   "flavor": "If it plugs in, it runs.",
   "face": 69,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "46": {
   "cardNo": 46,
@@ -1166,7 +1283,8 @@
   ],
   "flavor": "The manual is 30,000 light-years away.",
   "face": 70,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "47": {
   "cardNo": 47,
@@ -1189,7 +1307,8 @@
   ],
   "flavor": "X marks a spot no one has seen.",
   "face": 71,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "48": {
   "cardNo": 48,
@@ -1212,7 +1331,8 @@
   ],
   "flavor": "What goes up must come down. Usually.",
   "face": 72,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "49": {
   "cardNo": 49,
@@ -1243,6 +1363,15 @@
     "y": 722.9,
     "size": 30.29
    }
+  ],
+  "boardWords": [
+   {
+    "text": "WAIT",
+    "row": 1,
+    "x": 340.7,
+    "y": 372.5,
+    "size": 30.4
+   }
   ]
  },
  "50": {
@@ -1266,7 +1395,8 @@
   ],
   "flavor": "The final page is the missing piece.",
   "face": 74,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "51": {
   "cardNo": 51,
@@ -1287,7 +1417,8 @@
   "effects": [],
   "flavor": "Each of the five colors came from another sky.",
   "face": 75,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "52": {
   "cardNo": 52,
@@ -1310,7 +1441,8 @@
   ],
   "flavor": "Light and dark never weigh quite the same.",
   "face": 76,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "53": {
   "cardNo": 53,
@@ -1333,7 +1465,8 @@
   ],
   "flavor": "In the flash, every gauge goes blind.",
   "face": 77,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "54": {
   "cardNo": 54,
@@ -1364,6 +1497,15 @@
     "y": 752.2,
     "size": 30.29
    }
+  ],
+  "boardWords": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 287.5,
+    "y": 402.2,
+    "size": 33
+   }
   ]
  },
  "55": {
@@ -1387,7 +1529,8 @@
   ],
   "flavor": "Out of sight, out of mind, out of the universe.",
   "face": 79,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "56": {
   "cardNo": 56,
@@ -1404,7 +1547,8 @@
   "effects": [],
   "flavor": "No one has decided what to call it.",
   "face": 24,
-  "words": []
+  "words": [],
+  "boardWords": []
  },
  "57": {
   "cardNo": 57,
@@ -1435,6 +1579,15 @@
     "y": 693.5,
     "size": 31.81
    }
+  ],
+  "boardWords": [
+   {
+    "text": "R≧2",
+    "row": 1,
+    "x": 300.4,
+    "y": 327.6,
+    "size": 39.8
+   }
   ]
  },
  "58": {
@@ -1458,6 +1611,7 @@
   ],
   "flavor": "Leave the bad things right here.",
   "face": 26,
-  "words": []
+  "words": [],
+  "boardWords": []
  }
 }

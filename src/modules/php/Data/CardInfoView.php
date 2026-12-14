@@ -17,7 +17,8 @@ use Bga\Games\MinimumJourney\Material\Symbol;
  * 既定では、STANDARD のゲームの `cardInfo` を 1 字も変えないため、これらの項目は付けない（022 §3）。
  * 英語の名前・効果テキスト・フレーバーは、渡された翻訳関数（Game の _()）で翻訳して返す。
  * 初期カードのフレーバーは絵柄ごとの配列（art − 1 の添字）、それ以外は文字列。
- * `face` はスプライトのセルの番号（絵柄 1。絵柄違いは `face + (art − 1)`）、`words` は画像に重ねる語（019 §3.3・§4.9）。
+ * `face` はスプライトのセルの番号（絵柄 1。絵柄違いは `face + (art − 1)`）、`words` は印刷の面の画像に重ねる語（019 §3.3・§4.9）、
+ * `boardWords` は盤面の面（幅 400 × 高さ 480 の単位）の効果の面に重ねる語（023 §5。座標はその単位。x・y は字の中心、size は字の大きさ）。
  */
 final class CardInfoView
 {
@@ -28,6 +29,7 @@ final class CardInfoView
      *     cardNo: int, printedId: string, name: string, nameEn: string, nameJa: string, cost: int|null, power: int, fame: int,
      *     symbols: list<string>, effects: list<array{trigger: string, priority: int, text: string, dockedInner?: string|null, optional?: bool}>, flavor: string|list<string>|null,
      *     face: int, words: list<array{text: string, row: int, x: float, y: float, size: float}>,
+     *     boardWords: list<array{text: string, row: int, x: float, y: float, size: float}>,
      *     set?: string, returnDock?: bool, amuletStrength?: string|null, amuletBack?: int|null
      * }> カード番号 => 内容
      */
@@ -46,6 +48,7 @@ final class CardInfoView
      *     cardNo: int, printedId: string, name: string, nameEn: string, nameJa: string, cost: int|null, power: int, fame: int,
      *     symbols: list<string>, effects: list<array{trigger: string, priority: int, text: string, dockedInner?: string|null, optional?: bool}>, flavor: string|list<string>|null,
      *     face: int, words: list<array{text: string, row: int, x: float, y: float, size: float}>,
+     *     boardWords: list<array{text: string, row: int, x: float, y: float, size: float}>,
      *     set?: string, returnDock?: bool, amuletStrength?: string|null, amuletBack?: int|null
      * }
      */
@@ -84,6 +87,7 @@ final class CardInfoView
             'flavor' => $flavor,
             'face' => FaceCells::face((int) $definition->cardNo) ?? FaceCells::BACK,
             'words' => FaceCells::words((int) $definition->cardNo),
+            'boardWords' => FaceCells::boardWords((int) $definition->cardNo),
         ];
         if ($abyss) {
             $card['set'] = $definition->set->value;
