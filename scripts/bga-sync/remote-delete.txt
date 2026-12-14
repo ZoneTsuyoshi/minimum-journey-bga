@@ -13,3 +13,10 @@ modules/php/Material/PowerModStage.php
 
 # main の CD が置いていて、5A では使わなくなったスプライト（I-29b）。5A は cards_drift_a.webp・cards_drift_b.webp に分かれた
 img/cards_drift.webp
+
+# 盤面のカードを盤面用の面（絵・効果の面・裏面・所属のアイコン）に替え、盤面用の印刷の面のシートを使わなくなった（I-58。023 §5）。拡大表示用の cards_zoom_* は残る
+img/cards_start.webp
+img/cards_drift_a.webp
+img/cards_drift_b.webp
+img/abyss/cards_abyss_a.webp
+img/abyss/cards_abyss_b.webp

@@ -14,7 +14,7 @@ import {
   SHEET_PLAN, ABYSS_SHEET_PLAN, ABYSS_FACE_COUNT, ABYSS_FACE_FIRST, ABYSS_FACE_RANGES, FACE_COUNT, FACE_BACK, FACE_RANGES, ICON_FILE, ICON_SHEET, INLINE_ICON_FILE, INLINE_ICON_SHEET,
   INLINE_ICON_NAMES, INLINE_ICON_COLS, INLINE_ICON_ROWS, INLINE_ICON_CELL, CELLS,
   faceCell, abyssFaceCell, sheetSize, inlineIconCells, FACE_DESIGN,
-  BOARD_SHEETS, BOARD_BACK, BOARD_SYMBOLS, BOARD_PANEL_ORIGIN, BOARD_FACE, boardSheetSize, boardCell, boardCellIndex,
+  BOARD_SHEETS, BOARD_BACK, BOARD_SYMBOLS, BOARD_PANEL_ORIGIN, BOARD_FACE, BOARD_PANEL_EXTRA_CELLS, boardSheetSize, boardCell, boardCellIndex,
 } from './lib/sprite-layout.mjs';
 import { checkFonts } from './subset-fonts.mjs';
 import { CSS_FILE, extractIconCss, generateIconCss } from './gen-icon-css.mjs';
@@ -26,15 +26,10 @@ const FACE_CELLS_PHP = path.join(ROOT, 'src/modules/php/Material/FaceCells.php')
 const CARD_INFO_ABYSS = path.join(ROOT, 'scripts/preview/fixtures/card-info-abyss.json');
 const GAME_JS = path.join(ROOT, 'src/modules/js/Game.js');
 const MAX_FILE_BYTES = 2_000_000; // 1 ファイル 2 MB（自分たちで決めた基準。004 §2.9。GameArt の目安は 2 MB）
-const MAX_TOTAL_BYTES = 15_000_000; // 総量 15 MB（009 §1.1 の Checklist）。旧い盤面用のシート（LEGACY_BOARD_SHEETS）は数えない
+const MAX_TOTAL_BYTES = 15_000_000; // 総量 15 MB（009 §1.1 の Checklist）
 const WARN_TOTAL_BYTES = 14_000_000; // 目標 14 MB（5A は 10 MB。ABYSS のシート約 4.6 MB を足した後は 14 MB。022 §3-3・019 §3.5）
 const MAX_DIM = 4096; // GameArt: モバイルで動かなくなる
 const BACKGROUND_FILE = 'background.webp';
-/**
- * 盤面用の新しいシート（023 §5。BOARD_SHEETS・card_back・card_symbols）に替わる、旧い盤面用のシート。画面（Game.js）がまだ使っているので残してあり、
- * 画面を新しいシートに切り替える I-58 が消す。その間は総量に数えない（消したあとの総量で 15 MB の上限を守るため）。
- */
-const LEGACY_BOARD_SHEETS = ['cards_start.webp', 'cards_drift_a.webp', 'cards_drift_b.webp', 'abyss/cards_abyss_a.webp', 'abyss/cards_abyss_b.webp'];
 const BOARD_FILES = [...BOARD_SHEETS.map((sh) => sh.file), BOARD_BACK.file, BOARD_SYMBOLS.file];
 const WARN_BACKGROUND_BYTES = 300_000; // 背景は毎回読み込むので 300 KB 以下が目安
 const BACKGROUND_DIM = { w: 2560, h: 1440 }; // 描き起こした星空（scripts/lib/background.mjs。023 §7）
@@ -277,7 +272,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   for (const f of present) {
     if (!IMAGE_EXT_RE.test(f)) continue;
     const size = (await stat(path.join(out, f))).size;
-    if (!LEGACY_BOARD_SHEETS.includes(f)) total += size;
+    total += size;
     let w = null;
     let h = null;
     try {
@@ -368,8 +363,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   for (const tierName of Object.keys(ABYSS_SHEET_PLAN)) {
     if (ABYSS_SHEET_PLAN[tierName].sheets.reduce((n, s) => n + s.count, 0) !== ABYSS_FACE_COUNT) errors.push(`ABYSS のシート（${tierName}）の収録数の合計が ${ABYSS_FACE_COUNT} と一致しません`);
   }
-  const covered = SHEET_PLAN.base.sheets.reduce((n, s) => n + s.count, 0);
-  if (covered !== FACE_COUNT || SHEET_PLAN.zoom.sheets.reduce((n, s) => n + s.count, 0) !== FACE_COUNT) errors.push(`シートの収録数の合計が FACE_COUNT（${FACE_COUNT}）と一致しません`);
+  if (SHEET_PLAN.zoom.sheets.reduce((n, s) => n + s.count, 0) !== FACE_COUNT) errors.push(`シートの収録数の合計が FACE_COUNT（${FACE_COUNT}）と一致しません`);
   const rangeCount = FACE_RANGES.reduce((n, r) => n + r.count, 0) + 1; // + 裏面
   if (rangeCount !== FACE_COUNT) errors.push(`FACE_RANGES の面の数（裏面を含め ${rangeCount}）が FACE_COUNT（${FACE_COUNT}）と一致しません`);
 
@@ -436,18 +430,28 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
   // Game.js の定数との一致（009 の案 M1 を face index に変えた形。019 §3.6）
   try {
     const js = await readFile(GAME_JS, 'utf8');
-    const sheets = readJsConst(js, 'SHEETS');
+    const zoomSheets = readJsConst(js, 'ZOOM_SHEETS');
+    const boardFace = readJsConst(js, 'BOARD_FACE');
     const back = readJsConst(js, 'FACE_BACK');
     const ratio = readJsConst(js, 'ZOOM_CARD_RATIO');
     if (back !== FACE_BACK) errors.push(`Game.js の FACE_BACK（${back}）が sprite-layout（${FACE_BACK}）と違います`);
-    for (const [tierName, tier] of Object.entries(SHEET_PLAN)) {
-      const js1 = sheets?.[tierName];
-      if (!js1) { errors.push(`Game.js の SHEETS.${tierName} がありません`); continue; }
-      if (js1.cell?.w !== tier.cell.w || js1.cell?.h !== tier.cell.h) errors.push(`Game.js の SHEETS.${tierName}.cell が sprite-layout と違います`);
-      // STANDARD の並びのあとに ABYSS を足した形（set で区別。ABYSS は卓のオプションのときだけ使う）
-      const want = [...tier.sheets, ...ABYSS_SHEET_PLAN[tierName].sheets].map((s) => ({ set: s.set, file: s.file, first: s.first, count: s.count, cols: s.cols, rows: s.rows }));
-      if (JSON.stringify(js1.sheets) !== JSON.stringify(want)) errors.push(`Game.js の SHEETS.${tierName}.sheets が sprite-layout の SHEET_PLAN と違います`);
+    // 拡大表示用のシート（印刷の面）。STANDARD の並びのあとに ABYSS を足した形（set で区別。ABYSS は卓のオプションのときだけ使う）
+    const wantZoom = [...SHEET_PLAN.zoom.sheets, ...ABYSS_SHEET_PLAN.zoom.sheets].map((s) => ({ set: s.set, file: s.file, first: s.first, count: s.count, cols: s.cols, rows: s.rows }));
+    if (JSON.stringify(zoomSheets) !== JSON.stringify(wantZoom)) errors.push('Game.js の ZOOM_SHEETS が sprite-layout の SHEET_PLAN.zoom・ABYSS_SHEET_PLAN.zoom と違います');
+    // 盤面用の面（023 §5）: シート・裏面・所属のアイコン・お守りの例外のセルが sprite-layout の BOARD_* と同じこと
+    if (!boardFace) errors.push('Game.js に BOARD_FACE がありません');
+    else {
+      for (const kind of ['art', 'panel']) {
+        const got = boardFace.sheets?.[kind];
+        const want = BOARD_SHEETS.filter((s) => s.kind === kind).map((s) => ({ set: s.set, file: s.file, first: s.first, count: s.count, cols: s.cols, rows: s.rows }));
+        if (JSON.stringify(got) !== JSON.stringify(want)) errors.push(`Game.js の BOARD_FACE.sheets.${kind} が sprite-layout の BOARD_SHEETS（${kind}）と違います`);
+      }
+      if (boardFace.back !== BOARD_BACK.file) errors.push(`Game.js の BOARD_FACE.back（${boardFace.back}）が sprite-layout の BOARD_BACK.file と違います`);
+      if (boardFace.symbols?.file !== BOARD_SYMBOLS.file || JSON.stringify(boardFace.symbols?.order) !== JSON.stringify(BOARD_SYMBOLS.order)) errors.push('Game.js の BOARD_FACE.symbols が sprite-layout の BOARD_SYMBOLS と違います');
+      if (!isDeepStrictEqual(boardFace.panelExtraCells, BOARD_PANEL_EXTRA_CELLS)) errors.push('Game.js の BOARD_FACE.panelExtraCells が sprite-layout の BOARD_PANEL_EXTRA_CELLS と違います');
     }
+    const aspect = readJsConst(js, 'CARD_ASPECT');
+    if (aspect !== BOARD_FACE.h / BOARD_FACE.w) errors.push(`Game.js の CARD_ASPECT（${aspect}）が盤面用の面 ${BOARD_FACE.h}/${BOARD_FACE.w} と違います`);
     // 文字の層（019 §4.3・§4.9）: 位置・書式・設計寸法・トークン表
     const layout = readJsConst(js, 'FACE_LAYOUT');
     const design = readJsConst(js, 'FACE_DESIGN');
@@ -472,10 +476,10 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
     errors.push(`Game.js を検査できません: ${e.message}`);
   }
 
-  // CSS: カードの縦横比（base・zoom のセル）と、文中アイコンの生成部分
+  // CSS: カードの縦横比（盤面用の面・zoom のセル）と、文中アイコンの生成部分
   try {
     const css = await readFile(CSS_FILE, 'utf8');
-    if (!css.includes(`${CELLS.base.h} / ${CELLS.base.w}`)) errors.push(`minimumjourney.css に base のセルの縦横比（${CELLS.base.h} / ${CELLS.base.w}）がありません`);
+    if (!css.includes(`--mj-aspect: ${BOARD_FACE.h / BOARD_FACE.w};`)) errors.push(`minimumjourney.css の --mj-aspect が盤面用の面の縦横比 ${BOARD_FACE.h / BOARD_FACE.w} と違います`);
     if (!css.includes(`${CELLS.zoom.h} / ${CELLS.zoom.w}`)) errors.push(`minimumjourney.css に zoom のセルの縦横比（${CELLS.zoom.h} / ${CELLS.zoom.w}）がありません`);
     if (/\b699 \/ 500\b/.test(css)) errors.push('minimumjourney.css に旧い zoom の縦横比（699 / 500）が残っています');
     const block = extractIconCss(css);

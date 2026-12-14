@@ -7,41 +7,6 @@
     "quality": 80
   },
   "tiers": {
-    "base": {
-      "cell": {
-        "w": 300,
-        "h": 419
-      },
-      "sheets": {
-        "start": {
-          "file": "cards_start.webp",
-          "w": 1800,
-          "h": 2095,
-          "cols": 6,
-          "rows": 5,
-          "first": 0,
-          "count": 28
-        },
-        "drift_a": {
-          "file": "cards_drift_a.webp",
-          "w": 3900,
-          "h": 838,
-          "cols": 13,
-          "rows": 2,
-          "first": 28,
-          "count": 26
-        },
-        "drift_b": {
-          "file": "cards_drift_b.webp",
-          "w": 3900,
-          "h": 838,
-          "cols": 13,
-          "rows": 2,
-          "first": 54,
-          "count": 26
-        }
-      }
-    },
     "zoom": {
       "cell": {
         "w": 400,
@@ -80,11 +45,6 @@
   },
   "faces": {
     "0": {
-      "base": {
-        "sheet": "start",
-        "col": 0,
-        "row": 0
-      },
       "zoom": {
         "sheet": "start",
         "col": 0,
@@ -92,11 +52,6 @@
       }
     },
     "1": {
-      "base": {
-        "sheet": "start",
-        "col": 1,
-        "row": 0
-      },
       "zoom": {
         "sheet": "start",
         "col": 1,
@@ -104,11 +59,6 @@
       }
     },
     "2": {
-      "base": {
-        "sheet": "start",
-        "col": 2,
-        "row": 0
-      },
       "zoom": {
         "sheet": "start",
         "col": 2,
@@ -116,11 +66,6 @@
       }
     },
     "3": {
-      "base": {
-        "sheet": "start",
-        "col": 3,
-        "row": 0
-      },
       "zoom": {
         "sheet": "start",
         "col": 3,
@@ -128,11 +73,6 @@
       }
     },
     "4": {
-      "base": {
-        "sheet": "start",
-        "col": 4,
-        "row": 0
-      },
       "zoom": {
         "sheet": "start",
         "col": 4,
@@ -140,11 +80,6 @@
       }
     },
     "5": {
-      "base": {
-        "sheet": "start",
-        "col": 5,
-        "row": 0
-      },
       "zoom": {
         "sheet": "start",
         "col": 5,
@@ -152,11 +87,6 @@
       }
     },
     "6": {
-      "base": {
-        "sheet": "start",
-        "col": 0,
-        "row": 1
-      },
       "zoom": {
         "sheet": "start",
         "col": 0,
@@ -164,11 +94,6 @@
       }
     },
     "7": {
-      "base": {
-        "sheet": "start",
-        "col": 1,
-        "row": 1
-      },
       "zoom": {
         "sheet": "start",
         "col": 1,
@@ -176,11 +101,6 @@
       }
     },
     "8": {
-      "base": {
-        "sheet": "start",
-        "col": 2,
-        "row": 1
-      },
       "zoom": {
         "sheet": "start",
         "col": 2,
@@ -188,11 +108,6 @@
       }
     },
     "9": {
-      "base": {
-        "sheet": "start",
-        "col": 3,
-        "row": 1
-      },
       "zoom": {
         "sheet": "start",
         "col": 3,
@@ -200,11 +115,6 @@
       }
     },
     "10": {
-      "base": {
-        "sheet": "start",
-        "col": 4,
-        "row": 1
-      },
       "zoom": {
         "sheet": "start",
         "col": 4,
@@ -212,11 +122,6 @@
       }
     },
     "11": {
-      "base": {
-        "sheet": "start",
-        "col": 5,
-        "row": 1
-      },
       "zoom": {
         "sheet": "start",
         "col": 5,
@@ -224,11 +129,6 @@
       }
     },
     "12": {
-      "base": {
-        "sheet": "start",
-        "col": 0,
-        "row": 2
-      },
       "zoom": {
         "sheet": "start",
         "col": 0,
@@ -236,11 +136,6 @@
       }
     },
     "13": {
-      "base": {
-        "sheet": "start",
-        "col": 1,
-        "row": 2
-      },
       "zoom": {
         "sheet": "start",
         "col": 1,
@@ -248,11 +143,6 @@
       }
     },
     "14": {
-      "base": {
-        "sheet": "start",
-        "col": 2,
-        "row": 2
-      },
       "zoom": {
         "sheet": "start",
         "col": 2,
@@ -260,11 +150,6 @@
       }
     },
     "15": {
-      "base": {
-        "sheet": "start",
-        "col": 3,
-        "row": 2
-      },
       "zoom": {
         "sheet": "start",
         "col": 3,
@@ -272,11 +157,6 @@
       }
     },
     "16": {
-      "base": {
-        "sheet": "start",
-        "col": 4,
-        "row": 2
-      },
       "zoom": {
         "sheet": "start",
         "col": 4,
@@ -284,11 +164,6 @@
       }
     },
     "17": {
-      "base": {
-        "sheet": "start",
-        "col": 5,
-        "row": 2
-      },
       "zoom": {
         "sheet": "start",
         "col": 5,
@@ -296,11 +171,6 @@
       }
     },
     "18": {
-      "base": {
-        "sheet": "start",
-        "col": 0,
-        "row": 3
-      },
       "zoom": {
         "sheet": "start",
         "col": 0,
@@ -308,11 +178,6 @@
       }
     },
     "19": {
-      "base": {
-        "sheet": "start",
-        "col": 1,
-        "row": 3
-      },
       "zoom": {
         "sheet": "start",
         "col": 1,
@@ -320,11 +185,6 @@
       }
     },
     "20": {
-      "base": {
-        "sheet": "start",
-        "col": 2,
-        "row": 3
-      },
       "zoom": {
         "sheet": "start",
         "col": 2,
@@ -332,11 +192,6 @@
       }
     },
     "21": {
-      "base": {
-        "sheet": "start",
-        "col": 3,
-        "row": 3
-      },
       "zoom": {
         "sheet": "start",
         "col": 3,
@@ -344,11 +199,6 @@
       }
     },
     "22": {
-      "base": {
-        "sheet": "start",
-        "col": 4,
-        "row": 3
-      },
       "zoom": {
         "sheet": "start",
         "col": 4,
@@ -356,11 +206,6 @@
       }
     },
     "23": {
-      "base": {
-        "sheet": "start",
-        "col": 5,
-        "row": 3
-      },
       "zoom": {
         "sheet": "start",
         "col": 5,
@@ -368,11 +213,6 @@
       }
     },
     "24": {
-      "base": {
-        "sheet": "start",
-        "col": 0,
-        "row": 4
-      },
       "zoom": {
         "sheet": "start",
         "col": 0,
@@ -380,11 +220,6 @@
       }
     },
     "25": {
-      "base": {
-        "sheet": "start",
-        "col": 1,
-        "row": 4
-      },
       "zoom": {
         "sheet": "start",
         "col": 1,
@@ -392,11 +227,6 @@
       }
     },
     "26": {
-      "base": {
-        "sheet": "start",
-        "col": 2,
-        "row": 4
-      },
       "zoom": {
         "sheet": "start",
         "col": 2,
@@ -404,11 +234,6 @@
       }
     },
     "27": {
-      "base": {
-        "sheet": "start",
-        "col": 3,
-        "row": 4
-      },
       "zoom": {
         "sheet": "start",
         "col": 3,
@@ -416,11 +241,6 @@
       }
     },
     "28": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 0,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 0,
@@ -428,11 +248,6 @@
       }
     },
     "29": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 1,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 1,
@@ -440,11 +255,6 @@
       }
     },
     "30": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 2,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 2,
@@ -452,11 +262,6 @@
       }
     },
     "31": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 3,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 3,
@@ -464,11 +269,6 @@
       }
     },
     "32": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 4,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 4,
@@ -476,11 +276,6 @@
       }
     },
     "33": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 5,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 5,
@@ -488,11 +283,6 @@
       }
     },
     "34": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 6,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 0,
@@ -500,11 +290,6 @@
       }
     },
     "35": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 7,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 1,
@@ -512,11 +297,6 @@
       }
     },
     "36": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 8,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 2,
@@ -524,11 +304,6 @@
       }
     },
     "37": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 9,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 3,
@@ -536,11 +311,6 @@
       }
     },
     "38": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 10,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 4,
@@ -548,11 +318,6 @@
       }
     },
     "39": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 11,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 5,
@@ -560,11 +325,6 @@
       }
     },
     "40": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 12,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 0,
@@ -572,11 +332,6 @@
       }
     },
     "41": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 0,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 1,
@@ -584,11 +339,6 @@
       }
     },
     "42": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 1,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 2,
@@ -596,11 +346,6 @@
       }
     },
     "43": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 2,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 3,
@@ -608,11 +353,6 @@
       }
     },
     "44": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 3,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 4,
@@ -620,11 +360,6 @@
       }
     },
     "45": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 4,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 5,
@@ -632,11 +367,6 @@
       }
     },
     "46": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 5,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 0,
@@ -644,11 +374,6 @@
       }
     },
     "47": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 6,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 1,
@@ -656,11 +381,6 @@
       }
     },
     "48": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 7,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 2,
@@ -668,11 +388,6 @@
       }
     },
     "49": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 8,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 3,
@@ -680,11 +395,6 @@
       }
     },
     "50": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 9,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 4,
@@ -692,11 +402,6 @@
       }
     },
     "51": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 10,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 5,
@@ -704,11 +409,6 @@
       }
     },
     "52": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 11,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 0,
@@ -716,11 +416,6 @@
       }
     },
     "53": {
-      "base": {
-        "sheet": "drift_a",
-        "col": 12,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_a",
         "col": 1,
@@ -728,11 +423,6 @@
       }
     },
     "54": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 0,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 0,
@@ -740,11 +430,6 @@
       }
     },
     "55": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 1,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 1,
@@ -752,11 +437,6 @@
       }
     },
     "56": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 2,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 2,
@@ -764,11 +444,6 @@
       }
     },
     "57": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 3,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 3,
@@ -776,11 +451,6 @@
       }
     },
     "58": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 4,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 4,
@@ -788,11 +458,6 @@
       }
     },
     "59": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 5,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 5,
@@ -800,11 +465,6 @@
       }
     },
     "60": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 6,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 0,
@@ -812,11 +472,6 @@
       }
     },
     "61": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 7,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 1,
@@ -824,11 +479,6 @@
       }
     },
     "62": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 8,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 2,
@@ -836,11 +486,6 @@
       }
     },
     "63": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 9,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 3,
@@ -848,11 +493,6 @@
       }
     },
     "64": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 10,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 4,
@@ -860,11 +500,6 @@
       }
     },
     "65": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 11,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 5,
@@ -872,11 +507,6 @@
       }
     },
     "66": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 12,
-        "row": 0
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 0,
@@ -884,11 +514,6 @@
       }
     },
     "67": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 0,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 1,
@@ -896,11 +521,6 @@
       }
     },
     "68": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 1,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 2,
@@ -908,11 +528,6 @@
       }
     },
     "69": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 2,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 3,
@@ -920,11 +535,6 @@
       }
     },
     "70": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 3,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 4,
@@ -932,11 +542,6 @@
       }
     },
     "71": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 4,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 5,
@@ -944,11 +549,6 @@
       }
     },
     "72": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 5,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 0,
@@ -956,11 +556,6 @@
       }
     },
     "73": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 6,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 1,
@@ -968,11 +563,6 @@
       }
     },
     "74": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 7,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 2,
@@ -980,11 +570,6 @@
       }
     },
     "75": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 8,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 3,
@@ -992,11 +577,6 @@
       }
     },
     "76": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 9,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 4,
@@ -1004,11 +584,6 @@
       }
     },
     "77": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 10,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 5,
@@ -1016,11 +591,6 @@
       }
     },
     "78": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 11,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 0,
@@ -1028,11 +598,6 @@
       }
     },
     "79": {
-      "base": {
-        "sheet": "drift_b",
-        "col": 12,
-        "row": 1
-      },
       "zoom": {
         "sheet": "drift_b",
         "col": 1,
@@ -1210,32 +775,6 @@
       "count": 56
     },
     "tiers": {
-      "base": {
-        "cell": {
-          "w": 300,
-          "h": 419
-        },
-        "sheets": {
-          "abyss_a": {
-            "file": "abyss/cards_abyss_a.webp",
-            "w": 2100,
-            "h": 1676,
-            "cols": 7,
-            "rows": 4,
-            "first": 80,
-            "count": 28
-          },
-          "abyss_b": {
-            "file": "abyss/cards_abyss_b.webp",
-            "w": 2100,
-            "h": 1676,
-            "cols": 7,
-            "rows": 4,
-            "first": 108,
-            "count": 28
-          }
-        }
-      },
       "zoom": {
         "cell": {
           "w": 400,
@@ -1265,11 +804,6 @@
     },
     "faces": {
       "80": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 0,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 0,
@@ -1277,11 +811,6 @@
         }
       },
       "81": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 1,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 1,
@@ -1289,11 +818,6 @@
         }
       },
       "82": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 2,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 2,
@@ -1301,11 +825,6 @@
         }
       },
       "83": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 3,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 3,
@@ -1313,11 +832,6 @@
         }
       },
       "84": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 4,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 4,
@@ -1325,11 +839,6 @@
         }
       },
       "85": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 5,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 5,
@@ -1337,11 +846,6 @@
         }
       },
       "86": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 6,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 6,
@@ -1349,11 +853,6 @@
         }
       },
       "87": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 0,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 0,
@@ -1361,11 +860,6 @@
         }
       },
       "88": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 1,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 1,
@@ -1373,11 +867,6 @@
         }
       },
       "89": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 2,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 2,
@@ -1385,11 +874,6 @@
         }
       },
       "90": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 3,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 3,
@@ -1397,11 +881,6 @@
         }
       },
       "91": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 4,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 4,
@@ -1409,11 +888,6 @@
         }
       },
       "92": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 5,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 5,
@@ -1421,11 +895,6 @@
         }
       },
       "93": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 6,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 6,
@@ -1433,11 +902,6 @@
         }
       },
       "94": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 0,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 0,
@@ -1445,11 +909,6 @@
         }
       },
       "95": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 1,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 1,
@@ -1457,11 +916,6 @@
         }
       },
       "96": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 2,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 2,
@@ -1469,11 +923,6 @@
         }
       },
       "97": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 3,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 3,
@@ -1481,11 +930,6 @@
         }
       },
       "98": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 4,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 4,
@@ -1493,11 +937,6 @@
         }
       },
       "99": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 5,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 5,
@@ -1505,11 +944,6 @@
         }
       },
       "100": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 6,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 6,
@@ -1517,11 +951,6 @@
         }
       },
       "101": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 0,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 0,
@@ -1529,11 +958,6 @@
         }
       },
       "102": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 1,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 1,
@@ -1541,11 +965,6 @@
         }
       },
       "103": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 2,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 2,
@@ -1553,11 +972,6 @@
         }
       },
       "104": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 3,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 3,
@@ -1565,11 +979,6 @@
         }
       },
       "105": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 4,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 4,
@@ -1577,11 +986,6 @@
         }
       },
       "106": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 5,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 5,
@@ -1589,11 +993,6 @@
         }
       },
       "107": {
-        "base": {
-          "sheet": "abyss_a",
-          "col": 6,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_a",
           "col": 6,
@@ -1601,11 +1000,6 @@
         }
       },
       "108": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 0,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 0,
@@ -1613,11 +1007,6 @@
         }
       },
       "109": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 1,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 1,
@@ -1625,11 +1014,6 @@
         }
       },
       "110": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 2,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 2,
@@ -1637,11 +1021,6 @@
         }
       },
       "111": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 3,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 3,
@@ -1649,11 +1028,6 @@
         }
       },
       "112": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 4,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 4,
@@ -1661,11 +1035,6 @@
         }
       },
       "113": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 5,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 5,
@@ -1673,11 +1042,6 @@
         }
       },
       "114": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 6,
-          "row": 0
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 6,
@@ -1685,11 +1049,6 @@
         }
       },
       "115": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 0,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 0,
@@ -1697,11 +1056,6 @@
         }
       },
       "116": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 1,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 1,
@@ -1709,11 +1063,6 @@
         }
       },
       "117": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 2,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 2,
@@ -1721,11 +1070,6 @@
         }
       },
       "118": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 3,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 3,
@@ -1733,11 +1077,6 @@
         }
       },
       "119": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 4,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 4,
@@ -1745,11 +1084,6 @@
         }
       },
       "120": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 5,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 5,
@@ -1757,11 +1091,6 @@
         }
       },
       "121": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 6,
-          "row": 1
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 6,
@@ -1769,11 +1098,6 @@
         }
       },
       "122": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 0,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 0,
@@ -1781,11 +1105,6 @@
         }
       },
       "123": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 1,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 1,
@@ -1793,11 +1112,6 @@
         }
       },
       "124": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 2,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 2,
@@ -1805,11 +1119,6 @@
         }
       },
       "125": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 3,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 3,
@@ -1817,11 +1126,6 @@
         }
       },
       "126": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 4,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 4,
@@ -1829,11 +1133,6 @@
         }
       },
       "127": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 5,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 5,
@@ -1841,11 +1140,6 @@
         }
       },
       "128": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 6,
-          "row": 2
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 6,
@@ -1853,11 +1147,6 @@
         }
       },
       "129": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 0,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 0,
@@ -1865,11 +1154,6 @@
         }
       },
       "130": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 1,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 1,
@@ -1877,11 +1161,6 @@
         }
       },
       "131": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 2,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 2,
@@ -1889,11 +1168,6 @@
         }
       },
       "132": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 3,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 3,
@@ -1901,11 +1175,6 @@
         }
       },
       "133": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 4,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 4,
@@ -1913,11 +1182,6 @@
         }
       },
       "134": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 5,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 5,
@@ -1925,11 +1189,6 @@
         }
       },
       "135": {
-        "base": {
-          "sheet": "abyss_b",
-          "col": 6,
-          "row": 3
-        },
         "zoom": {
           "sheet": "abyss_b",
           "col": 6,
