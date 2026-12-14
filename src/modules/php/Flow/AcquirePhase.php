@@ -15,6 +15,7 @@ use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
+use Bga\Games\MinimumJourney\Material\Symbol;
 use Bga\Games\MinimumJourney\Material\Trigger;
 
 /**
@@ -184,7 +185,7 @@ final class AcquirePhase
                 return new ExploreStepResult('exclude', $notifications, $player);
             case EffectKind::FreeAcquire:
                 $candidates = $this->freeCandidates($player);
-                if ($candidates['rows'] === [] && $candidates['decks'] === []) {
+                if ($candidates['rows'] === [] && $candidates['decks'] === [] && $candidates['unknown'] === null) {
                     $this->dropCurrent();
                     break;
                 }
@@ -321,12 +322,13 @@ final class AcquirePhase
 
     /**
      * 136 の候補: 実効コスト 4 以下（`max_cost`）の探査場のカード。列のカード（他のプレイヤーが 108 で予約したものは除く。Q125）と、
-     * 探査山札の上。[未確認帯域] はコスト 10 なので入らない。コストは、いま効いているコストの増減を反映した後の値で見る（Q319）。
-     * 129・130 の探査禁止は、効果による獲得を止めない（Q134）ので見ない。
-     * ABYSS の A109・A114（獲得して山札の上へ）は、同じ候補をコスト上限（max_cost）だけ変えて使う。
+     * 探査山札の上と、未確認帯域のカード（Unknown。そのゲームの 1 枚。まだ探査場にあるときだけ）。コストは、いま効いているコストの増減を反映した後の値で見る（Q319）。
+     * Unknown の実効コストは探査のときと同じ計算（印字のコスト 10・12・13 に [未確認帯域] への増減を足す）。STANDARD では 8 までしか下がらないので 136 には届かない（Q559。021 §6-5d）。
+     * 129・130 の探査禁止は、効果による獲得を止めない（Q134・Q437）ので見ない。
+     * ABYSS の A109・A114（獲得して山札の上へ）・A145 は、同じ候補をコスト上限（max_cost）だけ変えて使う。
      *
      * @param int|null $maxCost コスト上限（null なら 136 の上限）
-     * @return array{rows: list<Card>, decks: list<int>}
+     * @return array{rows: list<Card>, decks: list<int>, unknown: Card|null}
      */
     public function freeCandidates(int $playerId, ?int $maxCost = null): array
     {
@@ -349,11 +351,15 @@ final class AcquirePhase
                 $decks[] = $cost;
             }
         }
-        return ['rows' => $rows, 'decks' => $decks];
+        $unknown = $this->cards->list(Zone::Unknown)[0] ?? null;
+        if ($unknown !== null && $context->effective(UnknownBand::cost($unknown->cardNo), [Symbol::Unknown]) > $maxCost) {
+            $unknown = null;
+        }
+        return ['rows' => $rows, 'decks' => $decks, 'unknown' => $unknown];
     }
 
     /**
-     * @param string $type 'row'（ref = カード ID）か 'deck'（ref = 山札のコスト）
+     * @param string $type 'row'（ref = カード ID）・'deck'（ref = 山札のコスト）・'unknown'（ref = Unknown のカード ID）
      * @throws ExploreRuleViolation
      */
     public function freeAcquire(int $playerId, string $type, int $ref): ExploreStepResult
@@ -380,15 +386,21 @@ final class AcquirePhase
             }
             $card = $this->cards->peekTop(Zone::ExploreDeck, $ref, 1)[0];
             $cost = $ref;
+        } elseif ($type === 'unknown') {
+            $card = $candidates['unknown'];
+            if ($card === null || $card->id !== $ref) {
+                throw new ExploreRuleViolation(ExploreRuleViolation::NOT_A_TARGET);
+            }
+            $cost = $this->effectiveCost($playerId, UnknownBand::cost($card->cardNo), [Symbol::Unknown]);
         } else {
             throw new ExploreRuleViolation(ExploreRuleViolation::NOT_A_TARGET);
         }
 
         $this->cards->moveToAcquired($card, $playerId);
         $this->dropCurrent();
-        $symbols = $type === 'row' ? (CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? []) : [CostContext::pileSymbol($cost)];
-        // 獲得した 1 枚の獲得時効果を、その場で連鎖して解決する（コストは A145 のために ABYSS のゲームの列に残す）
-        $this->enqueue($card->id, $playerId, true, $this->globals->isAbyss() ? $this->effectiveCost($playerId, $cost, $symbols) : null);
+        $symbols = $type === 'deck' ? [CostContext::pileSymbol($cost)] : (CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? []);
+        // 獲得した 1 枚の獲得時効果を、その場で連鎖して解決する（コストは A145 のために ABYSS のゲームの列に残す。Unknown の $cost は実効コスト済み）
+        $this->enqueue($card->id, $playerId, true, $this->globals->isAbyss() ? ($type === 'unknown' ? $cost : $this->effectiveCost($playerId, $cost, $symbols)) : null);
 
         $notifications = [new Notification(
             null,
@@ -408,6 +420,11 @@ final class AcquirePhase
                 'i18n' => ['card_name'],
             ],
         )];
+        if ($type === 'unknown') {
+            // 探査で獲得したときと同じ（ExplorePhase::explore）。そのラウンドの終わりにゲームが終わる（Q559）
+            $this->globals->setUnknownAcquirer($playerId);
+            array_push($notifications, ...GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_UNKNOWN, $playerId));
+        }
         $counters = ['players' => [$playerId => ['acquiredCount' => $this->cards->count(Zone::Acquired, $playerId)]]];
         if ($type === 'deck') {
             $counters['piles'] = [$cost => $this->cards->count(Zone::ExploreDeck, $cost)];
@@ -419,10 +436,14 @@ final class AcquirePhase
 
     /**
      * zombie の 136: 列の候補のうち名声が最大のカード（同点はカード ID 最小）。なければ山札（コスト 2、なければ 4）の上。
+     * 候補が Unknown だけのときは Unknown（強制の効果。ゲームが終わる）。
      */
     public function zombieFreeAcquire(int $playerId): ExploreStepResult
     {
         $candidates = $this->freeCandidates($playerId);
+        if ($candidates['rows'] === [] && $candidates['decks'] === [] && $candidates['unknown'] !== null) {
+            return $this->freeAcquire($playerId, 'unknown', $candidates['unknown']->id); // ほかに候補がないときだけ（強制の効果）
+        }
         $best = null;
         foreach ($candidates['rows'] as $card) {
             $fame = CardDefinitions::get(sprintf('%03d', $card->cardNo))->fame ?? 0;

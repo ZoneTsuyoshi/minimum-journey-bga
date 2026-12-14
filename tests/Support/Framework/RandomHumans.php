@@ -104,6 +104,9 @@ final class RandomHumans
                 foreach ($args['deckCandidates'] as $cost) {
                     $options[] = ['deck', $cost];
                 }
+                if (($args['unknownCandidate'] ?? null) !== null) {
+                    $options[] = ['unknown', (int) $args['unknownCandidate']['id']]; // 届くときだけ（STANDARD では常に null）
+                }
                 [$type, $ref] = $this->pick($options);
                 $this->act($p, 'actFreeAcquire', ['type' => $type, 'ref' => $ref]);
                 return;

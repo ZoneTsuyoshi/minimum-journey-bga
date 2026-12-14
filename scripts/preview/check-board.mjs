@@ -1211,6 +1211,38 @@ for (const size of ['1280x800', '360x780']) {
     check(label, '効果の選択: 探査山札の上は -コストで送る', r.actions.length === 1 && /^actEffectPick:\{"cardIds":\[-[46]\]\}$/.test(r.actions[0]), JSON.stringify(r.actions));
     await o.context.close();
   }
+  // 効果による獲得の候補に Unknown（Q559。列・山・Unknown の中から 1 つだけ）
+  {
+    const f = '4p-abyss-select-gain-unknown';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const unknown = o.sel('#mj-unknown .mj-card:has(.mj-card-front.mj-selectable)');
+    check(label, '効果の選択: Unknown が候補のとき、Unknown のカードが選べる（列 1 枚・山 1 つも）', (await unknown.count()) === 1 && (await o.sel('.mj-row-slots .mj-card:has(.mj-card-front.mj-selectable)').count()) === 1 && (await o.sel('.mj-explore-deck.mj-selectable').count()) === 1, `${await unknown.count()}`);
+    await o.sel('.mj-row-slots .mj-card:has(.mj-card-front.mj-selectable)').first().click();
+    await unknown.first().click();
+    const selectedRows = await o.sel('.mj-row-slots .mj-card:has(.mj-card-front.mj-selected)').count();
+    const selectedUnknown = await o.sel('#mj-unknown .mj-card:has(.mj-card-front.mj-selected)').count();
+    check(label, '効果の選択: 列から Unknown へ選び直すと、選びは Unknown だけ', selectedRows === 0 && selectedUnknown === 1, `${selectedRows}/${selectedUnknown}`);
+    await shot(o, f);
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const r = await o.read();
+    check(label, '効果の選択: Unknown はカード ID で送る', r.actions.length === 1 && r.actions[0] === 'actEffectPick:{"cardIds":[1056]}', JSON.stringify(r.actions));
+    await o.context.close();
+  }
+  {
+    const f = '4p-abyss-free-acquire-unknown';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const unknown = o.sel('#mj-unknown .mj-card:has(.mj-card-front.mj-selectable)');
+    check(label, '136 の選択: Unknown が候補のとき、Unknown のカードが選べる', (await unknown.count()) === 1, `${await unknown.count()}`);
+    await unknown.first().click();
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const r = await o.read();
+    check(label, '136 の選択: Unknown は type=unknown・カード ID で送る', r.actions.length === 1 && r.actions[0] === 'actFreeAcquire:{"type":"unknown","ref":1056}', JSON.stringify(r.actions));
+    await o.context.close();
+  }
   // する・しない
   {
     const f = '4p-abyss-select-confirm';

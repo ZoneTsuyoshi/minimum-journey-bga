@@ -197,6 +197,19 @@ final class AiEffectPolicyTest extends TestCase
         self::assertSame(['type' => 'deck', 'ref' => 4], $this->policy->freeAcquireTarget($candidates), '最も高い段 4 は列にカードがないので、その段の探査山札の上（No.6）');
     }
 
+    public function testQ559TheAiTakesUnknownWhenItIsACandidate(): void
+    {
+        $candidates = [
+            'rows' => [self::card(2, Zone::Row, 6, 3)],
+            'decks' => [4],
+            'unknown' => self::card(9, Zone::Unknown, 0, 0),
+        ];
+
+        self::assertSame(['type' => 'unknown', 'ref' => 9], $this->policy->freeAcquireTarget($candidates), 'AI-FREE: Unknown が候補なら Unknown（AI-EXPLORE の 1 と同じ）');
+        self::assertSame(['type' => 'unknown', 'ref' => 9], $this->policy->freeAcquireTarget(['rows' => [], 'decks' => [], 'unknown' => $candidates['unknown']]), 'Unknown だけでも取る');
+        self::assertSame(['type' => 'row', 'ref' => 2], $this->policy->freeAcquireTarget(['rows' => $candidates['rows'], 'decks' => [], 'unknown' => null]));
+    }
+
     public function testCard136DoesNothingWithoutCandidatesE13(): void
     {
         self::assertNull($this->policy->freeAcquireTarget(['rows' => [], 'decks' => []]));

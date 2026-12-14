@@ -148,7 +148,7 @@ final class DisposeEffects
 
     /** @var callable(int): string */
     private $playerName;
-    /** @var callable(int, int): array{rows: list<Card>, decks: list<int>} */
+    /** @var callable(int, int): array{rows: list<Card>, decks: list<int>, unknown?: Card|null} */
     private $freeCandidates;
     /** @var (callable(int, int, list<Symbol>): int)|null */
     private $effectiveCost;
@@ -157,7 +157,7 @@ final class DisposeEffects
 
     /**
      * @param callable(int): string $playerName
-     * @param callable(int, int): array{rows: list<Card>, decks: list<int>} $freeCandidates 探査場の、コスト上限以下の獲得できるカード
+     * @param callable(int, int): array{rows: list<Card>, decks: list<int>, unknown?: Card|null} $freeCandidates 探査場の、コスト上限以下の獲得できるカード
      *     （人・コスト上限。AcquirePhase::freeCandidates）
      * @param GlobalValues|null $globals 探査列のカードを入れ替えるとき（A134）、108 の予約を外すのに使う。A145 の「1 ラウンドに 1 回」・A107 の探査中の条件も読む
      * @param GainEvents|null $gainEvents 獲得した（効果で獲得して山札の上へ置いた・A145 で獲得した）カードの獲得の出来事を作る（なければ獲得の出来事だけ）
@@ -1867,13 +1867,7 @@ final class DisposeEffects
         }
         $maxCost = $gainedCost - (int) ($effect->params['cost_diff_at_least'] ?? 2);
         $found = ($this->freeCandidates)($playerId, $maxCost);
-        $candidates = [];
-        foreach ($found['rows'] as $card) {
-            $candidates[] = DrawEffects::cardView($card) + ['zone' => Zone::Row->value, 'cost' => $card->locationArg];
-        }
-        foreach ($found['decks'] as $cost) {
-            $candidates[] = ['id' => -$cost, 'cardNo' => 0, 'art' => 0, 'zone' => 'pile', 'cost' => $cost];
-        }
+        $candidates = self::freeCandidateViews($found);
         if ($candidates === []) {
             return new EffectStep();
         }
@@ -1897,7 +1891,7 @@ final class DisposeEffects
     }
 
     /**
-     * 回答は 0 枚か 1 枚の list<int>（正の ID = 探査列のカード、負の値 = 探査山札のコスト）。獲得したカードは獲得したカードの置き場へ（free の獲得）。
+     * 回答は 0 枚か 1 枚の list<int>（正の ID = 探査列のカードか Unknown、負の値 = 探査山札のコスト）。獲得したカードは獲得したカードの置き場へ（free の獲得）。
      * 1 ラウンドに 1 回を使い切り、獲得したカードの獲得の出来事を積む（この効果で獲得したカードでは、もう発動しない。Q353）。
      */
     private function applyAdditionalGain(int $playerId, Card $source, mixed $answer): EffectStep
@@ -1908,17 +1902,19 @@ final class DisposeEffects
         }
         $slot = null;
         $pileCost = null;
+        $fromUnknown = false;
         if ($ref > 0) {
             $card = $this->cards->get($ref);
-            $slot = $card->order;
-            $cost = $card->locationArg;
+            $fromUnknown = $card->zone === Zone::Unknown;
+            $slot = $fromUnknown ? null : $card->order;
+            $cost = $fromUnknown ? UnknownBand::cost($card->cardNo) : $card->locationArg;
         } else {
             $pileCost = -$ref;
             $card = $this->cards->peekTop(Zone::ExploreDeck, $pileCost, 1)[0]
                 ?? throw new \LogicException("explore pile $pileCost is empty");
             $cost = $pileCost;
         }
-        $symbols = $pileCost === null ? (CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? []) : [CostContext::pileSymbol($pileCost)];
+        $symbols = $fromUnknown ? [Symbol::Unknown] : ($pileCost === null ? (CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? []) : [CostContext::pileSymbol($pileCost)]);
         $effective = $this->effectiveCost === null ? $cost : ($this->effectiveCost)($playerId, $cost, $symbols);
         $this->cards->moveToAcquired($card, $playerId);
         $placed = $this->cards->get($card->id);
@@ -1936,8 +1932,8 @@ final class DisposeEffects
                 'card' => DrawEffects::cardView($placed),
                 'card_name' => DrawEffects::nameOf($placed->cardNo),
                 'card_no' => $placed->cardNo,
-                'from' => $pileCost === null ? 'row' : 'deck',
-                'cost' => $cost,
+                'from' => $fromUnknown ? 'unknown' : ($pileCost === null ? 'row' : 'deck'),
+                'cost' => $fromUnknown ? $effective : $cost,
                 'slot' => $slot,
                 'free' => true,
                 'additional' => false,
@@ -1946,6 +1942,9 @@ final class DisposeEffects
                 'i18n' => ['card_name', 'source'],
             ],
         )];
+        if ($fromUnknown) {
+            array_push($notifications, ...$this->unknownGained($playerId));
+        }
         $counters = $this->dock->counters([$playerId]);
         if ($pileCost !== null) {
             $counters = new Notification(
@@ -1956,9 +1955,46 @@ final class DisposeEffects
             );
         }
         $notifications[] = $counters;
-        $this->queue->pushFront($this->gainEntries($playerId, $placed, $pileCost === null ? 'row' : 'deck', $effective));
+        $this->queue->pushFront($this->gainEntries($playerId, $placed, $fromUnknown ? 'unknown' : ($pileCost === null ? 'row' : 'deck'), $effective));
 
         return new EffectStep($notifications);
+    }
+
+    /**
+     * 効果による獲得の候補（要求の candidates）。探査列は正の ID・zone row、探査山札の上は負のコスト・zone pile、
+     * Unknown（未確認帯域のカード）はカード ID・zone unknown（Q559。コストは印字のコスト）。
+     *
+     * @param array{rows: list<Card>, decks: list<int>, unknown?: Card|null} $found
+     * @return list<array<string, mixed>>
+     */
+    private static function freeCandidateViews(array $found): array
+    {
+        $candidates = [];
+        foreach ($found['rows'] as $card) {
+            $candidates[] = DrawEffects::cardView($card) + ['zone' => Zone::Row->value, 'cost' => $card->locationArg];
+        }
+        foreach ($found['decks'] as $cost) {
+            $candidates[] = ['id' => -$cost, 'cardNo' => 0, 'art' => 0, 'zone' => 'pile', 'cost' => $cost];
+        }
+        $unknown = $found['unknown'] ?? null;
+        if ($unknown !== null) {
+            $candidates[] = DrawEffects::cardView($unknown) + ['zone' => Zone::Unknown->value, 'cost' => UnknownBand::cost($unknown->cardNo)];
+        }
+        return $candidates;
+    }
+
+    /**
+     * Unknown を効果で獲得したときの、探査で獲得したときと同じ後始末（ExplorePhase::explore）。獲得した人を記録し、そのラウンドの終わりにゲームが終わる終了フラグを立てる。
+     *
+     * @return list<Notification>
+     */
+    private function unknownGained(int $playerId): array
+    {
+        if ($this->globals === null) {
+            return [];
+        }
+        $this->globals->setUnknownAcquirer($playerId);
+        return GameEndTrigger::trigger($this->globals, $this->playerName, GlobalValues::END_UNKNOWN, $playerId);
     }
 
     /**
@@ -1980,13 +2016,7 @@ final class DisposeEffects
     private function beginGainToTop(int $playerId, Card $source, int $maxCost, Trigger $trigger, int $index, array $ctx): EffectStep
     {
         $found = ($this->freeCandidates)($playerId, $maxCost);
-        $candidates = [];
-        foreach ($found['rows'] as $card) {
-            $candidates[] = DrawEffects::cardView($card) + ['zone' => Zone::Row->value, 'cost' => $card->locationArg];
-        }
-        foreach ($found['decks'] as $cost) {
-            $candidates[] = ['id' => -$cost, 'cardNo' => 0, 'art' => 0, 'zone' => 'pile', 'cost' => $cost];
-        }
+        $candidates = self::freeCandidateViews($found);
         if ($candidates === []) {
             return new EffectStep();
         }
@@ -2010,7 +2040,7 @@ final class DisposeEffects
     }
 
     /**
-     * 回答は 0 枚か 1 枚の list<int>（正の ID = 探査列のカード、負の値 = 探査山札のコスト）。
+     * 回答は 0 枚か 1 枚の list<int>（正の ID = 探査列のカードか Unknown、負の値 = 探査山札のコスト）。
      */
     private function applyGainToTop(int $playerId, Card $source, mixed $answer): EffectStep
     {
@@ -2020,16 +2050,20 @@ final class DisposeEffects
         }
         $slot = null;
         $pileCost = null;
+        $fromUnknown = false;
         if ($ref > 0) {
             $card = $this->cards->get($ref);
-            $slot = $card->order;
-            $cost = $card->locationArg;
+            $fromUnknown = $card->zone === Zone::Unknown;
+            $slot = $fromUnknown ? null : $card->order;
+            $cost = $fromUnknown ? UnknownBand::cost($card->cardNo) : $card->locationArg;
         } else {
             $pileCost = -$ref;
             $card = $this->cards->peekTop(Zone::ExploreDeck, $pileCost, 1)[0]
                 ?? throw new \LogicException("explore pile $pileCost is empty");
             $cost = $pileCost;
         }
+        $symbols = $fromUnknown ? [Symbol::Unknown] : ($pileCost === null ? (CardDefinitions::get(sprintf('%03d', $card->cardNo))->symbols ?? []) : [CostContext::pileSymbol($pileCost)]);
+        $effective = $this->effectiveCost === null ? $cost : ($this->effectiveCost)($playerId, $cost, $symbols);
         $this->cards->putOnTop($card, Zone::Deck, $playerId);
         $placed = $this->cards->get($card->id);
         $sourceName = DrawEffects::nameOf($source->cardNo);
@@ -2044,9 +2078,9 @@ final class DisposeEffects
                 'card' => DrawEffects::cardView($placed),
                 'card_name' => DrawEffects::nameOf($placed->cardNo),
                 'card_no' => $placed->cardNo,
-                'from' => $pileCost === null ? 'row' : 'deck',
+                'from' => $fromUnknown ? 'unknown' : ($pileCost === null ? 'row' : 'deck'),
                 'to' => self::DEST_DECK_TOP,
-                'cost' => $cost,
+                'cost' => $fromUnknown ? $effective : $cost,
                 'slot' => $slot,
                 'free' => true,
                 'additional' => false,
@@ -2055,6 +2089,9 @@ final class DisposeEffects
                 'i18n' => ['card_name', 'source'],
             ],
         )];
+        if ($fromUnknown) {
+            array_push($notifications, ...$this->unknownGained($playerId));
+        }
         $counters = $this->dock->counters([$playerId]);
         if ($pileCost !== null) {
             $counters = new Notification(
@@ -2066,9 +2103,7 @@ final class DisposeEffects
         }
         $notifications[] = $counters;
         // 獲得時の効果は、山札の上に置いた後に、すぐ解決する（Q370）
-        $symbols = $pileCost === null ? (CardDefinitions::get(sprintf('%03d', $placed->cardNo))->symbols ?? []) : [CostContext::pileSymbol($pileCost)];
-        $effective = $this->effectiveCost === null ? $cost : ($this->effectiveCost)($playerId, $cost, $symbols);
-        $this->queue->pushFront($this->gainEntries($playerId, $placed, $pileCost === null ? 'row' : 'deck', $effective));
+        $this->queue->pushFront($this->gainEntries($playerId, $placed, $fromUnknown ? 'unknown' : ($pileCost === null ? 'row' : 'deck'), $effective));
 
         return new EffectStep($notifications);
     }
@@ -2141,7 +2176,7 @@ final class DisposeEffects
             if ($target === null) {
                 return [];
             }
-            return [$target['type'] === 'row' ? $target['ref'] : -$target['ref']];
+            return [$target['type'] === 'deck' ? -$target['ref'] : $target['ref']]; // 探査列・Unknown はカード ID、探査山札の上は負のコスト
         }
         if ($variant === self::V_GAIN_TO_TOP || ($variant === self::V_BANISH_GAIN && $stage === self::STAGE_GAIN)) {
             $maxCost = $variant === self::V_GAIN_TO_TOP ? (int) ($effect->params['max_cost'] ?? 0) : (int) ($ctx['max_cost'] ?? 0);
@@ -2149,7 +2184,7 @@ final class DisposeEffects
             if ($target === null) {
                 return [];
             }
-            return [$target['type'] === 'row' ? $target['ref'] : -$target['ref']];
+            return [$target['type'] === 'deck' ? -$target['ref'] : $target['ref']]; // 探査列・Unknown はカード ID、探査山札の上は負のコスト
         }
         if ($variant === self::V_RIG_DOCK && (int) $request['min'] === (int) $request['max']) {
             // A108: 準備場の表向き 1 枚（横向き含む）を整備する強制の効果。AI は、いちばん最後に準備したカード（021 §9）

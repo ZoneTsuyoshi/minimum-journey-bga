@@ -1065,14 +1065,16 @@ class FreeAcquireChoice {
     constructor(game, bga) {
         this.game = game;
         this.bga = bga;
-        /** @type {{ type: 'row' | 'deck', ref: number } | null} */
+        /** @type {{ type: 'row' | 'deck' | 'unknown', ref: number } | null} */
         this.selection = null;
         /** @type {{ element: HTMLElement, handler: () => void }[]} */
         this.deckHandlers = [];
+        /** Unknown が候補のときの、そのカードの ID（なければ null） */
+        this.unknownId = null;
     }
 
     /**
-     * @param {{ rowCandidates?: { id: number }[], deckCandidates?: number[] }} args
+     * @param {{ rowCandidates?: { id: number }[], deckCandidates?: number[], unknownCandidate?: { id: number } | null }} args
      * @param {boolean} isCurrentPlayerActive
      */
     onEnteringState(args, isCurrentPlayerActive) {
@@ -1082,9 +1084,14 @@ class FreeAcquireChoice {
             return;
         }
         this.bga.statusBar.setTitle(_('${you} must choose a card to gain for free'));
-        this.game.enableRowSelection((args.rowCandidates ?? []).map((c) => int(c.id)), (id) => {
+        this.unknownId = args.unknownCandidate === null || args.unknownCandidate === undefined ? null : int(args.unknownCandidate.id);
+        const selectable = (args.rowCandidates ?? []).map((c) => int(c.id));
+        if (this.unknownId !== null) {
+            selectable.push(this.unknownId); // 効果による獲得でも Unknown を選べる（Q559）
+        }
+        this.game.enableRowSelection(selectable, (id) => {
             this.clearDeck();
-            this.selection = id === null ? null : { type: 'row', ref: id };
+            this.selection = id === null ? null : { type: id === this.unknownId ? 'unknown' : 'row', ref: id };
             this.render();
         });
         const costs = new Set((args.deckCandidates ?? []).map(int));
@@ -1126,7 +1133,7 @@ class FreeAcquireChoice {
     onDeckSelected(cost) {
         const already = this.selection?.type === 'deck' && this.selection.ref === cost;
         this.clearDeck();
-        for (const stock of Object.values(this.game.rowStocks)) {
+        for (const stock of [...Object.values(this.game.rowStocks), this.game.unknownStock]) {
             stock.unselectAll(true);
         }
         this.selection = null;
@@ -1440,7 +1447,7 @@ class SimultaneousEffects {
  */
 
 /** 盤面の領域の中で直接選べる候補の zone（これ以外の zone が混じるときは、選択パネルで選ぶ。022 §8-1） */
-const EFFECT_DIRECT_ZONES = new Set(['prep', 'dock', 'row', 'pile']);
+const EFFECT_DIRECT_ZONES = new Set(['prep', 'dock', 'row', 'pile', 'unknown']);
 
 /**
  * 効果の選択（pick・confirm）の、ステータスバーの文とボタンの文。キーはサーバーの `prompt`（022 §8-3b）。
@@ -1933,11 +1940,12 @@ class EffectChoice {
             this.clearers[zone] = () => stock.unselectAll(true);
             this.cleanups.push(() => this.game.disableStockSelection(stock));
         }
-        if (byZone.row !== undefined) {
-            this.game.enableRowSelection(byZone.row, (id) => changed('row', id === null ? [] : [id]));
+        if (byZone.row !== undefined || byZone.unknown !== undefined) {
+            // 探査列と Unknown（効果による獲得。Q559）は、同じ「探査場の選び」として扱う
+            this.game.enableRowSelection([...(byZone.row ?? []), ...(byZone.unknown ?? [])], (id) => changed('row', id === null ? [] : [id]));
             this.clearers.row = () => {
-                for (const stock of Object.values(this.game.rowStocks)) {
-                    stock.unselectAll(true);
+                for (const stock of [...Object.values(this.game.rowStocks), this.game.unknownStock]) {
+                    stock?.unselectAll(true);
                 }
             };
             this.cleanups.push(() => this.game.disableRowSelection());
@@ -5387,6 +5395,11 @@ export class Game {
     enableRowSelection(ids, onChange) {
         const selectable = new Set(ids);
         const stocks = COSTS.map((cost) => this.rowStocks[cost]);
+        // Unknown が選べるときだけ、Unknown の置き場も同じ選択に加える（効果による獲得。Q559。ほかの選択では触らない）
+        const unknown = this.unknownStock;
+        if (unknown !== null && unknown.getCards().some((/** @type {MjCard} */ c) => selectable.has(int(c.id)))) {
+            stocks.push(unknown);
+        }
         for (const stock of stocks) {
             stock.setSelectionMode('single', stock.getCards().filter((/** @type {MjCard} */ c) => selectable.has(int(c.id))));
             stock.onSelectionChange = (/** @type {MjCard[]} */ selection) => {
@@ -5403,8 +5416,10 @@ export class Game {
     }
 
     disableRowSelection() {
-        for (const cost of COSTS) {
-            const stock = this.rowStocks[cost];
+        for (const stock of [...COSTS.map((cost) => this.rowStocks[cost]), this.unknownStock]) {
+            if (stock === null || stock === undefined) {
+                continue;
+            }
             stock.unselectAll(true);
             stock.setSelectionMode('none');
             stock.onSelectionChange = undefined;
@@ -5904,9 +5919,10 @@ export class Game {
     }
 
     /**
-     * 探査での獲得（N25）。列・未確認帯域・探査山札の上から獲得カードへ飛ぶ。
+     * 探査での獲得（N25）。列・未確認帯域・探査山札の上から獲得カードへ飛ぶ。効果による獲得も同じ通知（from が unknown のときは未確認帯域から）。
+     * to が deckTop のとき（A109・A114）は、獲得カードでなく持ち主の山札の上へ。
      *
-     * @param {{ player_id: number, card: any, from: string, cost?: number }} args
+     * @param {{ player_id: number, card: any, from: string, to?: string, cost?: number }} args
      */
     async notif_cardAcquired(args) {
         const playerId = int(args.player_id);
@@ -5921,6 +5937,16 @@ export class Game {
             this.pileCounts[cost] = Math.max(0, (this.pileCounts[cost] ?? 0) - 1);
             this.exploreDecks[cost].setCardNumber(this.pileCounts[cost]);
             this.updatePileMarks();
+        }
+        if (args.to === 'deckTop') {
+            // 獲得して山札の上に置く（A109・A114）。見えている置き場（探査列・Unknown）のカードは山札へ飛ぶ。山札の上のカードは公開されずに山札へ入る
+            this.bumpStats(playerId, { deckCount: 1 });
+            const found = this.locate(int(card.id));
+            if (found !== null) {
+                await found.stock.removeCard(found.card, { slideTo: area.deck.getElement() });
+            }
+            this.trimRowSlots();
+            return;
         }
         this.bumpStats(playerId, { acquiredCount: 1 });
         await area.acquired.addCard(card, fromDeck ? { fromElement: this.exploreDecks[cost].getElement() } : {});
