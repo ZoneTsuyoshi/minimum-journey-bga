@@ -204,6 +204,12 @@ final class AbyssDrawDockEffectsTest extends DatabaseTestCase
         $game->bga->playerStats->knownPlayers = $this->humans;
         $game->gamestate->load(dirname(__DIR__, 2) . '/src/modules/php/States', 'Bga\\Games\\MinimumJourney\\States');
         $store->setValue($game->bga->globals, $values);
+        // 統計も引き継ぐ（作り直した Game の統計は未初期化）
+        foreach ([[$this->game->bga->playerStats, $game->bga->playerStats], [$this->game->bga->tableStats, $game->bga->tableStats]] as [$old, $new]) {
+            foreach ((new \ReflectionObject($old))->getProperties() as $property) {
+                $property->setValue($new, $property->getValue($old));
+            }
+        }
         $this->adopt($game);
         $this->stopAt = [];
         $game->gamestate->start($stateId);
@@ -438,7 +444,7 @@ final class AbyssDrawDockEffectsTest extends DatabaseTestCase
         self::assertSame('EffectChoice', $this->stateName());
         $request = $this->request(self::A);
         self::assertSame('pick', $request['type']);
-        self::assertSame([$part->id], array_map(static fn(array $v): int => $v['id'], $request['candidates']));
+        self::assertSame([$part->id, $bolt->id], array_map(static fn(array $v): int => $v['id'], $request['candidates']), '候補は整備場のカードと A123 自身（No.25）');
         $this->act(self::A, 'actEffectPick', ['cardIds' => [$part->id]]);
 
         self::assertSame(Zone::Dock, $this->zoneOf($bolt));
@@ -464,14 +470,82 @@ final class AbyssDrawDockEffectsTest extends DatabaseTestCase
         self::assertSame($bolt->id, $prep[count($prep) - 1]->id, '準備場の最後に並ぶ');
     }
 
-    public function testA123WithAnEmptyDockDoesNothing(): void
+    public function testA123WithAnEmptyDockStillAsksAndOffersItselfNo25(): void
     {
         $this->ready();
         $bolt = $this->mk(CardKey::SwappingBolt, Zone::Prep, self::A);
         $b = $this->mk(CardKey::Flag, Zone::Prep, self::B);
         $this->resolve([self::A => $bolt, self::B => $b]);
-        self::assertArrayNotHasKey('EffectChoice', $this->game->gamestate->entryCounts);
+
+        self::assertSame('EffectChoice', $this->stateName());
+        $request = $this->request(self::A);
+        self::assertSame('pick', $request['type']);
+        self::assertSame([$bolt->id], array_map(static fn(array $v): int => $v['id'], $request['candidates']), '整備場が空でも、自分を候補にして聞く');
+        self::assertSame('prep', $request['candidates'][0]['zone']);
+        self::assertSame(0, $request['min']);
+        self::assertSame(1, $request['max']);
+    }
+
+    public function testA123ChoosingItselfDocksItAndPutsItBackLastInTheRigWithoutItsOnDrawNo25E17(): void
+    {
+        $this->ready();
+        $first = $this->mk(CardKey::Flag, Zone::Prep, self::A, 1);
+        $bolt = $this->mk(CardKey::SwappingBolt, Zone::Prep, self::A, 2);
+        $last = $this->mk(CardKey::Crew, Zone::Prep, self::A, 3);
+        $b = $this->mk(CardKey::Flag, Zone::Prep, self::B);
+        $this->resolve([self::A => $bolt, self::B => $b]);
+        self::assertSame('EffectChoice', $this->stateName());
+
+        $this->act(self::A, 'actEffectPick', ['cardIds' => [$bolt->id]]);
+
         self::assertSame(Zone::Prep, $this->zoneOf($bolt));
+        self::assertSame(self::A, $this->cards->get($bolt->id)->locationArg);
+        self::assertSame([$first->id, $last->id, $bolt->id], array_map(static fn(Card $c): int => $c->id, $this->cards->list(Zone::Prep, self::A)), '準備場の最後に並ぶ（Q375）');
+        self::assertSame(0, $this->cards->count(Zone::Dock, self::A));
+        $log = array_column($this->game->bga->notify->log, 'name');
+        self::assertContains('cardDocked', $log, '整備を通る');
+        self::assertContains('dockMoved', $log);
+    }
+
+    public function testA123SkippingChangesNothingEvenWithItselfAsACandidateNo25(): void
+    {
+        $this->ready();
+        $bolt = $this->mk(CardKey::SwappingBolt, Zone::Prep, self::A);
+        $b = $this->mk(CardKey::Flag, Zone::Prep, self::B);
+        $this->resolve([self::A => $bolt, self::B => $b]);
+
+        $this->act(self::A, 'actEffectPick', ['cardIds' => []]);
+
+        self::assertSame(Zone::Prep, $this->zoneOf($bolt));
+        self::assertSame(0, $this->cards->count(Zone::Dock, self::A));
+    }
+
+    public function testA123ChoosingItselfSurvivesAReloadNo25(): void
+    {
+        $this->ready();
+        $bolt = $this->mk(CardKey::SwappingBolt, Zone::Prep, self::A);
+        $b = $this->mk(CardKey::Flag, Zone::Prep, self::B);
+        $this->resolve([self::A => $bolt, self::B => $b]);
+        $before = $this->game->gamestate->args();
+        $this->reload(StateId::EFFECT_CHOICE, [self::A]);
+        self::assertSame($before, $this->game->gamestate->args());
+        $this->stopAt = [StateId::PREP_STEP_START];
+        $this->act(self::A, 'actEffectPick', ['cardIds' => [$bolt->id]]);
+
+        self::assertSame(Zone::Prep, $this->zoneOf($bolt));
+    }
+
+    public function testA123ZombieDoesNotUseItNo25(): void
+    {
+        $this->ready();
+        $bolt = $this->mk(CardKey::SwappingBolt, Zone::Prep, self::A);
+        $b = $this->mk(CardKey::Flag, Zone::Prep, self::B);
+        $this->resolve([self::A => $bolt, self::B => $b]);
+
+        $this->zombie(self::A);
+
+        self::assertSame(Zone::Prep, $this->zoneOf($bolt));
+        self::assertSame(0, $this->cards->count(Zone::Dock, self::A));
     }
 
     // ================= A152 惰眠香（優先度 5。他の人のドロー時を止める） =================

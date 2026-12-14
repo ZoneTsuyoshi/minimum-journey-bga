@@ -78,13 +78,21 @@ final class DockService
             $attached = $this->cards->attachedTo($card); // 動かす前に読む（動かすと付け先との関係が解ける）
             $order = $this->cards->moveToDock($card, $playerId, true);
             $groups[$cardFrom][] = ['card' => $card, 'order' => $order];
-            // 046 の付加カードは、整備場では別々の 1 枚（Q362・Q479。021 §6-7b）。通知にも別のカードとして載せる。整備時の効果は宿主だけが出す（未確定 No.15）
+            // 046 の付加カードは、整備場では別々の 1 枚（Q362・Q479。021 §6-7b）。通知にも別のカードとして載せる。整備時の効果は一体の 1 枚として、宿主の次に付加カードも出す（未確定 No.15。021 §6-5e）
             foreach ($attached as $part) {
                 $groups[$cardFrom][] = ['card' => $part, 'order' => $this->cards->get($part->id)->order];
             }
             // 整備場の中で最後尾へ動くだけ（元が整備場）のカードは、整備ではないので出来事にしない
             if ($cardFrom !== 'dock' && (CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Dock) ?? []) !== []) {
                 $events[] = EffectQueue::event(EffectQueue::DOCK, $playerId, $card, $cardFrom);
+            }
+            // 付加カードは宿主と一体の 1 枚として整備される（No.15）。整備時の効果（A114）は宿主の出来事の次に出す
+            if ($cardFrom !== 'dock') {
+                foreach ($attached as $part) {
+                    if ((CardDefinitions::get(sprintf('%03d', $part->cardNo))?->effectsFor(Trigger::Dock) ?? []) !== []) {
+                        $events[] = EffectQueue::event(EffectQueue::DOCK, $playerId, $part, $cardFrom);
+                    }
+                }
             }
         }
         $this->queue?->pushFront($events);

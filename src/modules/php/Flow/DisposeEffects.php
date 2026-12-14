@@ -2244,7 +2244,8 @@ final class DisposeEffects
     }
 
     /**
-     * A123 のドロー時: このカードを整備して、整備場の 1 枚を準備する（任意。0 枚を選べば使わない）。整備場にほかのカードがなければ何もしない。
+     * A123 のドロー時: このカードを整備して、整備場の 1 枚を準備する（任意。0 枚を選べば使わない）。候補は整備場のカードと A123 自身
+     * （整備場が空でも聞く。自分を選ぶと、整備して、すぐ準備場の最後に置き直す。作者の裁定。021 §6-5e・未確定 No.25）。
      * 整備場から準備したカードは準備場の最後に並ぶ（Q375）。準備したカードのドロー時は出ない（016 §3-2。E-17）。
      *
      * @param array<string, mixed> $ctx
@@ -2255,17 +2256,15 @@ final class DisposeEffects
         if ($current->zone !== Zone::Prep || $current->locationArg !== $playerId) {
             return new EffectStep();
         }
-        $dockCards = $this->cards->list(Zone::Dock, $playerId);
-        if ($dockCards === []) {
-            return new EffectStep();
-        }
+        $candidates = array_map(static fn(Card $c): array => self::dockView($c), $this->cards->list(Zone::Dock, $playerId));
+        $candidates[] = self::poolView($current);
         return $this->decide(EffectRequests::build(
             $playerId,
             EffectRequests::PICK,
             $source,
             $trigger,
             $index,
-            array_map(static fn(Card $c): array => self::dockView($c), $dockCards),
+            $candidates,
             0,
             1,
             [DockService::TO_RIG],
@@ -2285,6 +2284,7 @@ final class DisposeEffects
             return new EffectStep();
         }
         $notifications = $this->dock->dock($playerId, [$current], null, $source);
+        // 自分を選んだときは、整備した直後に準備場の最後へ戻す（moveOut は整備場のカードを動かす）
         $notifications[] = $this->dock->moveOut($playerId, $this->cards->get($ids[0]), DockService::TO_RIG, $source);
         $notifications[] = $this->dock->counters([$playerId]);
         return new EffectStep($notifications);

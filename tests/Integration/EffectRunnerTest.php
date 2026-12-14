@@ -592,6 +592,85 @@ final class EffectRunnerTest extends DatabaseTestCase
         self::assertSame('finished', $this->runner->drain()->transition);
     }
 
+    // ---- 付加カード（146 の横のカード）の整備時・除外時（021 §6-5e。未確定 No.15）----
+
+    public function testAnAttachedA114TriggersItsOnDockWhenItsHostIsDockedAndThenTheyAreSeparateCardsNo15Q479(): void
+    {
+        $host = $this->mk(CardKey::MysteryPart, Zone::Prep, self::A, 1);
+        $part = $this->mk(CardKey::WeaversTear, Zone::Prep, self::A, 2);
+        $this->cards->attach($host, $part);
+        $camp = $this->mk(CardKey::TornMap, Zone::Row, 2, 0);
+
+        $this->dock->dock(self::A, [$this->cards->get($host->id)]);
+
+        $queue = $this->globals->effectQueue();
+        self::assertCount(1, $queue, '宿主（146）は整備時を持たない。付加カードの分だけ積む');
+        self::assertSame(['dock', self::A, $part->id], [$queue[0]['kind'], $queue[0]['player_id'], $queue[0]['card_id']]);
+        self::assertSame(2, $this->cards->count(Zone::Dock, self::A), '整備場では別々の 1 枚（Q479）');
+        self::assertSame([], $this->cards->attachedTo($this->cards->get($host->id)));
+
+        $result = $this->runner->drain();
+        self::assertSame('effect', $result->transition);
+        self::assertSame($camp->id, $this->runner->requestFor(self::A)['candidates'][0]['id'] ?? null);
+        $this->build(); // 再読み込み
+        $this->runner->answer(self::A, [$camp->id]);
+        self::assertSame(Zone::Deck, $this->zoneOf($camp));
+    }
+
+    public function testAnAttachedA114StillTriggersWhenTheHostIsDockedSidewaysQ453No15(): void
+    {
+        $host = $this->mk(CardKey::MysteryPart, Zone::Prep, self::A, 1);
+        $part = $this->mk(CardKey::WeaversTear, Zone::Prep, self::A, 2);
+        $this->cards->attach($host, $part);
+        $this->cards->setSideways($host, true);
+
+        $this->dock->dock(self::A, [$this->cards->get($host->id)]);
+
+        self::assertSame([$part->id], array_column($this->globals->effectQueue(), 'card_id'));
+    }
+
+    public function testAnAttachedA109TriggersItsOnBanishWhenItsHostIsBanishedAndTheOwnerIsTheHostsOwnerNo15(): void
+    {
+        $host = $this->mk(CardKey::MysteryPart, Zone::Prep, self::B, 1);
+        $part = $this->mk(CardKey::SparrowBox, Zone::Prep, self::B, 2);
+        $this->cards->attach($host, $part);
+        $this->mk(CardKey::TornMap, Zone::Row, 2, 0);
+
+        $this->removal->remove(self::A, $this->cards->get($host->id), 'Test');
+
+        $queue = $this->globals->effectQueue();
+        self::assertCount(1, $queue);
+        self::assertSame(['banish', self::B, $part->id, 'prep'], [$queue[0]['kind'], $queue[0]['player_id'], $queue[0]['card_id'], $queue[0]['origin']]);
+        self::assertSame(Zone::Void, $this->zoneOf($host));
+        self::assertSame(Zone::Void, $this->zoneOf($part));
+        $result = $this->runner->drain();
+        self::assertSame('effect', $result->transition);
+        self::assertSame(self::B, $result->playerId);
+    }
+
+    public function testBanishingSeveralCardsQueuesAHostThenItsAttachedCardInOrderNo15(): void
+    {
+        $host = $this->mk(CardKey::MysteryPart, Zone::Deck, self::A, 0);
+        $part = $this->mk(CardKey::SparrowBox, Zone::Deck, self::A, 1);
+        $this->cards->attach($host, $part);
+        $plain = $this->mk(CardKey::WeaversTear, Zone::Deck, self::A, 2); // 除外時なし
+
+        $this->removal->removeAll(self::A, [$this->cards->get($host->id), $plain], 'Black Hole Generator');
+
+        self::assertSame([$part->id], array_column($this->globals->effectQueue(), 'card_id'));
+    }
+
+    public function testAnAttachedCardInTheRowIsNotQueuedWhenBanishedQ344No15(): void
+    {
+        $host = $this->mk(CardKey::MysteryPart, Zone::Row, 2, 0);
+        $part = $this->mk(CardKey::SparrowBox, Zone::Row, 2, 1);
+        $this->cards->attach($host, $part);
+
+        $this->removal->remove(self::A, $this->cards->get($host->id), 'Test');
+
+        self::assertSame([], $this->globals->effectQueue());
+    }
+
     public function testDockingACardWithoutOnDockPushesNothing(): void
     {
         $card = $this->mk(CardKey::Flag, Zone::Prep, self::A);
