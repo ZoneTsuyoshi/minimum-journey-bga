@@ -22,6 +22,7 @@
   ],
   "face": 0,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -56,6 +57,7 @@
   ],
   "face": 6,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -84,6 +86,7 @@
   ],
   "face": 18,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -113,6 +116,7 @@
   "flavor": "Every frontier town was once one tent.",
   "face": 28,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -142,6 +146,7 @@
   "flavor": "Even cosmic relics are seized by this one arm.",
   "face": 29,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -171,6 +176,7 @@
   "flavor": "Half a map is still half the way.",
   "face": 30,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -200,6 +206,7 @@
   "flavor": "A star winked beyond the crosshairs.",
   "face": 31,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -237,6 +244,15 @@
     "size": 31.81
    }
   ],
+  "boardWords": [
+   {
+    "text": "COPY",
+    "row": 1,
+    "x": 278.3,
+    "y": 398.9,
+    "size": 32.7
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -266,6 +282,7 @@
   "flavor": "It spins when it's in the mood.",
   "face": 33,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -295,6 +312,7 @@
   "flavor": "Every sticky note is someone's all-nighter.",
   "face": 34,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -324,6 +342,7 @@
   "flavor": "A blip nobody can name, at the screen's edge.",
   "face": 35,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -353,6 +372,7 @@
   "flavor": "Don't ask what's inside. Courier's code.",
   "face": 36,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -382,6 +402,7 @@
   "flavor": "A map that's done its job stays here.",
   "face": 37,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -411,6 +432,7 @@
   "flavor": "One crew's junk is another's launchpad.",
   "face": 38,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -448,6 +470,15 @@
     "size": 31.81
    }
   ],
+  "boardWords": [
+   {
+    "text": "MIN",
+    "row": 1,
+    "x": 336.6,
+    "y": 336,
+    "size": 39.8
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -477,6 +508,7 @@
   "flavor": "Its patriotism is second to none.",
   "face": 40,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -506,6 +538,7 @@
   "flavor": "Starlight, straight to the living-room couch.",
   "face": 41,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -535,6 +568,7 @@
   "flavor": "Hand on the lever, heart in the throat.",
   "face": 42,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -564,6 +598,7 @@
   "flavor": "All that glitters is fuel.",
   "face": 43,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -593,6 +628,7 @@
   "flavor": "We know the least about the stars next door.",
   "face": 44,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -622,6 +658,7 @@
   "flavor": "A thousand galaxies on one sheet of vellum.",
   "face": 45,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -651,6 +688,7 @@
   "flavor": "Small enough to slip through the gaps.",
   "face": 46,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -680,6 +718,7 @@
   "flavor": "Any other grip, and it just feels wrong.",
   "face": 47,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -709,6 +748,7 @@
   "flavor": "Spilled fuel. Cry later, grab a rag!",
   "face": 48,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -738,6 +778,7 @@
   "flavor": "It peered in, trying to see the unseen.",
   "face": 49,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -767,6 +808,7 @@
   "flavor": "The mount screams, but the flame never stops.",
   "face": 50,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -802,6 +844,15 @@
     "x": 278.2,
     "y": 693.5,
     "size": 31.81
+   }
+  ],
+  "boardWords": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 330.8,
+    "y": 335.4,
+    "size": 39.2
    }
   ],
   "set": "standard",
@@ -841,6 +892,15 @@
     "size": 30.29
    }
   ],
+  "boardWords": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 287.5,
+    "y": 402.2,
+    "size": 33
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -878,6 +938,15 @@
     "size": 30.29
    }
   ],
+  "boardWords": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 289.4,
+    "y": 406.9,
+    "size": 34.1
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -907,6 +976,7 @@
   "flavor": "The lower stage exists to burn out.",
   "face": 54,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -936,6 +1006,7 @@
   "flavor": "The hammer gave up first.",
   "face": 55,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -972,6 +1043,7 @@
   "flavor": "No pain, no light.",
   "face": 56,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1008,6 +1080,7 @@
   "flavor": "Make hay while the Sun shines.",
   "face": 57,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1037,6 +1110,7 @@
   "flavor": "Sift enough dust and you strike gold.",
   "face": 58,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1066,6 +1140,7 @@
   "flavor": "If lost, read the spiral from outside in.",
   "face": 59,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1095,6 +1170,7 @@
   "flavor": "A pocket-sized shortcut to the other side.",
   "face": 60,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1130,6 +1206,15 @@
     "x": 278.2,
     "y": 693.5,
     "size": 31.81
+   }
+  ],
+  "boardWords": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 330.4,
+    "y": 335.1,
+    "size": 39.5
    }
   ],
   "set": "standard",
@@ -1169,6 +1254,15 @@
     "size": 31.51
    }
   ],
+  "boardWords": [
+   {
+    "text": "FIRST",
+    "row": 1,
+    "x": 329.2,
+    "y": 339.1,
+    "size": 34.7
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1204,6 +1298,15 @@
     "x": 222,
     "y": 752.2,
     "size": 22.57
+   }
+  ],
+  "boardWords": [
+   {
+    "text": "ONLY",
+    "row": 1,
+    "x": 271.8,
+    "y": 403,
+    "size": 24
    }
   ],
   "set": "standard",
@@ -1250,6 +1353,15 @@
     "size": 31.51
    }
   ],
+  "boardWords": [
+   {
+    "text": "FIRST",
+    "row": 2,
+    "x": 309.7,
+    "y": 399.5,
+    "size": 26.4
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1286,6 +1398,7 @@
   "flavor": "Cleanse the stain, and the route runs clear.",
   "face": 65,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1322,6 +1435,7 @@
   "flavor": "New wisdom for an old ship.",
   "face": 66,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1351,6 +1465,7 @@
   "flavor": "One bad apple spoils the schedule.",
   "face": 67,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1380,6 +1495,7 @@
   "flavor": "To err is human. To archive it, divine.",
   "face": 68,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1416,6 +1532,7 @@
   "flavor": "If it plugs in, it runs.",
   "face": 69,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1445,6 +1562,7 @@
   "flavor": "The manual is 30,000 light-years away.",
   "face": 70,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1474,6 +1592,7 @@
   "flavor": "X marks a spot no one has seen.",
   "face": 71,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1503,6 +1622,7 @@
   "flavor": "What goes up must come down. Usually.",
   "face": 72,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1540,6 +1660,15 @@
     "size": 30.29
    }
   ],
+  "boardWords": [
+   {
+    "text": "WAIT",
+    "row": 1,
+    "x": 340.7,
+    "y": 372.5,
+    "size": 30.4
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1569,6 +1698,7 @@
   "flavor": "The final page is the missing piece.",
   "face": 74,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1594,6 +1724,7 @@
   "flavor": "Each of the five colors came from another sky.",
   "face": 75,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1623,6 +1754,7 @@
   "flavor": "Light and dark never weigh quite the same.",
   "face": 76,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1652,6 +1784,7 @@
   "flavor": "In the flash, every gauge goes blind.",
   "face": 77,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1689,6 +1822,15 @@
     "size": 30.29
    }
   ],
+  "boardWords": [
+   {
+    "text": "MUST",
+    "row": 1,
+    "x": 287.5,
+    "y": 402.2,
+    "size": 33
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1718,6 +1860,7 @@
   "flavor": "Out of sight, out of mind, out of the universe.",
   "face": 79,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1739,6 +1882,7 @@
   "flavor": "No one has decided what to call it.",
   "face": 24,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": null,
@@ -1776,6 +1920,15 @@
     "size": 31.81
    }
   ],
+  "boardWords": [
+   {
+    "text": "R≧2",
+    "row": 1,
+    "x": 300.4,
+    "y": 327.6,
+    "size": 39.8
+   }
+  ],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": "weak",
@@ -1805,6 +1958,7 @@
   "flavor": "Leave the bad things right here.",
   "face": 26,
   "words": [],
+  "boardWords": [],
   "set": "standard",
   "returnDock": false,
   "amuletStrength": "weak",
@@ -1842,6 +1996,15 @@
     "size": 28.29
    }
   ],
+  "boardWords": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 305.3,
+    "y": 342.1,
+    "size": 29.5
+   }
+  ],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -1871,6 +2034,7 @@
   "flavor": "Look away, and it's on another screw.",
   "face": 81,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -1900,6 +2064,7 @@
   "flavor": "No one has ever heard it blink.",
   "face": 82,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -1929,6 +2094,7 @@
   "flavor": "Five more minutes... the next job can sleep.",
   "face": 83,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -1958,6 +2124,7 @@
   "flavor": "Plucks up whatever is out of reach.",
   "face": 84,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -1987,6 +2154,7 @@
   "flavor": "Once in a lifetime, they told me.",
   "face": 85,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2016,6 +2184,7 @@
   "flavor": "Loose bolts make it steam.",
   "face": 86,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2045,6 +2214,7 @@
   "flavor": "Every peel, the inside has changed.",
   "face": 87,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2074,6 +2244,7 @@
   "flavor": "Someone is always watching through that window.",
   "face": 88,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2103,6 +2274,7 @@
   "flavor": "A small gift, as it leaves the nest.",
   "face": 89,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2139,6 +2311,7 @@
   "flavor": "The last letter prayed for a safe journey.",
   "face": 90,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2175,6 +2348,7 @@
   "flavor": "It flies through space to pierce misfortune.",
   "face": 91,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2204,6 +2378,7 @@
   "flavor": "Lose the signal, and home gets farther.",
   "face": 92,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2233,6 +2408,7 @@
   "flavor": "A yearly tear, sent across the Milky Way.",
   "face": 93,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2262,6 +2438,7 @@
   "flavor": "Swallow or spare? Gray is the color of doubt.",
   "face": 94,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2299,6 +2476,15 @@
     "size": 31.81
    }
   ],
+  "boardWords": [
+   {
+    "text": "MAX",
+    "row": 1,
+    "x": 333.9,
+    "y": 331.2,
+    "size": 39.8
+   }
+  ],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2328,6 +2514,7 @@
   "flavor": "The heavier that side, the higher this one.",
   "face": 96,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2357,6 +2544,7 @@
   "flavor": "They say it carries to the next galaxy.",
   "face": 97,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2386,6 +2574,7 @@
   "flavor": "One spell, cast in two worlds at once.",
   "face": 98,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2415,6 +2604,7 @@
   "flavor": "Location: ???. Destination: that way?",
   "face": 99,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2444,6 +2634,7 @@
   "flavor": "A map that never burns out takes the long way.",
   "face": 100,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2473,6 +2664,7 @@
   "flavor": "Fixing something, asked or not.",
   "face": 101,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2509,6 +2701,7 @@
   "flavor": "Which end is the head? Spin it and see.",
   "face": 102,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2538,6 +2731,7 @@
   "flavor": "Under the wax seal, a launchpad dream.",
   "face": 103,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2575,6 +2769,15 @@
     "size": 31.81
    }
   ],
+  "boardWords": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 335.7,
+    "y": 337.9,
+    "size": 39.8
+   }
+  ],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2604,6 +2807,7 @@
   "flavor": "Every spike, the base lights go red.",
   "face": 105,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2633,6 +2837,7 @@
   "flavor": "Look before you leap, all the way to the edge.",
   "face": 106,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2670,6 +2875,15 @@
     "size": 31.81
    }
   ],
+  "boardWords": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 335.1,
+    "y": 331.2,
+    "size": 39.8
+   }
+  ],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2699,6 +2913,7 @@
   "flavor": "Weightless, and no strings attached.",
   "face": 108,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2735,6 +2950,7 @@
   "flavor": "The path lies where nothing is drawn.",
   "face": 109,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2764,6 +2980,7 @@
   "flavor": "The hole on the desk opens onto some shelf.",
   "face": 110,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2793,6 +3010,7 @@
   "flavor": "Three chimneys breathe with one flame.",
   "face": 111,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2822,6 +3040,7 @@
   "flavor": "From the bottomless pit, one glowing thread.",
   "face": 112,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2851,6 +3070,7 @@
   "flavor": "The twin pillars balanced from day one.",
   "face": 113,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2880,6 +3100,7 @@
   "flavor": "What you can't see still weighs on you.",
   "face": 114,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2909,6 +3130,7 @@
   "flavor": "I can't recall who I was before I wore it.",
   "face": 115,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -2953,6 +3175,15 @@
     "size": 31.81
    }
   ],
+  "boardWords": [
+   {
+    "text": "ANY",
+    "row": 1,
+    "x": 277.5,
+    "y": 318,
+    "size": 28.5
+   }
+  ],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -2989,6 +3220,7 @@
   "flavor": "Pull the cord, and polar night fills the room.",
   "face": 117,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3025,6 +3257,7 @@
   "flavor": "One breath, and the colorful stars awaken.",
   "face": 118,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3061,6 +3294,7 @@
   "flavor": "Each night, the owl clasp guards the heart.",
   "face": 119,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3097,6 +3331,7 @@
   "flavor": "The blue feather is for those who remember home.",
   "face": 120,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3133,6 +3368,7 @@
   "flavor": "The red feather was born near the Sun.",
   "face": 121,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3170,6 +3406,15 @@
     "size": 30.29
    }
   ],
+  "boardWords": [
+   {
+    "text": "LAST",
+    "row": 1,
+    "x": 341.3,
+    "y": 372.5,
+    "size": 30.6
+   }
+  ],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3199,6 +3444,7 @@
   "flavor": "Untying the ribbon sounds like starlight.",
   "face": 123,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3236,6 +3482,15 @@
     "size": 24.71
    }
   ],
+  "boardWords": [
+   {
+    "text": "MAX",
+    "row": 1,
+    "x": 270.5,
+    "y": 404.3,
+    "size": 25.4
+   }
+  ],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3265,6 +3520,7 @@
   "flavor": "The road of light shines even where you rest.",
   "face": 125,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3294,6 +3550,7 @@
   "flavor": "Only the last page is still blank.",
   "face": 126,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3330,6 +3587,7 @@
   "flavor": "Those who rest here are still on their way.",
   "face": 127,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3359,6 +3617,7 @@
   "flavor": "All who touch it are drained by the stone.",
   "face": 128,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3388,6 +3647,7 @@
   "flavor": "Under the lid, a small night sky is stored.",
   "face": 129,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3424,6 +3684,7 @@
   "flavor": "Stars keep circling the empty center.",
   "face": 130,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3460,6 +3721,7 @@
   "flavor": "Where there's smoke, there's a nap.",
   "face": 131,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": true,
   "amuletStrength": null,
@@ -3481,6 +3743,7 @@
   "flavor": "The face you should see in it isn't there.",
   "face": 132,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3502,6 +3765,7 @@
   "flavor": "Follow the front, and you end up on the back.",
   "face": 133,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": null,
@@ -3539,6 +3803,15 @@
     "size": 25.8
    }
   ],
+  "boardWords": [
+   {
+    "text": "R≧2",
+    "row": 1,
+    "x": 253.4,
+    "y": 343.3,
+    "size": 26.2
+   }
+  ],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": "strong",
@@ -3568,6 +3841,7 @@
   "flavor": "To invite luck, first free your hands.",
   "face": 135,
   "words": [],
+  "boardWords": [],
   "set": "abyss",
   "returnDock": false,
   "amuletStrength": "strong",

@@ -10,6 +10,11 @@
 // --set abyss は ABYSS の 56 面（A101〜A156。face 80〜135）を src/img/abyss/ のシート 4 枚にする（022 §3-2。I-60）。入力は <textless>/abyss/*.png と、
 //   <source>/build/png/en/abyss/*.png（文字入りの比較相手）、data/en/cards.csv・data/cards_v2.csv の**コミット済み**の内容（作業ツリーの未コミットの編集は読まない）。
 //   STANDARD のシート・マニフェストの standard の部分・FaceCells.php の STANDARD の行には触らない（追記だけ。019 §3.8）。
+// 盤面用の素材（023 §5。I-71）: 同じ実行で、盤面のカードの絵（cards_art.webp・abyss/cards_art_abyss.webp）・効果の面（cards_panel.webp・abyss/cards_panel_abyss.webp）・
+//   裏面（card_back.webp）・所属のアイコン（card_symbols.webp。STANDARD の実行で 8 種とも作る）も作る。入力は <source>/artwork/{standard,abyss}/*.png と、
+//   <textless>/html/*.html（面のベクター）。効果の面の描画に Chrome を使う（環境変数 CHROME_PATH。既定は macOS の Google Chrome）。語の位置は FaceCells.php の BOARD_WORDS に出す。
+// --board-only は、盤面用の素材だけを検査して作り直す（--set standard か abyss。印刷の面のシート・文中アイコン・記録の面の部分には触らない。先に印刷の面を取り込んであること）。
+//   --no-board は逆に、盤面用の素材を作らない・検査しない（テスト用）。
 // `data/` には何も足さない。revision のリポジトリには書き込まない（読むだけ）。
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -25,6 +30,7 @@ import {
 } from './lib/sprite-layout.mjs';
 import { buildAbyssSprites, buildFaceSprites, buildInlineIcons, DEFAULT_QUALITY } from './build-sprites.mjs';
 import { checkSprites, DEFAULT_MANIFEST } from './check-sprites.mjs';
+import { boardHashes, buildBoard, checkArtMapping, planBoard } from './lib/board-import.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -56,7 +62,7 @@ function parseArgs(argv) {
     manifest: DEFAULT_MANIFEST,
     sourceJson: path.join(root, 'scripts/data/revised-source.json'),
     cellsOut: path.join(root, 'src/modules/php/Material/FaceCells.php'),
-    sourceCommit: undefined, date: undefined, quality: DEFAULT_QUALITY, finalCheck: true,
+    sourceCommit: undefined, date: undefined, quality: DEFAULT_QUALITY, finalCheck: true, board: true, boardOnly: false,
   };
   const value = (/** @type {number} */ i) => {
     if (argv[i + 1] === undefined) throw new Error(`${argv[i]} に値がありません`);
@@ -77,10 +83,15 @@ function parseArgs(argv) {
     else if (a === '--date') opts.date = value(i++);
     else if (a === '--quality') opts.quality = Number(value(i++));
     else if (a === '--no-final-check') opts.finalCheck = false; // テスト用: 出力先が src/img でないときの check-sprites を省く
+    else if (a === '--board-only') opts.boardOnly = true; // 盤面用の素材（絵・効果の面・裏面・所属のアイコン）だけを検査して作り直す
+    else if (a === '--no-board') opts.board = false; // テスト用: 盤面用の素材（原画・面の SVG・Chrome が要る）を作らない・検査しない
     else throw new Error(`不明なオプション: ${a}`);
   }
   return opts;
 }
+
+/** card_renumber.csv の v1 列が、登録簿の typeId と合うか。STANDARD は 3 桁の数字（= typeId）、ABYSS は `A001`〜（= typeId − 1000） */
+const v1Matches = (/** @type {string} */ v1, /** @type {number} */ typeId) => (/^A\d+$/.test(v1) ? typeId >= ABYSS_TYPE_FIRST && Number(v1.slice(1)) === typeId - (ABYSS_TYPE_FIRST - 1) : Number(v1) === typeId);
 
 const sha = (/** @type {Buffer} */ buffer) => createHash('sha256').update(buffer).digest('hex');
 const list = (/** @type {string} */ dir, /** @type {string} */ ext) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(ext)).sort() : []);
@@ -165,6 +176,10 @@ async function run(opts) {
     console.error('使い方: node scripts/import-revised-faces.mjs --source <revision のチェックアウト> [--textless <フォルダ>] [--check]');
     process.exit(2);
   }
+  if (opts.boardOnly) {
+    await runBoardOnly(opts);
+    return;
+  }
   if (opts.set === 'abyss') {
     await runAbyss(opts);
     return;
@@ -230,7 +245,7 @@ async function run(opts) {
   for (const [typeId, entry] of byType) {
     const v1 = renumberById.get(entry.lastId);
     if (v1 === undefined) fail(`card_renumber.csv に印刷の ID ${entry.lastId}（typeId ${typeId} ${entry.key}）がありません。先に import:cards を実行してください（登録簿の lastId の更新）`);
-    else if (v1 !== '' && Number(v1) !== typeId) fail(`印刷の ID ${entry.lastId} は card_renumber.csv で v1 ${v1}（typeId ${Number(v1)}）ですが、登録簿は typeId ${typeId} です`);
+    else if (v1 !== '' && !v1Matches(v1, typeId)) fail(`印刷の ID ${entry.lastId} は card_renumber.csv で v1 ${v1} ですが、登録簿は typeId ${typeId} です`);
   }
   const lastIds = new Map();
   for (const entry of byType.values()) lastIds.set(entry.lastId, (lastIds.get(entry.lastId) ?? 0) + 1);
@@ -405,12 +420,17 @@ async function run(opts) {
     }
   }
 
+  // ---- 盤面用の素材の入力（原画・面の SVG・絵の対応。023 §5） ----
+  const board = opts.board ? await planBoard({ set: 'standard', faces, source, textless, registry, layoutCards: cards, fail }) : null;
+  if (board !== null && errors.length === 0) await checkArtMapping(board, fail);
+
   if (errors.length > 0) {
     console.error(`import-revised-faces: 検査に失敗しました（${errors.length} 件）`);
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
   console.log(`import-revised-faces: 検査 OK（面 ${faces.length} + 裏面 1、文中アイコン ${svgNames.length}、revision ${commit.slice(0, 7)}）`);
+  if (board !== null) console.log(`  盤面用の素材: 原画 ${board.entries.length} 枚が面の絵と対応、効果の面 ${board.entries.filter((e) => e.hasPanel).length} 枚の SVG から効果の行を取り出せる`);
   console.log(`  文字の領域の外の差: 最大 ${maxOutside} 画素。領域の中で文字が消えた画素の最小: ${Object.entries(minRemoved).map(([k, v]) => `${k} ${v}`).join('、')}`);
   console.log(`  領域の輝度のばらつき（中央値）: ${Object.entries(stds).map(([k, v]) => `${k} ${median(v).toFixed(1)}`).join('、')}`);
   if (opts.check) {
@@ -452,6 +472,8 @@ async function run(opts) {
   // ABYSS の部分（--set abyss が書く）は、STANDARD の取り込みで消さない
   const prevManifest = readJsonIfExists(opts.manifest);
   if (prevManifest?.abyss !== undefined) manifest.abyss = prevManifest.abyss;
+  // 盤面用の素材の部分（board。023 §5）は、この後の writeBoard が足す。ここでは前回の記録を保つ
+  if (prevManifest?.board !== undefined) manifest.board = prevManifest.board;
   mkdirSync(path.dirname(opts.manifest), { recursive: true });
   writeFileSync(opts.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
 
@@ -467,6 +489,7 @@ async function run(opts) {
         layout: [hashLine(path.join(textless, 'layout.json'), 'layout.json')],
         inline: svgNames.map((n) => hashLine(path.join(inlineDir, `${n}.svg`), `inline/${n}.svg`)),
         layoutCommon: { ...common, affColors, styles },
+        ...(prevRecord?.sets?.standard?.board === undefined ? {} : { board: prevRecord.sets.standard.board }),
       },
       // ABYSS の部分（--set abyss が書く）は、STANDARD の取り込みで消さない
       ...(prevRecord?.sets?.abyss === undefined ? {} : { abyss: prevRecord.sets.abyss }),
@@ -495,15 +518,132 @@ async function run(opts) {
     commit,
     faceLines: FACE_RANGES.map((r) => faceLine(r.typeId, r.first)),
     wordLines: wordLinesOf(words),
+    boardWordLines: prevParts?.boardWordLines ?? [],
     abyssCommit: prevParts?.abyssCommit ?? null,
     abyssFaceLines: prevParts?.abyssFaceLines ?? [],
     abyssWordLines: prevParts?.abyssWordLines ?? [],
+    abyssBoardWordLines: prevParts?.abyssBoardWordLines ?? [],
   }));
+
+  if (board !== null) await writeBoard(opts, board, { source, textless, commit, backFile });
 
   if (opts.finalCheck) {
     const ok = await checkSprites({ out: opts.out, manifest: opts.manifest });
     if (!ok) process.exit(1);
   }
+}
+
+/**
+ * 盤面用の素材を作って、マニフェスト（board）・取り込みの記録（sets.<set>.board）・FaceCells.php の BOARD_WORDS に足す（023 §5）。
+ * ほかの部分（印刷の面のシート・STANDARD / ABYSS のもう一方）は変えない。`--board-only` ではこれだけを行う。
+ * @param {ReturnType<typeof parseArgs>} opts
+ * @param {Awaited<ReturnType<typeof planBoard>>} board
+ * @param {{ source: string, textless: string, commit: string, backFile: string | undefined }} ctx
+ */
+async function writeBoard(opts, board, { source, textless, commit, backFile }) {
+  const set = board.set;
+  const out = await buildBoard(board, { out: opts.out, source, textless, backFile, withSymbols: set === 'standard' });
+  const manifest = readJsonIfExists(opts.manifest);
+  if (manifest === null) throw new Error(`マニフェストを読めません: ${opts.manifest}（先に印刷の面を取り込んでください）`);
+  manifest.board = { ...(manifest.board ?? {}), [set]: boardManifest(out) };
+  writeFileSync(opts.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
+
+  const record = readJsonIfExists(opts.sourceJson);
+  if (record?.sets?.[set] === undefined) throw new Error(`${path.relative(root, opts.sourceJson)} に sets.${set} がありません（先に印刷の面を取り込んでください）`);
+  const prevBoard = record.sets[set].board;
+  const boardRecord = { source: { commit, importedAt: opts.date ?? new Date().toISOString().slice(0, 10) }, ...boardHashes(board, source), ...(out.symbolSources === undefined ? {} : { symbols: out.symbolSources }) };
+  // 入力が同じなら、前回の日付を保つ（再実行で同じ出力になる）
+  if (prevBoard !== undefined && opts.date === undefined && JSON.stringify({ ...prevBoard, source: { ...prevBoard.source, importedAt: '' } }) === JSON.stringify({ ...boardRecord, source: { ...boardRecord.source, importedAt: '' } })) boardRecord.source.importedAt = prevBoard.source.importedAt;
+  record.sets[set].board = boardRecord;
+  writeFileSync(opts.sourceJson, `${JSON.stringify(record, null, 2)}\n`);
+
+  const parts = readFaceCellsParts(readFileSync(opts.cellsOut, 'utf8'));
+  if (parts.commit === null) throw new Error('FaceCells.php の STANDARD のコミットを読めません');
+  const lines = wordLinesOf(out.boardWords);
+  writeFileSync(opts.cellsOut, faceCellsPhp({
+    ...parts,
+    commit: parts.commit,
+    boardWordLines: set === 'standard' ? lines : parts.boardWordLines,
+    abyssBoardWordLines: set === 'abyss' ? lines : parts.abyssBoardWordLines,
+  }));
+  // 式の倍率（面の単位 / SVG の 1 単位。印刷の面は 6.35）。小さいカードほど画面で読みにくい
+  /** @type {{ id: string, scale: number }[]} */
+  const perRow = out.scales.flatMap((/** @type {any} */ c) => c.scales.map((/** @type {any} */ x, /** @type {number} */ i) => ({ id: c.scales.length > 1 ? `${c.id}#${i + 1}` : c.id, scale: x.form })));
+  // 効果が 2 つのカード: 2 行のまま（stack）の倍率と、左から右へ 1 行に並べた（flow）倍率、選んだ並べ方
+  const two = out.scales.filter((/** @type {any} */ c) => c.scales.length === 2).map((/** @type {any} */ c) => `${c.id}: ${c.scales.map((/** @type {any} */ x) => `${x.stack.toFixed(1)}→${x.form.toFixed(1)}(${x.layout}${x.flow === null ? '、1 行に見えない' : ` ${x.flow.toFixed(1)}`})`).join(' / ')}`);
+  if (two.length > 0) console.log(`  効果が 2 つのカードの式の倍率（前→後。並べ方）:\n    ${two.join('\n    ')}`);
+  const smallest = [...perRow].sort((a, b) => a.scale - b.scale).slice(0, 10);
+  console.log(`import-revised-faces: 盤面用の素材を作りました（${set}。効果の面 ${out.scales.length} 枚、式の倍率 ${smallest[0].scale.toFixed(1)}〜${Math.max(...perRow.map((x) => x.scale)).toFixed(1)}）`);
+  console.log(`  式の倍率が小さい順（読みにくい順）: ${smallest.map((x) => `${x.id} ${x.scale.toFixed(1)}`).join('、')}`);
+}
+
+/**
+ * `--board-only`: 盤面用の素材だけを検査して作り直す（印刷の面のシート・文中アイコン・取り込みの記録の面の部分には触らない）。
+ * @param {ReturnType<typeof parseArgs>} opts
+ */
+async function runBoardOnly(opts) {
+  if (opts.set !== 'standard' && opts.set !== 'abyss') {
+    console.error(`--set ${opts.set} は未対応です（standard か abyss）`);
+    process.exit(2);
+  }
+  const source = path.resolve(/** @type {string} */ (opts.source));
+  const textless = opts.textless ?? path.join(source, 'build/textless');
+  const errors = /** @type {string[]} */ ([]);
+  const fail = (/** @type {string} */ m) => errors.push(m);
+  let commit = opts.sourceCommit;
+  if (commit === undefined) {
+    try {
+      commit = execFileSync('git', ['-C', source, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    } catch {
+      console.error(`revision のコミットを読めません（git -C ${source} rev-parse HEAD）。git の外のときは --source-commit を渡してください`);
+      process.exit(2);
+    }
+  }
+  if (!/^[0-9a-f]{40}$/.test(commit)) fail(`revision のコミットが 40 桁の 16 進数ではありません: ${commit}`);
+  const registry = JSON.parse(readFileSync(opts.registry, 'utf8'));
+  const layout = JSON.parse(readFileSync(path.join(textless, 'layout.json'), 'utf8'));
+  const byType = new Map(registry.cards.map((/** @type {any} */ c) => [c.typeId, c]));
+  /** @type {{ face: number, typeId: number, art?: number, id: string }[]} */
+  const faces = [];
+  if (opts.set === 'standard') {
+    for (const range of FACE_RANGES) {
+      const entry = /** @type {any} */ (byType.get(range.typeId));
+      for (let n = 0; n < range.count; n++) {
+        const art = n + 1;
+        faces.push({ face: range.first + n, typeId: range.typeId, art, id: range.count === 1 ? entry.lastId : `${entry.lastId}-${entry.key === 'crew' ? String(art).padStart(2, '0') : art}` });
+      }
+    }
+  } else {
+    for (const range of ABYSS_FACE_RANGES) faces.push({ face: range.first, typeId: range.typeId, id: /** @type {any} */ (byType.get(range.typeId)).lastId });
+  }
+  const board = await planBoard({ set: opts.set, faces, source, textless, registry, layoutCards: layout.cards, fail });
+  if (errors.length === 0) await checkArtMapping(board, fail);
+  if (errors.length > 0) {
+    console.error(`import-revised-faces（board）: 検査に失敗しました（${errors.length} 件）`);
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+  }
+  console.log(`import-revised-faces（board・${opts.set}）: 検査 OK（原画 ${board.entries.length} 枚が面の絵と対応、効果の面 ${board.entries.filter((e) => e.hasPanel).length} 枚の SVG から効果の行を取り出せる。revision ${commit.slice(0, 7)}）`);
+  if (opts.check) {
+    console.log('import-revised-faces: --check のため、何も書きません');
+    return;
+  }
+  const backFile = path.join(source, 'build/png/back/drift.png');
+  await writeBoard(opts, board, { source, textless, commit, backFile: opts.set === 'standard' ? backFile : undefined });
+  if (opts.finalCheck) {
+    const ok = await checkSprites({ out: opts.out, manifest: opts.manifest });
+    if (!ok) process.exit(1);
+  }
+}
+
+/** マニフェストの board の 1 組分（シートの寸法・裏面・所属のアイコン・効果の面が空のカード） */
+function boardManifest(/** @type {any} */ out) {
+  return {
+    ...(out.back === undefined ? {} : { back: out.back }),
+    ...(out.symbols === undefined ? {} : { symbols: out.symbols }),
+    sheets: out.sheets,
+    panelEmpty: out.panelEmpty,
+  };
 }
 
 const phpString = (/** @type {string} */ s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
@@ -537,6 +677,7 @@ function readFaceCellsParts(php) {
   const isAbyss = (/** @type {string} */ l) => Number(/^ {8}(\d+)/.exec(l)?.[1]) >= ABYSS_TYPE_FIRST - 1;
   const faces = block('FACES');
   const words = block('WORDS');
+  const boardWords = block('BOARD_WORDS');
   return {
     commit: /取り込んだ revision のコミット: ([0-9a-f]{40})/.exec(php)?.[1] ?? null,
     abyssCommit: /ABYSS（typeId 1001 以降）の取り込み元の revision のコミット: ([0-9a-f]{40})/.exec(php)?.[1] ?? null,
@@ -544,16 +685,19 @@ function readFaceCellsParts(php) {
     wordLines: words.filter((l) => !isAbyss(l)),
     abyssFaceLines: faces.filter(isAbyss),
     abyssWordLines: words.filter(isAbyss),
+    boardWordLines: boardWords.filter((l) => !isAbyss(l)),
+    abyssBoardWordLines: boardWords.filter(isAbyss),
   };
 }
 
 /**
- * Material/FaceCells.php の中身（typeId → face と語。019 §3.3・§4.9）。
- * @param {{ commit: string, faceLines: string[], wordLines: string[], abyssCommit: string | null, abyssFaceLines: string[], abyssWordLines: string[] }} p
+ * Material/FaceCells.php の中身（typeId → face と語。019 §3.3・§4.9。盤面用の語は 023 §5）。
+ * @param {{ commit: string, faceLines: string[], wordLines: string[], boardWordLines: string[], abyssCommit: string | null, abyssFaceLines: string[], abyssWordLines: string[], abyssBoardWordLines: string[] }} p
  */
 function faceCellsPhp(p) {
   const lines = [...p.faceLines, ...p.abyssFaceLines];
   const wordLines = [...p.wordLines, ...p.abyssWordLines];
+  const boardWordLines = [...p.boardWordLines, ...p.abyssBoardWordLines];
   const abyssHeader = p.abyssCommit === null ? '' : `\n// ABYSS（typeId 1001 以降）の取り込み元の revision のコミット: ${p.abyssCommit}（同じ記録の sets.abyss）`;
   return `<?php
 
@@ -584,6 +728,11 @@ ${lines.join('\n')}
 ${wordLines.join('\n')}
     ];
 
+    /** @var array<int, list<array{text: string, row: int, x: float, y: float, size: float}>> typeId => 盤面用の語（盤面の面の効果の面に重ねる字。単位は盤面の面 400×480。x・y は字の中心、size は字の大きさ。023 §5） */
+    private const BOARD_WORDS = [
+${boardWordLines.join('\n')}
+    ];
+
     /**
      * typeId の絵柄 1 の face index。絵柄違いは \`face + (art - 1)\`。未知の typeId は null。
      */
@@ -598,6 +747,16 @@ ${wordLines.join('\n')}
     public static function words(int $typeId): array
     {
         return self::WORDS[$typeId] ?? [];
+    }
+
+    /**
+     * 盤面の面（幅 400 × 高さ 480 の単位。023 §5）に重ねる語。x・y は字の中心（大文字の高さの中心）、size は字の大きさ（同じ単位）。
+     *
+     * @return list<array{text: string, row: int, x: float, y: float, size: float}> 語（無いカードは空）
+     */
+    public static function boardWords(int $typeId): array
+    {
+        return self::BOARD_WORDS[$typeId] ?? [];
     }
 }
 `;
@@ -787,12 +946,17 @@ async function runAbyss(opts) {
     }
   }
 
+  // ---- 盤面用の素材の入力（原画・面の SVG・絵の対応。023 §5） ----
+  const board = opts.board ? await planBoard({ set: 'abyss', faces, source, textless, registry, layoutCards: cards, fail }) : null;
+  if (board !== null && errors.length === 0) await checkArtMapping(board, fail);
+
   if (errors.length > 0) {
     console.error(`import-revised-faces（abyss）: 検査に失敗しました（${errors.length} 件）`);
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
   console.log(`import-revised-faces（abyss）: 検査 OK（面 ${faces.length}、revision ${commit.slice(0, 7)}。layout.json と CSV のカード名・効果文が ${faces.length} 枚とも一致）`);
+  if (board !== null) console.log(`  盤面用の素材: 原画 ${board.entries.length} 枚が面の絵と対応、効果の面 ${board.entries.length} 枚の SVG から効果の行を取り出せる`);
   console.log(`  文字の領域の外の差: 最大 ${maxOutside} 画素。領域の中で文字が消えた画素の最小: ${Object.entries(minRemoved).map(([k, v]) => `${k} ${v}`).join('、')}`);
   console.log(`  領域の輝度のばらつき（中央値）: ${Object.entries(stds).map(([k, v]) => `${k} ${median(v).toFixed(1)}`).join('、')}`);
   if (opts.check) {
@@ -824,6 +988,7 @@ async function runAbyss(opts) {
     faces: faces.map((f) => hashLine(f.file, `abyss/${f.id}.png`)),
     layout: [hashLine(path.join(textless, 'layout.json'), 'layout.json')],
     layoutCommon: { affColors },
+    ...(prevRecord.sets.abyss?.board === undefined ? {} : { board: prevRecord.sets.abyss.board }),
   };
   if (prevRecord.sets.abyss !== undefined && opts.date === undefined) {
     const same = JSON.stringify({ ...prevRecord.sets.abyss, source: { ...prevRecord.sets.abyss.source, importedAt: '' } }) === JSON.stringify({ ...abyssRecord, source: { ...abyssRecord.source, importedAt: '' } });
@@ -844,10 +1009,14 @@ async function runAbyss(opts) {
     commit: prevParts.commit,
     faceLines: prevParts.faceLines,
     wordLines: prevParts.wordLines,
+    boardWordLines: prevParts.boardWordLines,
     abyssCommit: commit,
     abyssFaceLines: ABYSS_FACE_RANGES.map((r) => faceLine(r.typeId, r.first)),
     abyssWordLines: wordLinesOf(words),
+    abyssBoardWordLines: prevParts.abyssBoardWordLines,
   }));
+
+  if (board !== null) await writeBoard(opts, board, { source, textless, commit, backFile: undefined });
 
   if (opts.finalCheck) {
     const ok = await checkSprites({ out: opts.out, manifest: opts.manifest });

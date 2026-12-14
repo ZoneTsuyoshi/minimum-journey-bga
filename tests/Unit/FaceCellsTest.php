@@ -52,6 +52,38 @@ final class FaceCellsTest extends TestCase
         self::assertCount(79, $used);
     }
 
+    /**
+     * 盤面用の語（023 §5）。印刷の面の語と同じカード・同じ語・同じ段で、座標は盤面の面（400×480）の効果の面（左上 109,269。280×205）の中。
+     */
+    public function testBoardWordsMatchTheWordsAndStayInsideTheEffectPanel(): void
+    {
+        foreach ([false, true] as $abyss) {
+            $info = CardInfoView::build(static fn(string $text): string => $text, $abyss);
+            foreach ($info as $cardNo => $card) {
+                self::assertSame(FaceCells::boardWords($cardNo), $card['boardWords'], "{$cardNo} の boardWords");
+                self::assertSame(
+                    array_map(static fn(array $w): array => [$w['text'], $w['row']], $card['words']),
+                    array_map(static fn(array $w): array => [$w['text'], $w['row']], $card['boardWords']),
+                    "{$cardNo} の盤面用の語は、印刷の面の語と同じ語・同じ段",
+                );
+                foreach ($card['boardWords'] as $word) {
+                    self::assertGreaterThan(109.0, $word['x'], "{$cardNo} の語の x");
+                    self::assertLessThan(109.0 + 280.0, $word['x'], "{$cardNo} の語の x");
+                    self::assertGreaterThan(269.0, $word['y'], "{$cardNo} の語の y");
+                    self::assertLessThan(269.0 + 205.0, $word['y'], "{$cardNo} の語の y");
+                    self::assertGreaterThan(0.0, $word['size']);
+                    self::assertLessThan(100.0, $word['size']);
+                    // 2 段目の語は、2 行の効果の面の下の行（y が効果の面の半分より下）に入る
+                    if ($word['row'] === 2) {
+                        self::assertGreaterThan(269.0 + 98.0, $word['y'], "{$cardNo} の 2 段目の語は下の行");
+                    }
+                }
+            }
+        }
+        self::assertSame([], FaceCells::boardWords(9999), '未知の typeId');
+        self::assertSame([], FaceCells::boardWords(CardKey::Flag->typeId()));
+    }
+
     public function testCardInfoCarriesFaceAndWords(): void
     {
         $info = CardInfoView::build(static fn(string $text): string => $text);

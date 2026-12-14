@@ -1937,5 +1937,95 @@
         }
       }
     }
+  },
+  "board": {
+    "standard": {
+      "back": {
+        "file": "card_back.webp",
+        "w": 440,
+        "h": 528
+      },
+      "symbols": {
+        "file": "card_symbols.webp",
+        "cell": 112,
+        "cols": 8,
+        "rows": 1,
+        "order": [
+          "EARTH",
+          "SOLAR_SYSTEM",
+          "MILKY_WAY",
+          "VIRGO_CLUSTER",
+          "LANIAKEA",
+          "UNKNOWN",
+          "AMULET",
+          "ABYSS"
+        ]
+      },
+      "sheets": {
+        "art": {
+          "file": "cards_art.webp",
+          "w": 3780,
+          "h": 2520,
+          "cols": 9,
+          "rows": 9,
+          "first": 0,
+          "count": 80,
+          "cell": {
+            "w": 420,
+            "h": 280
+          }
+        },
+        "panel": {
+          "file": "cards_panel.webp",
+          "w": 3920,
+          "h": 3280,
+          "cols": 7,
+          "rows": 8,
+          "first": 28,
+          "count": 56,
+          "cell": {
+            "w": 560,
+            "h": 410
+          }
+        }
+      },
+      "panelEmpty": [
+        75
+      ]
+    },
+    "abyss": {
+      "sheets": {
+        "art_abyss": {
+          "file": "abyss/cards_art_abyss.webp",
+          "w": 3360,
+          "h": 1960,
+          "cols": 8,
+          "rows": 7,
+          "first": 80,
+          "count": 56,
+          "cell": {
+            "w": 420,
+            "h": 280
+          }
+        },
+        "panel_abyss": {
+          "file": "abyss/cards_panel_abyss.webp",
+          "w": 3920,
+          "h": 3280,
+          "cols": 7,
+          "rows": 8,
+          "first": 80,
+          "count": 56,
+          "cell": {
+            "w": 560,
+            "h": 410
+          }
+        }
+      },
+      "panelEmpty": [
+        132,
+        133
+      ]
+    }
   }
 }
