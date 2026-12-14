@@ -97,6 +97,7 @@ git fetch --prune && git pull --ff-only origin main
 - UI 文言は英語を原文とし、BGA の翻訳機構で日本語化する（BGA の標準作法）。英語の用語は [docs/publishing/terms.md](docs/publishing/terms.md) を正とする。UI を変えるときは [docs/development/ui-conventions.md](docs/development/ui-conventions.md) を読む。
 - カード面の書体は `src/fonts/`（Barlow Semi Condensed）。
 - BGA のフレームワークのクラス（`Table`、`GameState` など）を継承するクラスに独自のメソッドを足すときは、名前に `mj` の接頭辞を付ける（例: `mjSendNotifications`）。フレームワークに同名のメソッドがあると Studio で致命的エラーになり、開発用スタブ（`_ide_helper.php`）が古いため PHPStan では検出できない（2026-10-15 に `sendNotifications` で発生）。
+- `src/dbmodel.sql` のコメントは、必ず行頭から `--` で書く。行の途中（列の定義の後ろなど）に書かない。BGA は `--` を含む行を丸ごと捨てるので、列の定義が消えて、Studio でゲームの作成が致命的エラーになる（2026-12-14 に `card_no` の列で発生。手元の MariaDB は通してしまうので、`tests/Support/Schema.php` を BGA と同じ読み方にして、単体テストでも検査している）。
 
 ## CI/CD
 

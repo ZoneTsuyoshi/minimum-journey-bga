@@ -49,10 +49,10 @@ npm run test:integration
 
 | パス | 内容 |
 | --- | --- |
-| `Unit/` | 状態遷移の純粋な判定の単体テスト（`RoundFlowTest`、`PrepClassifierTest`） |
+| `Unit/` | 状態遷移の純粋な判定の単体テスト（`RoundFlowTest`、`PrepClassifierTest`）、`DbmodelSyntaxTest`（`dbmodel.sql` のコメントの書き方と、キーの列が定義されていること） |
 | `Integration/` | テスト本体。`SetupNewGameTest`（3 人・4 人のセットアップ）、`CardRepositoryTest`（SQL の動作）、`BoardViewTest`（getAllDatas の盤面に非公開情報が出ない）、`PrepPhaseTest`（準備フェイズ 20〜24 を実 DB で回す）、`ExplorePhaseTest`（探査出力・探査手番・探査・パス・自動パス・終了フラグ。準備 → 探査）、`DrawResolverTest`（ドロー時効果の解決エンジン。010 §7 の検証例と 008 のカード別テストケース）、`ExploreEffectsTest`（探査時 011・013、探査中の補正と禁止、012 の追加探査）、`AcquireEffectsTest`（獲得時 004・034・040・055・058 と 036 の入れ替えで山札に加わったカード） |
 | `Support/PdoDatabase.php` | データ層の `Database` interface を PDO で実装したテスト用クラス |
-| `Support/Schema.php` | `src/dbmodel.sql` を流し、BGA が先に作る `player` テーブルを最小限で代用する |
+| `Support/Schema.php` | `src/dbmodel.sql` を流し（BGA と同じく `--` を含む行を丸ごと捨てる）、BGA が先に作る `player` テーブルを最小限で代用する |
 | `Support/ArrayGlobals.php` | BGA の `globals` の代わり（値を JSON にして配列に持つ） |
 | `Support/SeededRandom.php` | `bga_rand` の代わりの、種を指定できる乱数 |
 | `Support/BgaStubs.php` | BGA の `Globals` クラスの最小のスタブ（`tests/` の中だけで使う） |

@@ -36,9 +36,11 @@ final class Schema
         if ($sql === false) {
             throw new \RuntimeException("cannot read $path");
         }
+        // BGA は `--` を含む行を丸ごと捨てる（行頭だけでなく、行の途中のコメントがある行も。2026-12-14 に Studio で実測:
+        // 列の定義の行末のコメントのせいでその列が消え、致命的エラーになった）。手元でも同じ読み方にして、同じ誤りで落とす。
         $lines = array_filter(
             explode("\n", $sql),
-            static fn(string $line): bool => !str_starts_with(ltrim($line), '--'),
+            static fn(string $line): bool => !str_contains($line, '--'),
         );
         $statements = array_map('trim', explode(';', implode("\n", $lines)));
         return array_values(array_filter($statements, static fn(string $s): bool => $s !== ''));

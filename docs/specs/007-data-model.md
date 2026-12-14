@@ -109,6 +109,8 @@
 
 カードの実体は 1 枚 1 行（絵柄違いの初期カードも 1 枚 1 行）。静的な定義（シンボル、コスト、探査力、名声、効果）は持たず、PHP のカード定義（002・T-008）を `card_no` で引く。
 
+注意: BGA は `dbmodel.sql` の `--` を含む行を丸ごと捨てる。コメントは必ず行頭から書き、列の定義の行末には書かない（書くとその列が消え、Studio でゲームの作成が致命的エラーになる。2026-12-14 に `card_no` で発生。`tests/Support/Schema.php` と `DbmodelSyntaxTest` が同じ読み方で検査する）。
+
 ```sql
 CREATE TABLE IF NOT EXISTS `card` (
   `card_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -124,6 +124,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-51 | 獲得したときの自分の効果の順を本人が選べるようにする（獲得したカード自身の獲得時・A107・A145。No.30 (a)） | 021 §6-5d | T-025 | 完了（#152。画面の実機確認は作者の作業。確認事項 No.55・59・60 は暫定案で進める） |
 | I-52 | 効果による獲得の候補に Unknown を含める（136・A109・A114・A145。No.33・Q559）。エンジンと画面 | 021 §6-5d、022 §14-5 | T-025 | 完了（#153。Unknown が飛ぶ動きと終了の帯の実機確認は作者の作業。確認事項 No.56・57 は暫定案で進める） |
 | I-53 | `gameinfos.jsonc` の `suggest_player_number` を 4 にする（No.12・51） | 021 §12-2 | T-025 | 完了（#150。作者が Studio で「Reload game informations」を押す） |
+| I-54 | **不具合の修正**: `dbmodel.sql` の `card_no` の行末のコメントのせいで、Studio でゲームを作れなかった（BGA は `--` を含む行を丸ごと捨てる。2026-12-12 の #95 から）。行末のコメントを消し、手元のテストを BGA と同じ読み方にして、単体テスト `DbmodelSyntaxTest` を足した | `specs/007-data-model.md` §3.1 | — | 完了（#155。作者が Studio で、新しい卓を作れることを確かめる） |
 | I-22a | カードを `CardKey` の定数で参照するリファクタ（登録簿 `scripts/card-registry.json`、数字のリテラルの置き換え、`Symbol::Amulet` への改名。挙動は変えない） | 018 §3・§12-2 | T-018 | 完了（#85） |
 | T-023 | 5A を統合用のブランチで進めるための文書の更新（018 の回答の記録、005 §14 の追記、進め方の文書） | `specs/018-revised-engine.md`、`specs/005-bga-sync.md`、`development/git-workflow.md` ほか | T-018 | 完了（#86） |
 | I-29a | 統合ブランチ向けの CI・CD のうち `main` に入れる分（`bga-sync.yml` の手動同期のブランチの条件と Summary の step、`lint.yml` の `pull_request.branches` に `feat/revised-5a` を足す変更。`main` に入れた後、`main` を統合用のブランチに取り込む） | 005 §14.2・§14.4 | T-023 | 完了（#89） |

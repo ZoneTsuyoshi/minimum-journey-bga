@@ -26,12 +26,13 @@
 --   card_order         山では上ほど大きい。探査列ではスロット番号（探査山札からいちばん遠い端が 0。穴を許す）。除外場では除外した順（先の除外が小さい）、整備場では整備した順（先が小さい = 左）
 --   card_sideways      準備場（prep）では準備失敗で横向き、整備場（dock）では横向き（整備した直後・帰還で縦になるまで）。1 = 横向き、0 = 縦向き。ゾーンが違うので意味が衝突しない
 --   card_no            カードの種類の番号 typeId（登録簿 CardKey の整数値。列名は旧いまま）
+-- 注意: BGA は `--` を含む行を丸ごと捨てるので、コメントは必ず行頭から書く（行の途中に書かない。2026-12-14 に Studio で発生）。
 CREATE TABLE IF NOT EXISTS `card` (
   `card_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `card_location` VARCHAR(16) NOT NULL,
   `card_location_arg` INT NOT NULL DEFAULT 0,
   `card_order` INT NOT NULL DEFAULT 0,
-  `card_no` SMALLINT UNSIGNED NOT NULL, -- typeId
+  `card_no` SMALLINT UNSIGNED NOT NULL,
   `card_art` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `card_sideways` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`card_id`),
