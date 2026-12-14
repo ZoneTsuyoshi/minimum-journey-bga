@@ -5,7 +5,7 @@ BGA Studio に上げなくても、実際のクライアント（`src/modules/js
 ## 前提
 
 - `npm ci` 済みであること。
-- スプライト（`src/img/*.webp`）はコミットされている（仕様書 019 §2.3 の A1）。作り直すときは revision のチェックアウトから `npm run import:faces -- --source <revision のチェックアウト>`（カード・文中アイコン）、`npm run build:sprites`（初版のアイコン・背景。`data/` から）を実行する。
+- スプライト（`src/img/*.webp`）はコミットされている（仕様書 019 §2.3 の A1）。作り直すときは revision のチェックアウトから `npm run import:faces -- --source <revision のチェックアウト>`（カード・文中アイコン）、`npm run build:sprites`（初版のアイコンは `data/` から、背景は `scripts/lib/background.mjs` が描く星空。023 §7）を実行する。
 - ネットワークに接続できること。bga-cards と bga-animations を BGA の CDN（`x.boardgamearena.net`）から読み込む。
 - スクリーンショットには Google Chrome が必要。場所は環境変数 `CHROME_PATH`（既定 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`）。ブラウザのダウンロードはしない。
 

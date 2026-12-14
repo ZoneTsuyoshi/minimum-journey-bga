@@ -9,7 +9,7 @@
  * Game.js の MAT_CHROME などの定数と一致させる。ここを変えたら Game.js も直す。
  */
 
-/* ---- 背景（013 §7.2）。body::before を画面に固定して敷く。画像は I-17 が生成する（無い間は下の色が見える） ---- */
+/* ---- 背景（013 §7.2、023 §7）。body::before を画面に固定して敷く。画像は描き起こした星空（2560×1440。scripts/lib/background.mjs が作る）。読めないときは下のグラデーションと色が見える ---- */
 body::before {
     content: "";
     position: fixed;
@@ -53,9 +53,9 @@ body::before {
 
 /* ---- 全体のレイアウト（013 §3）。配置は Game.js が #mj-board の data-mj-layout（wide / standard / narrow）に入れる ---- */
 .mj-board {
-    --mj-bg: rgb(255 255 255 / 6%);
+    --mj-bg: rgb(8 12 26 / 62%); /* 星空の背景（023 §7）の上でも字とカードが沈まない濃さ。backdrop-filter は重い端末で遅いので使わない */
     --mj-fg: #eceff6;
-    --mj-border: rgb(255 255 255 / 18%);
+    --mj-border: rgb(150 175 235 / 30%);
     --mj-slot-bg: rgb(255 255 255 / 5%);
     --mj-slot-border: rgb(255 255 255 / 40%);
     --mj-badge-bg: #e5e7eb;
@@ -115,6 +115,7 @@ body::before {
     border: 1px solid var(--mj-border);
     border-radius: 12px;
     background: var(--mj-bg);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 6px 18px rgb(0 0 0 / 35%);
     color: var(--mj-fg);
 }
 

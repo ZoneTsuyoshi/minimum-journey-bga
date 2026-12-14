@@ -28,6 +28,7 @@ const WARN_TOTAL_BYTES = 14_000_000; // 目標 14 MB（5A は 10 MB。ABYSS の�
 const MAX_DIM = 4096; // GameArt: モバイルで動かなくなる
 const BACKGROUND_FILE = 'background.webp';
 const WARN_BACKGROUND_BYTES = 300_000; // 背景は毎回読み込むので 300 KB 以下が目安
+const BACKGROUND_DIM = { w: 2560, h: 1440 }; // 描き起こした星空（scripts/lib/background.mjs。023 §7）
 const WARN_FILE_COUNT = 12; // GameArt の「12 個」の目安（019 §3.5）
 const ALLOWED_SUBDIRS = ['abyss']; // 019 §3.8・022 §3-3: ABYSS のシートの置き場（サブフォルダは BGA が先読みしない）
 /** カードのシートの全部（STANDARD は img/ 直下、ABYSS は img/abyss/）。[解像度, シート] */
@@ -122,6 +123,7 @@ export async function checkSprites({ out, manifest = DEFAULT_MANIFEST } = { out:
     if (size > MAX_FILE_BYTES) errors.push(`${f}: ${size} バイトが 1 ファイルの上限 ${MAX_FILE_BYTES} を超えています`);
     if (w > MAX_DIM || h > MAX_DIM) errors.push(`${f}: ${w}x${h} が ${MAX_DIM}px を超えています`);
     if (f === BACKGROUND_FILE && size > WARN_BACKGROUND_BYTES) warnings.push(`${f}: ${size} バイトが目安 ${WARN_BACKGROUND_BYTES} を超えています`);
+    if (f === BACKGROUND_FILE && (w !== BACKGROUND_DIM.w || h !== BACKGROUND_DIM.h)) errors.push(`${f}: ${w}x${h} が想定 ${BACKGROUND_DIM.w}x${BACKGROUND_DIM.h} と違います`);
     rows.push({ f, w, h, size });
   }
   if (total > MAX_TOTAL_BYTES) errors.push(`総量 ${total} バイトが上限 ${MAX_TOTAL_BYTES} を超えています`);
