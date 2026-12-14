@@ -205,6 +205,90 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $c = $this->acquire->freeCandidates(self::A);
         self::assertEqualsCanonicalizing([$r4->id, $r19->id], array_map(static fn(Card $x): int => $x->id, $c['rows']));
         self::assertSame([2, 4], $c['decks']);
+        self::assertNull($c['unknown'], 'STANDARD の Unknown は 8 までしか下がらないので、136 には届かない（Q559）');
+    }
+
+    public function testQ559FreeCandidatesIncludeUnknownOnlyWhenItsCostAfterTheModifiersIsWithinTheLimit(): void
+    {
+        $unknown = $this->mk(56, Zone::Unknown, 0);
+        $this->begin(self::A, 6);
+        self::assertSame($unknown->id, $this->acquire->freeCandidates(self::A, 10)['unknown']?->id, 'コスト 10 以下なら入る');
+        self::assertNull($this->acquire->freeCandidates(self::A, 9)['unknown'], 'コスト 9 以下には届かない');
+        self::assertNull($this->acquire->freeCandidates(self::A)['unknown'], '136（4 以下）には届かない');
+
+        // 増減を反映した後のコストで見る（Q319）。手番の間 -2 なら 8
+        $state = $this->globals->exploreState();
+        $state['cost_mod'] = -2;
+        $this->globals->setExploreState($state);
+        self::assertSame($unknown->id, $this->acquire->freeCandidates(self::A, 8)['unknown']?->id);
+        self::assertNull($this->acquire->freeCandidates(self::A, 7)['unknown']);
+
+        // 探査禁止（129・130）は効果による獲得を止めない（Q134・Q437）。129 で列が止まっても Unknown の候補は変わらない
+        $this->prep(self::A, 25);
+        self::assertSame($unknown->id, $this->acquire->freeCandidates(self::A, 8)['unknown']?->id);
+
+        // すでに獲得されていれば候補にない
+        $this->cards->moveToAcquired($unknown, self::B);
+        self::assertNull($this->acquire->freeCandidates(self::A, 10)['unknown']);
+    }
+
+    public function testQ559FreeAcquireOfUnknownMarksTheGameEndAndOnlyWhenItIsACandidate(): void
+    {
+        $dust = $this->mk(34, Zone::Row, 6);
+        $unknown = $this->mk(56, Zone::Unknown, 0);
+        $this->begin(self::A, 6);
+        $state = $this->globals->exploreState();
+        $state['cost_mod'] = -6; // 034 のコスト 6 も 0、Unknown は 4
+        $this->globals->setExploreState($state);
+        $this->explore->explore(self::A, ExplorePhase::SOURCE_ROW, $dust->id, 0);
+        self::assertSame('freeAcquire', $this->acquire->next()->transition, 'Unknown だけが候補でも 136 は出る');
+
+        $result = $this->acquire->freeAcquire(self::A, 'unknown', $unknown->id);
+
+        self::assertSame(Zone::Acquired, $this->cards->get($unknown->id)->zone);
+        $acquired = self::named($result->notifications, 'cardAcquired')[0];
+        self::assertSame('unknown', $acquired->args['from']);
+        self::assertTrue($acquired->args['free']);
+        self::assertSame(4, $acquired->args['cost']);
+        self::assertCount(1, self::named($result->notifications, 'gameEndTriggered'));
+        self::assertTrue($this->globals->gameEndTriggered());
+        self::assertSame(self::A, $this->globals->unknownAcquirer());
+        self::assertSame(0, $this->globals->exploreState()['sum_cost'] ?? null, '無料の獲得は探査コストの合計に含めない（034 自身は 6 - 6 = 0）');
+    }
+
+    public function testQ559FreeAcquireOfUnknownIsRefusedWhenItsCostIsTooHigh(): void
+    {
+        $dust = $this->mk(34, Zone::Row, 6);
+        $unknown = $this->mk(56, Zone::Unknown, 0);
+        $this->mk(4, Zone::Row, 2);
+        $this->begin(self::A, 6);
+        $this->explore->explore(self::A, ExplorePhase::SOURCE_ROW, $dust->id, 0);
+        $this->acquire->next();
+
+        try {
+            $this->acquire->freeAcquire(self::A, 'unknown', $unknown->id);
+            self::fail('Unknown（コスト 10）は 136 の候補ではない');
+        } catch (ExploreRuleViolation) {
+            self::assertSame(Zone::Unknown, $this->cards->get($unknown->id)->zone);
+            self::assertFalse($this->globals->gameEndTriggered());
+        }
+    }
+
+    public function testQ559ZombieDustVacuumTakesUnknownOnlyWhenItIsTheOnlyCandidate(): void
+    {
+        $dust = $this->mk(34, Zone::Row, 6);
+        $unknown = $this->mk(56, Zone::Unknown, 0);
+        $this->begin(self::A, 6);
+        $state = $this->globals->exploreState();
+        $state['cost_mod'] = -6;
+        $this->globals->setExploreState($state);
+        $this->explore->explore(self::A, ExplorePhase::SOURCE_ROW, $dust->id, 0);
+        $this->acquire->next();
+
+        $this->acquire->zombieFreeAcquire(self::A);
+
+        self::assertSame(Zone::Acquired, $this->cards->get($unknown->id)->zone);
+        self::assertTrue($this->globals->gameEndTriggered());
     }
 
     public function testTc0341CostIsJudgedAfterTheCostModifiersInEffect(): void

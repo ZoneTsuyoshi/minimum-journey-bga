@@ -51,10 +51,10 @@ interface AiEffectPolicy
     public function rigTarget(array $prepCards): ?int;
 
     /**
-     * 136 の獲得（コスト 4 以下の探査場の 1 枚）。候補がなければ null（何もしない）。
+     * 効果による獲得（136・A109・A114・A145。コスト上限以下の探査場の 1 枚。Unknown も候補。Q559）。候補がなければ null（何もしない）。
      *
-     * @param array{rows: list<Card>, decks: list<int>} $candidates AcquirePhase::freeCandidates の結果
-     * @return array{type: string, ref: int}|null type は 'row'（ref = カード ID）か 'deck'（ref = 山札のコスト）
+     * @param array{rows: list<Card>, decks: list<int>, unknown?: Card|null} $candidates AcquirePhase::freeCandidates の結果
+     * @return array{type: string, ref: int}|null type は 'row'（ref = カード ID）・'deck'（ref = 山札のコスト）・'unknown'（ref = Unknown のカード ID）
      */
     public function freeAcquireTarget(array $candidates): ?array;
 

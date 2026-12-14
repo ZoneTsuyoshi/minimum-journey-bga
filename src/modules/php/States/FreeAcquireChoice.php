@@ -13,7 +13,7 @@ use Bga\Games\MinimumJourney\Flow\StateId;
 use Bga\Games\MinimumJourney\Game;
 
 /**
- * 034 粉塵バキューマ：探査場の [太陽系] または [天の川銀河] のみを持つカードを 1 枚、無料で獲得する（必須）。
+ * 034 粉塵バキューマ：探査場のコスト 4 以下のカード（増減を反映した後）を 1 枚、無料で獲得する（必須）。ABYSS では Unknown も候補になりうる。
  * 候補が 0 枚なら 44 が状態に入れない。
  */
 class FreeAcquireChoice extends GameState
@@ -34,7 +34,7 @@ class FreeAcquireChoice extends GameState
     }
 
     /**
-     * 列の候補と、候補にできる山札のコスト。山札の上の中身は送らない。
+     * 列の候補と、候補にできる山札のコスト、Unknown（届くときだけ。なければ null）。山札の上の中身は送らない。
      *
      * @return array<string, mixed>
      */
@@ -45,11 +45,12 @@ class FreeAcquireChoice extends GameState
         return [
             'rowCandidates' => array_map(BoardView::cardView(...), $candidates['rows']),
             'deckCandidates' => $candidates['decks'],
+            'unknownCandidate' => $candidates['unknown'] === null ? null : BoardView::cardView($candidates['unknown']),
         ];
     }
 
     /**
-     * type は row（ref = カード ID）か deck（ref = 山札のコスト）。
+     * type は row（ref = カード ID）・deck（ref = 山札のコスト）・unknown（ref = Unknown のカード ID）。
      */
     #[PossibleAction]
     public function actFreeAcquire(string $type, int $ref, int $activePlayerId): string

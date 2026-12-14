@@ -797,6 +797,186 @@ final class AbyssGainEffectsTest extends DatabaseTestCase
         self::assertSame(0, $this->cards->count(Zone::Deck, self::A));
     }
 
+    // ================= 効果による獲得の候補に Unknown（Q559。I-52） =================
+
+    /**
+     * 探査の手番だけの補正（013）を直接入れる（Unknown の実効コストを条件に届かせる）。
+     */
+    private function turnCostMod(int $amount): void
+    {
+        $state = $this->globals->exploreState();
+        $state['cost_mod'] = $amount;
+        $this->globals->setExploreState($state);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function notificationsNamed(string $name, int $from = 0): array
+    {
+        return array_values(array_filter(array_slice($this->game->bga->notify->log, $from), static fn(array $n): bool => $n['name'] === $name));
+    }
+
+    public function testQ559A109CanGainUnknownWhenItsCostAfterTheModifiersIsSixAndItEndsTheGameThisRound(): void
+    {
+        $this->newGame();
+        // 156: 10 - 2（148 準備場）- 1（A126 整備場）- 1（A116 準備場。整備場のカードが最も多いとき）= 6
+        $this->mk(CardKey::MapToGlory, Zone::Prep, self::A, 0);
+        $this->mk(CardKey::VeteransToolkit, Zone::Prep, self::A, 1);
+        $this->docked(CardKey::RemoteScope, self::A, 1);
+        $unknown = $this->mk(CardKey::Unknown, Zone::Unknown, 0);
+        $a109 = $this->mk(CardKey::SparrowBox, Zone::Void, self::A, 1);
+        $this->deck(self::A, [CardKey::TornMap]);
+        $this->globals->setEffectQueue([EffectQueue::event(EffectQueue::BANISH, self::A, $a109, 'deck')]);
+
+        $this->begin();
+
+        $request = $this->request(self::A);
+        $candidate = array_values(array_filter($request['candidates'], static fn(array $c): bool => $c['zone'] === 'unknown'));
+        self::assertCount(1, $candidate, 'コスト 6 以下を満たす Unknown が候補に入る');
+        self::assertSame($unknown->id, (int) $candidate[0]['id']);
+        $from = $this->logCount();
+        $this->pick(self::A, $unknown);
+
+        $top = $this->cards->peekTop(Zone::Deck, self::A, 1)[0];
+        self::assertSame($unknown->id, $top->id, 'A109 は獲得して山札の上に置く');
+        $acquired = $this->notificationsNamed('cardAcquired', $from);
+        self::assertCount(1, $acquired);
+        self::assertSame('unknown', $acquired[0]['args']['from']);
+        self::assertSame('deckTop', $acquired[0]['args']['to']);
+        self::assertSame(6, $acquired[0]['args']['cost'], '増減を反映した後のコスト');
+        self::assertTrue($this->globals->gameEndTriggered(), 'そのラウンドでゲームが終わる');
+        self::assertSame(GlobalValues::END_UNKNOWN, $this->globals->endReason());
+        self::assertSame(self::A, $this->globals->unknownAcquirer());
+        self::assertContains('gameEndTriggered', $this->notificationNames($from));
+    }
+
+    public function testQ559A109DoesNotOfferUnknownWhenItsCostIsStillTooHighOrItWasAlreadyGained(): void
+    {
+        $this->newGame();
+        $unknown = $this->mk(CardKey::Unknown, Zone::Unknown, 0); // 10 のまま
+        $cost2 = $this->mk(CardKey::TornMap, Zone::Row, 2, 0);
+        $a109 = $this->mk(CardKey::SparrowBox, Zone::Void, self::A, 1);
+        $this->globals->setEffectQueue([EffectQueue::event(EffectQueue::BANISH, self::A, $a109, 'deck')]);
+
+        $this->begin();
+
+        self::assertSame([$cost2->id], self::idsOf($this->request(self::A)['candidates']), 'コスト 10 は 6 以下ではない');
+        $this->pick(self::A, $cost2);
+        self::assertFalse($this->globals->gameEndTriggered());
+        self::assertSame(Zone::Unknown, $this->zoneOf($unknown));
+
+        // すでに誰かが獲得していれば、実効コストが届いても候補にない
+        $this->newGame();
+        $unknown = $this->mk(CardKey::Unknown, Zone::Acquired, self::B);
+        $cost2 = $this->mk(CardKey::TornMap, Zone::Row, 2, 0);
+        $a109 = $this->mk(CardKey::SparrowBox, Zone::Void, self::A, 1);
+        $this->turnCostMod(-6);
+        $this->globals->setEffectQueue([EffectQueue::event(EffectQueue::BANISH, self::A, $a109, 'deck')]);
+        $this->begin();
+        self::assertSame([$cost2->id], self::idsOf($this->request(self::A)['candidates']));
+    }
+
+    public function testQ559A145OffersUnknownWhenItIsAtLeastTwoCheaperThanTheGainedCardAndGainingItEndsTheGame(): void
+    {
+        $this->newGame();
+        $a145 = $this->docked(CardKey::CelestialGift, self::A, 1);
+        $gained = $this->mk(CardKey::FluffyBed, Zone::Acquired, self::A);
+        $unknown = $this->mk(CardKey::Unknown, Zone::Unknown, 0);
+
+        // いまのカードの組では届かない条件を、払ったコスト 12（Unknown 10 が 2 低い）で作る
+        $this->gain($gained, self::A, 12);
+
+        $request = $this->request(self::A);
+        self::assertSame([$unknown->id], self::idsOf($request['candidates']));
+        self::assertSame('unknown', $request['candidates'][0]['zone']);
+        $this->pick(self::A, $unknown);
+
+        self::assertSame(Zone::Acquired, $this->zoneOf($unknown));
+        self::assertSame([$a145->id], $this->globals->gainOnceUsed());
+        self::assertTrue($this->globals->gameEndTriggered());
+        self::assertSame(self::A, $this->globals->unknownAcquirer());
+        $acquired = $this->notificationsNamed('cardAcquired');
+        self::assertSame('unknown', end($acquired)['args']['from']);
+    }
+
+    public function testQ559A145DoesNotOfferUnknownWhenItIsOnlyOneCheaperThanTheGainedCard(): void
+    {
+        $this->newGame();
+        $this->docked(CardKey::CelestialGift, self::A, 1);
+        $gained = $this->mk(CardKey::FluffyBed, Zone::Acquired, self::A);
+        $this->mk(CardKey::Unknown, Zone::Unknown, 0);
+
+        $this->gain($gained, self::A, 11);
+
+        self::assertArrayNotHasKey('EffectChoice', $this->game->gamestate->entryCounts, '10 > 11 - 2');
+        self::assertSame([], $this->globals->gainOnceUsed());
+    }
+
+    public function testQ559DustVacuumStateAcceptsUnknownOnlyWhileItsCostIsWithinFour(): void
+    {
+        $this->newGame();
+        $dust = $this->mk(CardKey::DustVacuum, Zone::Acquired, self::A);
+        $unknown = $this->mk(CardKey::Unknown, Zone::Unknown, 0);
+        $cost2 = $this->mk(CardKey::TornMap, Zone::Row, 2, 0);
+        $this->turnCostMod(-6); // 156 は 4、コスト 2 のカードは 0
+
+        $this->gain($dust, self::A);
+
+        self::assertSame('FreeAcquireChoice', $this->stateName());
+        $args = $this->game->gamestate->args();
+        self::assertSame($unknown->id, (int) ($args['unknownCandidate']['id'] ?? 0));
+        self::assertSame([$cost2->id], self::idsOf($args['rowCandidates']));
+        $from = $this->logCount();
+        $this->act(self::A, 'actFreeAcquire', ['type' => 'unknown', 'ref' => $unknown->id]);
+
+        self::assertSame(Zone::Acquired, $this->zoneOf($unknown));
+        $acquired = $this->notificationsNamed('cardAcquired', $from);
+        self::assertSame('unknown', $acquired[0]['args']['from']);
+        self::assertTrue($acquired[0]['args']['free']);
+        self::assertSame(4, $acquired[0]['args']['cost']);
+        self::assertTrue($this->globals->gameEndTriggered());
+        self::assertSame(self::A, $this->globals->unknownAcquirer());
+        self::assertContains('gameEndTriggered', $this->notificationNames($from));
+    }
+
+    public function testQ559DustVacuumStateRejectsUnknownWhoseCostIsTooHigh(): void
+    {
+        $this->newGame();
+        $dust = $this->mk(CardKey::DustVacuum, Zone::Acquired, self::A);
+        $unknown = $this->mk(CardKey::Unknown, Zone::Unknown, 0);
+        $cost2 = $this->mk(CardKey::TornMap, Zone::Row, 2, 0);
+
+        $this->gain($dust, self::A);
+
+        self::assertSame('FreeAcquireChoice', $this->stateName());
+        self::assertNull($this->game->gamestate->args()['unknownCandidate']);
+        $this->expectUserFailure(fn() => $this->act(self::A, 'actFreeAcquire', ['type' => 'unknown', 'ref' => $unknown->id]));
+        self::assertSame(Zone::Unknown, $this->zoneOf($unknown));
+        self::assertFalse($this->globals->gameEndTriggered());
+        $this->act(self::A, 'actFreeAcquire', ['type' => 'row', 'ref' => $cost2->id]);
+        self::assertSame(Zone::Acquired, $this->zoneOf($cost2));
+    }
+
+    public function testQ559AnAiHoldingA145TakesUnknownWhenItIsACandidate(): void
+    {
+        $this->newGame();
+        $a145 = $this->docked(CardKey::CelestialGift, AiSeat::ID, 1);
+        $gained = $this->mk(CardKey::BlackHoleExtractor, Zone::Acquired, AiSeat::ID);
+        $unknown = $this->mk(CardKey::Unknown, Zone::Unknown, 0);
+        $cost8 = $this->mk(CardKey::MapToGlory, Zone::Row, 8, 0);
+        $this->exploreTurn(AiSeat::ID);
+
+        $this->gain($gained, AiSeat::ID, 12);
+
+        self::assertArrayNotHasKey('EffectChoice', $this->game->gamestate->entryCounts, 'AI は選択の状態に入らない');
+        self::assertSame(Zone::Acquired, $this->zoneOf($unknown), 'AI-FREE: Unknown が候補なら Unknown（AI-EXPLORE の 1 と同じ）');
+        self::assertSame(Zone::Row, $this->zoneOf($cost8));
+        self::assertSame([$a145->id], $this->globals->gainOnceUsed());
+        self::assertTrue($this->globals->gameEndTriggered());
+        self::assertSame(AiSeat::ID, $this->globals->unknownAcquirer());
+    }
+
     // ================= A145 サレスチャルギフト =================
 
     public function testA145GainsAnotherCardAtLeastTwoCheaperThanTheGainedCardsCostAfterTheModifiersOncePerRoundQ353Q481(): void

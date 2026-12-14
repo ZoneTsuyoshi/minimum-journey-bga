@@ -59,6 +59,11 @@ final class LiteralAiEffectPolicy implements AiEffectPolicy
 
     public function freeAcquireTarget(array $candidates): ?array
     {
+        // Unknown が候補にあれば Unknown（AI-EXPLORE の 1 と同じ。印刷のコストが最も高い段でもある。020 §4-2・021 §11）
+        $unknown = $candidates['unknown'] ?? null;
+        if ($unknown !== null) {
+            return ['type' => 'unknown', 'ref' => $unknown->id];
+        }
         $rowTargets = [];
         foreach ($candidates['rows'] as $card) {
             $rowTargets[] = ['cardId' => $card->id, 'slot' => $card->order, 'cost' => $card->locationArg, 'effectiveCost' => 0];

@@ -446,6 +446,21 @@ I-44b は 2 つに分けた。**I-44b1 は、探査開始時の効果・探査�
 - **画面**: `Game.js` の `order`（`buildOrder`）は、候補が準備場・整備場と獲得したカード（`acquired`）の混在のとき選択パネルで出す。獲得したカードを選んでも正しく出るので、変えていない。見出しの文（`gainOrder`）は「choose which effect to resolve next」で、獲得時の効果も含む言い回しのままにした。
 - **テスト**: `AbyssGainEffectsTest` の `testTheOwnerChoosesBetweenTheGainedCardsOwnGainEffectAndA107AndExcludingA107FirstStopsItReactingQ084Q472`・`testChoosingA107FirstDocksTheGainedCardBeforeItsOwnGainEffectIsResolved`・`testTheGainedCardsGainEffectA107AndA145AreThreeItemsInTheOrderGainA107A145`・`testTheOrderIsNotAskedWhenTheGainedCardsGainEffectOnlyRecordsQ450`・`testNoOrderIsAskedForACardWithoutAGainEffectAndA107Only`・`testANoReactionGameWithAGainEffectCardIsUnchanged`・`testAnAiAndAZombieKeepTheDefaultOrderGainA107A145`・`testReloadingWhileTheOrderIsAskedRestoresTheRequestAndTheChosenOrderIsFollowed`。獲得時のあるカードと A107（または A145）が出る既存のテスト 2 つ（`testA107DoesNothingWhenTheGainTimeEffectBanishedA107ItselfR9`・`testACardGainedByA145ResolvesItsOwnGainEffectButDoesNotTriggerA145AgainQ353`）は、先に順の要求に答える形に直した。
 
+#### 6-5g. 実装（I-52）で決まったこと
+
+効果による獲得（136・A109・A114・A145）の候補に Unknown を含めた（未確定 No.33・56・57。Q559）。
+
+- **候補**: `AcquirePhase::freeCandidates` の戻り値に `unknown`（`Card|null`）を足した（`['rows', 'decks', 'unknown']`）。Unknown は、そのゲームの `Zone::Unknown` の 1 枚（156・A153・A154 のどれか。すでに誰かが獲得していれば無い）で、**印字のコスト（`UnknownBand::cost`。10・12・13）に、探査と同じ `CostContext::effective`（シンボルは `[Unknown]`）を通した実効コスト**が上限以下のときだけ入る。148 の「[Unknown]のコスト -2」・手番の間の補正（115）などが入る。探査禁止（129・A119 など）は見ない（Q134・Q437 のまま）。136 の上限（4）には、いまのカードの組でも STANDARD でも届かない（STANDARD は 8 までしか下がらない）。STANDARD のゲームの動きは変わらない（ハッシュも同じ）。
+- **獲得の扱い**: Unknown を効果で獲得したら、探査で獲得したとき（`ExplorePhase::explore`）と同じ後始末をする。`setUnknownAcquirer`（同点処理・名声の Unknown の持ち主）と、`GameEndTrigger::trigger(END_UNKNOWN)`（そのラウンドの終わりにゲームが終わる。通知 `gameEndTriggered`）。統計は `StatsRecorder` が `cardAcquired` の `card_no` が Unknown 区分かで数えるので、新しい処理は要らない。通知 `cardAcquired` の `from` は `unknown`、`cost` は増減を反映した後のコスト（探査のときと同じ）、`slot` は null。136 は `free = true`、A145 は `source`・`source_card_id` つき、A109・A114 は `to = deckTop`。獲得したカードの獲得の出来事（獲得時の効果・A107・A145）は、ほかのカードと同じ経路で積む（`origin` は `unknown`。A145 に払ったコストとして増減を反映した後のコストを残す）。Unknown に効果はない（A153・A154 も）ので、獲得時の効果は出ない。
+- **要求の候補（状態 27 の `pick`。A109・A114・A145）**: Unknown は `{id: カード ID, cardNo, art, zone: 'unknown', cost: 印字のコスト}`。回答は、探査列と同じ正のカード ID（探査山札の上は負のコスト）。`apply` は、カードの `zone` が `Unknown` なら Unknown として扱う。`DisposeEffects::freeCandidateViews`・`unknownGained` に共通の部分をまとめた。
+- **136 の選択の状態（`FreeAcquireChoice`）**: `getArgs` に `unknownCandidate`（`cardView`、なければ null）を足した。`actFreeAcquire` の `type` に `unknown`（`ref` = Unknown のカード ID）を足した。条件を満たさない Unknown は `NOT_A_TARGET` で拒否する。ゾンビは、候補が Unknown だけのときだけ Unknown を取る（強制の効果で、ほかに取れるものがないため。ほかに候補があれば、いままでどおり名声最大の列のカード）。候補が Unknown だけでも 136 は出る（`resolveStandardGain`）。
+- **AI（No.57）**: `AI-FREE`（`LiteralAiEffectPolicy::freeAcquireTarget`）は、Unknown が候補にあれば **Unknown を取る**（段の決め方は変えない。Unknown の印字のコスト 10 以上は、列・山のどの段よりも高い段なので、「印刷のコストが最も高い段」に自然に当たる。`AI-EXPLORE` の 1 と同じ結果）。ABYSS のゲームでは、AI は A109・A114・A145 で同じ。いまのカードの組で AI がこの場面に入ることは、A145 の 12 以上のコストを払った獲得に限られ、実際には起きない見込み（コードは備えた）。
+- **画面**: `Game.js` の `enableRowSelection`・`disableRowSelection` は、Unknown のカードが選べるとき（ID が選べる ID に入っているとき）だけ、Unknown の置き場を探査列と同じ「1 つだけ選ぶ」の選択に加える（ほかの選択では触らない）。136 の選択の状態は `unknownCandidate` を選べるようにして、`type = unknown` で送る。状態 27 の `pick` は、`zone: 'unknown'` を直接選べる領域に足した（`EFFECT_DIRECT_ZONES`）。新しい英語の文言はない（ログは既存の `${player_name} gains ${card_name} for free` などと、`gameEndTriggered` の `Unknown was gained`）。
+- **画面の既存の不足を 1 つ直した**: 通知 `cardAcquired` の `to = deckTop`（A109・A114）を、`notif_cardAcquired` が見ていなかった（獲得したカードの置き場に入ってしまい、山札の枚数も増えなかった）。`to = deckTop` のときは、見えている置き場（探査列・Unknown）のカードを持ち主の山札へ飛ばして `deckCount` を増やし、獲得したカードの置き場は増やさないようにした。
+- **仕様書から変えた点**: §6-5・§6-5c の「候補は探査列・探査山札の上だけで、Unknown は入れていない」を、この節で上書きする。Unknown の実効コストを、`ExplorePhase::targets` と同じ `CostContext`・`effective` の道で出している（新しい計算は作っていない）。`RandomHumans` は `unknownCandidate` があるときだけ選択肢に足す（STANDARD は常に null なので乱数の呼び出しは同じ）。
+- **ハッシュ**: STANDARD の 4 つ（`[digest]`・`[digest-no-aux]`・3〜4 人の 2 つ）も、ABYSS の 2 つも**変わらない**（I-51 の後の値 `[digest abyss] db688aaa…`・`[digest-no-aux abyss] 65c250fb…` のまま）。通しのテストの中で、Unknown が効果による獲得の候補に入る場面が起きないため。メインエージェントが、通しのテストだけを `main` とこの枝で単独に流して比べ、全体も流して確かめた。
+- **質問・採った案**: (1) 候補が Unknown だけのとき 136 のゾンビは Unknown を取る。案: ゾンビも強制の効果なので取る（ゲームが終わる）。候補が空なら効果が出ない既存の動きと並べた。(2) AI は Unknown を最優先。案: `AI-EXPLORE` の 1 と同じ。代案: 段の高さだけで決める（結果は同じ）。(3) `cardAcquired` の `cost`（Unknown）は実効コスト（探査と同じ）。列のカードは、いままでどおり段のコスト。
+
 #### 6-6. イベントの入れ子と再開（`EffectRunner`）【提案】
 
 ABYSS の効果は、1 つの効果が別の効果を起こす（除外 → 除外時 → 獲得 → 獲得時 → 整備 → 整備時）。5A は獲得時だけを `acquire_queue` に積んで `AcquireDispatch`（44）が順に解決する。これを一般化する。
@@ -1092,7 +1107,7 @@ ABYSS の通しのテスト（`tests/Integration/AbyssPlaythroughTest.php`）と
 | I-49 | **`gameinfos.jsonc` の `players` を `[2, 3, 4, 5, 6]` に**、`gameoptions.jsonc` に 103〜106 を定義、`GameSetup::$abyssOptionsDefined` の既定を true に。作者が Studio で確認（§12-2・§12-3）。**実装済み**（§12-3） | I-48 | — |
 | I-50 | **付加カードの整備時・除外時（No.15）と A123 の候補（No.25）**（§6-5d）。**実装済み**（§6-5e。#151） | I-49 | I-51・I-52 と並列可（同上の注意） |
 | I-51 | **獲得したときの自分の効果の順を本人が選ぶ**（No.30 (a)。§6-5d）。**実装済み**（§6-5f。#152） | I-49 | I-50・I-52 と並列可（`DisposeEffects`・`Game.js` の別の所を触る。マージの前にリベースして通しのテストを流し直す） |
-| I-52 | **効果による獲得の候補に Unknown を含める**（No.33・Q559。§6-5d）。エンジンと画面 | I-49 | I-50・I-51 と並列可（同上） |
+| I-52 | **効果による獲得の候補に Unknown を含める**（No.33・Q559。§6-5d）。エンジンと画面。**実装済み**（§6-5g。#153） | I-49 | I-50・I-51 と並列可（同上） |
 | I-53 | **`suggest_player_number` を 4 にする**（No.12・51。§12-2）。**実装済み**（#150） | I-49 | — |
 
 並列: I-44a・I-44b・I-44c は I-43（c は I-42）の後に、触るファイルが分かれる（ドロー時／探査・獲得／探査力・名声）ので並列にできる。I-44a と I-44b は `AiEffectPolicy`・`EffectRunner` を共用するので、`EffectRunner` の形（I-43）を先に固める。**いちばん重い所**: I-43（`EffectRunner`・状態 27。多重アクティブの `_private`・再読み込み・入れ子）と I-45（帰還: R9・順の選択・縦横・シャッフル後・2 枚のお守り）。**危ない所**: I-44a の `DrawResolver`（1,236 行）への挿入（`switch` の待ちと、優先度 5 に A152 の行）と、I-41 の `EXPLORE_COSTS` の 9 か所の置き換え（STANDARD のゲームを壊さないことの確認）。
