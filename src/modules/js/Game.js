@@ -2690,7 +2690,7 @@ function defaultRowQuota(playerCount) {
  *   SLOT_GAP     .mj-row と .mj-row-slots の gap
  *   ROW_GAP      .mj-explore の行の gap
  *   PLAYER_GAP   .mj-players の gap
- *   TABLE_GAP    広い配置の .mj-table の gap（探査場とプレイヤーの間）
+ *   TABLE_GAP    広い配置の .mj-table の gap（探査場と自分の領域の間）
  *   PLAYER_EXTRA .mj-player の幅 = カード幅 × 1.5 + この値（山札と裏向きの山の間の gap 6px + MAT_CHROME）
  *   BOARD_PAD    .mj-board の左右の padding
  *   BOARD_MAX    .mj-board の max-width
@@ -2706,9 +2706,23 @@ const BOARD_MAX = 1600;
 /** 縦スクロールバーの出入り（15〜20px）で配置が行き来しないための余裕（px） */
 const LAYOUT_HYSTERESIS = 24;
 const LAYOUT_RANK = { narrow: 0, standard: 1, wide: 2 };
-/** カード幅の上限・下限（px） */
+/** カード幅の上限・下限（px）。CARD_MAX は標準・狭い配置と、広い配置のほかのプレイヤーの領域（cS）の上限 */
 const CARD_MAX = 120;
-const CARD_MIN_WIDE = 100;
+/**
+ * 広い配置の大きいカード幅 cL（探査場・自分の領域・選択・一覧）。cL = min(CARD_MAX_WIDE, 幅の上限 cW, max(CARD_FLOOR_WIDE, 高さの上限 cH))（023 §3）。
+ * cW が CARD_MIN_WIDE 未満なら広い配置にしない。
+ */
+const CARD_MIN_WIDE = 108;
+const CARD_FLOOR_WIDE = 110;
+const CARD_MAX_WIDE = 220;
+/** 盤面のカードの高さ ÷ 幅（minimumjourney.css の --mj-aspect と一致させる） */
+const CARD_ASPECT = 419 / 300;
+/** 広い配置の探査場の右の列（未確認帯域・除外場）と、探査コスト 8 と 10 の段の間の間隔（.mj-explore の column-gap と一致させる） */
+const SIDE_GAP = 12;
+/** 広い配置のほかのプレイヤーの領域（cS）とゲーム終了後の一覧の下限（上限は CARD_MAX） */
+const CARD_MIN_SMALL = 80;
+/** 広い配置の探査山札（裏向きの山）の、カード幅に対する倍率（minimumjourney.css の .mj-pile-wrap と一致させる） */
+const EXPLORE_PILE_WIDE = 0.5;
 const CARD_MIN_STANDARD = 96;
 const CARD_MIN_NARROW = 48;
 /** 5〜6 人で 1 段の最大スロット数が 5 以上（6 人のコスト 2）のとき、360 px で収めるための狭い配置の下限（022 §6-3・U-04） */
@@ -2717,32 +2731,84 @@ const CARD_MIN_NARROW_ROW5 = 44;
 const GATHER_ANIMATION_MAX = 40;
 
 /**
- * 画面幅・高さ・人数・探査場の 1 段の最大スロット数から、配置・プレイヤーの列の数・カード幅を決める（013 §3.2、022 §6-2 の案 B）。
+ * @typedef {object} LayoutResult
+ * @property {'wide' | 'standard' | 'narrow'} layout
+ * @property {number} cardWidth カード幅 cL（探査場・自分の領域・選択・一覧。標準・狭いでは全部のカード）
+ * @property {number} cols プレイヤーの列の数
+ * @property {number} smallWidth ほかのプレイヤーの領域・終了後の一覧のカード幅 cS（広い配置だけ cL と違う。標準・狭いは cardWidth と同じ）
+ */
+
+/**
+ * 探査場の段ごとのスロット数（広い配置の幅の計算に使う）。
+ *
+ * @typedef {object} ExploreSlots
+ * @property {number} top 探査コスト 2・4・6 の段の最大スロット数（右の列の左に並ぶ段）
+ * @property {number} s8 探査コスト 8 の段のスロット数
+ * @property {number} s10 探査コスト 10 の段のスロット数（ABYSS だけ。無ければ 0。8 の段の右に並ぶ）
+ */
+
+/**
+ * 広い配置の探査場の幅（023 §3）。1〜3 段目（コスト 2・4・6）の右に未確認帯域・除外場の列（カード 1 枚分）、
+ * 4 段目はコスト 8 の段と（ABYSS は）コスト 10 の段を横に並べる。探査山札は 0.5 倍。
+ *
+ * @param {number} c cL
+ * @param {ExploreSlots} rows
+ * @returns {number}
+ */
+function wideExploreWidth(c, rows) {
+    // 探査山札 + 山とスロットの間の gap 6px + スロット n 個（スロットどうしの gap は 0）
+    const rowWidth = (/** @type {number} */ n) => (EXPLORE_PILE_WIDE + n) * c + SLOT_GAP;
+    const upper = rowWidth(rows.top) + SIDE_GAP + c;
+    const lower = rows.s10 > 0 ? rowWidth(rows.s8) + SIDE_GAP + rowWidth(rows.s10) : rowWidth(rows.s8);
+    return Math.max(upper, lower) + MAT_CHROME;
+}
+
+/**
+ * 画面幅・高さ・人数・探査場の 1 段の最大スロット数から、配置・プレイヤーの列の数・カード幅を決める（013 §3.2、022 §6-2 の案 B、023 §2・§3）。
  * 広い → 標準（1 行）→ 標準（5〜6 人だけ、ceil(P/2) 列の 2 段）→ 狭いの順に、条件を満たす最初の配置を使う。
+ * 広い配置は、上の行に探査場（左。いつも 4 段）と自分の領域（右）、下の行にほかのプレイヤー。
+ * cL は、探査場の 4 段が見えている高さに入る最大（下限 110、上限 220。幅に入らなければ幅まで）。
  * 列の数 cols は、広い・標準（1 行）が人数、狭いが 2（5〜6 人は 3 のこともある）。2〜4 人は 5A のまま変わらない。
  *
  * @param {number} width 盤面の内側の幅（px）
  * @param {number} height 見えている高さ（px）
  * @param {number} players 人数
- * @param {number} slots 探査場の 1 段の最大スロット数
- * @param {number} [costRows] 探査コストの段の数（既定 4。コスト 10 を使う卓は 5。022 §5-3）
- * @returns {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number, cols: number }}
+ * @param {number} slots 探査場の 1 段の最大スロット数（標準・狭い配置の幅の計算用）
+ * @param {boolean} hasOwn 自分の領域があるか（観戦者は無い）
+ * @param {ExploreSlots} rows 探査場の段ごとのスロット数（広い配置の幅の計算用）
+ * @returns {LayoutResult}
  */
-function computeLayout(width, height, players, slots, costRows = 4) {
+function computeLayout(width, height, players, slots, hasOwn, rows) {
     const exploreWidth = (/** @type {number} */ c) => (1 + slots) * c + slots * SLOT_GAP + MAT_CHROME;
-    const playersWidth = (/** @type {number} */ c, /** @type {number} */ k) => k * (1.5 * c + PLAYER_EXTRA) + (k - 1) * PLAYER_GAP;
-    // 探査場の高さ（未確認帯域の行と探査コストの段）が見えている高さに収まる最大のカード幅
-    const lines = costRows + 1;
-    const heightLimit = Math.floor(((height - (lines - 1) * ROW_GAP - MAT_CHROME) * 300) / (lines * 419));
-    const wideMax = Math.min(CARD_MAX, Math.max(CARD_MIN_WIDE, heightLimit));
-    for (let c = wideMax; c >= CARD_MIN_WIDE; c--) {
-        if (exploreWidth(c) + TABLE_GAP + playersWidth(c, players) <= width) {
-            return { layout: 'wide', cardWidth: c, cols: players };
+    const playerWidth = (/** @type {number} */ c) => 1.5 * c + PLAYER_EXTRA;
+    const playersWidth = (/** @type {number} */ c, /** @type {number} */ k) => k * playerWidth(c) + (k - 1) * PLAYER_GAP;
+    // 広い配置: 幅の上限 cW（探査場と自分が上の行に入る最大）。CARD_MIN_WIDE 未満なら広い配置にしない
+    let cW = 0;
+    for (let c = CARD_MAX_WIDE; c >= CARD_MIN_WIDE; c--) {
+        const top = hasOwn ? wideExploreWidth(c, rows) + TABLE_GAP + playerWidth(c) : wideExploreWidth(c, rows);
+        if (top <= width) {
+            cW = c;
+            break;
         }
+    }
+    if (cW >= CARD_MIN_WIDE) {
+        // 高さの上限 cH: 探査場の 4 段が見えている高さに全部入る最大。低い画面は CARD_FLOOR_WIDE まで（足りない分はスクロール）
+        const heightLimit = Math.floor((height - 3 * ROW_GAP - MAT_CHROME) / (4 * CARD_ASPECT));
+        const c = Math.min(CARD_MAX_WIDE, cW, Math.max(CARD_FLOOR_WIDE, heightLimit));
+        const others = players - (hasOwn ? 1 : 0);
+        // ほかのプレイヤーを 1 行に並べられる最大の cS（自分のカード cL より大きくしない）。80 でも入らなければ 80（折り返す）
+        let small = CARD_MIN_SMALL;
+        for (let s = Math.min(CARD_MAX, c); s > CARD_MIN_SMALL; s--) {
+            if (others <= 0 || playersWidth(s, others) <= width) {
+                small = s;
+                break;
+            }
+        }
+        return { layout: 'wide', cardWidth: c, cols: players, smallWidth: small };
     }
     for (let c = CARD_MAX; c >= CARD_MIN_STANDARD; c--) {
         if (Math.max(exploreWidth(c), playersWidth(c, players)) <= width) {
-            return { layout: 'standard', cardWidth: c, cols: players };
+            return { layout: 'standard', cardWidth: c, cols: players, smallWidth: c };
         }
     }
     // 5〜6 人: 1 行が入らなければ ceil(P/2) 列（3 列）の 2 段。3〜4 人は ceil(P/2) が 2 で、狭いと同じなので対象にしない
@@ -2751,40 +2817,43 @@ function computeLayout(width, height, players, slots, costRows = 4) {
     if (stacked) {
         for (let c = CARD_MAX; c >= CARD_MIN_STANDARD; c--) {
             if (Math.max(exploreWidth(c), playersWidth(c, stackedCols)) <= width) {
-                return { layout: 'standard', cardWidth: c, cols: stackedCols };
+                return { layout: 'standard', cardWidth: c, cols: stackedCols, smallWidth: c };
             }
         }
     }
     // 狭い。5〜6 人は 3 列と 2 列を比べ、カードが大きい方（同じなら行が減る 3 列）。6 人の 5 スロットの列は下限を 44 まで許す（U-04）
     const narrowMin = stacked && slots >= 5 ? CARD_MIN_NARROW_ROW5 : CARD_MIN_NARROW;
     const narrowCols = stacked ? [stackedCols, 2] : [Math.min(players, 2)];
-    /** @type {{ layout: 'narrow', cardWidth: number, cols: number } | null} */
+    /** @type {LayoutResult | null} */
     let best = null;
     for (const k of narrowCols) {
         for (let c = CARD_MAX; c > narrowMin; c--) {
             if (Math.max(exploreWidth(c), playersWidth(c, k)) <= width) {
                 if (best === null || c > best.cardWidth) {
-                    best = { layout: 'narrow', cardWidth: c, cols: k };
+                    best = { layout: 'narrow', cardWidth: c, cols: k, smallWidth: c };
                 }
                 break;
             }
         }
     }
-    return best ?? { layout: 'narrow', cardWidth: narrowMin, cols: narrowCols[0] };
+    return best ?? { layout: 'narrow', cardWidth: narrowMin, cols: narrowCols[0], smallWidth: narrowMin };
 }
 
 /**
- * 2 つの配置の大小（正なら a が大きい）。配置の種類 → 列の数 → カード幅の順。2〜4 人は、同じ配置の中で列の数が同じなので、カード幅の比較だけになる。
+ * 2 つの配置の大小（正なら a が大きい）。配置の種類 → 列の数 → カード幅 → ほかのプレイヤーのカード幅の順。
+ * 2〜4 人は、同じ配置の中で列の数が同じなので、カード幅の比較だけになる。
  *
- * @param {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number, cols: number }} a
- * @param {{ layout: 'wide' | 'standard' | 'narrow', cardWidth: number, cols: number }} b
+ * @param {LayoutResult} a
+ * @param {LayoutResult} b
  * @returns {number}
  */
 function compareLayout(a, b) {
     if (a.layout !== b.layout) {
         return LAYOUT_RANK[a.layout] - LAYOUT_RANK[b.layout];
     }
-    return a.layout === 'narrow' ? a.cardWidth - b.cardWidth || a.cols - b.cols : a.cols - b.cols || a.cardWidth - b.cardWidth;
+    return a.layout === 'narrow'
+        ? a.cardWidth - b.cardWidth || a.cols - b.cols
+        : a.cols - b.cols || a.cardWidth - b.cardWidth || a.smallWidth - b.smallWidth;
 }
 
 /**
@@ -3173,7 +3242,8 @@ export class Game {
 
     /**
      * 配置（広い・標準・狭い）とカード幅を決める（013 §3）。ゲーム領域の幅と、見えている高さが変わったら再計算する。
-     * カード幅は <html> の CSS 変数 --mj-cw に入れる（移動中のカードは盤面の外へ出るため。minimumjourney.css の :root が --mj-w に使う）。
+     * カード幅 cL は <html> の CSS 変数 --mj-cw に入れる（移動中のカードは盤面の外へ出るため。minimumjourney.css の :root が --mj-w に使う）。
+     * ほかのプレイヤーの領域と終了後の一覧のカード幅 cS は --mj-cs（広い配置だけ cL と違う。023 §1）。
      */
     setupLayout() {
         // 変更は requestAnimationFrame で 1 回にまとめる（RO のコールバック内で同期的に大きさを変えると
@@ -3204,22 +3274,26 @@ export class Game {
             return;
         }
         const rawWidth = Math.min(area.clientWidth, BOARD_MAX) - 2 * BOARD_PAD;
-        // ページ上端からゲーム領域までの高さ（トップバー・ステータスバーなど）を引いた、見えている高さ
-        const height = window.innerHeight - (area.getBoundingClientRect().top + window.scrollY);
+        // ページ上端からゲーム領域までの高さ（トップバー・ステータスバーなど）と、盤面の上の padding を引いた、見えている高さ
+        const height = window.innerHeight - (area.getBoundingClientRect().top + window.scrollY) - BOARD_PAD;
         const slots = Math.max(1, ...COSTS.map((cost) => this.rowStocks[cost]?.getSlotsIds().length ?? this.rowQuota[cost] ?? 0));
-        let next = computeLayout(rawWidth, height, this.playerCount, slots, COSTS.length);
-        // ヒステリシス: 大きい配置・大きいカード幅へ変えるのは、幅が 24px 狭くても同じ結果になるときだけ。小さい方へはすぐ変える
-        const [curLayout, curWidth, curCols] = this.layoutKey.split('-');
-        const current = this.layoutKey === '' ? null : { layout: /** @type {'wide' | 'standard' | 'narrow'} */ (curLayout), cardWidth: Number(curWidth), cols: Number(curCols) };
+        const hasOwn = !this.bga.players.isCurrentPlayerSpectator();
+        const slotsOf = (/** @type {number} */ cost) => this.rowStocks[cost]?.getSlotsIds().length ?? this.rowQuota[cost] ?? 0;
+        /** @type {ExploreSlots} */
+        const rows = { top: Math.max(1, slotsOf(2), slotsOf(4), slotsOf(6)), s8: slotsOf(8), s10: COSTS.includes(10) ? slotsOf(10) : 0 };
+        let next = computeLayout(rawWidth, height, this.playerCount, slots, hasOwn, rows);
+        // ヒステリシス: 大きい配置・大きいカード幅（cL・cS のどちらも）へ変えるのは、幅が 24px 狭くても同じ結果になるときだけ。小さい方へはすぐ変える
+        const [curLayout, curWidth, curCols, curSmall] = this.layoutKey.split('-');
+        const current = this.layoutKey === '' ? null : { layout: /** @type {'wide' | 'standard' | 'narrow'} */ (curLayout), cardWidth: Number(curWidth), cols: Number(curCols), smallWidth: Number(curSmall) };
         if (current !== null && compareLayout(next, current) > 0) {
-            const safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots, COSTS.length);
+            const safe = computeLayout(rawWidth - LAYOUT_HYSTERESIS, height, this.playerCount, slots, hasOwn, rows);
             if (compareLayout(safe, next) !== 0) {
                 // 現在の配置が今の幅でも収まるかを確かめる（収まらなければ、安全な方へ）
                 next = compareLayout(safe, current) < 0 ? safe : current;
             }
         }
-        const { layout, cardWidth, cols } = next;
-        const key = `${layout}-${cardWidth}-${cols}`;
+        const { layout, cardWidth, cols, smallWidth } = next;
+        const key = `${layout}-${cardWidth}-${cols}-${smallWidth}`;
         if (key === this.layoutKey) {
             return;
         }
@@ -3229,6 +3303,7 @@ export class Game {
         board.toggleAttribute('data-mj-stacked', layout === 'standard' && cols < this.playerCount);
         board.style.setProperty('--mj-player-cols', String(cols));
         document.documentElement.style.setProperty('--mj-cw', `${cardWidth}px`);
+        document.documentElement.style.setProperty('--mj-cs', `${smallWidth}px`);
     }
 
     /**
@@ -3330,14 +3405,17 @@ export class Game {
         const quota = gamedatas.rowQuota ?? defaultRowQuota(playerCount);
         this.rowQuota = Object.fromEntries(COSTS.map((cost) => [cost, int(quota[cost] ?? 0)]));
         const root = /** @type {HTMLElement} */ (document.getElementById('mj-explore'));
-        const rowsHtml = COSTS.map((cost) => `
+        const rowHtml = (/** @type {number} */ cost) => `
             <div class="mj-row" data-cost="${cost}">
                 <div class="mj-pile-wrap">
                     <div id="mj-explore-deck-${cost}" class="mj-pile mj-explore-deck"></div>
                     <span class="mj-cost-token" aria-hidden="true">${cost}</span>
                 </div>
                 <div id="mj-row-${cost}" class="mj-row-slots"></div>
-            </div>`).join('');
+            </div>`;
+        // コスト 8 以上の段は 1 つの組に包む。標準・狭いでは箱を作らず（display: contents）今の縦並び、広い配置では横に並べて 4 段目にする（023 §2）
+        const rowsHtml = COSTS.filter((cost) => cost < 8).map(rowHtml).join('')
+            + `<div class="mj-row-last">${COSTS.filter((cost) => cost >= 8).map(rowHtml).join('')}</div>`;
         root.innerHTML = `
             <div class="mj-top-row">
                 <div class="mj-unknown-wrap">
@@ -3522,6 +3600,8 @@ export class Game {
     setupPlayerArea(playerId, data) {
         const name = this.playerNameHtml(playerId);
         const isAi = isAiId(playerId);
+        // 自分の領域（広い配置で、探査場の右に大きく置く。観戦者には無い。023 §2）
+        const isMe = !this.bga.players.isCurrentPlayerSpectator() && playerId === int(this.bga.players.getCurrentPlayerId());
         const container = /** @type {HTMLElement} */ (document.getElementById('mj-players'));
         // 整備場（ABYSS を使う卓だけ。ABYSS でない卓には DOM も作らない。022 §4-2 の案 A: 準備場の下）。0 枚のときは hidden で場所を取らない
         const hasDock = abyssEnabled || ((data.dock ?? []).length > 0);
@@ -3536,7 +3616,7 @@ export class Game {
                 </div>` : '';
         // 上から: 名前（AI は「AI」のバッジとダイスの出目つき）→ 山札・裏向きの山 → 準備場 → 整備場（ABYSS）→ お守り → 獲得カード（013 §5.1）。空のものは場所を取らない
         container.insertAdjacentHTML('beforeend', `
-            <section id="mj-player-${playerId}" class="mj-player mj-mat mj-scope${isAi ? ' mj-player-ai' : ''}" data-mj-pid="${playerId}" role="group" aria-label="${escapeHtml(this.plainName(playerId))}">
+            <section id="mj-player-${playerId}" class="mj-player mj-mat mj-scope${isAi ? ' mj-player-ai' : ''}${isMe ? ' mj-player-me' : ''}" data-mj-pid="${playerId}" role="group" aria-label="${escapeHtml(this.plainName(playerId))}">
                 <h3 class="mj-player-name${isDimColor(name) ? ' mj-name-dim' : ''}">${name}${isAi ? ` <span class="mj-ai-badge">${_('AI')}</span>` : ''}</h3>
                 ${isAi ? `<div id="mj-ai-dice" class="mj-ai-dice" hidden></div>` : ''}
                 <div class="mj-player-piles">

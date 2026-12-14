@@ -43,12 +43,17 @@ body::before {
      * カードの大きさ。.mj-scope の中ではなく :root で決める。
      * bga-animations は移動中のカードを body 直下の animation-surface へ移すため、.mj-scope に定義すると
      * 移動中だけ --mj-w が未定義になり、スプライトの切り取りが崩れる。
-     * --mj-cw は Game.js が <html> に入れるカード幅（px。013 §3.2。上限 120、広い配置では 100 以上）。
+     * --mj-cw は Game.js が <html> に入れるカード幅 cL（px。013 §3.2、023 §3。標準・狭いは上限 120、広い配置は 110〜220）。
+     * --mj-cs は、ほかのプレイヤーの領域と終了後の一覧のカード幅 cS（広い配置は 80〜120。標準・狭いは cL と同じ）。
      * 裏向きの山は、その要素の中だけで --mj-w と --mj-h の両方を定義し直して小さくする（--mj-h は定義した要素で計算済みの値が継承されるため）。
      */
     --mj-cw: 120px;
+    --mj-cs: var(--mj-cw);
+
+    /* カードの高さ ÷ 幅（盤面のカード）。Game.js の CARD_ASPECT と一致させる。スプライトの切り出し（.mj-face）は画像の比のまま */
+    --mj-aspect: calc(419 / 300);
     --mj-w: var(--mj-cw);
-    --mj-h: calc(var(--mj-w) * 419 / 300);
+    --mj-h: calc(var(--mj-w) * var(--mj-aspect));
 }
 
 /* ---- 全体のレイアウト（013 §3）。配置は Game.js が #mj-board の data-mj-layout（wide / standard / narrow）に入れる ---- */
@@ -72,19 +77,13 @@ body::before {
     color: var(--mj-fg);
 }
 
-/* 広い: 左に探査場、右にプレイヤーを 1 行。標準・狭い: 探査場の下にプレイヤー。どれも中身の幅で中央に寄せる */
+/* 標準・狭い: 探査場の下にプレイヤー。中身の幅で中央に寄せる（広い配置は後ろの「広い配置」の節） */
 .mj-table {
     display: flex;
     flex-direction: column;
     gap: 12px 24px;
     align-items: center;
     min-width: 0;
-}
-
-.mj-board[data-mj-layout="wide"] .mj-table {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: center;
 }
 
 .mj-players {
@@ -577,7 +576,7 @@ body::before {
 
 .mj-void-top {
     --mj-w: calc(var(--mj-cw) * 0.5);
-    --mj-h: calc(var(--mj-w) * 419 / 300);
+    --mj-h: calc(var(--mj-w) * var(--mj-aspect));
 
     width: var(--mj-w);
     height: var(--mj-h);
@@ -706,6 +705,106 @@ body::before {
     flex: 0 0 auto;
 }
 
+/* ---- 広い配置と 2 つのカード幅（023 §1〜§3）。基本の規則より後ろに置く（詳細度の順を守るため） ---- */
+
+/*
+ * ほかのプレイヤーの領域とゲーム終了後の一覧は、小さいカード幅 cS（--mj-cs）。--mj-cw・--mj-w・--mj-h をその要素の中で定義し直す
+ * （.mj-facedown と同じやり方。--mj-h は定義した要素で計算済みの値が継承される）。標準・狭いは cS = cL で見た目は変わらない。
+ * 裏向きの山・整備場など、--mj-cw から計算する部品も cS に従う
+ */
+.mj-player:not(.mj-player-me),
+.mj-final {
+    --mj-cw: var(--mj-cs);
+    --mj-w: var(--mj-cw);
+    --mj-h: calc(var(--mj-w) * var(--mj-aspect));
+}
+
+/*
+ * 広い（023 §2）: 上の行に探査場（左）と自分の領域（右）、下の行にほかのプレイヤー（席順。入らなければ折り返す）。
+ * .mj-players は箱を作らず、領域を .mj-table の直接の子として並べる。自分の領域を order 1、改行の疑似要素を order 2、
+ * ほかを order 3 にして、下の行へ送る。行の間隔は、疑似要素の行が余計な間隔を足さないよう、各要素の margin で取る（上下 6px ずつ。12px）。
+ * 探査場と自分の領域の間は 24px（Game.js の TABLE_GAP）、ほかのプレイヤーの間は 12px（PLAYER_GAP）。
+ */
+.mj-board[data-mj-layout="wide"] .mj-table {
+    flex-flow: row wrap;
+    gap: 0 12px;
+    align-items: flex-start;
+    justify-content: center;
+    margin-block: -6px;
+}
+
+/* stylelint-disable-next-line no-descending-specificity -- 標準の 2 段（data-mj-stacked）の grid とは同時に成り立たない */
+.mj-board[data-mj-layout="wide"] .mj-players {
+    display: contents;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-table::after {
+    content: "";
+    flex: 0 0 100%;
+    order: 2;
+    height: 0;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-explore,
+.mj-board[data-mj-layout="wide"] .mj-player {
+    flex: none;
+    margin-block: 6px;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-player-me {
+    order: 1;
+    margin-left: 12px;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-player:not(.mj-player-me) {
+    order: 3;
+}
+
+/*
+ * 広い: 探査山札と自分の山札（どちらも裏向きで、読むものがない）は 0.5 倍（Game.js の EXPLORE_PILE_WIDE）。
+ * 表向きのカードを大きくする。--mj-w と --mj-h の両方を定義し直す。ほかのプレイヤーの山札は cS の等倍のまま
+ */
+.mj-board[data-mj-layout="wide"] .mj-pile-wrap,
+.mj-board[data-mj-layout="wide"] .mj-player-me .mj-deck-wrap {
+    --mj-w: calc(var(--mj-cw) * 0.5);
+    --mj-h: calc(var(--mj-w) * var(--mj-aspect));
+}
+
+/*
+ * 広い: 探査場はいつも 4 段（023 §2）。1〜3 段目（コスト 2・4・6）の右の列に未確認帯域と除外場を縦に置き、
+ * 4 段目にコスト 8 の段と（ABYSS は）コスト 10 の段を横に並べる（.mj-row-last。標準・狭いでは display: contents で今の縦並び）。
+ * 右の列は未確認帯域か除外場があるときだけ作る（Game.js の SIDE_GAP が列の間隔）。
+ */
+.mj-row-last {
+    display: contents;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-explore {
+    grid-template-columns: auto;
+    column-gap: 12px;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-explore:has(> .mj-top-row .mj-card) {
+    grid-template-columns: auto auto;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-explore > .mj-row {
+    grid-column: 1;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-explore > .mj-top-row {
+    flex-flow: column nowrap;
+    grid-column: 2;
+    grid-row: 1 / span 3;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-row-last {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    grid-column: 1 / -1;
+}
+
 /* 探査山札のコスト札。山を包む要素の上に重ねる（bga-cards が管理する山の要素の中には入れない。013 §4） */
 .mj-cost-token {
     position: absolute;
@@ -739,7 +838,7 @@ body::before {
 /* 裏向きの山は約 0.5 倍（013 §5.3）。--mj-w と --mj-h の両方をここで定義し直す。--mj-cw は <html> のカード幅 */
 .mj-facedown {
     --mj-w: calc(var(--mj-cw) * 0.5);
-    --mj-h: calc(var(--mj-w) * 419 / 300);
+    --mj-h: calc(var(--mj-w) * var(--mj-aspect));
 }
 
 .mj-tie-summary {
@@ -1513,7 +1612,7 @@ body::before {
 
 .mj-dock {
     --mj-w: max(32px, calc(var(--mj-cw) * 0.45));
-    --mj-h: calc(var(--mj-w) * 419 / 300);
+    --mj-h: calc(var(--mj-w) * var(--mj-aspect));
 }
 
 /* 左詰め・折り返し・間隔 4px（押し間違いを避ける）。bga-cards の中央寄せと間隔に、詳細度で勝つ */
