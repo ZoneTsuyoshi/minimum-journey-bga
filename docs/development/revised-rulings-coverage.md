@@ -101,7 +101,7 @@
 | Q480 | 同点は Unknown の獲得 → ラニアケア → おとめ座 → 天の川 → 太陽系が少ない人 | 既存 | `FinalScorerTest::testAuxOrdersTheTieBreakersInPriority` |
 | Q482 | 何かの部品の横が人力発電機のとき、重力反転装置は何かの部品に効かない | 既存 | `PowerModTest::testQ482AttachedCardWithPowerChangeIsNotRewrittenByTheGravityInverter` |
 | Q504 | 探査出力で届くカードがあっても、何も獲得せずにパスしてよい | 追加 | `RevisedRulingsExploreTest::testQ504MayPassEvenWhenSomethingIsAffordable` |
-| Q559 | 効果による獲得で Unknown は獲得できない | 既存 | `AcquireEffectsTest::testTc0341CandidatesAreExploreFieldCardsWithEffectiveCostFourOrLess` |
+| Q559 | 効果による獲得で、コストの条件を満たせば Unknown を獲得できる（STANDARD では届かない。ABYSS は I-52 で対応） | 既存 | `AcquireEffectsTest::testTc0341CandidatesAreExploreFieldCardsWithEffectiveCostFourOrLess` |
 | Q789 | STANDARD だけを 4 人で遊ぶと、探査列は 4/3/2/2 枚 | 既存 | `SetupNewGameTest::testCardCountsAndZones` |
 | Q850 | 「準備場の 1 枚を」は、そのカード自身も選べる | 既存 | `AcquireEffectsTest::testTc0553CanExcludeItselfAndTcSelectionRules` |
 | Q853 | 探査中の行動は手番の初めに優先度の順に出る。コストの増減は手番の間ずっと | 既存 | `ExploreEffectsTest::testTc0113RadarComesBeforeLocalMapAndTheOrderIsFixed` |
