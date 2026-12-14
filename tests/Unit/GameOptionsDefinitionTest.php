@@ -206,7 +206,7 @@ final class GameOptionsDefinitionTest extends TestCase
         $expected = array_merge([2], GameSetup::SUPPORTED_PLAYER_COUNTS);
         self::assertSame([2, 3, 4, 5, 6], $expected);
         self::assertSame($expected, $info['players']);
-        self::assertSame(3, $info['suggest_player_number']);
+        self::assertSame(4, $info['suggest_player_number']);
     }
 
     public function testTheOptionsSwitchDefaultsToTrue(): void

@@ -173,7 +173,7 @@ final class TwoPlayerPlaythroughTest extends DatabaseTestCase
         // I-36 で 2 人のテーブルを作れるようにし（020 §8）、I-49 で 5〜6 人も作れるようにした（021 §12-2）
         $info = $this->newGame(2, [])->getGameinfos();
         self::assertSame([2, 3, 4, 5, 6], $info['players']);
-        self::assertSame(3, $info['suggest_player_number']);
+        self::assertSame(4, $info['suggest_player_number']);
         self::assertNull($info['not_recommend_player_number']);
         self::assertFalse($info['losers_not_ranked']);
     }
