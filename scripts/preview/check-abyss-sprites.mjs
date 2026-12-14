@@ -1,20 +1,21 @@
 // ABYSS のシートが「ABYSS を使う卓だけ」で読み込まれることを確かめる（022 §3-3・§14-2。I-61）。実行: npm run preview:check
 // Chrome の場所は環境変数 CHROME_PATH。CI には入れない。
-//  (a) fixture 4p-abyss-faces（gamedatas.options.abyss = true）: base の 2 枚が読み込まれ、zoom の 2 枚が起動後に読み込まれ、
-//      ABYSS のカードの面が sprite-layout の abyssFaceCell と同じシート・列・行を指す。
+//  (a) fixture 4p-abyss-faces（gamedatas.options.abyss = true）: 盤面用の面の ABYSS のシート（絵・効果の面。023 §5.4）が読み込まれ、zoom の 2 枚が起動後に読み込まれ、
+//      ABYSS のカードの面が盤面用のシートの正しいセル（絵 8 列・効果の面 7 列。セルの番号 = face − 80）を指す。
 //  (b) 既存の fixture（ABYSS を使わない卓）の全部: `img/abyss/` への要求が 1 件も出ない。
 //  (c) 4p-abyss-faces の options.abyss だけを false に書き換えた卓: 要求が出ず、ABYSS のカードは裏面（5A の方針）。
-// 文字の層（カード名・効果文）は I-62 の範囲なので見ない。
 import { chromium } from 'playwright-core';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
-import { abyssFaceCell, ABYSS_SHEET_PLAN, FACE_BACK, faceCell } from '../lib/sprite-layout.mjs';
+import { ABYSS_SHEET_PLAN } from '../lib/sprite-layout.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ABYSS_FIXTURE = '4p-abyss-faces';
+/** 盤面用の面の ABYSS のシート（023 §5.4。ファイル・列の数・最初の face） */
+const BOARD_ABYSS = { art: { file: 'abyss/cards_art_abyss.webp', cols: 8, first: 80 }, panel: { file: 'abyss/cards_panel_abyss.webp', cols: 7, first: 80 } };
 
 const { server, url } = await startServer(0);
 const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
@@ -59,37 +60,44 @@ const isAbyssImage = (/** @type {string} */ p) => p.startsWith('/src/img/abyss/'
 // (a) ABYSS を使う卓
 {
   const { page, context, requests, errors } = await open(ABYSS_FIXTURE);
-  const wantBase = ABYSS_SHEET_PLAN.base.sheets.map((s) => `/src/img/${s.file}`);
+  const wantBoard = [BOARD_ABYSS.art.file, BOARD_ABYSS.panel.file].map((f) => `/src/img/${f}`);
   const wantZoom = ABYSS_SHEET_PLAN.zoom.sheets.map((s) => `/src/img/${s.file}`);
-  for (const f of [...wantBase, ...wantZoom]) check(`(a) ${f}`, requests.includes(f), '要求が出ていません');
+  for (const f of [...wantBoard, ...wantZoom]) check(`(a) ${f}`, requests.includes(f), '要求が出ていません');
   check('(a) ページのエラー', errors.length === 0, errors.join(' / '));
   const rows = await page.evaluate(() => {
     const game = /** @type {any} */ (window).__mjGame;
     return [...document.querySelectorAll('#mj-board .mj-card[data-mj-key]')]
       .map((el) => {
         const key = Number(/** @type {HTMLElement} */ (el).dataset.mjKey);
-        const face = el.querySelector('.mj-face');
+        const face = el.querySelector('.mj-bf');
         if (!(face instanceof HTMLElement) || key < 1001) return null;
+        const v = (/** @type {string} */ name) => face.style.getPropertyValue(name);
         return {
-          key, expectFace: game.cardInfo[key]?.face, url: face.style.backgroundImage,
-          col: Number(face.style.getPropertyValue('--mj-col')), row: Number(face.style.getPropertyValue('--mj-row')), cols: Number(face.style.getPropertyValue('--mj-cols')),
+          key, expectFace: game.cardInfo[key]?.face, effects: game.cardInfo[key]?.effects.length ?? 0,
+          art: { url: v('--bf-aimg'), col: Number(v('--bf-acol')), row: Number(v('--bf-arow')), cols: Number(v('--bf-acols')) },
+          panel: { url: v('--bf-pimg'), col: Number(v('--bf-pcol')), row: Number(v('--bf-prow')), cols: Number(v('--bf-pcols')) },
         };
       })
       .filter((r) => r !== null);
   });
   check('(a) ABYSS のカードが盤面にある', rows.length >= 8, `${rows.length} 枚`);
   for (const r of rows) {
-    const cell = abyssFaceCell(r.expectFace, 'base');
-    check(`(a) typeId ${r.key}（face ${r.expectFace}）`, r.url.includes(`/img/${ABYSS_SHEET_PLAN.base.sheets.find((s) => s.name === cell.sheet)?.file}`) && r.col === cell.col && r.row === cell.row && r.cols === 7,
-      `画面 ${r.url} (${r.col},${r.row}) cols=${r.cols} / 期待 ${cell.file} (${cell.col},${cell.row})`);
+    for (const kind of /** @type {const} */ (['art', 'panel'])) {
+      if (kind === 'panel' && r.effects === 0) continue;
+      const sheet = BOARD_ABYSS[kind];
+      const n = r.expectFace - sheet.first;
+      const got = r[kind];
+      check(`(a) typeId ${r.key}（face ${r.expectFace}）の ${kind}`, got.url.includes(`/img/${sheet.file}`) && got.cols === sheet.cols && got.col === n % sheet.cols && got.row === Math.floor(n / sheet.cols),
+        `画面 ${got.url} (${got.col},${got.row}) cols=${got.cols} / 期待 ${sheet.file} (${n % sheet.cols},${Math.floor(n / sheet.cols)})`);
+    }
   }
-  // 読み込んだシートが実際に表示できる大きさで届いている
+  // 拡大用のシートが実際に表示できる大きさで届いている（盤面用のシートは I-71 が入れるまで無いので、ここでは見ない）
   const sizes = await page.evaluate(async (files) => Promise.all(files.map(async (f) => {
     const img = new Image();
     img.src = f;
     await img.decode();
     return [f, img.naturalWidth, img.naturalHeight];
-  })), [...wantBase, ...wantZoom]);
+  })), wantZoom);
   for (const [f, w, h] of sizes) check(`(a) ${f} の寸法`, w > 0 && h > 0, `${w}x${h}`);
   await context.close();
 }
@@ -118,14 +126,13 @@ for (const fixture of fixtures) {
   });
   const abyss = requests.filter(isAbyssImage);
   check('(c) ABYSS の画像の要求', abyss.length === 0, `${abyss.length} 件: ${abyss.join(', ')}`);
-  const back = faceCell(FACE_BACK, 'base');
   const rows = await page.evaluate(() => [...document.querySelectorAll('#mj-board .mj-card[data-mj-key]')]
-    .map((el) => ({ key: Number(/** @type {HTMLElement} */ (el).dataset.mjKey), face: /** @type {HTMLElement | null} */ (el.querySelector('.mj-face')) }))
-    .filter((r) => r.key >= 1001 && r.face !== null)
-    .map((r) => ({ key: r.key, url: /** @type {HTMLElement} */ (r.face).style.backgroundImage, col: Number(/** @type {HTMLElement} */ (r.face).style.getPropertyValue('--mj-col')), row: Number(/** @type {HTMLElement} */ (r.face).style.getPropertyValue('--mj-row')) })));
+    .map((el) => ({ key: Number(/** @type {HTMLElement} */ (el).dataset.mjKey), face: el.querySelector('.mj-bf'), back: el.querySelector('.mj-bfb') }))
+    .filter((r) => r.key >= 1001)
+    .map((r) => ({ key: r.key, face: r.face !== null, back: r.back !== null })));
   check('(c) ABYSS のカードが盤面にある', rows.length >= 8, `${rows.length} 枚`);
   for (const r of rows) {
-    check(`(c) typeId ${r.key} は裏面`, r.url.includes(`/img/${back.file}`) && r.col === back.col && r.row === back.row, `${r.url} (${r.col},${r.row})`);
+    check(`(c) typeId ${r.key} は裏面`, !r.face && r.back, `表の面 ${r.face}・裏面 ${r.back}`);
   }
   await context.close();
 }

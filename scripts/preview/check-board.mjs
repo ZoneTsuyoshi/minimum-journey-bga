@@ -1,4 +1,4 @@
-// 盤面の数字のチップ・準備場の積み・探査列の向き・除外場を、プレビューで機械的に確かめる（019 §10.2）。実行: npm run preview:check（check-faces.mjs の後に走る）
+// 盤面の面の数字（探査力・名声。023 §5.2 で数字のチップを置き換えた）・準備場の積み・探査列の向き・除外場を、プレビューで機械的に確かめる（019 §10.2）。実行: npm run preview:check（check-faces.mjs の後に走る）
 // Chrome の場所は環境変数 CHROME_PATH。CI には入れない。引数: --shots（検査中の画面を scripts/preview/out/check/ に保存）
 import { chromium } from 'playwright-core';
 import { mkdir, readdir, readFile } from 'node:fs/promises';
@@ -13,7 +13,7 @@ const repeatArg = process.argv.indexOf('--repeat');
 const ANIMATION_REPEATS = repeatArg >= 0 ? Number(process.argv[repeatArg + 1]) : 3;
 const saveShots = process.argv.includes('--shots');
 const MOBILE_MAX_WIDTH = 980;
-/** チップを検査する画面（カード幅 120 px 前後と 55 px 前後） */
+/** 数字を検査する画面（カード幅 120 px 前後と 55 px 前後） */
 const SIZES = ['1280x800', '360x780'];
 const CHIP_FIXTURES = ['4p-explore', '4p-prep-late', '4p-prep-long', '4p-void'];
 
@@ -54,7 +54,7 @@ async function openPage(size, fixture, extra = {}) {
   return { page, context, errors };
 }
 
-// ---- 数字のチップ・準備場の積み ----
+// ---- 面の数字（探査力・名声）・準備場の積み ----
 for (const size of SIZES) {
   for (const fixture of CHIP_FIXTURES) {
     const label = `${size} ${fixture}`;
@@ -74,12 +74,17 @@ for (const size of SIZES) {
         if (!card.checkVisibility() || card.classList.contains('mj-sideways') || card.classList.contains('mj-attached')) {
           continue;
         }
-        // 獲得カードの重なりの下のカード（チップを出さない決まり）は除く
+        // 獲得カードの重なりの下のカード（数字が重なりに隠れる）は除く
         if (card.closest('.mj-acquired') !== null && card.nextElementSibling !== null) {
           continue;
         }
+        const chips = [...card.querySelectorAll('.mj-bf-pow, .mj-bf-fame')];
+        // 幅 55 px 未満の面（整備場の小さいカード）は数字を出さない決まり（check-board-face.mjs が見る）
+        const stats = card.querySelector('.mj-bf-stats');
+        if (chips.length === 2 && stats !== null && getComputedStyle(stats).display === 'none') {
+          continue;
+        }
         cards++;
-        const chips = [...card.querySelectorAll(':scope > .mj-chip')];
         if (chips.length !== 2) {
           noChip.push(`${card.dataset.mjKey}: ${chips.length} 個`);
           continue;
@@ -88,7 +93,9 @@ for (const size of SIZES) {
         for (const chip of chips) {
           const cs = getComputedStyle(chip);
           const rect = chip.getBoundingClientRect();
-          if (parseFloat(cs.fontSize) < 11 || Number(cs.fontWeight) < 700 || rect.width < 15.5 || rect.height < 15.5) {
+          // 付加カードを持つ本体の幅 90 px 未満の面は、右半分が隠れるので、数字を左半分に縦に並べる（13.5 px 角）
+          const minBox = card.classList.contains('mj-has-attached') && card.offsetWidth < 90 ? 13 : 15.5;
+          if (parseFloat(cs.fontSize) < 11 || Number(cs.fontWeight) < 700 || rect.width < minBox || rect.height < minBox) {
             small.push(`${card.dataset.mjKey}: ${cs.fontSize} ${cs.fontWeight} ${rect.width}x${rect.height}`);
           }
           if (cs.pointerEvents !== 'none') {
@@ -111,8 +118,8 @@ for (const size of SIZES) {
           if (card === null || data.sideways === true || (data.attachedTo !== undefined && data.attachedTo !== null)) {
             continue;
           }
-          const power = card.querySelector(':scope > .mj-chip-power');
-          const fame = card.querySelector(':scope > .mj-chip-fame');
+          const power = card.querySelector('.mj-bf-pow');
+          const fame = card.querySelector('.mj-bf-fame');
           if (power === null || fame === null) {
             continue;
           }
@@ -142,14 +149,14 @@ for (const size of SIZES) {
       }
       return { cards, withChip, noChip, small, clickable, valueMismatch, hidden, bandChips, changed };
     });
-    check(label, '盤面の表向きのカードに数字のチップがある', r.cards > 0 && r.noChip.length === 0, `${r.noChip.join(', ')}（検査したカード ${r.cards} 枚）`);
-    check(label, 'チップの字が 11 px 以上の太字で、約 16 px 以上', r.small.length === 0, r.small.join(', '));
-    check(label, 'チップがクリックなどの判定を変えない（pointer-events: none）', r.clickable.length === 0, r.clickable.join(', '));
-    check(label, '準備場のチップの値が rigCards（無ければ cardInfo）と一致する', r.valueMismatch.length === 0, r.valueMismatch.join(' / '));
-    check(label, '準備場のチップが新しいカードに隠れていない', r.hidden.length === 0, r.hidden.slice(0, 6).join(', '));
+    check(label, '盤面の表向きのカードの面に探査力・名声の数字がある', r.cards > 0 && r.noChip.length === 0, `${r.noChip.join(', ')}（検査したカード ${r.cards} 枚）`);
+    check(label, '数字の字が 11 px 以上の太字で、枠が 15.5 px 以上（付加カードの本体の小さい面は 13 px 以上）', r.small.length === 0, r.small.join(', '));
+    check(label, '数字がクリックなどの判定を変えない（pointer-events: none）', r.clickable.length === 0, r.clickable.join(', '));
+    check(label, '準備場の数字が rigCards（無ければ cardInfo）と一致する', r.valueMismatch.length === 0, r.valueMismatch.join(' / '));
+    check(label, '準備場の数字が新しいカードに隠れていない（古いカードは見える帯 = 下の 45 % に出る）', r.hidden.length === 0, r.hidden.slice(0, 6).join(', '));
     if (fixture === '4p-prep-long') {
-      check(label, '準備場の古いカードの見える帯にチップが出ている', r.bandChips >= 5, `古いカードのチップ ${r.bandChips} 組`);
-      check(label, '効果で変わった値のチップに印（data-mj-changed）が付く', r.changed >= 3, `${r.changed} 枚`);
+      check(label, '準備場の古いカードの見える帯に数字が出ている', r.bandChips >= 5, `古いカードの数字 ${r.bandChips} 組`);
+      check(label, '効果で変わった値の数字に印（data-mj-changed）が付く', r.changed >= 3, `${r.changed} 枚`);
     }
     if (saveShots && size === '1280x800') {
       await page.screenshot({ path: path.join(shotDir, `board-${fixture}-${size}.png`), fullPage: true });
@@ -159,7 +166,7 @@ for (const size of SIZES) {
   }
 }
 
-// ---- 拡大表示にチップを出さない ----
+// ---- 拡大表示に盤面の面・数字のチップを出さない ----
 {
   const label = '1280x800 4p-explore 拡大表示';
   const { page, context } = await openPage('1280x800', '4p-explore');
@@ -168,9 +175,9 @@ for (const size of SIZES) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForTimeout(650);
   }
-  const z = await page.evaluate(() => ({ open: document.getElementById('mj-zoom')?.hidden === false, chips: document.querySelectorAll('#mj-zoom .mj-chip').length }));
+  const z = await page.evaluate(() => ({ open: document.getElementById('mj-zoom')?.hidden === false, chips: document.querySelectorAll('#mj-zoom .mj-chip, #mj-zoom .mj-bf').length }));
   check(label, '拡大表示が開く', z.open, 'ホバーしても開きません');
-  check(label, '拡大表示にチップを出さない', z.chips === 0, `${z.chips} 個`);
+  check(label, '拡大表示に盤面の面・数字のチップを出さない（印刷の面のまま）', z.chips === 0, `${z.chips} 個`);
   await context.close();
 }
 
@@ -360,7 +367,7 @@ for (const size of SIZES) {
         count: document.getElementById('mj-void-count')?.textContent,
         openW: openRect?.width ?? 0,
         openH: openRect?.height ?? 0,
-        topFaceUp: top !== null && top.querySelector('.mj-face') !== null && (top.getAttribute('data-mj-key') ?? '') !== '',
+        topFaceUp: top !== null && top.querySelector('.mj-bf') !== null && (top.getAttribute('data-mj-key') ?? '') !== '',
         // 未確認帯域の行の右の空き（右または下）に置かれ、探査山札の列と重ならない
         placed: unknown !== undefined && wr !== undefined && (wr.x >= unknown.right - 1 || wr.y >= unknown.bottom - 1),
         label: wrap?.textContent?.trim(),
@@ -623,7 +630,7 @@ const readDocks = () => {
     const wrap = root.querySelector('.mj-dock-wrap');
     const cards = [...(wrap?.querySelectorAll('.mj-dock > .mj-card') ?? [])].map((el) => {
       const r = el.getBoundingClientRect();
-      return { key: /** @type {HTMLElement} */ (el).dataset.mjKey, sideways: el.classList.contains('mj-sideways'), aria: el.getAttribute('aria-label') ?? '', w: r.width, h: r.height, x: r.x, y: r.y, mark: el.querySelector(':scope > .mj-sideways-mark') !== null, chip: el.querySelector(':scope > .mj-chip') !== null };
+      return { key: /** @type {HTMLElement} */ (el).dataset.mjKey, sideways: el.classList.contains('mj-sideways'), aria: el.getAttribute('aria-label') ?? '', w: r.width, h: r.height, x: r.x, y: r.y, mark: el.querySelector(':scope > .mj-sideways-mark') !== null, tiny: el.querySelector('.mj-bf-stats') !== null && getComputedStyle(/** @type {Element} */ (el.querySelector('.mj-bf-stats'))).display === 'none', face: el.querySelector('.mj-bf') !== null };
     });
     const more = /** @type {HTMLElement | null} */ (wrap?.querySelector('.mj-dock-more') ?? null);
     const mr = more?.getBoundingClientRect();
@@ -662,7 +669,7 @@ for (const size of ['360x780', '768x1024', '1280x800']) {
     const all = ids.flatMap((id) => d[id].cards);
     check(label, '整備場のカードの幅が 32 px 以上', all.every((c) => c.w >= 31.5 && c.h >= 31.5), all.map((c) => c.w.toFixed(1)).join(','));
     check(label, '横向きのカードに斜線と aria-label（Sideways）があり、縦向きには斜線が無い', all.every((c) => (c.sideways ? c.mark && /dock(?: of [^·]+)? · Sideways/.test(c.aria) : !c.mark && /dock(?: of [^·]+)? · Upright/.test(c.aria))), '手がかりが揃っていません');
-    check(label, '整備場のカードに数字のチップを付けない', all.every((c) => !c.chip), 'チップがあります');
+    check(label, '整備場のカードは盤面の面で、幅 55 px 未満のときだけ数字を出さない', all.every((c) => c.face && c.tiny === (c.w < 54.5)), all.map((c) => `${c.w.toFixed(1)}:${c.tiny}`).join(','));
     check(label, '整備場が領域の幅の内側にある', ids.every((id) => d[id].right <= 0.5), ids.map((id) => d[id].right).join(','));
     const wrapped = await page.evaluate(() => {
       // 折り返しの行が崩れない: 同じ行のカードの上下の中心がそろい、行の間でカードが重ならない
@@ -1670,7 +1677,7 @@ const readAbyssCommon = () => {
     return (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1) || (/(auto|scroll)/.test(st.overflowX) && el.scrollWidth > el.clientWidth + 1);
   }).map((el) => `${el.tagName.toLowerCase()}#${el.id}.${el.className}`);
   const smallText = [...root.querySelectorAll('*')].filter((el) => {
-    if (!visible(el) || el.closest('.mj-card, .mj-pile, .mj-chip, svg, .mj-dice, [aria-hidden="true"]') !== null) return false;
+    if (!visible(el) || el.closest('.mj-card, .mj-pile, svg, .mj-dice, [aria-hidden="true"]') !== null) return false;
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '');
     return own && parseFloat(getComputedStyle(el).fontSize) < 11;
   }).map((el) => `${el.tagName.toLowerCase()}.${el.className} ${getComputedStyle(el).fontSize} "${(el.textContent ?? '').trim().slice(0, 20)}"`);

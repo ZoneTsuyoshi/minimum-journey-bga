@@ -29,19 +29,21 @@ const SAME_AS_MAIN = [
   { fixture: '5p-abyss-full', size: '360x780', layout: 'narrow', cw: 55 },
 ];
 
-/** 広い配置の cL の下限（Game.js の CARD_FLOOR_WIDE）。これで決まった低い画面は、探査場が画面からはみ出してよい（OVERFLOW_MAX まで） */
+/** 広い配置の cL の下限（Game.js の CARD_FLOOR_WIDE）。盤面用の面は縦横比 1:1.2 なので、受け入れの画面はどれも探査場が全部入る（023 受け入れ条件） */
 const CL_FLOOR = 110;
-const OVERFLOW_MAX = 120;
 
 /**
- * 広い配置の画面。minCl = cL の下限、bottomInside = 探査場の下端がページ上端のとき画面の中
- * （高さの上限 cH が CL_FLOOR 未満の低い画面は、はみ出し OVERFLOW_MAX px 以内）、floorBound = cL が max(CL_FLOOR, cH) に等しい（高さで決まる）
- * @type {{ fixture: string, size: string, minCl: number, bottomInside?: boolean, floorBound?: boolean }[]}
+ * 広い配置の画面（023 受け入れ条件）。minCl = cL の下限。探査場の下端はどれも画面の中。
+ * 1920×1080 の 4 人は 170 px 以上、1440×900・1366×768・1280×800 の 4 人と 1440×900 の 6 人（ABYSS）は 110 px 以上。
+ * @type {{ fixture: string, size: string, minCl: number }[]}
  */
 const WIDE = [
-  ...['4p-explore', '4p-prep-late', '6p-abyss-full'].map((fixture) => ({ fixture, size: '1920x1080', minCl: 150, bottomInside: true })),
-  ...['4p-explore', '6p-abyss-full'].map((fixture) => ({ fixture, size: '1440x900', minCl: CL_FLOOR, bottomInside: true })),
-  ...['1366x768', '1280x800'].map((size) => ({ fixture: '4p-explore', size, minCl: CL_FLOOR, bottomInside: true, floorBound: true })),
+  { fixture: '4p-explore', size: '1920x1080', minCl: 170 },
+  { fixture: '4p-prep-late', size: '1920x1080', minCl: 170 },
+  { fixture: '6p-abyss-full', size: '1920x1080', minCl: CL_FLOOR },
+  { fixture: '4p-explore', size: '1440x900', minCl: CL_FLOOR },
+  { fixture: '6p-abyss-full', size: '1440x900', minCl: CL_FLOOR },
+  ...['1366x768', '1280x800'].map((size) => ({ fixture: '4p-explore', size, minCl: CL_FLOOR })),
 ];
 
 const WIDTHS = [360, 390, 600, 768, 900, 1024, 1100, 1280, 1366, 1440, 1600, 1920, 2560];
@@ -161,14 +163,11 @@ for (const spec of WIDE) {
   const r = await page.evaluate(measure);
   check(label, '広い配置になる', r.layout === 'wide', `layout=${r.layout}`);
   check(label, `cL が ${spec.minCl} px 以上`, r.cw >= spec.minCl, `cL=${r.cw}`);
-  if (spec.floorBound) check(label, `cL = max(${CL_FLOOR}, cH)（高さで決まる）`, r.cw === Math.min(220, Math.max(CL_FLOOR, r.cH)), `cL=${r.cw} cH=${r.cH}`);
+  check(label, `cL が max(${CL_FLOOR}, cH) と 220 のどちらも超えない`, r.cw <= Math.min(220, Math.max(CL_FLOOR, r.cH)), `cL=${r.cw} cH=${r.cH}`);
   check(label, '探査場の表向きのカード幅 = cL', r.exploreCard === r.cw, `${r.exploreCard} / cL=${r.cw}`);
   check(label, '自分のカード幅 = cL', r.ownCard === null || r.ownCard === r.cw, `${r.ownCard} / cL=${r.cw}`);
   check(label, 'ほかのプレイヤーのカード幅 = cS（80〜120。cL 以下）', r.otherCards.every((w) => w === r.cs) && r.cs >= 80 && r.cs <= Math.min(120, r.cw), `cL=${r.cw} cS=${r.cs} カード ${r.otherCards.join(',')}`);
-  if (spec.bottomInside) {
-    const limit = r.cH < CL_FLOOR ? OVERFLOW_MAX : 0;
-    check(label, limit === 0 ? '探査場の下端が画面の中' : `下限で決まる低い画面: 探査場のはみ出しが ${OVERFLOW_MAX} px 以内`, r.exploreBottom - r.vh <= limit, `はみ出し ${Math.round(r.exploreBottom - r.vh)}（cH=${r.cH}）`);
-  }
+  check(label, '探査場が全部画面に入る（下端が画面の中）', r.exploreBottom <= r.vh, `はみ出し ${Math.round(r.exploreBottom - r.vh)}（cH=${r.cH}）`);
   check(label, '重ならない・探査場の枠から出ない', r.overlaps.length === 0 && r.outside === 0, `重なり ${r.overlaps.join(' / ')} 枠の外 ${r.outside}`);
   check(label, 'ページが横にはみ出さない', r.scrollWidth <= r.clientWidth, `${r.scrollWidth} > ${r.clientWidth}`);
   await context.close();
@@ -203,7 +202,7 @@ for (const fixture of OVERFLOW_FIXTURES) {
   const { page, context } = await openPage('1920x1080', '4p-explore', { spectator: '1' });
   const r = await page.evaluate(measure);
   check(label, '観戦者: 広い配置・自分の領域が無い', r.layout === 'wide' && !r.hasOwn, `layout=${r.layout} own=${r.hasOwn}`);
-  check(label, '観戦者: 探査場が cL', r.exploreCard === r.cw && r.cw >= 150, `${r.exploreCard} / cL=${r.cw}`);
+  check(label, '観戦者: 探査場が cL', r.exploreCard === r.cw && r.cw >= 170, `${r.exploreCard} / cL=${r.cw}`);
   check(label, '観戦者: 全員が cS', r.otherCards.length === 4 && r.otherCards.every((w) => w === r.cs) && r.cs <= 120, `cS=${r.cs} カード ${r.otherCards.join(',')}`);
   check(label, '観戦者: 重ならない', r.overlaps.length === 0 && r.outside === 0, r.overlaps.join(' / '));
   await context.close();

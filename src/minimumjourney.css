@@ -50,8 +50,8 @@ body::before {
     --mj-cw: 120px;
     --mj-cs: var(--mj-cw);
 
-    /* カードの高さ ÷ 幅（盤面のカード）。Game.js の CARD_ASPECT と一致させる。スプライトの切り出し（.mj-face）は画像の比のまま */
-    --mj-aspect: calc(419 / 300);
+    /* カードの高さ ÷ 幅（盤面のカード。盤面用の面は 400×480 = 1:1.2。023 §5.1）。Game.js の CARD_ASPECT と一致させる。拡大表示（.mj-zoom-img）だけ印刷の面の 400×559 */
+    --mj-aspect: 1.2;
     --mj-w: var(--mj-cw);
     --mj-h: calc(var(--mj-w) * var(--mj-aspect));
 }
@@ -120,7 +120,7 @@ body::before {
 
 /* .mj-scope は bga-cards の変数の範囲指定（--mj-prep-step など）。見た目は持たない */
 .mj-scope {
-    --mj-prep-step: 0.58;
+    --mj-prep-step: 0.45; /* 情報の帯 216 / 480（023 §5.1）。準備場で重なったとき見える部分 */
 
     min-width: 0;
 }
@@ -172,7 +172,7 @@ body::before {
     box-sizing: border-box;
     width: var(--mj-w) !important;
     height: var(--mj-h) !important;
-    border-radius: 4.2%;
+    border-radius: 4%;
 
     /* タッチの長押しでブラウザのメニュー・文字選択を出さない（長押しは拡大表示。014 §2.3） */
     -webkit-touch-callout: none;
@@ -203,19 +203,6 @@ body::before {
     --bga-cards_card-width: var(--mj-w) !important;
     /* stylelint-disable-next-line custom-property-pattern -- bga-cards の変数名 */
     --bga-cards_card-height: var(--mj-h) !important;
-}
-
-.mj-face {
-    width: 100%;
-    height: 100%;
-    border-radius: 4.2%;
-    background-repeat: no-repeat;
-    background-size:
-        calc(var(--mj-w) * var(--mj-cols))
-        calc(var(--mj-w) * 419 / 300 * var(--mj-rows));
-    background-position:
-        calc(var(--mj-w) * var(--mj-col) * -1)
-        calc(var(--mj-w) * 419 / 300 * var(--mj-row) * -1);
 }
 
 /*
@@ -330,7 +317,7 @@ body::before {
     /* 斜線は回転しない要素に付くので、横向きの見た目のカード（高さ × 幅）に合わせる */
     inset: calc((var(--mj-h) - var(--mj-w)) / 2) calc((var(--mj-w) - var(--mj-h)) / 2);
     z-index: 2;
-    border-radius: 4.2%;
+    border-radius: 4%;
     background: repeating-linear-gradient(
         135deg,
         rgb(0 0 0 / 0%) 0 8px,
@@ -369,7 +356,7 @@ body::before {
     outline-offset: -3px;
 }
 
-/* 007 が保持したカード: 二重枠・少し傾ける・右下に錠前（探査コスト・名声・探査力は避ける。009 §8.2）。rotate は transform と別に効く */
+/* 007 が保持したカード: 二重枠・少し傾ける・右の絵の上に錠前（探査コスト・名声・探査力は避ける。009 §8.2、023 §5.2）。rotate は transform と別に効く */
 .mj-locked {
     outline: 3px double var(--mj-accent);
     outline-offset: -3px;
@@ -378,8 +365,7 @@ body::before {
 
 .mj-lock {
     position: absolute;
-    right: 3px;
-    bottom: 38%;
+    inset: calc(var(--mj-h) * 0.2) 3px auto auto;
     z-index: 5;
     width: 26px;
     height: 26px;
@@ -628,73 +614,6 @@ body::before {
     font-size: 12px;
     text-align: center;
     overflow-wrap: anywhere;
-}
-
-/*
- * 数字のチップ（019 §6.2・§9.1）。盤面のカードの画像の数字は 2〜4 px で読めないので、探査力（歯車）と名声（星）の位置に HTML の数字を重ねる。
- * 画像の数字の列の位置（x = 11.25 %、探査力 y = 22.4 %、名声 y = 35.2 %。756×1056 の実測）に、16 px のチップの中心を合わせる。
- * 幅 55 px ではアイコンの間隔が 16 px 未満なので、名声のチップを探査力の下へ押し下げる。クリック・長押し・ホバーの判定は変えない。
- * 準備場の古いカードは上 42 % が新しいカードの背後にあるので、見える帯の左上に 2 つ並べる。
- * 色だけで区別しない: 探査力は左（灰）、名声は右（金）の順で、画像の列（探査力が上、名声が下）と同じ並び。
- */
-.mj-chip {
-    position: absolute;
-    z-index: 5;
-    box-sizing: border-box;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 2px;
-    border: 1px solid #c9ced8;
-    border-radius: 8px;
-    background: #272c38;
-    color: #fff;
-    font-size: 11px;
-    font-weight: bold;
-    line-height: 14px;
-    text-align: center;
-    pointer-events: none;
-}
-
-.mj-chip-power {
-    top: max(1px, calc(var(--mj-h) * 0.224 - 8px));
-    left: max(1px, calc(var(--mj-w) * 0.1125 - 8px));
-}
-
-.mj-chip-fame {
-    top: max(calc(var(--mj-h) * 0.352 - 8px), calc(var(--mj-h) * 0.224 + 9px));
-    left: max(1px, calc(var(--mj-w) * 0.1125 - 8px));
-    border-color: #f2c94c;
-    background: #4a3a05;
-}
-
-/* 効果で印字の値から変わっているとき: 白い二重の輪と下線で示す（色だけに頼らない） */
-.mj-chip[data-mj-changed] {
-    box-shadow: 0 0 0 2px #fff;
-    text-decoration: underline;
-}
-
-/* 獲得カードは 14 px ずつずらして重ねる。隠れた古いカードのチップは出さない（いちばん上のカードのチップだけ） */
-.mj-acquired > .mj-card:not(:last-child) > .mj-chip {
-    display: none;
-}
-
-/* 準備場の古いカード（前に別の本体がある）: 見える帯（上 42 % の下）の左上に横に並べる */
-.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip {
-    top: calc(var(--mj-h) * 0.42 + 2px);
-}
-
-.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip-power {
-    left: 3px;
-}
-
-.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card:not(.mj-attached) > .mj-chip-fame {
-    left: 23px;
-}
-
-/* 付加カードを持つ本体: 付加カードが右半分を覆うので、名声のチップは探査力の下に縦に並べる */
-.mj-prep > .mj-card:not(.mj-attached) ~ .mj-card.mj-has-attached > .mj-chip-fame {
-    top: calc(var(--mj-h) * 0.42 + 20px);
-    left: 3px;
 }
 
 /* 枠の幅を中身（絶対配置のカード）に頼らず固定し、横並びで縮んだり左へずれたりしないようにする */
@@ -1062,10 +981,43 @@ body::before {
     bottom: calc((var(--mj-h) - var(--mj-w)) / 2 + 2px);
 }
 
-/* 選択パネルでは「+」を場所の札の上に出す */
+/* 選択パネルでは「+」を場所の札より手前に出す */
 .mj-choice-cards .mj-selectable::after {
-    bottom: 28px;
     z-index: 5;
+}
+
+/*
+ * 盤面用の面（023 §5）の「+」: 探査力・名声の数字、効果の式、探査コストに重ならない場所に置く（大きさ・枠は今のまま）。
+ * 「+」は面（.mj-bf。幅のコンテナ）の ::after なので、小さい面の形はコンテナクエリで追従する。
+ * 通常（探査列・選択の画面・一覧など）は、絵の右下（情報の帯のすぐ上）。
+ */
+.mj-bf.mj-selectable::after {
+    inset: auto 2px calc(var(--mj-h) * 0.45 + 2px) auto;
+}
+
+/* 準備場は古いカードの帯しか見えないので、所属のアイコンの場所（帯の左上。所属は枠の色でも分かる）に重ねる。「+」の上端を帯の上端に合わせ、下の探査力の数字に掛からないようにする */
+.mj-prep .mj-bf.mj-selectable::after {
+    inset: calc(var(--mj-h) * 0.554) auto auto calc(var(--mj-w) * 0.1425 - 9.8px);
+}
+
+/* 小さい面（幅 90 px 未満）は所属・探査力・名声が横 1 列なので、左端の所属の場所 */
+@container (max-width: 89.5px) {
+    .mj-prep .mj-bf.mj-selectable::after {
+        inset: calc(var(--mj-h) * 0.554) auto auto 1px;
+
+        /* 所属・探査力・名声が 1 列に並ぶ幅では、「+」（1.4em）を 11 px にして、隣の探査力に掛からないようにする */
+        font-size: 11px;
+    }
+
+    /* 付加カードを持つ本体は所属を出さず、数字を左半分に縦に並べるので、絵の左下 */
+    .mj-prep .mj-has-attached .mj-bf.mj-selectable::after {
+        inset: auto auto calc(var(--mj-h) * 0.45 + 2px) 2px;
+    }
+}
+
+/* 山の「+」は右上（右下は、半分の大きさの山で枚数のバッジに隠れる。左上は探査コストの札） */
+.mj-pile.mj-selectable::after {
+    inset: 2px 2px auto auto;
 }
 
 .mj-unselectable {
@@ -1348,11 +1300,6 @@ body::before {
  * 位置・大きさ・色は Game.js の FACE_LAYOUT が要素に直接書く。面の色は画像で決まるので、ライト・ダークのテーマには従わない。
  * 書体は src/fonts/ の Barlow Semi Condensed（BGA がファイル名から family を作る。通常 = Medium、bold = ExtraBold。019 §4.4）。
  */
-.mj-face,
-.mj-zoom-img {
-    overflow: hidden;
-}
-
 .mj-ftl {
     position: absolute;
     top: 0;
@@ -1480,6 +1427,322 @@ body::before {
 .mj-ft-word > span {
     top: 0;
     overflow: visible;
+}
+
+/*
+ * 盤面用の面（023 §5。Game.js の BOARD_FACE・setupBoardFace）。盤面のカードの表を、印刷の面の縮小ではなく、BGA 用に作り直した面で出す。
+ * 面の単位は幅 400 × 高さ 480（縦横比 1:1.2）。1 単位 = 面の幅の 1/400 = 0.25cqw（面 .mj-bf がコンテナ）なので、幅が変わっても CSS だけで追従する。
+ * 縦横比 1:1.2 は、面の高さ（--mj-h）を決める側の約束。この節は 4:4.8 の箱に収まるように組む（第 2 段で --mj-h を 1.2 にそろえる）。
+ * 絵は上の 400×267、下の 216 が情報の帯（準備場で重なっても見える部分）。帯の左に 所属・探査力・名声、右に効果の面（発動条件・式。画像）。
+ * 効果文・フレーバー・所属の名前・カード番号は出さない（拡大表示で読む）。面の中は全部飾り（aria-hidden）で、当たり判定は持たない。
+ * 幅 90 px 未満（境目は小数の誤差で 90 ちょうどが割れないよう 89.5 px）では、効果の面・語・名前を出さず、帯に 所属・探査力・名声 を横 1 列に並べる。
+ */
+.mj-bf {
+    --bf-c: #888;
+    --bf-bg: #0c1326;
+    --bf-fg: #f4f0e4;
+    --bf-cost-bg: #2f6fe4;
+    --bf-cost-fg: #fff;
+    --bf-pow-bg: #dfe6ef;
+    --bf-pow-fg: #12151f;
+    --bf-fame-bg: #f5bd2e;
+    --bf-fame-fg: #12151f;
+
+    width: 100%;
+    height: 100%;
+    border-radius: 4%;
+    container-type: inline-size;
+}
+
+.mj-bf[data-mj-aff="SOLAR_SYSTEM"] { --bf-c: #ee5739; }
+.mj-bf[data-mj-aff="MILKY_WAY"] { --bf-c: #efc02b; }
+.mj-bf[data-mj-aff="VIRGO_CLUSTER"] { --bf-c: #1ec789; }
+.mj-bf[data-mj-aff="LANIAKEA"] { --bf-c: #9777fb; }
+.mj-bf[data-mj-aff="EARTH"] { --bf-c: #3aa5f1; }
+.mj-bf[data-mj-aff="UNKNOWN"] { --bf-c: #7b7f92; }
+.mj-bf[data-mj-aff="AMULET"] { --bf-c: #dedbd0; }
+.mj-bf[data-mj-aff="ABYSS"] { --bf-c: #cd864b; }
+.mj-bf[data-mj-aff="MULTI"] { --bf-c: #c9ccd8; }
+
+.mj-bf-in {
+    --u: 0.25cqw;
+
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: calc(16 * var(--u));
+    background: var(--bf-bg);
+    color: var(--bf-fg);
+    font-family: "barlow semi condensed", "Arial Narrow", Arial, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    pointer-events: none;
+    user-select: none;
+}
+
+.mj-bf-in > * {
+    position: absolute;
+    box-sizing: border-box;
+}
+
+.mj-bf-art {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(267 * var(--u));
+    background-image: var(--bf-aimg);
+    background-repeat: no-repeat;
+    background-size: calc(var(--bf-acols) * 100%) calc(var(--bf-arows) * 100%);
+    background-position: calc(var(--bf-acol) / (var(--bf-acols) - 1) * 100%) calc(var(--bf-arow) / (var(--bf-arows) - 1) * 100%);
+}
+
+/* 名前: 絵の上端の暗いぼかしの帯。左 80 から（探査コストの八角形の右）。入らなければ Game.js が --bf-nf で縮め、それでも入らなければ省略記号 */
+.mj-bf-name {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(60 * var(--u));
+    padding: calc(5 * var(--u)) calc(14 * var(--u)) 0 calc(80 * var(--u));
+    background: linear-gradient(rgb(6 9 20 / 94%), rgb(6 9 20 / 78%) 65%, transparent);
+    font-size: calc(36 * var(--u) * var(--bf-nf, 1));
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.mj-bf-name > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+}
+
+/* 探査コスト: 青い八角形に白い数字（探査コストが無い初期カード・お守りには要素を作らない） */
+.mj-bf-cost {
+    top: calc(7 * var(--u));
+    left: calc(7 * var(--u));
+    display: grid;
+    place-items: center;
+    width: calc(66 * var(--u));
+    height: calc(66 * var(--u));
+    background: var(--bf-cost-bg);
+    clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+    color: var(--bf-cost-fg);
+    font-size: max(11px, calc(48 * var(--u)));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+/* 情報の帯: 所属の色を紺に 12〜30 % 混ぜたグラデーション。上端に所属の色の線 */
+.mj-bf-band {
+    right: calc(9 * var(--u));
+    bottom: calc(9 * var(--u));
+    left: calc(9 * var(--u));
+    height: calc(205 * var(--u));
+    border-top: calc(5 * var(--u)) solid var(--bf-c);
+    background: linear-gradient(color-mix(in srgb, var(--bf-c) 30%, var(--bf-bg)), color-mix(in srgb, var(--bf-c) 12%, var(--bf-bg)));
+}
+
+/* 左の列（幅 96）: 所属・探査力・名声を縦に並べる */
+.mj-bf-stats {
+    position: absolute;
+    inset: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    width: calc(96 * var(--u));
+}
+
+.mj-bf-sym {
+    flex: none;
+    width: calc(52 * var(--u));
+    height: calc(52 * var(--u));
+    margin: 0;
+    border-radius: 22%;
+}
+
+/* 所属のアイコン（card_symbols.webp の 1 セル。色のついた地も絵に入っている） */
+.mj-bf-sym-img {
+    background: var(--bf-symimg) no-repeat;
+    background-position: calc(var(--bf-symi) / 7 * 100%) 0;
+    background-size: 800% 100%;
+}
+
+/* 所属が複数のカードは、文中アイコンの common を所属の色の地に置く */
+.mj-bf-sym.mj-ti {
+    background-color: var(--bf-c);
+}
+
+/* 探査力（銀の歯車）・名声（金の星）: 形は mask、色は変数。縁は filter の drop-shadow（mask の外側に効く）。数字は暗い色 */
+.mj-bf-num {
+    position: relative;
+    z-index: 0;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(78 * var(--u));
+    color: var(--bf-pow-fg);
+    font-size: max(11px, calc(46 * var(--u)));
+    font-weight: 800;
+    line-height: 1;
+}
+
+.mj-bf-num::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--bf-pow-bg);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='41' fill='none' stroke='black' stroke-width='16' stroke-dasharray='17 15.2'/%3E%3Ccircle cx='50' cy='50' r='37'/%3E%3C/svg%3E");
+    mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+}
+
+.mj-bf-pow {
+    height: calc(72 * var(--u));
+    filter: drop-shadow(0 0 calc(1.5 * var(--u)) #3d4658) drop-shadow(0 0 calc(1.5 * var(--u)) #3d4658);
+}
+
+.mj-bf-fame {
+    height: calc(72 * var(--u));
+    color: var(--bf-fame-fg);
+    padding-top: calc(5 * var(--u));
+    text-shadow: 0 0 calc(3 * var(--u)) #ffe9a8, 0 0 calc(3 * var(--u)) #ffe9a8;
+    filter: drop-shadow(0 0 calc(1.5 * var(--u)) #6d4300) drop-shadow(0 0 calc(1.5 * var(--u)) #6d4300);
+}
+
+.mj-bf-fame::before {
+    background: var(--bf-fame-bg);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 2 64 33 98 37 73 60 80 95 50 77 20 95 27 60 2 37 36 33Z'/%3E%3C/svg%3E");
+}
+
+.mj-bf-num[data-mj-len="2"],
+.mj-bf-num[data-mj-len="3"] {
+    width: calc(90 * var(--u));
+    height: calc(74 * var(--u));
+    font-size: max(11px, calc(34 * var(--u)));
+}
+
+/* 効果で印字の値から変わっているとき: 白い輪と下線で示す（019 §6.2・§9.1。色だけに頼らない） */
+.mj-bf-num[data-mj-changed] {
+    text-decoration: underline;
+}
+
+.mj-bf-num[data-mj-changed]::after {
+    content: "";
+    position: absolute;
+    inset: calc(-2 * var(--u));
+    z-index: -1;
+    border: max(2px, calc(5 * var(--u))) solid #fff;
+    border-radius: 50%;
+}
+
+/* 効果の面: 発動条件・優先度の点・式（画像。背景は透明）。面の (109, 269) に 280×205 */
+.mj-bf-fx {
+    top: calc(269 * var(--u));
+    left: calc(109 * var(--u));
+    width: calc(280 * var(--u));
+    height: calc(205 * var(--u));
+    background-image: var(--bf-pimg);
+    background-repeat: no-repeat;
+    background-size: calc(var(--bf-pcols) * 100%) calc(var(--bf-prows) * 100%);
+    background-position: calc(var(--bf-pcol) / (var(--bf-pcols) - 1) * 100%) calc(var(--bf-prow) / (var(--bf-prows) - 1) * 100%);
+}
+
+/* 式の中の語（MIN・MUST・WAIT など）: 翻訳できる文字の層。字の中心を (x, y)（面の単位）に置く */
+.mj-bf-word {
+    top: calc(var(--bf-y) * var(--u));
+    left: calc(var(--bf-x) * var(--u));
+    font-size: calc(var(--bf-size) * var(--u));
+    font-weight: 800;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+}
+
+/* 枠: 全周 9、所属の色。内側に細い暗い線 */
+.mj-bf-frame {
+    inset: 0;
+    border: calc(9 * var(--u)) solid var(--bf-c);
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 max(1px, calc(2 * var(--u))) rgb(0 0 0 / 45%);
+}
+
+/* 裏面（card_back.webp 440×528 = 1:1.2） */
+.mj-bfb {
+    width: 100%;
+    height: 100%;
+    border-radius: 4%;
+    background: var(--bf-back) center / 100% 100% no-repeat;
+}
+
+/* 裏面と山: 暗い絵が背景に溶けないよう、表の面と同じ明るい細い縁と影（山の bga-cards の影より詳細度を上げて勝つ） */
+/* stylelint-disable selector-class-pattern -- bga-cards のクラス名 */
+.mj-pile .mj-card > .bga-cards_card-sides > .bga-cards_card-side.mj-bfb,
+.mj-card > .bga-cards_card-sides > .mj-bfb {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 35%), 0 2px 6px rgb(0 0 0 / 55%);
+}
+/* stylelint-enable selector-class-pattern */
+
+/* 小さい面（幅 90 px 未満）: 効果の面・語・名前を出さず、帯に 所属・探査力・名声 を横 1 列。数字は 11 px 以上 */
+@container (max-width: 89.5px) {
+    .mj-bf-name,
+    .mj-bf-fx,
+    .mj-bf-word {
+        display: none;
+    }
+
+    .mj-bf-cost {
+        width: max(18px, calc(66 * var(--u)));
+        height: max(18px, calc(66 * var(--u)));
+    }
+
+    .mj-bf-sym {
+        width: max(13px, calc(60 * var(--u)));
+        height: max(13px, calc(60 * var(--u)));
+    }
+
+    .mj-bf-stats {
+        inset: 0;
+        flex-direction: row;
+        width: auto;
+    }
+
+
+    .mj-bf-num {
+        width: max(16px, calc(70 * var(--u)));
+        height: max(16px, calc(70 * var(--u)));
+        padding-top: 0;
+    }
+
+    /* 2〜3 桁: 字を小さくし、枠を大きくして歯車・星に収める（字間は詰めない。「13」が「15」に見えるため）。所属は 13 px まで小さくして 1 列に収める */
+    .mj-bf-num[data-mj-len="2"],
+    .mj-bf-num[data-mj-len="3"] {
+        width: max(20px, calc(78 * var(--u)));
+        height: max(20px, calc(78 * var(--u)));
+        font-size: 11px;
+    }
+
+    /* 付加カードを持つ本体: 付加カードが右半分を覆うので、所属は出さず、探査力・名声を左半分に縦に 2 つ並べる（13.5 px 角。字は 11 px） */
+    .mj-has-attached .mj-bf-sym {
+        display: none;
+    }
+
+    .mj-has-attached .mj-bf-stats {
+        right: auto;
+        flex-direction: column;
+        width: 50%;
+    }
+
+    .mj-has-attached .mj-bf-num {
+        width: 13.5px;
+        height: 13.5px;
+    }
+
+    .mj-has-attached .mj-bf-num[data-mj-len="2"],
+    .mj-has-attached .mj-bf-num[data-mj-len="3"] {
+        width: 20px;
+    }
 }
 
 /* ---- 2 人用の AI（020 §6-6）。領域は人と同じ部品で、違いは見出しの「AI」のバッジとダイスだけ ---- */
@@ -1693,11 +1956,10 @@ body::before {
     text-align: center;
 }
 
-/* 帰還整備のマーク（準備場の表向きのカードの左下。画像の緑のバッジは盤面では読めない。022 §4-7）。押せない飾り */
+/* 帰還整備のマーク（準備場の表向きのカードの、情報の帯の右上。積み重なっても見え、探査力・名声の数字に重ならない。022 §4-7、023 §5.2）。押せない飾り */
 .mj-return-dock {
     position: absolute;
-    bottom: 2px;
-    left: 2px;
+    inset: calc(var(--mj-h) * 0.55 + 3px) calc(var(--mj-w) * 0.03) auto auto;
     z-index: 5;
     box-sizing: border-box;
     display: flex;
@@ -1716,6 +1978,14 @@ body::before {
     height: 14px;
     margin: 0;
     vertical-align: 0;
+}
+
+/* 極小の面（幅 55 px 未満。整備場の小さいカード。022 §4-7）: 数字は 11 px 以上で 16 px 角が要り、収まらない。数字・所属・コストを出さない（拡大表示で読む） */
+@container (max-width: 54.5px) {
+    .mj-bf-cost,
+    .mj-bf-stats {
+        display: none;
+    }
 }
 
 /* ---- ダークモード（最後に置く）。拡大表示と山札一覧のオーバーレイだけテーマに従う ---- */

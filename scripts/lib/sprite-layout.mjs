@@ -28,9 +28,8 @@ export const FACE_RANGES = [
 /** 絵柄違いの枚数（国旗 6・乗組員 12・初期探査船 6）。typeId → 枚数 */
 export const ART_COUNTS = new Map(FACE_RANGES.filter((r) => r.count > 1).map((r) => [r.typeId, r.count]));
 
-/** セルの寸法（019 §3.4） */
+/** セルの寸法（019 §3.4）。印刷の面のスプライトは拡大表示だけが使う（盤面は盤面用の面。023 §5）。盤面用の面の寸法は BOARD_FACE */
 export const CELLS = {
-  base: { w: 300, h: 419 },
   zoom: { w: 400, h: 559 },
 };
 
@@ -39,14 +38,6 @@ export const CELLS = {
  * 各シートは face index の連続した範囲 [first, first + count) を、cols 列で左上から行ごとに詰める。
  */
 export const SHEET_PLAN = {
-  base: {
-    cell: CELLS.base,
-    sheets: [
-      { name: 'start', set: 'standard', file: 'cards_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
-      { name: 'drift_a', set: 'standard', file: 'cards_drift_a.webp', first: 28, count: 26, cols: 13, rows: 2 },
-      { name: 'drift_b', set: 'standard', file: 'cards_drift_b.webp', first: 54, count: 26, cols: 13, rows: 2 },
-    ],
-  },
   zoom: {
     cell: CELLS.zoom,
     sheets: [
@@ -69,17 +60,10 @@ export const ABYSS_FACE_RANGES = Array.from({ length: ABYSS_FACE_COUNT }, (_, i)
 }));
 
 /**
- * ABYSS のシート。`img/abyss/`（サブフォルダは BGA が先読みしない。022 §3-3）。base・zoom とも 2 枚（7 列×4 行）。
+ * ABYSS のシート（拡大表示用）。`img/abyss/`（サブフォルダは BGA が先読みしない。022 §3-3）。2 枚（7 列×4 行）。
  * 1 枚 2 MB 以下の目安のため、56 面を 28 面ずつに分ける。
  */
 export const ABYSS_SHEET_PLAN = {
-  base: {
-    cell: CELLS.base,
-    sheets: [
-      { name: 'abyss_a', set: 'abyss', file: 'abyss/cards_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
-      { name: 'abyss_b', set: 'abyss', file: 'abyss/cards_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
-    ],
-  },
   zoom: {
     cell: CELLS.zoom,
     sheets: [
@@ -92,7 +76,7 @@ export const ABYSS_SHEET_PLAN = {
 /**
  * ABYSS の face index → シート・列・行。範囲外は例外。
  * @param {number} faceIndex
- * @param {'base'|'zoom'} tier
+ * @param {'zoom'} tier
  */
 export function abyssFaceCell(faceIndex, tier) {
   const plan = ABYSS_SHEET_PLAN[tier];
@@ -115,7 +99,7 @@ export function sheetSize(tier, sheet) {
 /**
  * face index → 指定解像度でのシート・列・行。範囲外は例外（JS 側は裏面にする）。
  * @param {number} faceIndex
- * @param {'base'|'zoom'} tier
+ * @param {'zoom'} tier
  * @returns {{sheet: string, file: string, col: number, row: number}}
  */
 export function faceCell(faceIndex, tier) {

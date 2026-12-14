@@ -185,14 +185,13 @@ describe('sprite-layout の face index', () => {
     assert.equal(faceIndexOf(1000), null);
   });
 
-  it('faceCell がシートの範囲に収まる（base の 6 列・13 列、zoom の 6 列）', () => {
-    assert.deepEqual(faceCell(0, 'base'), { sheet: 'start', file: 'cards_start.webp', col: 0, row: 0 });
-    assert.deepEqual(faceCell(27, 'base'), { sheet: 'start', file: 'cards_start.webp', col: 3, row: 4 });
-    assert.deepEqual(faceCell(28, 'base'), { sheet: 'drift_a', file: 'cards_drift_a.webp', col: 0, row: 0 });
-    assert.deepEqual(faceCell(54, 'base'), { sheet: 'drift_b', file: 'cards_drift_b.webp', col: 0, row: 0 });
-    assert.deepEqual(faceCell(79, 'base'), { sheet: 'drift_b', file: 'cards_drift_b.webp', col: 12, row: 1 });
+  it('faceCell がシートの範囲に収まる（zoom の 6 列）', () => {
+    assert.deepEqual(faceCell(0, 'zoom'), { sheet: 'start', file: 'cards_zoom_start.webp', col: 0, row: 0 });
+    assert.deepEqual(faceCell(27, 'zoom'), { sheet: 'start', file: 'cards_zoom_start.webp', col: 3, row: 4 });
+    assert.deepEqual(faceCell(28, 'zoom'), { sheet: 'drift_a', file: 'cards_zoom_drift_a.webp', col: 0, row: 0 });
+    assert.deepEqual(faceCell(54, 'zoom'), { sheet: 'drift_b', file: 'cards_zoom_drift_b.webp', col: 0, row: 0 });
     assert.deepEqual(faceCell(79, 'zoom'), { sheet: 'drift_b', file: 'cards_zoom_drift_b.webp', col: 1, row: 4 });
-    assert.throws(() => faceCell(80, 'base'), /未知の face index/);
+    assert.throws(() => faceCell(80, 'zoom'), /未知の face index/);
   });
 });
 
@@ -203,16 +202,15 @@ describe('import-revised-faces', () => {
     assert.equal(r.status, 0, r.stderr + r.stdout);
     assert.match(r.stdout, /検査 OK（面 79 \+ 裏面 1、文中アイコン 39/);
     const files = readdirSync(path.join(t.dir, 'out')).sort();
-    assert.deepEqual(files, ['cards_drift_a.webp', 'cards_drift_b.webp', 'cards_start.webp', 'cards_zoom_drift_a.webp', 'cards_zoom_drift_b.webp', 'cards_zoom_start.webp', 'icons_inline.webp']);
+    assert.deepEqual(files, ['cards_zoom_drift_a.webp', 'cards_zoom_drift_b.webp', 'cards_zoom_start.webp', 'icons_inline.webp']);
     const zoomStart = await sharp(path.join(t.dir, 'out/cards_zoom_start.webp')).metadata();
     assert.deepEqual([zoomStart.width, zoomStart.height], [2400, 2795], 'zoom のセルは 400×559、start は 6×5');
-    const baseDrift = await sharp(path.join(t.dir, 'out/cards_drift_a.webp')).metadata();
-    assert.deepEqual([baseDrift.width, baseDrift.height], [3900, 838]);
 
     const manifest = JSON.parse(t.read('out-manifest.json'));
     assert.equal(manifest.version, 2);
     assert.equal(Object.keys(manifest.faces).length, 80);
-    assert.deepEqual(manifest.faces[27].base, { sheet: 'start', col: 3, row: 4 });
+    assert.deepEqual(manifest.faces[27].zoom, { sheet: 'start', col: 3, row: 4 });
+    assert.equal(manifest.faces[27].base, undefined, '盤面用の印刷の面のシートは作らない（盤面は盤面用の面。023 §5）');
 
     const record = JSON.parse(t.read('out-source.json'));
     assert.equal(record.source.commit, COMMIT);
@@ -323,10 +321,8 @@ describe('import-revised-faces --set abyss（022 §3-2。I-60）', () => {
     assert.equal(r.status, 0, r.stderr + r.stdout);
     assert.match(r.stdout, /検査 OK（面 56/);
     const abyssFiles = readdirSync(path.join(t.dir, 'out/abyss')).sort();
-    assert.deepEqual(abyssFiles, ['cards_abyss_a.webp', 'cards_abyss_b.webp', 'cards_zoom_abyss_a.webp', 'cards_zoom_abyss_b.webp']);
+    assert.deepEqual(abyssFiles, ['cards_zoom_abyss_a.webp', 'cards_zoom_abyss_b.webp']);
     assert.deepEqual(readdirSync(path.join(t.dir, 'out')).sort(), [...stdSheets, 'abyss'].sort(), 'STANDARD のシートは増えも減りもしない');
-    const base = await sharp(path.join(t.dir, 'out/abyss/cards_abyss_a.webp')).metadata();
-    assert.deepEqual([base.width, base.height], [2100, 1676], 'base は 7 列×4 行（300×419）');
     const zoom = await sharp(path.join(t.dir, 'out/abyss/cards_zoom_abyss_b.webp')).metadata();
     assert.deepEqual([zoom.width, zoom.height], [2800, 2236], 'zoom は 7 列×4 行（400×559）');
 
@@ -334,9 +330,9 @@ describe('import-revised-faces --set abyss（022 §3-2。I-60）', () => {
     const { abyss, ...manifestRest } = manifest;
     assert.deepEqual(manifestRest, before.manifest, 'マニフェストの STANDARD の部分は変わらない');
     assert.equal(Object.keys(abyss.faces).length, 56);
-    assert.deepEqual(abyss.faces[80].base, { sheet: 'abyss_a', col: 0, row: 0 });
+    assert.deepEqual(abyss.faces[80].zoom, { sheet: 'abyss_a', col: 0, row: 0 });
     assert.deepEqual(abyss.faces[108].zoom, { sheet: 'abyss_b', col: 0, row: 0 });
-    assert.deepEqual(abyss.faces[135].base, { sheet: 'abyss_b', col: 6, row: 3 });
+    assert.deepEqual(abyss.faces[135].zoom, { sheet: 'abyss_b', col: 6, row: 3 });
 
     const record = JSON.parse(t.read('out-source.json'));
     assert.deepEqual(record.sets.standard, before.record.sets.standard);

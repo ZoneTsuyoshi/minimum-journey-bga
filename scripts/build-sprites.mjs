@@ -94,7 +94,7 @@ export async function buildAbyssSprites(faceFiles, outDir, quality) {
 
 /**
  * @param {Record<string, any>} plan SHEET_PLAN か ABYSS_SHEET_PLAN
- * @param {(face: number, tier: 'base'|'zoom') => { col: number, row: number }} cellOf
+ * @param {(face: number, tier: 'zoom') => { col: number, row: number }} cellOf
  * @param {Map<number, string>} faceFiles
  * @param {string} outDir
  * @param {number} quality
@@ -107,7 +107,7 @@ async function buildSheets(plan, cellOf, faceFiles, outDir, quality) {
     const { w: cw, h: ch } = tier.cell;
     manifestTiers[tierName] = { cell: { w: cw, h: ch }, sheets: {} };
     for (const sheet of tier.sheets) {
-      const size = sheetSize(/** @type {'base'|'zoom'} */ (tierName), sheet);
+      const size = sheetSize(/** @type {'zoom'} */ (tierName), sheet);
       const composites = [];
       for (let face = sheet.first; face < sheet.first + sheet.count; face++) {
         // 1 枚ずつ縮小して raw バッファにする（メモリを抑える）
@@ -116,7 +116,7 @@ async function buildSheets(plan, cellOf, faceFiles, outDir, quality) {
           .ensureAlpha()
           .raw()
           .toBuffer({ resolveWithObject: true });
-        const pos = cellOf(face, /** @type {'base'|'zoom'} */ (tierName));
+        const pos = cellOf(face, /** @type {'zoom'} */ (tierName));
         composites.push({
           input: data,
           raw: { width: info.width, height: info.height, channels: 4 },

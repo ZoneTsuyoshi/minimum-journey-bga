@@ -2140,32 +2140,18 @@ const BgaCards = await importEsmLib('bga-cards', '1.x');
  */
 
 /**
- * スプライトの寸法（scripts/lib/sprite-layout.mjs の SHEET_PLAN・ABYSS_SHEET_PLAN と同じ値。019 §3.4・022 §3-2。check-sprites.mjs が突き合わせる）。
+ * 拡大表示用のスプライトの寸法（scripts/lib/sprite-layout.mjs の SHEET_PLAN・ABYSS_SHEET_PLAN の zoom と同じ値。019 §3.4・022 §3-2。check-sprites.mjs が突き合わせる）。
+ * 盤面のカードは盤面用の面（BOARD_FACE。023 §5）で、印刷の面のスプライトは拡大表示だけが使う。
  * 各シートは face index の範囲 [first, first + count) を、cols 列で左上から行ごとに詰める。
  * `set: 'abyss'` のシートは `img/abyss/` にあり（BGA は先読みしない）、ABYSS を使う卓（`gamedatas.options.abyss`）のときだけ読み込む（022 §3-3）。
  */
-const SHEETS = {
-    base: {
-        cell: { w: 300, h: 419 },
-        sheets: [
-            { set: 'standard', file: 'cards_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
-            { set: 'standard', file: 'cards_drift_a.webp', first: 28, count: 26, cols: 13, rows: 2 },
-            { set: 'standard', file: 'cards_drift_b.webp', first: 54, count: 26, cols: 13, rows: 2 },
-            { set: 'abyss', file: 'abyss/cards_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
-            { set: 'abyss', file: 'abyss/cards_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
-        ],
-    },
-    zoom: {
-        cell: { w: 400, h: 559 },
-        sheets: [
-            { set: 'standard', file: 'cards_zoom_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
-            { set: 'standard', file: 'cards_zoom_drift_a.webp', first: 28, count: 26, cols: 6, rows: 5 },
-            { set: 'standard', file: 'cards_zoom_drift_b.webp', first: 54, count: 26, cols: 6, rows: 5 },
-            { set: 'abyss', file: 'abyss/cards_zoom_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
-            { set: 'abyss', file: 'abyss/cards_zoom_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
-        ],
-    },
-};
+const ZOOM_SHEETS = [
+    { set: 'standard', file: 'cards_zoom_start.webp', first: 0, count: 28, cols: 6, rows: 5 },
+    { set: 'standard', file: 'cards_zoom_drift_a.webp', first: 28, count: 26, cols: 6, rows: 5 },
+    { set: 'standard', file: 'cards_zoom_drift_b.webp', first: 54, count: 26, cols: 6, rows: 5 },
+    { set: 'abyss', file: 'abyss/cards_zoom_abyss_a.webp', first: 80, count: 28, cols: 7, rows: 4 },
+    { set: 'abyss', file: 'abyss/cards_zoom_abyss_b.webp', first: 108, count: 28, cols: 7, rows: 4 },
+];
 
 /**
  * ABYSS を使う卓か（`gamedatas.options.abyss === true`。setup が決める。021 §16）。使わない卓では ABYSS のシートを 1 枚も読み込まず、
@@ -2174,13 +2160,12 @@ const SHEETS = {
 let abyssEnabled = false;
 
 /**
- * いま使うシート（ABYSS のシートは ABYSS を使う卓のときだけ）。
+ * いま使う拡大用のシート（ABYSS のシートは ABYSS を使う卓のときだけ）。
  *
- * @param {'base' | 'zoom'} tier
  * @param {'standard' | 'abyss'} [set] 指定すると、その set のシートだけ
  */
-function activeSheets(tier, set) {
-    return SHEETS[tier].sheets.filter((s) => (set === undefined || s.set === set) && (s.set !== 'abyss' || abyssEnabled));
+function activeZoomSheets(set) {
+    return ZOOM_SHEETS.filter((s) => (set === undefined || s.set === set) && (s.set !== 'abyss' || abyssEnabled));
 }
 
 /** 裏面の face index（019 §3.2） */
@@ -2344,6 +2329,54 @@ const FACE_FIT_STEPS = {
     flavor: [1, 0.88, 0.78],
     aff: [1, 0.85, 0.7],
 };
+
+/**
+ * 盤面用の面（023 §5）。盤面のカードの表を、印刷の面のスプライトの縮小ではなく、BGA 用に作り直した面（HTML・CSS）で出す。
+ * 面の単位は幅 400 × 高さ 480（縦横比 1:1.2）。位置・大きさ・色は src/minimumjourney.css の「盤面用の面」の節が持つ（`mj-bf` の接頭辞）。
+ * シートは絵（原画。420×280 のセル）と効果の面（発動条件・優先度の点・式。背景は透明。560×410 のセル。面の (109, 269) に 280×205 で置く）。
+ * 拡大表示（.mj-zoom）は印刷の面のまま変えない。
+ */
+const BOARD_FACE = {
+    /** 名前の字の大きさ（面の単位）と、名前の箱の幅（左 80・右の余白 14 を除いた幅）、入らないときの縮め方の段階 */
+    nameSize: 36,
+    nameWidth: 306,
+    nameSteps: [1, 0.9, 0.8, 0.72],
+    /** 絵と効果の面のシート（scripts/lib の素材の作り方と同じ値。face index の範囲 [first, first + count) を cols 列で左上から詰める） */
+    sheets: {
+        art: [
+            { set: 'standard', file: 'cards_art.webp', first: 0, count: 80, cols: 9, rows: 9 },
+            { set: 'abyss', file: 'abyss/cards_art_abyss.webp', first: 80, count: 56, cols: 8, rows: 7 },
+        ],
+        panel: [
+            { set: 'standard', file: 'cards_panel.webp', first: 28, count: 56, cols: 7, rows: 8 },
+            { set: 'abyss', file: 'abyss/cards_panel_abyss.webp', first: 80, count: 56, cols: 7, rows: 8 },
+        ],
+    },
+    /** 効果の面（STANDARD）のシートの先頭から、face − first のセルを持つ face の数（残りのセル 52〜55 は、下の例外とあき）。ABYSS の face（80〜）は別のシート */
+    panelFaces: 52,
+    /** 効果の面（STANDARD）の例外のセル: お守り 2 種（face 25 = Safe Voyage Charm、26 = Ward Charm）はセル 52・53（scripts/lib/sprite-layout.mjs の BOARD_PANEL_EXTRA_CELLS） */
+    panelExtraCells: /** @type {Record<number, number>} */ ({ 25: 52, 26: 53 }),
+    back: 'card_back.webp',
+    /** 所属のアイコンのシート（card_symbols.webp。112×112 を 8 列 × 1 行。色のついた角丸の地も絵に入っている）。順は固定。所属が複数のカードは文中アイコンの common（今の面と同じ扱い） */
+    symbols: { file: 'card_symbols.webp', order: ['EARTH', 'SOLAR_SYSTEM', 'MILKY_WAY', 'VIRGO_CLUSTER', 'LANIAKEA', 'UNKNOWN', 'AMULET', 'ABYSS'] },
+};
+
+/**
+ * face index → 盤面用の面のシートと、その中の列・行。シートが持たない face index（効果の面の無い初期カードなど）は null。
+ *
+ * @param {'art' | 'panel'} kind
+ * @param {number} faceIndex
+ * @returns {{ file: string, cols: number, rows: number, col: number, row: number } | null}
+ */
+function boardSheetCell(kind, faceIndex) {
+    const extra = kind === 'panel' ? BOARD_FACE.panelExtraCells[faceIndex] : undefined;
+    const sheet = BOARD_FACE.sheets[kind].find((x) => (extra !== undefined ? x.set === 'standard' : faceIndex >= x.first && faceIndex < x.first + (kind === 'panel' && x.set === 'standard' ? BOARD_FACE.panelFaces : x.count)) && (x.set !== 'abyss' || abyssEnabled));
+    if (sheet === undefined) {
+        return null;
+    }
+    const n = extra ?? faceIndex - sheet.first;
+    return { file: sheet.file, cols: sheet.cols, rows: sheet.rows, col: n % sheet.cols, row: Math.floor(n / sheet.cols) };
+}
 
 /** カード面の文字の書体（BGA は src/fonts/ のファイル名から family を作る。019 §4.4）。字が無い言語はブラウザの代替で組む */
 const FACE_FONT_CHECKS = ['500 16px "barlow semi condensed"', 'bold 16px "barlow semi condensed"'];
@@ -2636,14 +2669,13 @@ function faceLayerEl(kind, content, f, lines, lang) {
 const int = (/** @type {unknown} */ v) => Number(v);
 
 /**
- * face index → 指定解像度のシートと列・行（sprite-layout.mjs の faceCell と同じ規則。019 §3.3）。未知の face index は裏面にする。
+ * face index → 拡大用のシートと列・行（sprite-layout.mjs の faceCell と同じ規則。019 §3.3）。未知の face index は裏面にする。
  *
  * @param {number} faceIndex
- * @param {'base' | 'zoom'} tier
  * @returns {{ file: string, cols: number, rows: number, col: number, row: number }}
  */
-function faceCell(faceIndex, tier) {
-    const sheets = activeSheets(tier);
+function zoomFaceCell(faceIndex) {
+    const sheets = activeZoomSheets();
     const found = sheets.find((s) => faceIndex >= s.first && faceIndex < s.first + s.count)
         ?? sheets.find((s) => FACE_BACK >= s.first && FACE_BACK < s.first + s.count) ?? sheets[0];
     const n = (faceIndex >= found.first && faceIndex < found.first + found.count ? faceIndex : FACE_BACK) - found.first;
@@ -2715,8 +2747,8 @@ const CARD_MAX = 120;
 const CARD_MIN_WIDE = 108;
 const CARD_FLOOR_WIDE = 110;
 const CARD_MAX_WIDE = 220;
-/** 盤面のカードの高さ ÷ 幅（minimumjourney.css の --mj-aspect と一致させる） */
-const CARD_ASPECT = 419 / 300;
+/** 盤面のカードの高さ ÷ 幅（盤面用の面は 400×480。023 §5.1。minimumjourney.css の --mj-aspect と一致させる）。拡大表示だけ印刷の面の 400×559 */
+const CARD_ASPECT = 1.2;
 /** 広い配置の探査場の右の列（未確認帯域・除外場）と、探査コスト 8 と 10 の段の間の間隔（.mj-explore の column-gap と一致させる） */
 const SIDE_GAP = 12;
 /** 広い配置のほかのプレイヤーの領域（cS）とゲーム終了後の一覧の下限（上限は CARD_MAX） */
@@ -3020,14 +3052,10 @@ export class Game {
         this.cardInfo = {};
         /** @type {Map<string, Record<string, { f: number, clipped: boolean, lines?: number }>>} 文字の層が枠に収まる縮め方の測定結果（019 §4.2・§4.5。設計寸法で測るので表示の幅に依らない） */
         this.faceFit = new Map();
+        /** @type {Map<string, number>} 盤面用の面の名前の縮め方（BOARD_FACE.nameSteps の値。名前・言語・書体の状態ごと） */
+        this.boardNameFits = new Map();
         /** @type {HTMLElement | null} 収まりを測る画面外の入れ物 */
         this.faceStageEl = null;
-        /** @type {WeakMap<HTMLElement, { info: any, art: number, width: number }>} 盤面のカードの面 => 文字の層の元（019 §6.1b） */
-        this.boardFaces = new WeakMap();
-        /** @type {Set<HTMLElement>} 文字の層を持つ盤面の面（書体の読み込み後に作り直す） */
-        this.boardFaceEls = new Set();
-        /** @type {ResizeObserver | null} 盤面の面の幅を見て --mj-s を合わせる */
-        this.boardFaceObserver = null;
         this.lastPointerType = 'mouse';
         /** @type {HTMLElement | null} 拡大中のカード（選べるカードなら、拡大をタップして選べる） */
         this.zoomCard = null;
@@ -3114,13 +3142,13 @@ export class Game {
         abyssEnabled = gamedatas.options?.abyss === true;
         COSTS = exploreCostsOf(gamedatas);
         // 拡大用のシートは使うまで読み込まない（009 §3.3）。ABYSS のシートは `img/abyss/` にあって BGA が先読みしないので、dontPreload は要らない
-        this.bga.images.dontPreloadImages(activeSheets('zoom', 'standard').map((s) => s.file));
+        this.bga.images.dontPreloadImages(activeZoomSheets('standard').map((s) => s.file));
         if (abyssEnabled) {
-            // ABYSS を使う卓だけ、base のシートを先に読む（サブフォルダの画像は preloadImages で。公式の「Images」の使い方）。zoom は起動後のアイドル時間（下の preload）
+            // ABYSS を使う卓だけ、盤面用の面のシートを先に読む（サブフォルダの画像は preloadImages で。公式の「Images」の使い方）。zoom は起動後のアイドル時間（下の preload）
             // この関数がない環境では何もしない（面の画像は、カードの要素ができたときにブラウザが読む。先読みがないだけ）
             const images = /** @type {any} */ (this.bga.images);
             if (typeof images.preloadImages === 'function') {
-                images.preloadImages(activeSheets('base', 'abyss').map((s) => s.file));
+                images.preloadImages(BOARD_FACE.sheets.art.concat(BOARD_FACE.sheets.panel).filter((x) => x.set === 'abyss').map((x) => x.file));
             }
         }
         // カード面の書体（src/fonts/）を先に読み込む。読み込みが終わったら、収まりの測定結果を捨てて測り直す（019 §4.4）
@@ -3131,7 +3159,8 @@ export class Game {
                 .then(() => fonts.ready)
                 .then(() => {
                     this.faceFit.clear();
-                    this.refreshBoardFaceText();
+                    this.boardNameFits.clear();
+                    this.refreshBoardFaceNames();
                 }, () => {});
         }
 
@@ -3148,14 +3177,11 @@ export class Game {
             getCardRotation: (/** @type {MjCard} */ card) => (card.sideways === true ? 1 : 0),
             fakeCardGenerator: (/** @type {string} */ deckId) => ({ id: `${deckId}-top`, cardNo: 0, art: 0 }),
             cardWidth: 120,
-            cardHeight: 168,
-            cardBorderRadius: '4.2%',
+            cardHeight: Math.round(120 * CARD_ASPECT),
+            cardBorderRadius: '4%',
             setupDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupCardDiv(card, div),
-            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => {
-                this.setupSprite(div, this.faceIndexOf(card));
-                this.setupBoardFaceText(card, div);
-            },
-            setupBackDiv: (/** @type {MjCard} */ _card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, FACE_BACK),
+            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupBoardFace(card, div),
+            setupBackDiv: (/** @type {MjCard} */ _card, /** @type {HTMLDivElement} */ div) => this.setupBoardBack(div),
         });
 
         const playerOrder = /** @type {number[]} */ (gamedatas.playerOrder.map(int));
@@ -3225,7 +3251,7 @@ export class Game {
         this.chosen = new Set((gamedatas.gamestate?.args?.chosen ?? []).map(int));
         this.refreshAllStats();
         for (const playerId of ordered) {
-            this.refreshChips(playerId);
+            this.refreshFaceNumbers(playerId);
         }
         this.renderAiDice(false);
         this.renderAiOutcome();
@@ -4230,7 +4256,7 @@ export class Game {
     }
 
     /**
-     * カードの状態に依る属性（読み上げの名前・チップ・横向き・整備場・付加カード）を、要素に付け直す。冪等。
+     * カードの状態に依る属性（読み上げの名前・面の数字・横向き・整備場・付加カード）を、要素に付け直す。冪等。
      * カードが別の置き場所へ移ったとき（準備場 ⇔ 整備場 ⇔ 探査列。作成時の setupDiv は走り直さない）にも呼ぶ。
      *
      * @param {MjCard} card
@@ -4254,12 +4280,8 @@ export class Game {
         }
         // 準備場の重なり順: 後からめくったカードほど前（上）
         div.style.zIndex = card.stack === undefined ? '' : String(card.stack);
-        // 整備場のカードには数字のチップを付けない（022 §4-7・U-11。小さい面に 16 px のチップは隠れる。数字は拡大表示で読む）
-        if (inDock) {
-            div.querySelectorAll(':scope > .mj-chip').forEach((chip) => chip.remove());
-        } else {
-            this.renderChips(div, card, 0);
-        }
+        // 数字は盤面用の面の中にある（幅 55 px 未満の整備場の小さいカードは CSS が数字を出さない。022 §4-7・U-11。数字は拡大表示で読む）
+        this.renderFaceNumbers(div, card, 0);
         div.classList.toggle('mj-sideways', card.sideways === true);
         div.classList.toggle('mj-in-dock', inDock);
         if (inDock) {
@@ -4273,7 +4295,7 @@ export class Game {
         if (card.sideways === true) {
             div.insertAdjacentHTML('beforeend', `<span class="mj-sideways-mark" aria-hidden="true"></span>`);
         }
-        // 帰還整備のマークは準備場の表向きのカードだけ（refreshChips が付ける）。整備場へ移ったカードからは外す
+        // 帰還整備のマークは準備場の表向きのカードだけ（refreshFaceNumbers が付ける）。整備場へ移ったカードからは外す
         if (inDock || card.sideways === true) {
             div.querySelectorAll(':scope > .mj-return-dock').forEach((mark) => mark.remove());
         }
@@ -4294,20 +4316,178 @@ export class Game {
         return info.face + Math.max(0, card.art - 1);
     }
 
+    // ---- 盤面用の面（023 §5） ------------------------------------------------
+
     /**
-     * スプライトの表示位置を CSS 変数で渡す（009 §4.3）。位置の計算は CSS（px 単位）。
+     * 盤面のカードの裏面を作る（bga-cards の setupBackDiv。card_back.webp は 1:1.2）。
      *
-     * @param {HTMLElement} div
-     * @param {number} faceIndex
+     * @param {HTMLDivElement} div bga-cards の裏の面
      */
-    setupSprite(div, faceIndex) {
-        const cell = faceCell(faceIndex, 'base');
-        div.classList.add('mj-face');
-        div.style.backgroundImage = `url(${this.bga.images.getImgUrl(cell.file)})`;
-        div.style.setProperty('--mj-cols', String(cell.cols));
-        div.style.setProperty('--mj-rows', String(cell.rows));
-        div.style.setProperty('--mj-col', String(cell.col));
-        div.style.setProperty('--mj-row', String(cell.row));
+    setupBoardBack(div) {
+        div.classList.add('mj-bfb');
+        div.style.setProperty('--bf-back', `url(${this.bga.images.getImgUrl(BOARD_FACE.back)})`);
+    }
+
+    /**
+     * 盤面用の面の DOM を組む。絵と効果の面は、シートの 1 セルを CSS 変数で渡す（切り出しと拡大は CSS）。
+     * 名前・語・数字は翻訳できる文字の層。面の中は全部飾り（aria-hidden。読み上げの名前はカード要素の aria-label）。
+     * 大きさは CSS のコンテナ（面の幅）に追従するので、幅が変わっても作り直さない。cardInfo に無いカードは裏面で出す。
+     *
+     * @param {MjCard} card
+     * @param {HTMLDivElement} div
+     */
+    setupBoardFace(card, div) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        if (info === undefined || typeof info.face !== 'number') {
+            this.setupBoardBack(div); // cardInfo に無いカードは裏面
+            return;
+        }
+        const face = info.face + Math.max(0, card.art - 1);
+        if (boardSheetCell('art', face) === null) {
+            // ABYSS を使わない卓の ABYSS のカードなど、絵のシートが無い face は裏面にする（022 §3-3）
+            this.setupBoardBack(div);
+            return;
+        }
+        // bga-cards は同じ面に setupFrontDiv を何度も呼ぶことがある。同じ face で作ってあれば、数字だけ更新する
+        if (div.dataset.mjBfFace === String(face) && div.querySelector(':scope > .mj-bf-in') !== null) {
+            this.renderFaceNumbers(div, card, 0);
+            return;
+        }
+        div.querySelector(':scope > .mj-bf-in')?.remove();
+        div.dataset.mjBfFace = String(face);
+        const el = (/** @type {string} */ cls, /** @type {string} */ text = '') => {
+            const e = document.createElement('div');
+            e.className = cls;
+            if (text !== '') {
+                e.textContent = text;
+            }
+            return e;
+        };
+        div.classList.add('mj-bf');
+        const multi = info.symbols.length !== 1;
+        div.dataset.mjAff = multi ? 'MULTI' : info.symbols[0];
+        for (const [kind, prefix] of /** @type {const} */ ([['art', 'a'], ['panel', 'p']])) {
+            const cell = boardSheetCell(kind, face);
+            if (cell !== null) {
+                div.style.setProperty(`--bf-${prefix}img`, `url(${this.bga.images.getImgUrl(cell.file)})`);
+                div.style.setProperty(`--bf-${prefix}cols`, String(cell.cols));
+                div.style.setProperty(`--bf-${prefix}rows`, String(cell.rows));
+                div.style.setProperty(`--bf-${prefix}col`, String(cell.col));
+                div.style.setProperty(`--bf-${prefix}row`, String(cell.row));
+            }
+        }
+        const inner = el('mj-bf-in');
+        inner.setAttribute('aria-hidden', 'true');
+        inner.appendChild(el('mj-bf-art'));
+        const name = el('mj-bf-name');
+        const nameText = document.createElement('span');
+        nameText.textContent = String(info.name);
+        name.appendChild(nameText);
+        name.style.setProperty('--bf-nf', String(this.boardNameScale(String(info.name))));
+        inner.appendChild(name);
+        if (typeof info.cost === 'number' && info.cost > 0) {
+            inner.appendChild(el('mj-bf-cost', String(info.cost)));
+        }
+        const band = el('mj-bf-band');
+        const stats = el('mj-bf-stats');
+        const symbol = document.createElement('span');
+        const symbolIndex = multi ? -1 : BOARD_FACE.symbols.order.indexOf(info.symbols[0]);
+        if (symbolIndex < 0) {
+            symbol.className = 'mj-bf-sym mj-ti mj-ti-common';
+        } else {
+            symbol.className = 'mj-bf-sym mj-bf-sym-img';
+            div.style.setProperty('--bf-symimg', `url(${this.bga.images.getImgUrl(BOARD_FACE.symbols.file)})`);
+            div.style.setProperty('--bf-symi', String(symbolIndex));
+        }
+        stats.appendChild(symbol);
+        stats.appendChild(el('mj-bf-num mj-bf-pow', String(info.power)));
+        stats.appendChild(el('mj-bf-num mj-bf-fame', String(info.fame)));
+        band.appendChild(stats);
+        inner.appendChild(band);
+        if (info.effects.length > 0 && boardSheetCell('panel', face) !== null) {
+            inner.appendChild(el(`mj-bf-fx mj-bf-fx-${Math.min(2, info.effects.length)}`));
+        }
+        const wordLabels = faceWordLabels();
+        for (const word of info.boardWords ?? []) {
+            const w = el('mj-bf-word', (wordLabels[word.text] ?? word.text).replace('≧', '≥').replace('≦', '≤'));
+            w.style.setProperty('--bf-x', String(word.x));
+            w.style.setProperty('--bf-y', String(word.y));
+            w.style.setProperty('--bf-size', String(word.size));
+            inner.appendChild(w);
+        }
+        inner.appendChild(el('mj-bf-frame'));
+        div.appendChild(inner);
+        this.renderFaceNumbers(div, card, 0);
+    }
+
+    /**
+     * 盤面用の面の探査力・名声の数字を、今の値に更新する（019 §6.2・§9.1 の値と印）。
+     * 値は、準備場のカードなら rigCards（効果の適用後）、それ以外は cardInfo の印字の値。準備場の値が印字と違うときは data-mj-changed を付ける
+     * （比較する名声は付加カードの印字の名声を足した値）。付加カード・横向きは効果後の値を持たないので、印字の値のまま。
+     *
+     * @param {HTMLElement} div カード要素（面は子孫）
+     * @param {MjCard} card
+     * @param {number} attachedFame 本体に付いている付加カードの印字の名声
+     */
+    renderFaceNumbers(div, card, attachedFame) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        if (info === undefined || typeof info.power !== 'number') {
+            return;
+        }
+        const live = card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
+        const rig = live ? this.rigValues.get(int(card.id)) : undefined;
+        const values = { power: rig?.power ?? info.power, fame: rig?.fame ?? info.fame };
+        const printed = { power: info.power, fame: info.fame + attachedFame };
+        for (const kind of /** @type {const} */ (['power', 'fame'])) {
+            const num = /** @type {HTMLElement | null} */ (div.querySelector(`.mj-bf-${kind === 'power' ? 'pow' : 'fame'}`));
+            if (num === null) {
+                continue;
+            }
+            const text = String(values[kind]);
+            if (num.textContent !== text) {
+                num.textContent = text;
+            }
+            num.dataset.mjLen = String(Math.min(3, text.length));
+            if (rig !== undefined && values[kind] !== printed[kind]) {
+                num.dataset.mjChanged = '1';
+            } else {
+                delete num.dataset.mjChanged;
+            }
+        }
+    }
+
+    /**
+     * 盤面用の面の名前の縮め方（BOARD_FACE.nameSteps から、名前の箱に収まる最大の段階。最小でも入らなければ最小。残りは CSS が省略記号で切る）。
+     * 設計寸法の大きさで 1 度だけ測り、名前・言語・書体の状態ごとにキャッシュする。
+     *
+     * @param {string} name
+     * @returns {number}
+     */
+    boardNameScale(name) {
+        const key = `${name}|${document.documentElement.lang}|${this.faceFontState()}`;
+        const cached = this.boardNameFits.get(key);
+        if (cached !== undefined) {
+            return cached;
+        }
+        const probe = document.createElement('span');
+        probe.textContent = name;
+        probe.style.cssText = `position:absolute;white-space:nowrap;font-weight:800;font-size:${BOARD_FACE.nameSize}px`;
+        const stage = this.faceStage();
+        stage.appendChild(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        const steps = BOARD_FACE.nameSteps;
+        const f = steps.find((step) => width * step <= BOARD_FACE.nameWidth) ?? steps[steps.length - 1];
+        this.boardNameFits.set(key, f);
+        return f;
+    }
+
+    /** 書体の読み込みが終わったら、盤面用の面の名前の縮め方を測り直す */
+    refreshBoardFaceNames() {
+        for (const name of document.querySelectorAll('.mj-bf-name')) {
+            const text = name.textContent ?? '';
+            /** @type {HTMLElement} */ (name).style.setProperty('--bf-nf', String(this.boardNameScale(text)));
+        }
     }
 
     /**
@@ -4667,7 +4847,7 @@ export class Game {
         }
         await Promise.all(moves);
         this.renderDock(playerId);
-        this.refreshChips(playerId);
+        this.refreshFaceNumbers(playerId);
         this.refreshStats(playerId);
     }
 
@@ -4780,7 +4960,7 @@ export class Game {
         }
         await Promise.all(moves);
         this.renderDock(playerId);
-        this.refreshChips(playerId);
+        this.refreshFaceNumbers(playerId);
         this.refreshStats(playerId);
     }
 
@@ -4795,7 +4975,7 @@ export class Game {
         this.renderVoid();
     }
 
-    // ---- 数字のチップ（019 §6.2・§9.1） ----------------------------------------
+    // ---- 面の数字（019 §6.2・§9.1。023 §5.2） ----------------------------------------
 
     /**
      * 準備場のカードの現在の値（rigCards。効果の適用後）を控える。
@@ -4817,47 +4997,11 @@ export class Game {
     }
 
     /**
-     * 盤面の表向きのカードに、探査力・名声のチップ（HTML）を付ける／更新する。画像の数字は盤面の幅（55〜120 px）では 2〜4 px で読めないため。
-     * 値は、準備場のカードなら rigCards（効果の適用後）、それ以外は cardInfo の印字の値。準備場の値が印字と違うときは data-changed を付ける。
-     * 付加カード・横向き・裏向きには付けない（付加カードの名声は本体の値に含まれる。横向きは回転した絵の数字の位置と合わない）。
-     *
-     * @param {HTMLElement} div
-     * @param {MjCard} card
-     * @param {number} attachedFame 本体に付いている付加カードの印字の名声（本体の名声の比較用）
-     */
-    renderChips(div, card, attachedFame) {
-        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
-        const wanted = info !== undefined && typeof info.power === 'number' && card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
-        if (!wanted) {
-            div.querySelectorAll(':scope > .mj-chip').forEach((chip) => chip.remove());
-            return;
-        }
-        const rig = this.rigValues.get(int(card.id));
-        const values = { power: rig?.power ?? info.power, fame: rig?.fame ?? info.fame };
-        const printed = { power: info.power, fame: info.fame + attachedFame };
-        for (const kind of /** @type {const} */ (['power', 'fame'])) {
-            let chip = div.querySelector(`:scope > .mj-chip-${kind}`);
-            if (chip === null) {
-                chip = document.createElement('span');
-                chip.className = `mj-chip mj-chip-${kind}`;
-                chip.setAttribute('aria-hidden', 'true');
-                div.appendChild(chip);
-            }
-            chip.textContent = String(values[kind]);
-            if (rig !== undefined && values[kind] !== printed[kind]) {
-                /** @type {HTMLElement} */ (chip).dataset.mjChanged = '1';
-            } else {
-                delete (/** @type {HTMLElement} */ (chip)).dataset.mjChanged;
-            }
-        }
-    }
-
-    /**
-     * 準備場のカードのチップを、rigCards の最新の値に合わせる（本体の名声との比較に、付加カードの印字の名声を足す）。
+     * 準備場のカードの面の数字を、rigCards の最新の値に合わせる（本体の名声との比較に、付加カードの印字の名声を足す）。
      *
      * @param {number} playerId
      */
-    refreshChips(playerId) {
+    refreshFaceNumbers(playerId) {
         const stock = this.areas[playerId]?.prep;
         if (stock === undefined) {
             return;
@@ -4872,7 +5016,7 @@ export class Game {
             const attachedFame = cards
                 .filter((c) => c.attachedTo !== undefined && c.attachedTo !== null && int(c.attachedTo) === int(card.id))
                 .reduce((sum, c) => sum + int(this.cardInfo[c.cardNo]?.fame ?? 0), 0);
-            this.renderChips(div, card, attachedFame);
+            this.renderFaceNumbers(div, card, attachedFame);
             this.renderReturnDockMark(div, card);
         }
     }
@@ -5030,7 +5174,6 @@ export class Game {
 
     /**
      * カードの面に、翻訳できる文字の層を重ねる（019 §4.7・§6.1）。拡大表示では、面の幅から決まる規則で、画面上の字の大きさが下限（FACE_TEXT_MIN）以上の層だけ作る。
-     * 盤面のカード（board = true）は、下限を当てはめずに全部の層を作る（019 §6.1b・U-08 の (b)）。縮尺 `--mj-s` は呼び出し側（setupBoardFaceText の ResizeObserver）が面の実幅に合わせて付け直す。
      * 作らない層・切れた層は戻り値の omitted・clipped に入り、全文は拡大表示の下の欄に出す（§7.2）。層が 1 つも無いときは要素を作らない。
      * 結果は面の属性 `data-mj-fit`・`data-mj-layers`・`data-mj-omitted`・`data-mj-clipped` にも残す（preview:check が読む）。
      *
@@ -5038,10 +5181,9 @@ export class Game {
      * @param {any} info cardInfo の 1 件
      * @param {number} art 絵柄番号
      * @param {number} width 面の幅（px）。`--mj-s` = 幅 ÷ 756
-     * @param {boolean} [board] 盤面のカードか。下限の規則を当てはめず、層を読み上げから外す（カードの aria-label が読まれる）
      * @returns {{ layers: string[], omitted: string[], clipped: string[] }}
      */
-    renderFaceText(faceEl, info, art, width, board = false) {
+    renderFaceText(faceEl, info, art, width) {
         faceEl.querySelector(':scope > .mj-ftl')?.remove();
         for (const name of ['mjFit', 'mjLayers', 'mjOmitted', 'mjClipped']) {
             delete faceEl.dataset[name];
@@ -5077,14 +5219,11 @@ export class Game {
         if (lang !== '') {
             layer.lang = lang;
         }
-        if (board) {
-            layer.setAttribute('aria-hidden', 'true');
-        }
         const fits = [];
         for (const spec of specs) {
             const measured = fit[spec.key];
             const f = measured?.f ?? 1;
-            if (!board && spec.size * f * s < spec.min - 1e-6) {
+            if (spec.size * f * s < spec.min - 1e-6) {
                 result.omitted.push(spec.key);
                 continue;
             }
@@ -5096,9 +5235,7 @@ export class Game {
             }
         }
         if (result.layers.length > 0) {
-            if (!board) {
-                faceEl.style.setProperty('--mj-s', String(Number(s.toFixed(5))));
-            }
+            faceEl.style.setProperty('--mj-s', String(Number(s.toFixed(5))));
             faceEl.appendChild(layer);
             faceEl.dataset.mjFit = fits.join(',');
             faceEl.dataset.mjLayers = result.layers.join(' ');
@@ -5106,75 +5243,6 @@ export class Game {
         faceEl.dataset.mjOmitted = result.omitted.join(' ');
         faceEl.dataset.mjClipped = result.clipped.join(' ');
         return result;
-    }
-
-    /**
-     * 盤面のカードの表の面に、文字の層を重ねる（019 §6.1b。全部の層。拡大表示の下限の規則は当てはめない）。
-     * 縮尺 `--mj-s` は、面の実幅（レイアウト上の幅。回転・移動のアニメーションでは変わらない）÷ 756 を、面ごとの ResizeObserver で付け直す。
-     * 配置・ウィンドウ幅・置き場の大きさ（準備場 → 整備場など）・選択パネルのどの経路で幅が変わっても外れない。
-     * 面が DOM から外れたら、次のフレームで監視も外す。裏面・番号の分からないカード・cardInfo に無いカードには作らない。
-     *
-     * @param {MjCard} card
-     * @param {HTMLElement} faceEl bga-cards の表の面（.mj-face）
-     */
-    setupBoardFaceText(card, faceEl) {
-        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
-        if (info === undefined || typeof info.face !== 'number') {
-            return;
-        }
-        this.boardFaces.set(faceEl, { info, art: Math.max(1, card.art), width: FACE_DESIGN.w });
-        this.renderBoardFaceText(faceEl);
-        if (typeof ResizeObserver === 'undefined') {
-            return;
-        }
-        if (this.boardFaceObserver === null) {
-            this.boardFaceObserver = new ResizeObserver((entries) => {
-                for (const entry of entries) {
-                    const el = /** @type {HTMLElement} */ (entry.target);
-                    if (!el.isConnected) {
-                        requestAnimationFrame(() => {
-                            if (!el.isConnected) {
-                                this.boardFaceObserver?.unobserve(el);
-                                this.boardFaceEls.delete(el);
-                            }
-                        });
-                        continue;
-                    }
-                    const meta = this.boardFaces.get(el);
-                    const width = entry.contentRect.width;
-                    if (meta !== undefined && width > 0) {
-                        meta.width = width;
-                        el.style.setProperty('--mj-s', String(Number((width / FACE_DESIGN.w).toFixed(5))));
-                    }
-                }
-            });
-        }
-        this.boardFaceEls.add(faceEl);
-        this.boardFaceObserver.observe(faceEl);
-    }
-
-    /**
-     * 盤面の面の文字の層を作る（作り直す）。幅はそれまでに測った値（まだなければ設計寸法）。
-     *
-     * @param {HTMLElement} faceEl
-     */
-    renderBoardFaceText(faceEl) {
-        const meta = this.boardFaces.get(faceEl);
-        if (meta !== undefined) {
-            this.renderFaceText(faceEl, meta.info, meta.art, meta.width, true);
-        }
-    }
-
-    /** 書体の読み込みが終わったら、盤面の文字の層を、測り直した収まりで作り直す */
-    refreshBoardFaceText() {
-        for (const el of this.boardFaceEls) {
-            if (el.isConnected) {
-                this.renderBoardFaceText(el);
-            } else {
-                this.boardFaceEls.delete(el);
-                this.boardFaceObserver?.unobserve(el);
-            }
-        }
     }
 
     /**
@@ -5307,7 +5375,7 @@ export class Game {
 
         // 拡大用シートの先読みは、初期表示が終わってからアイドル時間に行う
         const preload = () => {
-            for (const sheet of activeSheets('zoom')) {
+            for (const sheet of activeZoomSheets()) {
                 const image = new Image();
                 image.onload = () => {
                     this.zoomReady[sheet.file] = true;
@@ -5396,9 +5464,8 @@ export class Game {
         if (key === undefined || zoom === null || image === null || text === null) {
             return;
         }
-        // 拡大用シートの読み込みが終わっていなければ、通常のシートで代用する（009 エッジケース）
-        const zoomCell = faceCell(face, 'zoom');
-        const cell = this.zoomReady[zoomCell.file] === true ? zoomCell : faceCell(face, 'base');
+        // 拡大用シートの読み込みが終わっていなければ、読み込まれるまで絵が空のまま出る（盤面の面は別のシートなので代用しない）
+        const cell = zoomFaceCell(face);
         image.style.backgroundImage = `url(${this.bga.images.getImgUrl(cell.file)})`;
         image.style.setProperty('--mj-cols', String(cell.cols));
         image.style.setProperty('--mj-rows', String(cell.rows));
@@ -5896,7 +5963,7 @@ export class Game {
         this.bumpStats(playerId, { deckCount: -1, prepCount: 1 });
         // 新しいカードは先頭（一番上）へ置く
         await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * 2 }), { index: 0, fromElement: area.deck.getElement() });
-        this.refreshChips(playerId);
+        this.refreshFaceNumbers(playerId);
     }
 
     /**
@@ -5919,7 +5986,7 @@ export class Game {
         const hostIndex = area.prep.getCards().findIndex((/** @type {MjCard} */ c) => c.id === hostId);
         const lastAttached = area.prep.getCards().reduce((/** @type {number} */ acc, /** @type {MjCard} */ c, /** @type {number} */ i) => (c.attachedTo === hostId ? i : acc), hostIndex);
         await area.prep.addCard(this.toCard(args.card, { attachedTo: hostId, stack: (host?.card.stack ?? 0) + 1 }), { index: lastAttached + 1, fromElement: area.deck.getElement() });
-        this.refreshChips(playerId);
+        this.refreshFaceNumbers(playerId);
     }
 
     /** ストップしたプレイヤーが山札の上から伏せた 1 枚（中身は誰にも見えない。N7） */
@@ -5935,7 +6002,7 @@ export class Game {
             this.refreshStats(int(args.player_id));
         }
         await this.updateCard(int(args.card_id), { sideways: true });
-        this.refreshChips(int(args.player_id));
+        this.refreshFaceNumbers(int(args.player_id));
     }
 
     /**
@@ -6251,7 +6318,7 @@ export class Game {
         for (const [pid, values] of Object.entries(args.players ?? {})) {
             Object.assign(this.gamedatas.players[pid] ?? {}, values); // I-05 由来: gamedatas も最新に保つ
             this.storeRigCards(int(pid), /** @type {any} */ (values).rigCards);
-            this.refreshChips(int(pid));
+            this.refreshFaceNumbers(int(pid));
             const s = this.stats[int(pid)];
             if (s === undefined) {
                 continue;
@@ -6378,7 +6445,7 @@ export class Game {
         }
         this.bumpStats(playerId, { facedownCount: -1, prepCount: 1 });
         await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * 2 }), { index: 0, fromElement: area.facedown.getElement() });
-        this.refreshChips(playerId);
+        this.refreshFaceNumbers(playerId);
         this.refreshStats(playerId);
     }
 

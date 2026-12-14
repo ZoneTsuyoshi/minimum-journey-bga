@@ -452,7 +452,7 @@ async function run(opts) {
   const manifestFaces = {};
   for (let face = 0; face < FACE_COUNT; face++) {
     manifestFaces[face] = {};
-    for (const tier of ['base', 'zoom']) {
+    for (const tier of ['zoom']) {
       const { sheet, col, row } = faceCell(face, tier);
       manifestFaces[face][tier] = { sheet, col, row };
     }
@@ -974,7 +974,7 @@ async function runAbyss(opts) {
   const manifestFaces = {};
   for (let face = ABYSS_FACE_FIRST; face < ABYSS_FACE_FIRST + ABYSS_FACE_COUNT; face++) {
     manifestFaces[face] = {};
-    for (const tier of /** @type {const} */ (['base', 'zoom'])) {
+    for (const tier of /** @type {const} */ (['zoom'])) {
       const { sheet, col, row } = abyssFaceCell(face, tier);
       manifestFaces[face][tier] = { sheet, col, row };
     }
