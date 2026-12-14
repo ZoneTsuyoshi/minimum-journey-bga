@@ -1,6 +1,6 @@
 // スプライトと背景画像の生成（仕様書 009 第 4・5 節、013 第 7 節、019 §3）。
 // 使い方: npm run build:sprites [-- --out <dir>] [--quality <n>] [--verify-determinism]
-//   既定（revision なし）: 初版のアイコン（data/icons/*.svg → icons.webp）と背景（data/banner → background.webp）だけを作る。
+//   既定（revision なし）: 初版のアイコン（data/icons/*.svg → icons.webp）と、描き起こした星空の背景（scripts/lib/background.mjs → background.webp。023 §7）だけを作る。
 //   カードのシート（cards_*.webp）と文中アイコン（icons_inline.webp）は、revision の画像が要るので
 //   `npm run import:faces`（scripts/import-revised-faces.mjs。019 §2.2）が buildFaceSprites・buildInlineIcons で作り、リポジトリにコミットする（019 §2.3 の A1）。
 // data/ は読み取りのみ。
@@ -15,18 +15,11 @@ import {
   INLINE_ICON_CELL, INLINE_ICON_FILE, INLINE_ICON_SHEET,
   faceCell, abyssFaceCell, sheetSize, iconCells, inlineIconCells,
 } from './lib/sprite-layout.mjs';
+import { writeBackground } from './lib/background.mjs';
 import { checkSprites } from './check-sprites.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICONS_DIR = path.join(ROOT, 'data/icons');
-const BANNER_FILE = path.join(ROOT, 'data/banner/thumbnail_banner.png');
-const BANNER_SIZE = { w: 3930, h: 1134 };
-// 右端の宇宙の部分（箱・カード・ロゴを含まない。x≈2750〜2790 にカードの角があるので右から切る）
-const BACKGROUND_CROP = { left: 2850, top: 0, width: 1080, height: 1134 };
-const BACKGROUND_BLUR = 10; // シグマ
-const BACKGROUND_BRIGHTNESS = 0.55;
-const BACKGROUND_SATURATION = 0.85;
-const BACKGROUND_QUALITY = 70;
 export const BACKGROUND_FILE = 'background.webp';
 export const DEFAULT_QUALITY = 80;
 
@@ -205,20 +198,10 @@ async function buildIcons(inputs, outDir) {
   return { file: ICON_FILE, w: ICON_SHEET.w, h: ICON_SHEET.h, items };
 }
 
-// 背景画像: バナーの宇宙の部分をぼかして暗くする（013 §7.1 案 A）。拡大はしない。
+// 背景画像: 描き起こした星空（023 §7）。バナーは使わない
 async function buildBackground(outDir) {
-  const meta = await sharp(BANNER_FILE).metadata();
-  if (meta.width !== BANNER_SIZE.w || meta.height !== BANNER_SIZE.h) {
-    throw new Error(`data/banner/thumbnail_banner.png の寸法が想定外です: ${meta.width}x${meta.height}（想定 ${BANNER_SIZE.w}x${BANNER_SIZE.h}）`);
-  }
   await mkdir(outDir, { recursive: true });
-  await sharp(BANNER_FILE)
-    .extract(BACKGROUND_CROP)
-    .removeAlpha()
-    .blur(BACKGROUND_BLUR)
-    .modulate({ brightness: BACKGROUND_BRIGHTNESS, saturation: BACKGROUND_SATURATION })
-    .webp({ quality: BACKGROUND_QUALITY, effort: 6 })
-    .toFile(path.join(outDir, BACKGROUND_FILE));
+  await writeBackground(path.join(outDir, BACKGROUND_FILE));
 }
 
 /** revision なしで作れるもの（初版のアイコンと背景）を作る */

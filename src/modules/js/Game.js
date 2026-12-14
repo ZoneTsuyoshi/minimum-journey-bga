@@ -2788,7 +2788,8 @@ function compareLayout(a, b) {
 }
 
 /**
- * 名前の色が暗い卓の背景（#151a2a 程度）で読みにくい（コントラスト比 4.5 未満）かどうか。
+ * 名前の色が、星空の上のマット（023 §7）で読みにくい（コントラスト比 4.5 未満）かどうか。
+ * 比べる地の輝度 0.015 は、マットを重ねた背景の明るい側の 99 % 点（中央値は 0.0055。星雲に重なる名前も読めるように、明るい側で見る）。
  *
  * @param {string} html getFormattedPlayerName の HTML
  * @returns {boolean}
@@ -2803,7 +2804,7 @@ function isDimColor(html) {
         return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
     };
     const lum = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-    return (lum + 0.05) / (0.012 + 0.05) < 4.5;
+    return (lum + 0.05) / (0.015 + 0.05) < 4.5;
 }
 
 /**

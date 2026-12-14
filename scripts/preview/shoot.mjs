@@ -79,13 +79,12 @@ try {
         const page = await context.newPage();
         page.on('pageerror', (e) => errors.push(`[${label}] pageerror: ${e.message}`));
         page.on('console', (m) => {
-          // 背景画像（src/img/background.webp）は I-17 が生成する。無い間の 404 は無視する
-          if (m.type() === 'error' && !m.location().url?.endsWith('/src/img/background.webp')) {
+          if (m.type() === 'error') {
             errors.push(`[${label}] console.error: ${m.text()} ${m.location().url ?? ''}`);
           }
         });
         page.on('response', (r) => {
-          if (r.status() >= 400 && !r.url().endsWith('/src/img/background.webp')) {
+          if (r.status() >= 400) {
             errors.push(`[${label}] HTTP ${r.status()}: ${r.url()}`);
           }
         });
