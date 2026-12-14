@@ -433,6 +433,19 @@ I-44b は 2 つに分けた。**I-44b1 は、探査開始時の効果・探査�
   - 画面（`Game.js`）の変更はない。`buildPick` は候補の `zone` が `prep`・`dock` だけなら盤面の中で直接選ばせ、候補に発動元が入っていれば発動元の強調を外す作りで、準備場の A123 を選べる。文言（`swapBoltDock`）は、A123 を整備してから選ぶ形なので、A123 自身を選ぶときにも当てはまる。
 - **仕様書から変えた点**: なし（§6-5d のとおり）。ABYSS の通しのテストのハッシュは、A123 が整備場が空でも聞くようになったので、A123 を持つゲームで変わる。
 
+#### 6-5f. 実装（I-51）で決まったこと
+
+獲得したカード自身の獲得時の効果・A107・A145 の順を、本人が選べるようにした（§6-5d・未確定 No.30 (a)・55・59）。
+
+- **順を聞く条件**（`GainEvents::entries`）: 獲得した人が人で、反応する効果（A107・A145）が 1 つ以上あり、数える項目が合わせて 2 つ以上あるとき。項目は、獲得したカード自身の獲得時の効果（カード ID はそのカード。あれば先頭）→ A107 → A145 の既定の順。獲得したカードに獲得時の効果がないとき、獲得時の効果が MARK_TOP_AFTER_SHUFFLE（143）だけのとき、使い切った A145、お守りの獲得は、数えない。数えない獲得時の効果は、順を選ばず先に解決する（獲得の出来事を、順を聞く要素の前に積む。いままでと同じ 獲得時 → 反応の順）。反応する効果がなければ（STANDARD・ABYSS で反応がないとき）、獲得の出来事 1 要素のままで、ctx も変わらない。
+- **要求の運び手**: 順を聞く要求（`stage: followOrder`）は、列の `effect` 要素で、反応する効果（A107・A145。動かせる効果）の先頭のカードが運ぶ。獲得したカード自身の獲得時には STANDARD の効果（107・136・155・158。状態 45・46・47・51 で解決する）があり、`effect` 要素の運び手にできないため。要求の `source` は運び手のカード、`items`・`candidates` は項目のカード（獲得したカード自身は `zone = acquired`。画面は「Gained」の札で出す）。獲得したカードの出来事に必要な `origin`・`cost` は ctx の `gain_origin`・`gain_cost` に持つ（再読み込みしても、要求の ctx だけから続きを作れる）。
+- **答えたあと**（`GainEvents::orderedEntries`）: 選んだ順に、獲得の出来事（獲得したカード自身。`cost` つき）・A107 の `effect`・A145 の `effect` を列の先頭に積む。獲得時の効果が起こした入れ子の出来事は、その効果の解決の中で先に全部解決する（Q472）。動かすときの確かめ直し（A107 がまだ準備場にあるか・探査中を止められていないか、A145 を使い切っていないか）は、いままでどおり `DisposeEffects::begin` が行う。107 の獲得時で A107 を除外してから反応させると、A107 は動かない。A107 を先にすれば、獲得したカードを整備してから、獲得時の効果を解決する（獲得時の効果は、獲得したカードが整備場にあっても解決する）。
+- **既定の順**（AI・ゾンビ・順を聞かないとき）: 獲得時 → A107 → A145（いままでと同じ）。AI には聞かず（AI の獲得は、獲得の出来事 → A107 → A145 の `effect` 要素を直接積む）、ゾンビの回答は `emptyAnswer`（項目の並びのまま）。
+- **優先度**: 獲得時の順に優先度は使わない（No.59 のとおり。全部が優先度 2）。コード（`GainEvents::entries`）のコメントに、優先度の違う獲得時が入る拡張では「優先度の大きい順 → 同じ優先度は本人が選ぶ」にすると書いた。
+- **仕様書から変えた点**: (1) §6-5c は「獲得時が先で固定、A107 と A145 の間だけ本人が選ぶ」だった。獲得時を含む 2〜3 項目から選ぶ形にした。(2) 獲得時の効果が働くかは、カードの定義に獲得時の効果があるか（143 の記録だけは数えない）で決める。107 の準備場が空など、解決しても何も起きない場合も数える（解決する前には分からない場面がある。No.55 の暫定案のまま）。
+- **画面**: `Game.js` の `order`（`buildOrder`）は、候補が準備場・整備場と獲得したカード（`acquired`）の混在のとき選択パネルで出す。獲得したカードを選んでも正しく出るので、変えていない。見出しの文（`gainOrder`）は「choose which effect to resolve next」で、獲得時の効果も含む言い回しのままにした。
+- **テスト**: `AbyssGainEffectsTest` の `testTheOwnerChoosesBetweenTheGainedCardsOwnGainEffectAndA107AndExcludingA107FirstStopsItReactingQ084Q472`・`testChoosingA107FirstDocksTheGainedCardBeforeItsOwnGainEffectIsResolved`・`testTheGainedCardsGainEffectA107AndA145AreThreeItemsInTheOrderGainA107A145`・`testTheOrderIsNotAskedWhenTheGainedCardsGainEffectOnlyRecordsQ450`・`testNoOrderIsAskedForACardWithoutAGainEffectAndA107Only`・`testANoReactionGameWithAGainEffectCardIsUnchanged`・`testAnAiAndAZombieKeepTheDefaultOrderGainA107A145`・`testReloadingWhileTheOrderIsAskedRestoresTheRequestAndTheChosenOrderIsFollowed`。獲得時のあるカードと A107（または A145）が出る既存のテスト 2 つ（`testA107DoesNothingWhenTheGainTimeEffectBanishedA107ItselfR9`・`testACardGainedByA145ResolvesItsOwnGainEffectButDoesNotTriggerA145AgainQ353`）は、先に順の要求に答える形に直した。
+
 #### 6-6. イベントの入れ子と再開（`EffectRunner`）【提案】
 
 ABYSS の効果は、1 つの効果が別の効果を起こす（除外 → 除外時 → 獲得 → 獲得時 → 整備 → 整備時）。5A は獲得時だけを `acquire_queue` に積んで `AcquireDispatch`（44）が順に解決する。これを一般化する。
@@ -1040,10 +1053,10 @@ ABYSS の通しのテスト（`tests/Integration/AbyssPlaythroughTest.php`）と
   - `searchToTop`（A143 の選んだカード）: `AbyssDrawEffectsTest::testA143SearchesTwoCardsAndPutsThemOnTopInTheChosenOrderAndShufflesTheRest`
   - `assignDockOrBanish`（A156 の行き先）: `AbyssGainEffectsTest::testA156PicksUpToTwoThenAssignsEachToTheDockOrTheVoidQ432Q463Q467`
   - `additionalGain`（A145）: `AbyssGainEffectsTest::testA145GainsAnotherCardAtLeastTwoCheaperThanTheGainedCardsCostAfterTheModifiersOncePerRoundQ353Q481`
-  - `gainOrder`（A107 と A145 が両方反応するときの順）: `AbyssGainEffectsTest::testWhenA107AndA145BothReactTheOwnerChoosesTheOrderR3`
+  - `gainOrder`（獲得時の効果・A107・A145 の順）: `AbyssGainEffectsTest::testWhenA107AndA145BothReactTheOwnerChoosesTheOrderR3`、`testTheOwnerChoosesBetweenTheGainedCardsOwnGainEffectAndA107AndExcludingA107FirstStopsItReactingQ084Q472`
   - `returnTopOrder`（A148・143 の置く順）: `AbyssReturnAmuletTest::testTwoCardsToPutOnTopOfTheSamePlayersDeckAskTheOrderAndTheLastPlacedIsOnTopQ359`
 - **カード**（A101〜A156 の 56 種。効果が観測された数）: 観測は 3 通り。効果の選択の要求の発動元（`request`）、通知の発動元（`notice`）、探査フェイズの初めに準備場（表向き）・整備場にあった回数（`in_prep`・`in_dock`。探査力変動・コストの増減・探査開始時など、選択を伴わない効果が読まれる場面）。**53 種が通った。通らなかったのは A146・A153・A154 の 3 種**。A153・A154（Unknown II・III）は効果がなく、獲得されてもされなくても効果はない（獲得は終了条件・同点処理の Unknown として確かめている: `AbyssEndTest`・`AbyssSetupTest::testUnknownCardCostsFollowTheVariant`）。A146（ヴィア・ルキス。コスト 10）は、コスト 10 の山札から獲得されなかった: `AbyssDrawEffectsTest::testA146DocksUpToFourOfTheDeckAndAlwaysShufflesQ521`。選択の要求が 1 度も出なかった（`request` なし）のに通ったカードは、A109・A113・A116・A118・A124・A130・A135・A138・A140・A141・A144（いずれも選択を伴わない効果で、`in_prep`・`in_dock` で読まれたことを確かめた）。
-- **ABYSS のハッシュ**（全ゲームの全通知と最後のカード・プレイヤーの表。`MJ_PLAYTHROUGH_REPORT=1`）: `[digest abyss] 50dd5f252f8eacd8b232240701c484bf`、`[digest-no-aux abyss] f4df773d9a125333e065639382d076b0`（I-50 の後の値。I-48 の時点は `7ecb0389…`・`6b5ffcdd…`。エンジンの動きを変えるタスクのたびに取り直す）。2 回流して同じ値になる（再現性）。ABYSS の挙動を変えないリファクタの前後で、この値が一致することを確かめる。**ゲーム数・種・操作の選び方（`RandomHumans` の `$frugalPercent`・`$drawBoost`）を変えると値が変わる**。STANDARD の 4 つのハッシュ（`[digest]` 76160e2c…・`[digest-no-aux]` b9adf9a5…・`[digest 3-4 players]` 3cf4b297…・`[digest-no-aux 3-4 players]` 2bb3ad3f…）は変わっていない。
+- **ABYSS のハッシュ**（全ゲームの全通知と最後のカード・プレイヤーの表。`MJ_PLAYTHROUGH_REPORT=1`）: `[digest abyss] db688aaac190833d5acc06a16c71ce1c`、`[digest-no-aux abyss] 65c250fb1196144f8c5834c726214c0c`（I-51 の後の値。I-50 の後は `50dd5f25…`・`f4df773d…`。I-48 の時点は `7ecb0389…`・`6b5ffcdd…`。エンジンの動きを変えるタスクのたびに取り直す）。2 回流して同じ値になる（再現性）。ABYSS の挙動を変えないリファクタの前後で、この値が一致することを確かめる。**ゲーム数・種・操作の選び方（`RandomHumans` の `$frugalPercent`・`$drawBoost`）を変えると値が変わる**。STANDARD の 4 つのハッシュ（`[digest]` 76160e2c…・`[digest-no-aux]` b9adf9a5…・`[digest 3-4 players]` 3cf4b297…・`[digest-no-aux 3-4 players]` 2bb3ad3f…）は変わっていない。
 - **種を増やしたとき**（`MJ_ABYSS_SEEDS=12`。2 人 + AI は組み合わせごとに 15、3・4 人は 12、合計 167 ゲーム）: **167 ゲームとも最後まで進んだ**。通らなかったカードは A153・A154 の 2 種だけ（A146 は通った）、通らなかった `prompt` は 7 つ（`additionalGain` が通った）。このときの `[digest abyss]` は ef862125307c2b2b76a3498e3537af34（既定の値とは別）。
 - **テストの時間**: 既定で 83 ゲーム、約 4 分 20 秒（12 にすると約 9 分）。`npm run test:integration` の全体は 1,321 テストで約 11 分 20 秒。
 - **最初に見つかった、終わらないゲーム**（エンジンの不具合ではなかった）: 通しのテストの最初の版は、2 人 + AI のゲーム（種 1221。コスト 10 あり・ABYSS を優先）が 430 ラウンド経っても終わらなかった。原因は、`RandomHumans` が状態 27 の `pick` の枚数を 0〜最大で一様に選ぶため、A133・A142 などで自分のデッキを次々に除外したこと。メインエージェントが対策なしで種 1221 を流し直し、60 ラウンド目の盤面と通知で確かめた: 1 人はデッキが 1 枚（除外したカードが 20 枚）、もう 1 人はデッキが 8 枚。コスト 2〜8 の山札は尽き、探査場に残るのはコスト 10 のカード 3 枚と Unknown II だけ。人は探査出力 10 に届かない。AI（デッキ 25 枚）は、人が先にストップするので 1 人だけのドローになり、準備失敗（半減）で 10 に届かない。ラウンドそのものは、準備・探査（全員パス）・帰還・お守りの移動まで正しく進む（エンジンは止まっていない）。もう 1 つは、種が 5 の倍数のゲームで離脱した人がずっとストップし続け、同じ形になったこと（こちらはサブエージェントの報告で、メインエージェントは再現していない）。直し方（テスト側）: ① `RandomHumans` に任意の引数 `$frugalPercent`（既定 0。0 なら既存の通しの選び方と乱数の呼び出しのまま）を足し、ABYSS の通しは 90% で「必要な枚数だけ選ぶ・除外を避ける・任意の除外を見送る」にした。② 同じく `$drawBoost`（既定 null）で、ラウンドが進むほどドローしやすくした（安いカードを取り尽くしたあと、少ない枚数でストップし続けると誰も買えなくなる）。③ 離脱する人は 3〜8 ラウンドの間だけにした。④ 150 ラウンドを超えるゲームは「進まなくなった」として失敗にする（`MAX_ROUNDS`）。**STANDARD の通し・既存の `LargeTablePlaythroughTest`・`AbyssSetupPlaythroughTest` の選び方は変えていない**（両方とも新しい引数を渡さない）。
@@ -1078,7 +1091,7 @@ ABYSS の通しのテスト（`tests/Integration/AbyssPlaythroughTest.php`）と
 | I-48 | **テスト・文書**: `AbyssPlaythroughTest`（§14-1）、裁定の対応表（ABYSS の節）、ルール概要（`docs/publishing/rules-summary.md`）、チュートリアルは変えない。**実装済み（I-48。§14-3）** | I-47 | — |
 | I-49 | **`gameinfos.jsonc` の `players` を `[2, 3, 4, 5, 6]` に**、`gameoptions.jsonc` に 103〜106 を定義、`GameSetup::$abyssOptionsDefined` の既定を true に。作者が Studio で確認（§12-2・§12-3）。**実装済み**（§12-3） | I-48 | — |
 | I-50 | **付加カードの整備時・除外時（No.15）と A123 の候補（No.25）**（§6-5d）。**実装済み**（§6-5e。#151） | I-49 | I-51・I-52 と並列可（同上の注意） |
-| I-51 | **獲得したときの自分の効果の順を本人が選ぶ**（No.30 (a)。§6-5d） | I-49 | I-50・I-52 と並列可（`DisposeEffects`・`Game.js` の別の所を触る。マージの前にリベースして通しのテストを流し直す） |
+| I-51 | **獲得したときの自分の効果の順を本人が選ぶ**（No.30 (a)。§6-5d）。**実装済み**（§6-5f。#152） | I-49 | I-50・I-52 と並列可（`DisposeEffects`・`Game.js` の別の所を触る。マージの前にリベースして通しのテストを流し直す） |
 | I-52 | **効果による獲得の候補に Unknown を含める**（No.33・Q559。§6-5d）。エンジンと画面 | I-49 | I-50・I-51 と並列可（同上） |
 | I-53 | **`suggest_player_number` を 4 にする**（No.12・51。§12-2）。**実装済み**（#150） | I-49 | — |
 
@@ -1272,6 +1285,7 @@ ABYSS の通しのテスト（`tests/Integration/AbyssPlaythroughTest.php`）と
 | 57 | AI の効果による獲得（`AI-FREE`）の候補にも Unknown を含めるか | 含める（人と同じ候補。段の決め方は `AI-FREE` のまま）。いまのカードの組では AI がこの場面に入ることはない（AI は任意の効果を使わず、除外は 0 枚）。確認できる場所: 020 §4 の `AI-FREE`、§11 | 未回答 |
 | 58 | A123 で自分自身を選んだときの細部（No.25 の続き） | 整備してすぐ準備場の最後に置く。統計の「整備したカードの数」は 1 枚と数える。確認できる場所: §6-5d、§13-4 | 未回答 |
 | 59 | 獲得時の順に優先度を使うか | いまは使わない（STANDARD・ABYSS の獲得時・A107・A145 はすべて優先度 2）。優先度の違う獲得時が入る拡張を実装するときに使う。確認できる場所: §6-5d、revision の `docs/priority.md` §1 の 3 | 未回答 |
+| 60 | 獲得時の効果が、解決しても何も起きない場面（107 で準備場が空、など）でも、順を聞くか（I-51 で分かった。No.55 の続き） | **聞く**（カードの定義に獲得時の効果があれば数える。数えないのは、獲得時の効果がないカードと、143 の記録だけ）。理由: 何も起きないかどうかが、先に解決する効果で変わる場面がある（A107 で先に整備すると、準備場・整備場の中身が変わる）。確認できる場所: §6-5f、`GainEvents::gainEffectCounts` | 未回答 |
 
 ## 受け入れ条件
 

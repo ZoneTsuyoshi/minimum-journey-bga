@@ -21,7 +21,7 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  *   (2) 探査中の反応（`ExploringStage::Reaction`。A107。獲得した人の探査手番の間、準備場の横向きでないカード）
  *   (3) 整備中(獲得時)（A145。獲得した人の整備場のカード。縦・横とも）
  * 獲得時の効果が起こした入れ子の出来事（除外・整備・獲得）は、列の先頭に積まれるので、反応の前に全部解決する（Q472: 獲得時はすぐ解決する）。
- * 反応する効果が 2 つあるとき（A107 と A145。人だけ）は、本人が順を選ぶ（R3。要求の種類 `order`）1 つの要素にする。
+ * 獲得したカード自身の獲得時の効果・A107・A145 のうち働くものが 2 つ以上あるとき（人だけ）は、本人が順を選ぶ（要求の種類 `order`）1 つの要素にする（§6-5d・§6-5f）。
  *
  * 反応の続きは、列に積む時点の持ち物から作る。実際に動かすとき（DisposeEffects::begin）に、効果のカードがまだ働ける場所にあるか・止められていないかを確かめ直す
  * （獲得時の効果が、A107 を除外するなど）。ABYSS を入れていないゲームでは、獲得の出来事の 1 要素だけを返す（5A と同じ。ctx も空）。
@@ -60,19 +60,27 @@ final class GainEvents
         $gainedCost = $cost ?? CardDefinitions::get(sprintf('%03d', $card->cardNo))?->cost;
         $follow = $this->followSources($playerId, $card, $gainedCost !== null);
         $info = ['gained_id' => $card->id] + ($gainedCost === null ? [] : ['gained_cost' => $gainedCost]);
-        $entries = [$event];
-        if (count($follow) >= 2 && !AiSeat::isAi($playerId)) {
-            $first = $follow[0];
-            $entries[] = EffectQueue::effect($playerId, $first['card'], $first['trigger'], $first['index'], $info + [
+        // 働く自分の効果（獲得したカード自身の獲得時・A107・A145）が 2 つ以上あるとき、人は解決する順を選ぶ（021 §6-5d・§6-5f。Q084）。
+        // 獲得時・A107・A145 はすべて優先度 2。優先度の違う獲得時が入る拡張では「優先度の大きい順 → 同じ優先度は本人が選ぶ」にする（Q327。No.59）
+        $gainCounts = $follow !== [] && self::gainEffectCounts($card);
+        if ($follow !== [] && count($follow) + ($gainCounts ? 1 : 0) >= 2 && !AiSeat::isAi($playerId)) {
+            $items = [];
+            if ($gainCounts) {
+                $items[] = ['card_id' => $card->id, 'trigger' => Trigger::Gain->value, 'index' => 0, 'gain' => true];
+            }
+            foreach ($follow as $f) {
+                $items[] = ['card_id' => $f['card']->id, 'trigger' => $f['trigger']->value, 'index' => $f['index']];
+            }
+            // 順を選ぶ要求は、反応する効果（動かせる効果。獲得したカード自身の獲得時は STANDARD のものもあるので運び手にできない）の先頭が運ぶ
+            $carrier = $follow[0];
+            // 数えない獲得時の効果（なし・記録するだけ）は、順を選ばず先に解決する（獲得の出来事を先頭に置く）
+            return [...($gainCounts ? [] : [$event]), EffectQueue::effect($playerId, $carrier['card'], $carrier['trigger'], $carrier['index'], $info + [
                 'stage' => self::STAGE_ORDER,
-                'follow' => array_map(static fn(array $f): array => [
-                    'card_id' => $f['card']->id,
-                    'trigger' => $f['trigger']->value,
-                    'index' => $f['index'],
-                ], $follow),
-            ]);
-            return $entries;
+                'follow' => $items,
+                'gain_origin' => $origin,
+            ] + ($cost === null ? [] : ['gain_cost' => $cost]))];
         }
+        $entries = [$event];
         foreach ($follow as $f) {
             $entries[] = EffectQueue::effect($playerId, $f['card'], $f['trigger'], $f['index'], $info);
         }
@@ -80,10 +88,10 @@ final class GainEvents
     }
 
     /**
-     * 順を選んだあとの、反応する効果の要素（列の先頭に積む）。
+     * 順を選んだあとの、獲得の出来事と反応する効果の要素（列の先頭に積む）。
      *
-     * @param array<string, mixed> $ctx 順を選ばせる要素の ctx（follow・gained_id・gained_cost）
-     * @param list<int> $order 反応する効果のカードの ID を、解決する順に
+     * @param array<string, mixed> $ctx 順を選ばせる要素の ctx（follow・gained_id・gained_cost・gain_origin・gain_cost）
+     * @param list<int> $order 項目のカードの ID を、解決する順に（獲得したカード自身の ID は、その獲得時の効果）
      * @return list<EffectEntry>
      */
     public static function orderedEntries(int $playerId, array $ctx, array $order, CardRepository $cards): array
@@ -100,9 +108,31 @@ final class GainEvents
             if ($f === null) {
                 continue;
             }
+            if (!empty($f['gain'])) {
+                $event = EffectQueue::event(EffectQueue::GAIN, $playerId, $cards->get($cardId), (string) ($ctx['gain_origin'] ?? ''));
+                if (isset($ctx['gain_cost'])) {
+                    $event['ctx'] = ['cost' => (int) $ctx['gain_cost']];
+                }
+                $entries[] = $event;
+                continue;
+            }
             $entries[] = EffectQueue::effect($playerId, $cards->get($cardId), Trigger::from((string) $f['trigger']), (int) $f['index'], $info);
         }
         return $entries;
+    }
+
+    /**
+     * 獲得したカード自身の獲得時の効果が、順を数えるものか。獲得時の効果がないカード、「記録するだけ」の効果（143 の MARK_TOP_AFTER_SHUFFLE。
+     * 順で結果が変わらない。Q450）だけのカードは数えない（暫定案 No.55）。
+     */
+    private static function gainEffectCounts(Card $card): bool
+    {
+        foreach (CardDefinitions::get(sprintf('%03d', $card->cardNo))?->effectsFor(Trigger::Gain) ?? [] as $effect) {
+            if ($effect->kind !== EffectKind::MarkTopAfterShuffle) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

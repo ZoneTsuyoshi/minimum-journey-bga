@@ -766,6 +766,7 @@ final class AbyssGainEffectsTest extends DatabaseTestCase
         $a133 = $this->mk(CardKey::BlackHoleExtractor, Zone::Acquired, self::A);
 
         $this->gain($a133, self::A, 8);
+        $this->act(self::A, 'actEffectOrder', ['order' => [$a133->id, $wrench->id]]); // 獲得時を先に解決する（順は本人が選ぶ。I-51）
         $this->pick(self::A, $wrench);
         $this->pick(self::A, $wrench); // 除外したカードも整備できる（Q384）。整備場の A107 は探査中の反応を持たない
 
@@ -889,7 +890,8 @@ final class AbyssGainEffectsTest extends DatabaseTestCase
         $this->mk(CardKey::TornMap, Zone::Row, 2, 0); // 6 - 2 = 4 以下の候補は、1 回しか使えないので出ない
 
         $this->gain($gained, self::A, 8);
-        // A133 自身の獲得時が先（0 枚）。続けて A145
+        // 獲得時と A145 の順は本人が選ぶ（I-51）。A133 自身の獲得時が先（0 枚）。続けて A145
+        $this->act(self::A, 'actEffectOrder', ['order' => [$gained->id, $a145->id]]);
         $this->pick(self::A);
         $request = $this->request(self::A);
         self::assertSame($a145->cardNo, $request['source']['cardNo']);
@@ -898,7 +900,7 @@ final class AbyssGainEffectsTest extends DatabaseTestCase
         self::assertSame(Zone::Acquired, $this->zoneOf($beacon));
         self::assertCount(1, $this->globals->topAfterShuffle(), '獲得したカードの獲得時の効果も解決する');
         self::assertSame([], $this->globals->effectRequests());
-        self::assertSame(2, $this->game->gamestate->entryCounts['EffectChoice'], 'A145 をもう一度は聞かれない');
+        self::assertSame(3, $this->game->gamestate->entryCounts['EffectChoice'], '順の選択・A133 の獲得時・A145 の 3 回。A145 をもう一度は聞かれない');
     }
 
     public function testA145IsResolvedForACardGainedByAnEffectToo(): void
@@ -1038,6 +1040,172 @@ final class AbyssGainEffectsTest extends DatabaseTestCase
         self::assertSame([], $this->globals->effectQueue());
         self::assertSame(Zone::Acquired, $this->zoneOf($gained));
         self::assertSame(Zone::Prep, $this->zoneOf($a107));
+    }
+
+    // ================= 獲得したカード自身の獲得時の効果との順（I-51。§6-5d・Q084・Q472） =================
+
+    public function testTheOwnerChoosesBetweenTheGainedCardsOwnGainEffectAndA107AndExcludingA107FirstStopsItReactingQ084Q472(): void
+    {
+        $this->newGame();
+        $a107 = $this->mk(CardKey::ShortFuseWrench, Zone::Prep, self::A, 0);
+        $this->mk(CardKey::TornMap, Zone::Prep, self::A, 1);
+        $camp = $this->mk(CardKey::ColonyCamp, Zone::Acquired, self::A); // 獲得時: 準備場の 1 枚を除外する
+
+        $this->gain($camp, self::A, 2);
+
+        $order = $this->request(self::A);
+        self::assertSame('order', $order['type']);
+        self::assertSame([$camp->id, $a107->id], $order['items'], '項目は獲得したカード自身と A107。既定の順は 獲得時 → A107');
+        self::assertSame([$camp->id, $a107->id], self::idsOf($order['candidates']));
+        $this->act(self::A, 'actEffectOrder', ['order' => [$camp->id, $a107->id]]);
+
+        // 獲得時が先: 準備場の A107 を除外すると、A107 は反応しない
+        self::assertSame('AcquireExcludeChoice', $this->stateName());
+        $this->act(self::A, 'actExcludePrepCard', ['cardId' => $a107->id]);
+        self::assertSame(Zone::Void, $this->zoneOf($a107));
+        self::assertSame(Zone::Acquired, $this->zoneOf($camp), 'A107 は動かない');
+        self::assertSame([], $this->globals->effectRequests());
+        self::assertSame([], $this->globals->effectQueue());
+    }
+
+    public function testChoosingA107FirstDocksTheGainedCardBeforeItsOwnGainEffectIsResolved(): void
+    {
+        $this->newGame();
+        $a107 = $this->mk(CardKey::ShortFuseWrench, Zone::Prep, self::A, 0);
+        $victim = $this->mk(CardKey::TornMap, Zone::Prep, self::A, 1);
+        $camp = $this->mk(CardKey::ColonyCamp, Zone::Acquired, self::A);
+
+        $this->gain($camp, self::A, 2);
+        $this->act(self::A, 'actEffectOrder', ['order' => [$a107->id, $camp->id]]);
+
+        self::assertSame('EffectChoice', $this->stateName());
+        $request = $this->request(self::A);
+        self::assertSame('confirm', $request['type']);
+        self::assertSame($a107->cardNo, $request['source']['cardNo']);
+        self::assertSame([$camp->id], self::idsOf($request['candidates']));
+        $this->act(self::A, 'actEffectConfirm', ['yes' => true]);
+
+        self::assertSame(Zone::Dock, $this->zoneOf($camp), '獲得したカードを先に整備する');
+        self::assertSame('AcquireExcludeChoice', $this->stateName(), 'そのあとで獲得時の効果を解決する');
+        $this->act(self::A, 'actExcludePrepCard', ['cardId' => $victim->id]);
+        self::assertSame(Zone::Void, $this->zoneOf($victim));
+        self::assertSame([], $this->globals->effectQueue());
+        self::assertSame([], $this->globals->effectRequests());
+    }
+
+    public function testTheGainedCardsGainEffectA107AndA145AreThreeItemsInTheOrderGainA107A145(): void
+    {
+        $this->newGame();
+        $a107 = $this->mk(CardKey::ShortFuseWrench, Zone::Prep, self::A, 0);
+        $a145 = $this->docked(CardKey::CelestialGift, self::A, 1);
+        $this->mk(CardKey::TornMap, Zone::Prep, self::A, 1);
+        $camp = $this->mk(CardKey::ColonyCamp, Zone::Acquired, self::A);
+        $cost2 = $this->mk(CardKey::WeaversTear, Zone::Row, 2, 0);
+
+        $this->gain($camp, self::A, 6);
+
+        $order = $this->request(self::A);
+        self::assertSame('order', $order['type']);
+        self::assertSame([$camp->id, $a107->id, $a145->id], $order['items']);
+        $this->act(self::A, 'actEffectOrder', ['order' => [$a145->id, $camp->id, $a107->id]]);
+        self::assertSame($a145->cardNo, $this->request(self::A)['source']['cardNo'], '選んだ順の先頭（A145）から解決する');
+        self::assertSame([$cost2->id], self::idsOf($this->request(self::A)['candidates']));
+    }
+
+    public function testTheOrderIsNotAskedWhenTheGainedCardsGainEffectOnlyRecordsQ450(): void
+    {
+        $this->newGame();
+        $a107 = $this->mk(CardKey::ShortFuseWrench, Zone::Prep, self::A, 0);
+        $a145 = $this->docked(CardKey::CelestialGift, self::A, 1);
+        $beacon = $this->mk(CardKey::PioneersBeacon, Zone::Acquired, self::A); // 記録するだけ
+        $entries = new GainEvents($this->cards, $this->globals);
+
+        // 143 + A107 + A145: 143 は数えないので、順を聞くのは A107 と A145 の 2 項目だけ（獲得時の出来事は先に積まれる）
+        $list = $entries->entries(self::A, $beacon, '', 6);
+        self::assertSame([EffectQueue::GAIN, EffectQueue::EFFECT], array_column($list, 'kind'));
+        self::assertSame([$a107->id, $a145->id], array_map(static fn(array $f): int => (int) ((array) $f)['card_id'], $list[1]['ctx']['follow']));
+
+        // 143 + A107（A145 は使い切った）: 順は聞かない。獲得時 → A107
+        $this->globals->setGainOnceUsed([$a145->id]);
+        $list = $entries->entries(self::A, $beacon, '', 6);
+        self::assertSame([EffectQueue::GAIN, EffectQueue::EFFECT], array_column($list, 'kind'));
+        self::assertArrayNotHasKey('stage', $list[1]['ctx']);
+
+        $this->globals->setGainOnceUsed([]);
+        $this->gain($beacon, self::A, 2);
+        self::assertSame('order', $this->request(self::A)['type']);
+        self::assertSame([$a107->id, $a145->id], $this->request(self::A)['items']);
+        self::assertCount(1, $this->globals->topAfterShuffle(), '143 の記録は先に済んでいる');
+    }
+
+    public function testNoOrderIsAskedForACardWithoutAGainEffectAndA107Only(): void
+    {
+        $this->newGame();
+        $this->mk(CardKey::ShortFuseWrench, Zone::Prep, self::A, 0);
+        $plain = $this->mk(CardKey::FluffyBed, Zone::Acquired, self::A);
+
+        $this->gain($plain, self::A, 6);
+
+        self::assertSame('confirm', $this->request(self::A)['type'], '獲得時のないカードと A107 だけなら、順は聞かない');
+    }
+
+    public function testANoReactionGameWithAGainEffectCardIsUnchanged(): void
+    {
+        $this->newGame();
+        $this->mk(CardKey::TornMap, Zone::Prep, self::A, 0);
+        $camp = $this->mk(CardKey::ColonyCamp, Zone::Acquired, self::A);
+
+        $entries = (new GainEvents($this->cards, $this->globals))->entries(self::A, $camp, '', 2);
+
+        self::assertSame([EffectQueue::GAIN], array_column($entries, 'kind'), '反応する効果がなければ、獲得の出来事だけ');
+    }
+
+    public function testAnAiAndAZombieKeepTheDefaultOrderGainA107A145(): void
+    {
+        $this->newGame();
+        $a107 = $this->mk(CardKey::ShortFuseWrench, Zone::Prep, self::A, 0);
+        $victim = $this->mk(CardKey::TornMap, Zone::Prep, self::A, 1);
+        $camp = $this->mk(CardKey::ColonyCamp, Zone::Acquired, self::A);
+
+        // AI には順を聞かない（獲得の出来事が先、A107 が後）
+        $a107Ai = $this->mk(CardKey::ShortFuseWrench, Zone::Prep, AiSeat::ID, 0);
+        $campAi = $this->mk(CardKey::ColonyCamp, Zone::Acquired, AiSeat::ID);
+        $this->exploreTurn(AiSeat::ID);
+        $aiEntries = (new GainEvents($this->cards, $this->globals))->entries(AiSeat::ID, $campAi, '', 2);
+        self::assertSame([EffectQueue::GAIN, EffectQueue::EFFECT], array_column($aiEntries, 'kind'));
+        self::assertSame($campAi->id, $aiEntries[0]['card_id']);
+        self::assertSame($a107Ai->id, $aiEntries[1]['card_id']);
+        $this->exploreTurn(self::A);
+
+        // ゾンビ: 順は既定（獲得時が先）。獲得時のあとに A107 が反応する
+        $this->gain($camp, self::A, 2);
+        self::assertSame('order', $this->request(self::A)['type']);
+        $this->zombie(self::A);
+        self::assertSame('AcquireExcludeChoice', $this->stateName(), '獲得時が先');
+        $this->zombie(self::A);
+        $guard = 0;
+        while ($this->waiting(self::A) && ++$guard < 5) {
+            self::assertSame($a107->cardNo, $this->request(self::A)['source']['cardNo']);
+            $this->zombie(self::A);
+        }
+        self::assertSame([], $this->globals->effectQueue());
+    }
+
+    public function testReloadingWhileTheOrderIsAskedRestoresTheRequestAndTheChosenOrderIsFollowed(): void
+    {
+        $this->newGame();
+        $a107 = $this->mk(CardKey::ShortFuseWrench, Zone::Prep, self::A, 0);
+        $this->mk(CardKey::TornMap, Zone::Prep, self::A, 1);
+        $camp = $this->mk(CardKey::ColonyCamp, Zone::Acquired, self::A);
+        $this->gain($camp, self::A, 2);
+        $before = $this->game->gamestate->args();
+
+        $this->reload([self::A]);
+
+        self::assertSame($before, $this->game->gamestate->args());
+        $this->act(self::A, 'actEffectOrder', ['order' => [$a107->id, $camp->id]]);
+        self::assertSame('confirm', $this->request(self::A)['type']);
+        self::assertSame($a107->cardNo, $this->request(self::A)['source']['cardNo']);
     }
 
     // ================= 状態 44 の外で起きた出来事の解決（115 の除外） =================
