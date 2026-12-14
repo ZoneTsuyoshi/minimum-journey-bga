@@ -438,6 +438,12 @@ for (const size of ROW10_SIZES) {
     return {
       costs,
       ordered: tops.every((top, i) => i === 0 || top > tops[i - 1]),
+      wide: document.getElementById('mj-board')?.dataset.mjLayout === 'wide',
+      // 広い配置: 2・4・6・8 は上から順、10 は 8 と同じ高さで右
+      tens: (() => {
+        const t = (/** @type {number} */ i) => /** @type {Element} */ (rows[i]).getBoundingClientRect();
+        return rows.length === 5 && [0, 1, 2].every((i) => t(i + 1).top > t(i).top) && Math.abs(t(4).top - t(3).top) < 2 && t(4).left > t(3).right - 1;
+      })(),
       cards10: row10?.querySelectorAll('.mj-card[data-mj-key]').length ?? 0,
       deck10: deck10?.getAttribute('aria-label') ?? '',
       count10: deck10?.querySelector('.mj-count')?.textContent?.trim() ?? '',
@@ -450,7 +456,8 @@ for (const size of ROW10_SIZES) {
       boardOverflow: board === null ? 0 : board.scrollWidth - board.clientWidth,
     };
   });
-  check(label, 'コスト 10 を使う卓は探査場が 5 段（2・4・6・8・10。上から順）', r.costs.join(',') === '2,4,6,8,10' && r.ordered, `${r.costs.join(',')} 並び ${r.ordered}`);
+  // 標準・狭い: 5 段が上から順。広い配置: 4 段で、コスト 10 の段は 8 の段の右に同じ高さで並ぶ（023 §2）
+  check(label, 'コスト 10 を使う卓は探査場が 5 つの段（2・4・6・8・10）。標準・狭いは上から順、広い配置は 10 が 8 の右', r.costs.join(',') === '2,4,6,8,10' && (r.wide ? r.tens : r.ordered), `${r.costs.join(',')} 並び ${r.ordered} 広い ${r.wide} 8 と 10 ${r.tens}`);
   check(label, '5 段目の探査山札に見出し（コストの札「10」と「Supply pile: Cost 10」の名前・枚数 5）がある', r.token === '10' && r.deck10.includes('Cost 10') && r.count10 === '5', JSON.stringify({ token: r.token, deck: r.deck10, count: r.count10 }));
   check(label, '5 段目の探査列にカードが 2 枚ある', r.cards10 === 2, `${r.cards10} 枚`);
   check(label, 'Unknown II の説明にコスト 12 が出る（10 の決め打ちでない）', r.unknownLabel.includes('Cost 12') && !r.unknownLabel.includes('Cost 10'), r.unknownLabel);
@@ -831,6 +838,8 @@ for (const [fixture, want] of /** @type {[string, any][]} */ ([
   const label = `${size} ${fixture}`;
   const quiet = await openPage(size, fixture);
   const moving = await openPage(size, fixture, { animations: '1' });
+  // 広い配置は探査場の右の列の幅が中身で決まるので、動きが終わってから読む（動いている最中は領域の位置が 1〜数 px ずれる）
+  await moving.page.waitForTimeout(2500);
   const a = await quiet.page.evaluate(readAmulets);
   const b = await moving.page.evaluate(readAmulets);
   const holders = Object.fromEntries(a.tags.map((t) => [t.text, t.holder]));
@@ -848,6 +857,7 @@ for (const [fixture, want] of /** @type {[string, any][]} */ ([
  * 表は盤面の幅（画面の幅 − 16）で計算してある。プレビューのデスクトップ（980 px 以上）は右にプレイヤーパネルの列（260 px）があり、
  * ゲーム領域が狭いので、同じ画面の幅でも表より列が少ない・カードが小さい。c はプレビューの測定値（表の値から 3〜4 px 引いた値）の ±4 を許す。
  */
+/** 広い配置（1280 px 以上のデスクトップ）は 023 §3 の規則（cL = min(220, cW, max(110, cH))）。表でなく範囲と形で確かめる */
 const EXPECT_LAYOUT = {
   360: { 5: [2, 59], 6: [3, 48] },
   768: { 5: [3, 120], 6: [3, 116] },
@@ -918,8 +928,13 @@ for (const fixture of ['5p-abyss', '6p-abyss']) {
     console.log(`  ${label}: layout=${r.layout} cols=${r.cols} rows=${r.gridRows} c=${r.cw} panel=${r.panelHeight}px slots=${JSON.stringify(r.rowSlots)}`);
     check(label, '5〜6 人: ページ・盤面が横にはみ出さない', r.pageOverflow <= 0 && r.boardOverflow <= 0, `page ${r.pageOverflow} board ${r.boardOverflow}`);
     check(label, '5〜6 人: 領域が人数ぶんあり、重ならない', r.count === players && r.overlap === 0, `${r.count} 人・重なり ${r.overlap}`);
-    check(label, '5〜6 人: 列の数が 022 §6-3 の表のとおり', r.cols === EXPECT_LAYOUT[width][players][0], `${r.cols} 列（期待 ${EXPECT_LAYOUT[width][players][0]}）`);
-    check(label, '5〜6 人: カード幅が 022 §6-3 の表のとおり（±4）', Math.abs(r.cw - EXPECT_LAYOUT[width][players][1]) <= 4, `c=${r.cw}（期待 ${EXPECT_LAYOUT[width][players][1]} 前後）`);
+    if (r.layout === 'wide') {
+      // 広い配置: 上の行（探査場・自分）と下の行（ほかの 4〜5 人。入らなければ折り返す）。cL は 110〜220
+      check(label, '5〜6 人: 広い配置の cL が 110〜220・行が 2 行以上', r.cw >= 110 && r.cw <= 220 && r.gridRows >= 2, `c=${r.cw} 行 ${r.gridRows}`);
+    } else {
+      check(label, '5〜6 人: 列の数が 022 §6-3 の表のとおり', r.cols === EXPECT_LAYOUT[width][players][0], `${r.cols} 列（期待 ${EXPECT_LAYOUT[width][players][0]}）`);
+      check(label, '5〜6 人: カード幅が 022 §6-3 の表のとおり（±4）', Math.abs(r.cw - EXPECT_LAYOUT[width][players][1]) <= 4, `c=${r.cw}（期待 ${EXPECT_LAYOUT[width][players][1]} 前後）`);
+    }
     check(label, '5〜6 人: 探査場のカード・山が探査場の幅に収まる', r.outside === 0, `${r.outside} 個`);
     check(label, '5〜6 人: 探査列の枚数が規定枚数（016 §3-9）', r.rowSlots['2'] === (players === 6 ? 5 : 4) && r.rowSlots['4'] === 4 && r.rowSlots['6'] === 3 && r.rowSlots['10'] === 2, JSON.stringify(r.rowSlots));
     check(label, '5〜6 人: 押す対象が 32 px 以上', r.small.length === 0, r.small.join(', '));
