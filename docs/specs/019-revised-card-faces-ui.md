@@ -471,6 +471,7 @@ CardKey::PedalGenerator->value => [          // 018 §3-3 の生成物。typeId 
 
 - 盤面のカード（すべての大きさ）にも、拡大表示と同じ文字の層（名前・効果文・フレーバー・所属・語）を、面の幅に合わせて縮めて重ねる。拡大表示の「画面上の字の大きさの下限を下回る層は作らない」という規則は、盤面のカードには当てはめない（全部の層を作る）。
 - 盤面の文字は、小さい面では読めない大きさになる（幅 120 px で名前が約 7.7 px、スマートフォンの幅 55 px 前後では約 3.5 px）。**読むのは、いままでどおり拡大表示**（効果文が 16 px 前後）と、盤面の数字のチップ（U-01）。盤面の文字は、カードがどれかを見分ける手がかりと、印刷のカードと同じ見た目のため。
+- 盤面のカードが読める大きさになるのは、[023](023-pc-readable-layout.md) の広い配置（カード幅 200 px 前後から）。
 - 理由: (a) では銘板と効果文の枠が空に見え、文字が抜けたように見える（作者の指摘）。BGA の Images のページ（<https://doc.studio.boardgamearena.com/framework-documentation/front-end/game-art/>）の「Text on game art」は、文字のない画像を使い、翻訳できる文字を重ねるのが最良、と書いている。
 - 残る懸念: §12 の審査の指摘「カードの文字が小さい。過度な拡大なしで読めること」は、盤面の文字が小さいままなので、この変更では解消しない（(a) でも、読むのに拡大表示が要る点は同じだった）。BGA の UX/UI の指針（<https://doc.studio.boardgamearena.com/framework-documentation/guidelines/>）の文言を添える。
   - C.1: "text must be readable on a small phone screen"
