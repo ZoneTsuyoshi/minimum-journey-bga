@@ -47,8 +47,9 @@ final class CardRemoval
      */
     public function remove(int $playerId, Card $card, string $sourceName, ?Card $source = null): Notification
     {
+        $attached = $this->attachedOf([$card]); // 除外すると付け先との関係が解けるので、先に読む
         $notification = $this->removeOne($playerId, $card, $sourceName, $source);
-        $this->queue?->pushFront($this->banishEvents([$card]));
+        $this->queue?->pushFront($this->banishEvents([$card], $attached));
 
         return $notification;
     }
@@ -61,11 +62,12 @@ final class CardRemoval
      */
     public function removeAll(int $playerId, array $cards, string $sourceName, ?Card $source = null): array
     {
+        $attached = $this->attachedOf($cards);
         $notifications = [];
         foreach ($cards as $card) {
             $notifications[] = $this->removeOne($playerId, $card, $sourceName, $source);
         }
-        $this->queue?->pushFront($this->banishEvents($cards));
+        $this->queue?->pushFront($this->banishEvents($cards, $attached));
 
         return $notifications;
     }
@@ -101,22 +103,40 @@ final class CardRemoval
     /**
      * 除外時の効果を持つ、デッキのカードの除外の出来事（除外前の置き場所から持ち主を決める）。
      *
+     * 付加カード（146 の横のカード）は宿主と一体の 1 枚なので、宿主の出来事の次に付加カードの出来事も積む（持ち主は宿主の持ち主。021 §6-5e）。
+     *
      * @param list<Card> $cards 除外前のカード
+     * @param array<int, list<Card>> $attached 宿主の ID => 除外前の付加カード（attachedOf）
      * @return list<EffectEntry>
      */
-    private function banishEvents(array $cards): array
+    private function banishEvents(array $cards, array $attached): array
     {
         $events = [];
         foreach ($cards as $card) {
             if (!in_array($card->zone, Zone::deckZones(), true)) {
                 continue;
             }
-            $definition = CardDefinitions::get(sprintf('%03d', $card->cardNo));
-            if ($definition === null || $definition->effectsFor(Trigger::Banish) === []) {
-                continue;
+            foreach ([$card, ...($attached[$card->id] ?? [])] as $part) {
+                $definition = CardDefinitions::get(sprintf('%03d', $part->cardNo));
+                if ($definition === null || $definition->effectsFor(Trigger::Banish) === []) {
+                    continue;
+                }
+                $events[] = EffectQueue::event(EffectQueue::BANISH, $card->locationArg, $part, $card->zone->value);
             }
-            $events[] = EffectQueue::event(EffectQueue::BANISH, $card->locationArg, $card, $card->zone->value);
         }
         return $events;
+    }
+
+    /**
+     * @param list<Card> $cards
+     * @return array<int, list<Card>>
+     */
+    private function attachedOf(array $cards): array
+    {
+        $result = [];
+        foreach ($cards as $card) {
+            $result[$card->id] = $this->cards->attachedTo($card);
+        }
+        return $result;
     }
 }
