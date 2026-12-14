@@ -748,6 +748,17 @@ UxGuide C.4: "Do not rely on zoom for legibility — all core components must be
 - 案 D: 1 PR ずつ `main`。Studio は新旧が混在する。
 - どちらでも 019 の条件: (1) A1（スプライトをコミットする。§2.3）のスプライト、`FaceCells.php`、`cardInfo.face`、新しい定義を、**揃わない状態で `main` に入れない**（案 D なら I-22b と I-25 を同じ PR か連続したマージに）。(2) 旧い絵のまま新しい定義を出さない。(3) `main` の前に、ローカルのプレビュー・`check:sprites`・`preview:check` が通る。
 
+#### 13.3 I-55 で決まったこと（盤面のカードにも文字の層を重ねる。2026-12-14）
+
+作者が Studio で「カード画像の文字が空っぽ」と指摘し、U-08 を (b)「全ての大きさで重ねる」に変えた（§6.1b）。実装は次のとおり。
+
+- **対象**: `cardsManager` の `setupFrontDiv` から `setupBoardFaceText` を呼び、表の面（`.mj-face`）すべてに層を作る。裏面・`cardNo` が 0 以下・`cardInfo` に無いカードには作らない。層は `aria-hidden="true"`（カードの `aria-label` が読まれ、二重にならない）。
+- **下限の規則は拡大表示だけ**: `renderFaceText` の `board = true` では `FACE_TEXT_MIN` で層を省かない。定数 `BOARD_TEXT` は消した。拡大表示の層の省き方・下の欄・`data-mj-*` は変えていない。
+- **縮尺**: 面ごとの `ResizeObserver`（Game 1 つが共有）が、面のレイアウト上の幅（`contentRect.width`）÷ 756 を `--mj-s` に付け直す。配置の変更・ウィンドウの幅・置き場の大きさの違い（準備場 → 整備場）・選択パネルのどの経路でも外れない。`transform`（横向き・アニメーション・裏返し）ではレイアウト上の幅は変わらないので、回っていても合う。面が DOM から外れたら、次のフレームで監視も外す。
+- **収まりの計算**: `fitFaceText` は「カード・絵柄・言語・書体の状態」ごとに 1 回だけ測ってキャッシュしている（既存）。盤面のカード 1 枚ごとには繰り返さない。書体の読み込み後はキャッシュを捨て、`refreshBoardFaceText` で盤面の層を作り直す。
+- **測った時間**（preview・Chrome・ヘッドレス）: 6 人・ABYSS（`6p-abyss-full`）で `.mj-ftl` は 67 個（カード 78 枚）。キャッシュを捨てた全作り直しは約 11 ms、キャッシュありで約 2 ms。4 人（`4p-prep-late`）は `.mj-ftl` 38 個。
+- **検査を逆にした**（`check-faces.mjs`）: 「盤面のカードに全部の層がある」（`renderFaceText(board)`）、「盤面の表向きのカードに文字の層があり、縮尺が面の幅に合う」（誤差 1 % 以内。360・768・1280・1920・2560 px × 標準・6 人 ABYSS・整備場の fixture、ウィンドウの幅を変えた後も）、「裏面に文字の層が無い」、「盤面の文字の層は読み上げから外れる」。
+
 ## エッジケース
 
 - 印刷の ID がまた付け替わる: 取り込みが `card_renumber.csv` で対応表だけを更新する。face index は変えない（§3.3）。018 のキーが変わる場合は 018 と合わせる。

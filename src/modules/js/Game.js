@@ -2334,11 +2334,8 @@ const FACE_LAYOUT = {
 /** 文字の層の設計寸法（文字なしの画像の寸法。scripts/lib/sprite-layout.mjs の FACE_DESIGN と同じ） */
 const FACE_DESIGN = { w: 756, h: 1056 };
 
-/** 画面上の字の大きさの下限（px。019 §6.1・U-12）。これを下回る層は作らず、全文を拡大表示の下の欄に出す */
+/** 拡大表示の、画面上の字の大きさの下限（px。019 §6.1・U-12）。これを下回る層は作らず、全文を拡大表示の下の欄に出す。盤面のカードには当てはめない（019 §6.1b。2026-12-14 に作者の指摘で変更） */
 const FACE_TEXT_MIN = { name: 10, fx: 10, flavor: 9, aff: 9, word: 9 };
-
-/** 盤面のカードに文字の層を作るか（019 U-08 の (a)。切り替えは、この定数と、盤面の面のサイズを renderFaceText に渡す呼び出しを足すこと） */
-const BOARD_TEXT = false;
 
 /** 枠に収めるための縮め方の段階（019 §4.5。大きい方から試す。値は既定の大きさに掛ける倍率） */
 const FACE_FIT_STEPS = {
@@ -2955,6 +2952,12 @@ export class Game {
         this.faceFit = new Map();
         /** @type {HTMLElement | null} 収まりを測る画面外の入れ物 */
         this.faceStageEl = null;
+        /** @type {WeakMap<HTMLElement, { info: any, art: number, width: number }>} 盤面のカードの面 => 文字の層の元（019 §6.1b） */
+        this.boardFaces = new WeakMap();
+        /** @type {Set<HTMLElement>} 文字の層を持つ盤面の面（書体の読み込み後に作り直す） */
+        this.boardFaceEls = new Set();
+        /** @type {ResizeObserver | null} 盤面の面の幅を見て --mj-s を合わせる */
+        this.boardFaceObserver = null;
         this.lastPointerType = 'mouse';
         /** @type {HTMLElement | null} 拡大中のカード（選べるカードなら、拡大をタップして選べる） */
         this.zoomCard = null;
@@ -3056,7 +3059,10 @@ export class Game {
             Promise.all(FACE_FONT_CHECKS.map((font) => fonts.load(font)))
                 .catch(() => {})
                 .then(() => fonts.ready)
-                .then(() => this.faceFit.clear(), () => {});
+                .then(() => {
+                    this.faceFit.clear();
+                    this.refreshBoardFaceText();
+                }, () => {});
         }
 
         const animationManager = new BgaAnimations.Manager({
@@ -3075,7 +3081,10 @@ export class Game {
             cardHeight: 168,
             cardBorderRadius: '4.2%',
             setupDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupCardDiv(card, div),
-            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, this.faceIndexOf(card)),
+            setupFrontDiv: (/** @type {MjCard} */ card, /** @type {HTMLDivElement} */ div) => {
+                this.setupSprite(div, this.faceIndexOf(card));
+                this.setupBoardFaceText(card, div);
+            },
             setupBackDiv: (/** @type {MjCard} */ _card, /** @type {HTMLDivElement} */ div) => this.setupSprite(div, FACE_BACK),
         });
 
@@ -4939,7 +4948,8 @@ export class Game {
     }
 
     /**
-     * カードの面に、翻訳できる文字の層を重ねる（019 §4.7・§6.1）。面の幅から決まる規則で、画面上の字の大きさが下限（FACE_TEXT_MIN）以上の層だけ作る。
+     * カードの面に、翻訳できる文字の層を重ねる（019 §4.7・§6.1）。拡大表示では、面の幅から決まる規則で、画面上の字の大きさが下限（FACE_TEXT_MIN）以上の層だけ作る。
+     * 盤面のカード（board = true）は、下限を当てはめずに全部の層を作る（019 §6.1b・U-08 の (b)）。縮尺 `--mj-s` は呼び出し側（setupBoardFaceText の ResizeObserver）が面の実幅に合わせて付け直す。
      * 作らない層・切れた層は戻り値の omitted・clipped に入り、全文は拡大表示の下の欄に出す（§7.2）。層が 1 つも無いときは要素を作らない。
      * 結果は面の属性 `data-mj-fit`・`data-mj-layers`・`data-mj-omitted`・`data-mj-clipped` にも残す（preview:check が読む）。
      *
@@ -4947,7 +4957,7 @@ export class Game {
      * @param {any} info cardInfo の 1 件
      * @param {number} art 絵柄番号
      * @param {number} width 面の幅（px）。`--mj-s` = 幅 ÷ 756
-     * @param {boolean} [board] 盤面のカードか。BOARD_TEXT が偽なら何も作らない
+     * @param {boolean} [board] 盤面のカードか。下限の規則を当てはめず、層を読み上げから外す（カードの aria-label が読まれる）
      * @returns {{ layers: string[], omitted: string[], clipped: string[] }}
      */
     renderFaceText(faceEl, info, art, width, board = false) {
@@ -4957,9 +4967,6 @@ export class Game {
         }
         /** @type {{ layers: string[], omitted: string[], clipped: string[] }} */
         const result = { layers: [], omitted: [], clipped: [] };
-        if (board && !BOARD_TEXT) {
-            return result;
-        }
         const s = width / FACE_DESIGN.w;
         const fit = this.fitFaceText(info, art);
         const texts = this.faceTexts(info, art);
@@ -4989,11 +4996,14 @@ export class Game {
         if (lang !== '') {
             layer.lang = lang;
         }
+        if (board) {
+            layer.setAttribute('aria-hidden', 'true');
+        }
         const fits = [];
         for (const spec of specs) {
             const measured = fit[spec.key];
             const f = measured?.f ?? 1;
-            if (spec.size * f * s < spec.min - 1e-6) {
+            if (!board && spec.size * f * s < spec.min - 1e-6) {
                 result.omitted.push(spec.key);
                 continue;
             }
@@ -5005,7 +5015,9 @@ export class Game {
             }
         }
         if (result.layers.length > 0) {
-            faceEl.style.setProperty('--mj-s', String(Number(s.toFixed(5))));
+            if (!board) {
+                faceEl.style.setProperty('--mj-s', String(Number(s.toFixed(5))));
+            }
             faceEl.appendChild(layer);
             faceEl.dataset.mjFit = fits.join(',');
             faceEl.dataset.mjLayers = result.layers.join(' ');
@@ -5013,6 +5025,75 @@ export class Game {
         faceEl.dataset.mjOmitted = result.omitted.join(' ');
         faceEl.dataset.mjClipped = result.clipped.join(' ');
         return result;
+    }
+
+    /**
+     * 盤面のカードの表の面に、文字の層を重ねる（019 §6.1b。全部の層。拡大表示の下限の規則は当てはめない）。
+     * 縮尺 `--mj-s` は、面の実幅（レイアウト上の幅。回転・移動のアニメーションでは変わらない）÷ 756 を、面ごとの ResizeObserver で付け直す。
+     * 配置・ウィンドウ幅・置き場の大きさ（準備場 → 整備場など）・選択パネルのどの経路で幅が変わっても外れない。
+     * 面が DOM から外れたら、次のフレームで監視も外す。裏面・番号の分からないカード・cardInfo に無いカードには作らない。
+     *
+     * @param {MjCard} card
+     * @param {HTMLElement} faceEl bga-cards の表の面（.mj-face）
+     */
+    setupBoardFaceText(card, faceEl) {
+        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
+        if (info === undefined || typeof info.face !== 'number') {
+            return;
+        }
+        this.boardFaces.set(faceEl, { info, art: Math.max(1, card.art), width: FACE_DESIGN.w });
+        this.renderBoardFaceText(faceEl);
+        if (typeof ResizeObserver === 'undefined') {
+            return;
+        }
+        if (this.boardFaceObserver === null) {
+            this.boardFaceObserver = new ResizeObserver((entries) => {
+                for (const entry of entries) {
+                    const el = /** @type {HTMLElement} */ (entry.target);
+                    if (!el.isConnected) {
+                        requestAnimationFrame(() => {
+                            if (!el.isConnected) {
+                                this.boardFaceObserver?.unobserve(el);
+                                this.boardFaceEls.delete(el);
+                            }
+                        });
+                        continue;
+                    }
+                    const meta = this.boardFaces.get(el);
+                    const width = entry.contentRect.width;
+                    if (meta !== undefined && width > 0) {
+                        meta.width = width;
+                        el.style.setProperty('--mj-s', String(Number((width / FACE_DESIGN.w).toFixed(5))));
+                    }
+                }
+            });
+        }
+        this.boardFaceEls.add(faceEl);
+        this.boardFaceObserver.observe(faceEl);
+    }
+
+    /**
+     * 盤面の面の文字の層を作る（作り直す）。幅はそれまでに測った値（まだなければ設計寸法）。
+     *
+     * @param {HTMLElement} faceEl
+     */
+    renderBoardFaceText(faceEl) {
+        const meta = this.boardFaces.get(faceEl);
+        if (meta !== undefined) {
+            this.renderFaceText(faceEl, meta.info, meta.art, meta.width, true);
+        }
+    }
+
+    /** 書体の読み込みが終わったら、盤面の文字の層を、測り直した収まりで作り直す */
+    refreshBoardFaceText() {
+        for (const el of this.boardFaceEls) {
+            if (el.isConnected) {
+                this.renderBoardFaceText(el);
+            } else {
+                this.boardFaceEls.delete(el);
+                this.boardFaceObserver?.unobserve(el);
+            }
+        }
     }
 
     /**

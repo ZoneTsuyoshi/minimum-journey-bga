@@ -90,13 +90,17 @@ async function pageChecks(/** @type {import('playwright-core').Page} */ page, /*
         const want = all.filter(expectLayers);
         if (JSON.stringify(want) !== JSON.stringify(r.layers)) bad.push(['規則どおりに省かれる', `${label} 幅${w}: 期待 [${want}] 実際 [${r.layers}]`]);
         stat.omittedChecks++;
-        if (w <= 120 && el.querySelector('.mj-ftl') !== null) bad.push(['盤面の幅に層が無い', `${label} 幅${w}`]);
+        if (w <= 120 && el.querySelector('.mj-ftl') !== null) bad.push(['拡大表示の規則では 120 px 以下の面に層が無い', `${label} 幅${w}`]);
         el.remove();
       }
-      // 盤面のカード（board = true）には層を作らない
+      // 盤面のカード（board = true）には、下限の規則を当てはめず、全部の層を作る（019 §6.1b。拡大表示の層の省き方は上の検査）
       const bel = scratch(120);
-      game.renderFaceText(bel, info, art, 120, true);
-      if (bel.querySelector('.mj-ftl') !== null) bad.push(['盤面のカードに文字の層が無い', label]);
+      const br = game.renderFaceText(bel, info, art, 120, true);
+      const boardWant = ['name', ...info.effects.slice(0, 2).map((_, i) => `fx${i + 1}`), ...(info.flavor === null || info.flavor === '' ? [] : ['flavor']),
+        ...(info.symbols.length === 1 ? ['aff'] : []), ...info.words.map((_, i) => `word${i + 1}`)];
+      if (bel.querySelector('.mj-ftl') === null || JSON.stringify(boardWant) !== JSON.stringify(br.layers)) {
+        bad.push(['盤面のカードに全部の層がある', `${label}: 期待 [${boardWant}] 実際 [${br.layers}]`]);
+      }
       bel.remove();
       // 設計寸法（s = 1）で、層が指定の領域に収まり、2 つの効果段が重ならない
       const el = scratch(756);
@@ -238,7 +242,7 @@ for (const lang of ['en', 'pseudo', 'ja']) {
       // 擬似言語では「枠に収まる」は求めず、省かれても全文が下の欄に出ることを見る（zoomChecks）。ここでの失敗は構造の失敗だけ
       check(label, item, false, message);
     }
-    for (const item of ['縮め方の範囲', '規則どおりに省かれる', '文字が領域に収まる', '2 つの効果段が重ならない', '未登録のトークン', 'トークンが文中アイコンになる', '盤面のカードに文字の層が無い']) {
+    for (const item of ['縮め方の範囲', '規則どおりに省かれる', '文字が領域に収まる', '2 つの効果段が重ならない', '未登録のトークン', 'トークンが文中アイコンになる', '拡大表示の規則では 120 px 以下の面に層が無い', '盤面のカードに全部の層がある']) {
       if (!bad.some(([i]) => i === item)) check(label, item, true, '');
     }
     console.log(`${label}: 検査したカード × 絵柄 ${stat.cards}、層 ${stat.layers} のうち縮めた ${stat.shrunk}、切れた ${stat.clipped}（効果文の層 ${stat.fx} のうち縮めた ${stat.fxShrunk}）`);
@@ -307,18 +311,69 @@ for (const lang of ['en', 'pseudo', 'ja']) {
   await context.close();
 }
 
-// 盤面のカードに文字の層が無い（実際の画面。幅ごと）
+// 盤面の表向きのカードに文字の層があり、--mj-s が面の幅 ÷ 756 に合う（実際の画面。幅ごと・幅を変えた後・置き場の大きさごと。019 §6.1b・I-55）
+/** ページ側: 盤面の面を調べる。誤差が 1 % を超えるもの・層が無い表の面・層がある裏面を bad に入れる */
+const scaleReport = () => {
+  /** @type {string[]} */
+  const bad = [];
+  let faces = 0;
+  let backs = 0;
+  /** @type {Set<string>} */
+  const widths = new Set();
+  for (const card of document.querySelectorAll('#mj-board .mj-card')) {
+    const key = Number(card.getAttribute('data-mj-key') ?? 0);
+    for (const face of card.querySelectorAll('.mj-face')) {
+      const layer = face.querySelector(':scope > .mj-ftl');
+      if (face.closest('.bga-cards_card-side')?.classList.contains('back') === true) {
+        backs++;
+        if (layer !== null) bad.push(`裏面に層がある key=${key}`);
+        continue;
+      }
+      if (!(key > 0)) continue;
+      faces++;
+      if (layer === null) {
+        bad.push(`層が無い key=${key}`);
+        continue;
+      }
+      const w = parseFloat(getComputedStyle(face).width);
+      if (!(w > 0)) continue; // 畳まれて見えていない面は測れない
+      const s = parseFloat(/** @type {HTMLElement} */ (face).style.getPropertyValue('--mj-s'));
+      const want = w / 756;
+      widths.add(String(Math.round(w)));
+      if (!(Math.abs(s - want) / want <= 0.01)) bad.push(`縮尺が外れている key=${key} 幅${w.toFixed(1)} --mj-s=${s} 期待${want.toFixed(4)}`);
+      if (getComputedStyle(layer).pointerEvents !== 'none') bad.push(`pointer-events が none でない key=${key}`);
+    }
+  }
+  return { bad: bad.slice(0, 10), faces, backs, widths: [...widths].sort((a, b) => Number(a) - Number(b)) };
+};
+const FIXTURES = [['4p-prep-late', '標準'], ['6p-abyss-full', '6 人・ABYSS（整備場）'], ['4p-abyss-dock', '整備場']];
 for (const size of ['360x780', '768x1024', '1280x800', '1920x1080', '2560x1440']) {
   const [w, h] = size.split('x').map(Number);
-  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 980 });
-  const page = await context.newPage();
-  await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture: '4p-prep-late' })}`);
-  await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
-  const n = await page.evaluate(() => document.querySelectorAll('#mj-board .mj-ftl').length);
-  check(`${size} 4p-prep-late`, '盤面のカードに文字の層が無い', n === 0, `.mj-ftl が ${n} 個`);
-  const aria = await page.evaluate(() => [...document.querySelectorAll('#mj-board .mj-card[data-mj-key]')].filter((c) => (c.getAttribute('aria-label') ?? '').includes('. ')).length);
-  check(`${size} 4p-prep-late`, '盤面のカードの aria-label に効果の文が入る', aria > 0, '「カード名. 効果の文」の形のカードが無い');
-  await context.close();
+  for (const [fixture, note] of FIXTURES) {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 980 });
+    const page = await context.newPage();
+    await page.goto(`${url}/scripts/preview/index.html?${new URLSearchParams({ fixture })}`);
+    await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || document.documentElement.dataset.error !== undefined, null, { timeout: 30000 });
+    await page.waitForTimeout(200);
+    const label = `${size} ${fixture}（${note}）`;
+    const r = await page.evaluate(scaleReport);
+    check(label, '盤面の表向きのカードに文字の層があり、縮尺が面の幅に合う', r.faces > 0 && r.bad.length === 0, `表の面 ${r.faces} 枚 ${r.bad.join(' / ')}`);
+    check(label, '裏面に文字の層が無い', !r.bad.some((b) => b.startsWith('裏面')), r.bad.join(' / '));
+    if (fixture === '4p-prep-late') {
+      const aria = await page.evaluate(() => [...document.querySelectorAll('#mj-board .mj-card[data-mj-key]')].filter((c) => (c.getAttribute('aria-label') ?? '').includes('. ')).length);
+      check(label, '盤面のカードの aria-label に効果の文が入る', aria > 0, '「カード名. 効果の文」の形のカードが無い');
+      const hidden = await page.evaluate(() => [...document.querySelectorAll('#mj-board .mj-ftl')].every((l) => l.getAttribute('aria-hidden') === 'true'));
+      check(label, '盤面の文字の層は読み上げから外れる', hidden, 'aria-hidden でない層がある');
+    }
+    // ウィンドウの幅を変えた後にも合う（配置とカード幅が変わる）
+    const other = w >= 980 ? 700 : 1100;
+    await page.setViewportSize({ width: other, height: h });
+    await page.waitForTimeout(500);
+    const r2 = await page.evaluate(scaleReport);
+    check(`${label} → 幅${other}`, '盤面の表向きのカードに文字の層があり、縮尺が面の幅に合う（幅を変えた後）', r2.faces > 0 && r2.bad.length === 0, `表の面 ${r2.faces} 枚 ${r2.bad.join(' / ')}`);
+    if (fixture !== '4p-prep-late' && size === '1280x800') console.log(`${label}: 面の幅（px）の種類 ${r.widths.join(', ')}、表の面 ${r.faces} 枚、裏面 ${r.backs}`);
+    await context.close();
+  }
 }
 
 await browser.close();
