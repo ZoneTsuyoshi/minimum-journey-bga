@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ステータス | Draft |
+| ステータス | Approved（#166。未確定事項は暫定案で進める） |
 | 対応タスク | T-030 |
 | 作成日 | 2026-12-15 |
 | 関連仕様書 | [016](016-revised-rules.md)・[017](017-revised-card-data.md)・[021](021-abyss-engine.md)・[022](022-abyss-ui.md)・[023](023-pc-readable-layout.md) |
