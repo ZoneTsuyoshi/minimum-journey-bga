@@ -93,8 +93,8 @@ for (const size of SIZES) {
         for (const chip of chips) {
           const cs = getComputedStyle(chip);
           const rect = chip.getBoundingClientRect();
-          // 付加カードを持つ本体の幅 90 px 未満の面は、右半分が隠れるので、数字を左半分に縦に並べる（13.5 px 角）
-          const minBox = card.classList.contains('mj-has-attached') && card.offsetWidth < 90 ? 13 : 15.5;
+          // 幅 90 px 未満の小さい面は、帯の左の列に縦に並べる（14 px 角以上。付加カードを持つ本体も同じ。023 §5.3）
+          const minBox = card.offsetWidth < 90 ? 13.5 : 15.5;
           if (parseFloat(cs.fontSize) < 11 || Number(cs.fontWeight) < 700 || rect.width < minBox || rect.height < minBox) {
             small.push(`${card.dataset.mjKey}: ${cs.fontSize} ${cs.fontWeight} ${rect.width}x${rect.height}`);
           }
@@ -150,7 +150,7 @@ for (const size of SIZES) {
       return { cards, withChip, noChip, small, clickable, valueMismatch, hidden, bandChips, changed };
     });
     check(label, '盤面の表向きのカードの面に探査力・名声の数字がある', r.cards > 0 && r.noChip.length === 0, `${r.noChip.join(', ')}（検査したカード ${r.cards} 枚）`);
-    check(label, '数字の字が 11 px 以上の太字で、枠が 15.5 px 以上（付加カードの本体の小さい面は 13 px 以上）', r.small.length === 0, r.small.join(', '));
+    check(label, '数字の字が 11 px 以上の太字で、枠が 15.5 px 以上（小さい面は 14 px 以上）', r.small.length === 0, r.small.join(', '));
     check(label, '数字がクリックなどの判定を変えない（pointer-events: none）', r.clickable.length === 0, r.clickable.join(', '));
     check(label, '準備場の数字が rigCards（無ければ cardInfo）と一致する', r.valueMismatch.length === 0, r.valueMismatch.join(' / '));
     check(label, '準備場の数字が新しいカードに隠れていない（古いカードは見える帯 = 下の 45 % に出る）', r.hidden.length === 0, r.hidden.slice(0, 6).join(', '));

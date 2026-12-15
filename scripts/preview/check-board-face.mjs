@@ -12,10 +12,10 @@ const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/
 const saveShots = process.argv.includes('--shots');
 /** 小さい面に切り替える幅（px。CSS の @container (max-width: 89.5px)。90 ちょうどが小数の誤差で割れないよう半 px 下げてある） */
 const SMALL_BELOW = 89.5;
-/** 数字・所属・コストを出さない極小の面の幅（px。整備場の小さいカード。CSS の @container (max-width: 54.5px)） */
+/** 絵だけにする極小の面の幅（px。整備場の小さいカード。CSS の @container (max-width: 54.5px)。数字・所属・コスト・効果の面を出さない） */
 const TINY_BELOW = 54.5;
-/** 検査する面の幅（px）。55 = スマートフォンの小さい面、89・92 = 切り替えの境目（90 ちょうどは小数の誤差で割れるので避ける）、100・121・184 = PC */
-const WIDTHS = [55, 89, 92, 100, 121, 184];
+/** 検査する面の幅（px）。50 = 極小の面（絵だけ）、55・61 = スマートフォンの小さい面（61 は 390 px 幅の実寸）、89・92 = 切り替えの境目（90 ちょうどは小数の誤差で割れるので避ける）、100・121・184 = PC */
+const WIDTHS = [50, 55, 61, 89, 92, 100, 121, 184];
 const FIXTURES = ['4p-prep-late', '4p-prep-long', '4p-explore', '4p-abyss-full', '6p-abyss-full', '4p-abyss-faces', '4p-abyss-return', '4p-end'];
 /** 画面の字の下限（px）と、数字の色の対の下限（WCAG のコントラスト比） */
 const MIN_PX = 11;
@@ -64,7 +64,7 @@ async function openPage(fixture, size, extra = {}) {
 function faceReport(/** @type {{ small: number, tiny: number, minPx: number, minContrast: number, lang: string }} */ cfg) {
   /** @type {[string, string][]} */
   const bad = [];
-  const stat = { faces: 0, small: 0, normal: 0, twoDigits: 0, negatives: 0, names: 0, nameShrunk: 0, nameEllipsis: 0 };
+  const stat = { fxSmall: 0, faces: 0, small: 0, normal: 0, twoDigits: 0, negatives: 0, names: 0, nameShrunk: 0, nameEllipsis: 0 };
   const px = (/** @type {Element} */ el) => parseFloat(getComputedStyle(el).fontSize);
   // 面（.mj-bf-in）の中での位置と大きさ（offset 系は回転・拡縮の影響を受けない。整数に丸まるので 1 px の誤差を許す）
   const rel = (/** @type {HTMLElement} */ el, /** @type {HTMLElement} */ root) => {
@@ -116,9 +116,9 @@ function faceReport(/** @type {{ small: number, tiny: number, minPx: number, min
     }
     const box = rel(inner, root);
     if (tiny) {
-      // 極小の面は、数字・所属・コストを出さない（整備場の小さいカード）
-      for (const el of inner.querySelectorAll('.mj-bf-cost, .mj-bf-stats')) {
-        if (getComputedStyle(el).display !== 'none') bad.push(['極小の面は数字・所属・コストを出さない', `${label} ${el.className}`]);
+      // 極小の面は、数字・所属・コスト・効果の面を出さない（整備場の小さいカード）
+      for (const el of inner.querySelectorAll('.mj-bf-cost, .mj-bf-stats, .mj-bf-fx')) {
+        if (getComputedStyle(el).display !== 'none') bad.push(['極小の面は数字・所属・コスト・効果の面を出さない', `${label} ${el.className}`]);
       }
       continue;
     }
@@ -140,7 +140,6 @@ function faceReport(/** @type {{ small: number, tiny: number, minPx: number, min
     const band = /** @type {HTMLElement} */ (inner.querySelector('.mj-bf-band'));
     const name = /** @type {HTMLElement} */ (inner.querySelector('.mj-bf-name'));
     const fx = /** @type {HTMLElement | null} */ (inner.querySelector('.mj-bf-fx'));
-    // 付加カードを持つ本体の小さい面は、所属を出さず、探査力・名声を縦に並べる（CSS）
     const symShown = getComputedStyle(sym).display !== 'none';
     const rs = symShown ? rel(sym, inner) : { x: -1000, y: -1000, w: 0, h: 0, r: -1000, b: -1000 };
     const rp = rel(pow, inner);
@@ -150,6 +149,8 @@ function faceReport(/** @type {{ small: number, tiny: number, minPx: number, min
     if (overlap(rs, rp) || overlap(rs, rf) || overlap(rp, rf)) bad.push(['所属・探査力・名声が重ならない', `${label} ${JSON.stringify([rs, rp, rf])}`]);
     for (const [n, r] of [['所属', rs], ['探査力', rp], ['名声', rf]]) {
       if (!symShown && n === '所属') continue;
+      // 小さい面の所属は、探査コストの下（絵の左の端）にある。絵の中に収まることは下で見る
+      if (small && n === '所属') continue;
       if (r.x < rb.x - 1 || r.r > rb.r + 1 || r.y < rb.y - 1 || r.b > rb.b + 1) bad.push(['情報の帯の中に収まる', `${label} ${n} ${JSON.stringify(r)} 帯 ${JSON.stringify(rb)}`]);
     }
     // 数字: 画面上 11 px 以上、枠（歯車・星・八角形）からはみ出さない。回転している（横向き）カードは字の幅を測らない
@@ -170,21 +171,34 @@ function faceReport(/** @type {{ small: number, tiny: number, minPx: number, min
       }
     }
     if (small) {
-      // 小さい面: 名前・効果の面・語を出さず、帯に 所属・探査力・名声 を横 1 列
-      for (const el of inner.querySelectorAll('.mj-bf-name, .mj-bf-fx, .mj-bf-word')) {
-        if (getComputedStyle(el).display !== 'none') bad.push(['小さい面は名前・効果の面・語を出さない', `${label} ${el.className}`]);
+      // 小さい面（023 §5.3）: 名前・語を出さない。探査コストの下に所属、帯の左の列に 探査力（上）・名声（下）、右に効果の面
+      for (const el of inner.querySelectorAll('.mj-bf-name, .mj-bf-word')) {
+        if (getComputedStyle(el).display !== 'none') bad.push(['小さい面は名前・語を出さない', `${label} ${el.className}`]);
       }
-      if (symShown) {
-        const rows = [rs, rp, rf];
-        const midY = rows.map((r) => r.y + r.h / 2);
-        if (Math.max(...midY) - Math.min(...midY) > 2) bad.push(['小さい面は横 1 列', `${label} 中心の高さ ${midY.join(', ')}`]);
-        if (!(rs.x < rp.x && rp.x < rf.x)) bad.push(['小さい面は 所属・探査力・名声 の順', `${label}`]);
-      } else if (!(rp.r <= w / 2 + 1 && rf.r <= w / 2 + 1 && rp.b <= rf.y + 1)) {
-        bad.push(['付加カードの本体の小さい面は、数字が左半分に縦に並ぶ', `${label} ${JSON.stringify([rp, rf])}`]);
+      if (!symShown) bad.push(['小さい面は所属を出す', label]);
+      else {
+        const unit = w / 400;
+        if (rs.w < 14 - 0.5 || rs.h < 14 - 0.5) bad.push(['小さい面の所属は 14 px 以上', `${label} ${rs.w}×${rs.h}`]);
+        if (rs.x < -1 || rs.y < -1 || rs.b > 267 * unit + 1) bad.push(['小さい面の所属は絵の中に収まる', `${label} ${JSON.stringify(rs)} 絵の高さ ${(267 * unit).toFixed(1)}`]);
+        if (cost !== null) {
+          const rc = rel(cost, inner);
+          if (rs.y < rc.b - 1 || overlap(rs, rc)) bad.push(['小さい面の所属は八角形の下', `${label} 所属 ${JSON.stringify(rs)} 八角形 ${JSON.stringify(rc)}`]);
+          if (Math.abs(rs.x + rs.w / 2 - (rc.x + rc.w / 2)) > 1.5) bad.push(['小さい面の所属は八角形と左右の中心がそろう', `${label} 所属 ${rs.x + rs.w / 2} 八角形 ${rc.x + rc.w / 2}`]);
+        } else if (rs.y > 8 * unit + 2) bad.push(['探査コストが無い小さい面の所属は左上', `${label} ${JSON.stringify(rs)}`]);
+      }
+      if (!(rp.b <= rf.y + 1)) bad.push(['小さい面は探査力が名声の上', `${label} ${JSON.stringify([rp, rf])}`]);
+      if (rp.x + rp.w / 2 > rb.x + 0.45 * rb.w || rf.x + rf.w / 2 > rb.x + 0.45 * rb.w) bad.push(['小さい面の探査力・名声は帯の左の列', `${label} ${JSON.stringify([rp, rf])} 帯 ${JSON.stringify(rb)}`]);
+      if (fx !== null) {
+        const rx = rel(fx, inner);
+        if (getComputedStyle(fx).display === 'none') bad.push(['小さい面は効果の面を出す', label]);
+        if (Math.abs(rx.h - (rx.w * 205) / 280) > 1) bad.push(['小さい面の効果の面は縦横比 280:205', `${label} ${rx.w}×${rx.h}`]);
+        if (rx.x < rb.x - 1 || rx.r > rb.r + 1 || rx.y < rb.y - 1 || rx.b > rb.b + 1) bad.push(['小さい面の効果の面は帯の中に収まる', `${label} ${JSON.stringify(rx)} 帯 ${JSON.stringify(rb)}`]);
+        if (overlap(rx, rs) || overlap(rx, rp) || overlap(rx, rf) || (cost !== null && overlap(rx, rel(cost, inner)))) bad.push(['小さい面の効果の面は所属・探査力・名声・探査コストに重ならない', label]);
+        stat.fxSmall++;
       }
       if (cost !== null) {
         const rc = rel(cost, inner);
-        if (rc.w < 16) bad.push(['小さい面の探査コストの八角形は 16 px 以上', `${label} ${rc.w}`]);
+        if (rc.w < 18 - 0.5) bad.push(['小さい面の探査コストの八角形は 18 px 以上', `${label} ${rc.w}`]);
       }
     } else {
       // 通常の面: 名前は絵の上端、左 80 単位（探査コストの右）から。効果の面は帯の右（左の列と重ならない）
@@ -233,10 +247,10 @@ for (const lang of ['en', 'pseudo', 'ja']) {
       check(label, '盤面の面（.mj-bf）がある', r.stat.faces > 0, '面が 1 枚も無い');
       const items = new Set(r.bad.map(([i]) => i));
       for (const [item, message] of r.bad) check(label, item, false, message);
-      for (const item of ['極小の面は数字・所属・コストを出さない', '面の中は読み上げから外れる', '面の中の当たり判定が無い', '旧の数字のチップ（.mj-chip）が残っていない', '部品が面の中に収まる', '所属・探査力・名声が重ならない', '情報の帯の中に収まる', '数字は 11 px 以上', '数字が整数', '数字が枠に収まる']) {
+      for (const item of ['極小の面は数字・所属・コスト・効果の面を出さない', '面の中は読み上げから外れる', '面の中の当たり判定が無い', '旧の数字のチップ（.mj-chip）が残っていない', '部品が面の中に収まる', '所属・探査力・名声が重ならない', '情報の帯の中に収まる', '数字は 11 px 以上', '数字が整数', '数字が枠に収まる']) {
         if (!items.has(item)) check(label, item, true, '');
       }
-      if (fixture === '4p-abyss-faces' && lang === 'en') console.log(`${label}: 面 ${r.stat.faces}（小 ${r.stat.small}・通常 ${r.stat.normal}）、2 桁の数字 ${r.stat.twoDigits}、名前を縮めた ${r.stat.nameShrunk} / ${r.stat.names}、省略記号 ${r.stat.nameEllipsis}`);
+      if (fixture === '4p-abyss-faces' && lang === 'en') console.log(`${label}: 面 ${r.stat.faces}（小 ${r.stat.small}・通常 ${r.stat.normal}）、小さい面の効果の面 ${r.stat.fxSmall}、2 桁の数字 ${r.stat.twoDigits}、名前を縮めた ${r.stat.nameShrunk} / ${r.stat.names}、省略記号 ${r.stat.nameEllipsis}`);
       if (fixture === '4p-abyss-faces' && lang !== 'en' && width === 121) console.log(`${label}: 名前を縮めた ${r.stat.nameShrunk} / ${r.stat.names}、省略記号 ${r.stat.nameEllipsis}（英語以外は省略記号を許す）`);
     }
     check(`${fixture} lang=${lang}`, 'ページのエラーが無い', errors.length === 0, errors.join(' / '));
@@ -264,7 +278,7 @@ for (const lang of ['en', 'pseudo', 'ja']) {
       nameShown: faces.filter((e) => getComputedStyle(/** @type {Element} */ (e.querySelector('.mj-bf-name'))).display !== 'none').length,
     };
   }, cw);
-  for (const [cw, small] of /** @type {[number, boolean][]} */ ([[184, false], [100, false], [92, false], [89, true], [55, true], [121, false]])) {
+  for (const [cw, small] of /** @type {[number, boolean][]} */ ([[184, false], [100, false], [92, false], [89, true], [61, true], [55, true], [121, false]])) {
     const r = await shape(cw);
     check(`4p-prep-late 幅${cw}`, '幅が変わっても面を作り直さない', r.n > 0 && r.kept === r.n, `面 ${r.n} 枚のうち、同じ要素のまま ${r.kept} 枚`);
     check(`4p-prep-late 幅${cw}`, '幅 90 px 未満で形が切り替わる', small ? r.nameShown === 0 : r.nameShown === r.n, `名前が出ている面 ${r.nameShown} / ${r.n}`);
@@ -407,17 +421,17 @@ for (const fixture of ['4p-prep-late', '4p-abyss-faces']) {
   await context.close();
 }
 
-// 選べる印「+」（面の ::after）が、探査力・名声の数字・効果の面・探査コストに重ならない（準備場は所属のアイコンの場所。幅 55・121・184 px）
+// 選べる印「+」（面の ::after）が、探査力・名声の数字・効果の面・探査コストに重ならない（準備場の中は、幅 90 px 以上なら所属のアイコンの場所、小さい面なら帯の右上で、効果の面の右上の角に重なってよい。幅 55・61・121・184 px）
 {
   let seenPrep = 0;
   let seenOther = 0;
   for (const fixture of ['4p-explore', '4p-abyss-select-rig', '4p-prep-late', '4p-abyss-select-gain']) {
     const { page, context } = await openPage(fixture, '1920x1080');
-    for (const width of [55, 121, 184]) {
+    for (const width of [55, 61, 121, 184]) {
       await page.addStyleTag({ content: `html{--mj-cw:${width}px !important;--mj-cs:${width}px !important}` });
       await page.waitForTimeout(150);
       const label = `${fixture} 幅${width}`;
-      const r = await page.evaluate(() => {
+      const r = await page.evaluate((small) => {
         /** @type {string[]} */
         const bad = [];
         let prep = 0;
@@ -450,12 +464,14 @@ for (const fixture of ['4p-prep-late', '4p-abyss-faces']) {
           for (const sel of ['.mj-bf-pow', '.mj-bf-fame', '.mj-bf-cost', '.mj-bf-fx']) {
             const t = /** @type {HTMLElement | null} */ (inner.querySelector(sel));
             if (t === null || getComputedStyle(t).display === 'none' || t.offsetWidth === 0) continue;
+            // 小さい面の準備場の「+」は、帯に空きが無いので、効果の面の右上の角に重なってよい（023 §5.3）
+            if (small && inPrep && sel === '.mj-bf-fx') continue;
             if (hit(plus, rel(t, inner))) bad.push(`key=${/** @type {HTMLElement} */ (card).dataset.mjKey} 「+」が ${sel} に重なる（準備場 ${inPrep}）`);
           }
           if (plus.x < -1 || plus.y < -1 || plus.r > f.offsetWidth + 1 || plus.b > f.offsetHeight + 1) bad.push(`key=${/** @type {HTMLElement} */ (card).dataset.mjKey} 「+」が面の外`);
         }
         return { bad: bad.slice(0, 5), prep, other };
-      });
+      }, width < 89.5);
       seenPrep += r.prep;
       seenOther += r.other;
       check(label, '選べる印「+」が数字・効果の面・探査コストに重ならない', r.bad.length === 0, r.bad.join(' / '));
