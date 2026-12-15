@@ -335,7 +335,9 @@ for (const size of SIZES) {
     const label = `${size} 4p-explore（除外 0 枚）`;
     const { page, context } = await openPage(size, '4p-explore');
     const shown = await page.evaluate(() => document.getElementById('mj-void-wrap')?.checkVisibility() === true);
-    check(label, '除外場は 0 枚のとき出ない', !shown, '0 枚なのに出ています');
+    // 広い配置は 0 枚でも専用の列（空の破線の枠）を出す（024 §1.2）。標準・狭い配置は出さない
+    const wideLayout = await page.evaluate(() => document.getElementById('mj-board')?.dataset.mjLayout === 'wide');
+    check(label, wideLayout ? '広い配置の除外場は 0 枚でも列（空の枠）が出る' : '除外場は 0 枚のとき出ない（標準・狭い配置）', shown === wideLayout, `0 枚で shown=${shown} wide=${wideLayout}`);
     // 通知 cardsRemoved（to = void）で足される
     await page.evaluate(async () => {
       const game = /** @type {any} */ (window).__mjGame;
@@ -345,7 +347,7 @@ for (const size of SIZES) {
     const after = await page.evaluate(() => ({
       shown: document.getElementById('mj-void-wrap')?.checkVisibility() === true,
       count: document.getElementById('mj-void-count')?.textContent,
-      top: document.querySelectorAll('#mj-void-top .mj-card').length,
+      top: document.querySelectorAll('#mj-void-top .mj-card, #mj-void-column .mj-card').length,
     }));
     check(label, '通知 cardsRemoved（to = void）で除外場が出て、枚数が 1 になる', after.shown && after.count === '1' && after.top === 1, JSON.stringify(after));
     await context.close();
@@ -358,7 +360,7 @@ for (const size of SIZES) {
       const wrap = document.getElementById('mj-void-wrap');
       const open = document.getElementById('mj-void-open');
       const openRect = open?.getBoundingClientRect();
-      const top = document.querySelector('#mj-void-top .mj-card');
+      const top = document.querySelector('#mj-void-top .mj-card, #mj-void-column .mj-card');
       const unknown = document.querySelector('#mj-unknown')?.getBoundingClientRect();
       const wr = wrap?.getBoundingClientRect();
       return {
@@ -688,10 +690,13 @@ for (const size of ['360x780', '768x1024', '1280x800']) {
       return bad;
     });
     check(label, '整備場のカード（回転後の見た目）が重ならない', wrapped.length === 0, wrapped.join(','));
-    check(label, '帰還整備のマークが、準備場の表向きの印つきカードだけに出る（横向きの準備失敗には出ない）', await page.evaluate(() => {
+    check(label, '帰還整備の印: 準備場では表向きの印つきカード 1 枚だけに出る（横向きの準備失敗には出ない。盤面の面の一部。024 §2）', await page.evaluate(() => {
       const marks = [...document.querySelectorAll('.mj-return-dock')];
+      const shown = (/** @type {Element} */ m) => getComputedStyle(m).display !== 'none';
+      const prepShown = marks.filter((m) => m.closest('.mj-prep') !== null && shown(m));
       const bust = document.querySelector('.mj-prep > .mj-card[data-mj-key="1009"]');
-      return marks.length === 1 && marks.every((m) => m.closest('.mj-prep') !== null && m.getAttribute('aria-label') === 'Return Dock' && getComputedStyle(m).pointerEvents === 'none') && bust !== null && bust.querySelector('.mj-return-dock') === null;
+      const bustMark = bust?.querySelector('.mj-return-dock') ?? null;
+      return prepShown.length === 1 && marks.every((m) => m.getAttribute('aria-label') === 'Return Dock' && getComputedStyle(m).pointerEvents === 'none' && m.closest('.mj-bf-in') !== null) && bust !== null && (bustMark === null || !shown(bustMark));
     }), 'マークの数・位置が違います');
     check(label, '整備場の見出し・部品に title 属性が無い', await page.evaluate(() => document.querySelectorAll('.mj-dock-wrap [title], #mj-dock-modal [title]').length === 0), 'title があります');
     check(label, 'ページが横にはみ出さない', await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 0), '横にはみ出します');

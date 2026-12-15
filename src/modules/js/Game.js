@@ -2774,6 +2774,11 @@ const CARD_MAX_WIDE = 220;
 const CARD_ASPECT = 1.2;
 /** 広い配置の探査場の右の列（未確認帯域・除外場）と、探査コスト 8 と 10 の段の間の間隔（.mj-explore の column-gap と一致させる） */
 const SIDE_GAP = 12;
+/** 広い配置の除外場の専用の列のカード幅 cV = round(0.6 × cL)（024 §1.2）。整備場のカード幅 dw = max(55, round(0.6c))（024 §3.2） */
+const VOID_COLUMN_RATIO = 0.6;
+const DOCK_WIDE_MIN = 55;
+/** 除外場の列の、見出しのボタンとカードの間隔（minimumjourney.css の .mj-void-wrap の gap と一致させる） */
+const VOID_COLUMN_GAP = 4;
 /** 広い配置のほかのプレイヤーの領域（cS）とゲーム終了後の一覧の下限（上限は CARD_MAX） */
 const CARD_MIN_SMALL = 80;
 /** 広い配置の探査山札（裏向きの山）の、カード幅に対する倍率（minimumjourney.css の .mj-pile-wrap と一致させる） */
@@ -2803,8 +2808,8 @@ const GATHER_ANIMATION_MAX = 40;
  */
 
 /**
- * 広い配置の探査場の幅（023 §3）。1〜3 段目（コスト 2・4・6）の右に未確認帯域・除外場の列（カード 1 枚分）、
- * 4 段目はコスト 8 の段と（ABYSS は）コスト 10 の段を横に並べる。探査山札は 0.5 倍。
+ * 広い配置の探査場の幅（023 §3）。1〜3 段目（コスト 2・4・6）の右に未確認帯域の列（カード 1 枚分）、
+ * 4 段目はコスト 8 の段と（ABYSS は）コスト 10 の段を横に並べる。探査山札は 0.5 倍。さらに右に、4 段の高さ全部の除外場の列（幅 cV。024 §1.3）。
  *
  * @param {number} c cL
  * @param {ExploreSlots} rows
@@ -2815,7 +2820,8 @@ function wideExploreWidth(c, rows) {
     const rowWidth = (/** @type {number} */ n) => (EXPLORE_PILE_WIDE + n) * c + SLOT_GAP;
     const upper = rowWidth(rows.top) + SIDE_GAP + c;
     const lower = rows.s10 > 0 ? rowWidth(rows.s8) + SIDE_GAP + rowWidth(rows.s10) : rowWidth(rows.s8);
-    return Math.max(upper, lower) + MAT_CHROME;
+    // 右端に除外場の専用の列（4 段の高さ全部。幅 cV = round(0.6c)。0 枚でも出す。024 §1）
+    return Math.max(upper, lower) + SIDE_GAP + Math.round(VOID_COLUMN_RATIO * c) + MAT_CHROME;
 }
 
 /**
@@ -3032,6 +3038,8 @@ const DRAW_PILE_ID_OFFSET = 2000000;
 /** 除外場の積みの天辺・一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
 const VOID_TOP_ID_OFFSET = 3000000;
 const VOID_LIST_ID_OFFSET = 4000000;
+/** 広い配置の除外場の専用の列（024 §1）の表示用 ID のずらし幅 */
+const VOID_COLUMN_ID_OFFSET = 5000000;
 /** 整備場の一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
 const DOCK_LIST_ID_OFFSET = 5000000;
 /** 整備場の畳み方（022 §4-5）: この枚数を超えたら、左から DOCK_FOLD_SHOWN 枚 + 「+N」の札にする */
@@ -3095,6 +3103,10 @@ export class Game {
         this.voidModal = null;
         /** @type {any} 除外場の積みの天辺の stock（描き直すたびに作り直す） */
         this.voidTopStock = null;
+        /** @type {any} 広い配置の除外場の専用の列の stock（描き直すたびに作り直す。024 §1） */
+        this.voidColumnStock = null;
+        /** 広い配置の除外場の列を最後に描いたときの、列に入る枚数 N（列・見出しの大きさが変わって N が変わったら描き直す） */
+        this.voidCapacity = 0;
         /** @type {Record<number, { id: number, cardNo: number, art: number, sideways: boolean, order: number }[]>} プレイヤー ID => 整備場のカード（整備した順 = 左から。畳んでいても全部を持つ。これが画面の真実） */
         this.dockEntries = {};
         /** @type {Set<number>} 探査開始時・探査中の効果を止められた人（A135・A152。getAllDatas の exploreSuppressed と通知 exploreStartEffect。ラウンドの始めに空にする） */
@@ -3395,6 +3407,12 @@ export class Game {
         board.style.setProperty('--mj-player-cols', String(cols));
         document.documentElement.style.setProperty('--mj-cw', `${cardWidth}px`);
         document.documentElement.style.setProperty('--mj-cs', `${smallWidth}px`);
+        // 広い配置の除外場の列のカード幅と、整備場のカード幅（自分・ほかの人。024 §1.2・§3.2。CSS に round() を持ち込まず、ここで整数にする）
+        document.documentElement.style.setProperty('--mj-cv', `${Math.round(VOID_COLUMN_RATIO * cardWidth)}px`);
+        document.documentElement.style.setProperty('--mj-dock-w', `${Math.max(DOCK_WIDE_MIN, Math.round(VOID_COLUMN_RATIO * cardWidth))}px`);
+        document.documentElement.style.setProperty('--mj-dock-ws', `${Math.max(DOCK_WIDE_MIN, Math.round(VOID_COLUMN_RATIO * smallWidth))}px`);
+        // 除外場の列は広い配置だけ（配置か cL が変わると、列のカード幅・畳みの枚数が変わるので描き直す）
+        this.renderVoid();
     }
 
     /**
@@ -3514,6 +3532,7 @@ export class Game {
                 </div>
                 <div id="mj-void-wrap" class="mj-void-wrap" hidden>
                     <div id="mj-void-top" class="mj-void-top"></div>
+                    <div id="mj-void-column" class="mj-void-column"></div>
                     <button type="button" id="mj-void-open" class="mj-void-open"><span class="mj-void-title">${_('The void')}</span> <span id="mj-void-count" class="mj-count mj-void-count"></span></button>
                 </div>
             </div>
@@ -3587,6 +3606,18 @@ export class Game {
             }
         });
         this.renderVoid();
+        // 列の高さ・見出しの高さ（書体の読み込み・文字の折り返しで変わる）が変わって、入る枚数 N が変わったら描き直す（広い配置だけ）
+        const wrap = document.getElementById('mj-void-wrap');
+        const open = document.getElementById('mj-void-open');
+        if (wrap !== null && open !== null && typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(() => {
+                if (document.getElementById('mj-board')?.dataset.mjLayout === 'wide' && this.voidColumnCapacity(wrap) !== this.voidCapacity) {
+                    this.renderVoid();
+                }
+            });
+            observer.observe(wrap);
+            observer.observe(open);
+        }
     }
 
     /** @param {boolean} open */
@@ -3601,25 +3632,31 @@ export class Game {
         }
     }
 
-    /** 除外場の積み（いちばん上のカード・枚数）と、開いていれば一覧を、this.voidCards に合わせて描き直す */
+    /**
+     * 除外場の積み（標準・狭い配置はいちばん上のカード 1 枚。広い配置は専用の列）・枚数と、開いていれば一覧を、this.voidCards に合わせて描き直す。
+     * 配置が変わったとき・cL が変わったときも updateLayout が呼ぶ。
+     */
     renderVoid() {
         const wrap = document.getElementById('mj-void-wrap');
         const top = document.getElementById('mj-void-top');
-        if (wrap === null || top === null) {
+        const column = document.getElementById('mj-void-column');
+        if (wrap === null || top === null || column === null) {
             return;
         }
         const cards = this.voidCards;
-        wrap.hidden = cards.length === 0; // 0 枚の枠は出さない（013 §5.2）
+        const wide = document.getElementById('mj-board')?.dataset.mjLayout === 'wide';
+        // 標準・狭い配置は 0 枚の枠を出さない（013 §5.2）。広い配置は 0 枚でも列（空の破線の枠）を出す（024 §1.2）
+        wrap.hidden = !wide && cards.length === 0;
         top.replaceChildren();
+        column.replaceChildren();
         // 同じ要素に stock を重ねて登録しない（積みを描き直すたびに、前の stock を外す）
         if (this.voidTopStock !== null) {
             this.cardsManager.removeStock(this.voidTopStock);
             this.voidTopStock = null;
         }
-        const last = cards[cards.length - 1];
-        if (last !== undefined) {
-            this.voidTopStock = new BgaCards.LineStock(this.cardsManager, top, { gap: '0' });
-            this.voidTopStock.addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id });
+        if (this.voidColumnStock !== null) {
+            this.cardsManager.removeStock(this.voidColumnStock);
+            this.voidColumnStock = null;
         }
         const count = document.getElementById('mj-void-count');
         if (count !== null) {
@@ -3627,6 +3664,13 @@ export class Game {
         }
         const button = document.getElementById('mj-void-open');
         button?.setAttribute('aria-label', `${_('The void')} (${cards.length})`);
+        const last = cards[cards.length - 1];
+        if (wide) {
+            this.renderVoidColumn(wrap, column);
+        } else if (last !== undefined) {
+            this.voidTopStock = new BgaCards.LineStock(this.cardsManager, top, { gap: '0' });
+            this.voidTopStock.addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id });
+        }
         const modalCount = document.getElementById('mj-void-modal-count');
         if (modalCount !== null) {
             modalCount.textContent = `(${cards.length})`;
@@ -3650,6 +3694,53 @@ export class Game {
                 item.appendChild(by);
             }
         }
+    }
+
+    /**
+     * 広い配置の除外場の専用の列を描く（024 §1.2）。いちばん新しいカードを上に置き、古いカードは準備場と同じ送り（--mj-prep-step）で下へ重ねる。
+     * 入りきらないときは、新しい N − 1 枚と「+M」の札（押すと一覧）。
+     *
+     * @param {HTMLElement} wrap
+     * @param {HTMLElement} column
+     */
+    renderVoidColumn(wrap, column) {
+        const newest = [...this.voidCards].reverse();
+        const capacity = this.voidColumnCapacity(wrap);
+        this.voidCapacity = capacity;
+        const folded = newest.length > capacity;
+        const shown = folded ? newest.slice(0, Math.max(0, capacity - 1)) : newest;
+        if (shown.length > 0) {
+            this.voidColumnStock = new BgaCards.LineStock(this.cardsManager, column, { gap: '0' });
+            shown.forEach((card, index) => {
+                this.voidColumnStock.addCard({ ...card, id: VOID_COLUMN_ID_OFFSET + card.id, stack: shown.length - index });
+            });
+        }
+        if (folded) {
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'mj-void-more';
+            more.textContent = `+${newest.length - shown.length}`;
+            more.setAttribute('aria-label', `${_('The void')} (${newest.length})`);
+            more.addEventListener('click', () => this.toggleVoid(true));
+            column.appendChild(more);
+        }
+    }
+
+    /**
+     * 広い配置の除外場の列に入るカードの枚数 N = floor((列の高さ − 見出し − カードの高さ) / (0.45 × カードの高さ)) + 1（024 §1.2）。
+     * 列の高さは 4 段の高さ（実測。まだ測れなければ 4 × cL の高さ + 段の間隔 3 つ）。
+     *
+     * @param {HTMLElement} wrap
+     * @returns {number}
+     */
+    voidColumnCapacity(wrap) {
+        const cl = Number.parseFloat(document.documentElement.style.getPropertyValue('--mj-cw')) || CARD_MIN_WIDE;
+        const cardHeight = Math.round(VOID_COLUMN_RATIO * cl) * CARD_ASPECT;
+        const measured = wrap.clientHeight;
+        const height = measured > 0 ? measured : 4 * cl * CARD_ASPECT + 3 * ROW_GAP;
+        const head = (document.getElementById('mj-void-open')?.offsetHeight ?? 0) || 32;
+        const available = height - head - VOID_COLUMN_GAP - cardHeight;
+        return Math.max(1, Math.floor(available / (0.45 * cardHeight) + 1e-6) + 1);
     }
 
     /**
@@ -4360,10 +4451,6 @@ export class Game {
         if (card.sideways === true) {
             div.insertAdjacentHTML('beforeend', `<span class="mj-sideways-mark" aria-hidden="true"></span>`);
         }
-        // 帰還整備のマークは準備場の表向きのカードだけ（refreshFaceNumbers が付ける）。整備場へ移ったカードからは外す
-        if (inDock || card.sideways === true) {
-            div.querySelectorAll(':scope > .mj-return-dock').forEach((mark) => mark.remove());
-        }
     }
 
     /**
@@ -4481,6 +4568,12 @@ export class Game {
             inner.appendChild(w);
         }
         inner.appendChild(el('mj-bf-frame'));
+        // 帰還整備の印（cardInfo.returnDock。ABYSS の卓だけにある項目）: 盤面の面の一部として、絵の左下に出す（024 §2）。
+        // 大きさは面の幅で CSS が決める（PC の面 18 px・小さい面 14 px・極小の面は出さない）。準備失敗で横向きのカードには CSS が出さない。押せない飾り
+        if (info.returnDock === true) {
+            const label = escapeHtml(triggerLabels()['return-dock']?.label ?? 'Return Dock');
+            inner.insertAdjacentHTML('beforeend', `<span class="mj-return-dock" role="img" aria-label="${label}"><span class="mj-ti mj-ti-return-dock" aria-hidden="true"></span></span>`);
+        }
         div.appendChild(inner);
         this.renderFaceNumbers(div, card, 0);
     }
@@ -4757,7 +4850,7 @@ export class Game {
             case 'gained':
                 return this.visibleElement(area?.acquired.getElement());
             case 'void':
-                return this.visibleElement(document.getElementById('mj-void-top')) ?? this.visibleElement(document.getElementById('mj-void-wrap'));
+                return this.visibleElement(document.getElementById('mj-void-top')) ?? this.visibleElement(document.getElementById('mj-void-column')) ?? this.visibleElement(document.getElementById('mj-void-wrap'));
             default:
                 return undefined;
         }
@@ -5083,7 +5176,6 @@ export class Game {
                 .filter((c) => c.attachedTo !== undefined && c.attachedTo !== null && int(c.attachedTo) === int(card.id))
                 .reduce((sum, c) => sum + int(this.cardInfo[c.cardNo]?.fame ?? 0), 0);
             this.renderFaceNumbers(div, card, attachedFame);
-            this.renderReturnDockMark(div, card);
         }
     }
 
@@ -5119,28 +5211,6 @@ export class Game {
                     div.style.removeProperty('--mj-att-n');
                 }
             });
-        }
-    }
-
-    /**
-     * 準備場の表向きのカードのうち、帰還整備の印を持つもの（cardInfo.returnDock。ABYSS の卓だけにある項目）に、小さな帰還整備のマークを重ねる（022 §4-7・U-02）。
-     * 画像の左下の緑のバッジは盤面の幅（55〜120 px）では読めないため。準備失敗で横向きのカード（帰還整備されない。016 §3-5）と付加カードには出さない。
-     * 押せない飾り（pointer-events: none）。意味は aria-label と、拡大表示の状態の行（文字）で伝える。
-     *
-     * @param {HTMLElement} div
-     * @param {MjCard} card
-     */
-    renderReturnDockMark(div, card) {
-        const info = card.cardNo > 0 ? this.cardInfo[card.cardNo] : undefined;
-        const wanted = info?.returnDock === true && card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
-        const existing = div.querySelector(':scope > .mj-return-dock');
-        if (!wanted) {
-            existing?.remove();
-            return;
-        }
-        if (existing === null) {
-            const label = escapeHtml(triggerLabels()['return-dock']?.label ?? 'Return Dock');
-            div.insertAdjacentHTML('beforeend', `<span class="mj-return-dock" role="img" aria-label="${label}"><span class="mj-ti mj-ti-return-dock" aria-hidden="true"></span></span>`);
         }
     }
 
