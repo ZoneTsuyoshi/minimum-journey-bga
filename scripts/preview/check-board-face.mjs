@@ -501,7 +501,7 @@ for (const fixture of ['4p-prep-late', '4p-abyss-faces']) {
           }
         }
         const hit = (/** @type {DOMRect} */ a, /** @type {DOMRect} */ b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
-        for (const mark of document.querySelectorAll('#mj-board .mj-card > .mj-return-dock, #mj-board .mj-card > .mj-lock')) {
+        for (const mark of document.querySelectorAll('#mj-board .mj-card .mj-return-dock, #mj-board .mj-card > .mj-lock')) {
           const card = /** @type {HTMLElement} */ (mark.closest('.mj-card'));
           if (card.classList.contains('mj-sideways') || card.offsetWidth === 0) continue;
           n++;
@@ -520,6 +520,126 @@ for (const fixture of ['4p-prep-late', '4p-abyss-faces']) {
     await context.close();
   }
   check('印', '印を検査できた', marks > 0, `印 ${marks} 個`);
+}
+
+// 帰還整備の印（024 §2）: 帰還整備のカードの盤面の面（探査列・準備場・整備場・除外場の一覧）の絵の左下にある。大きさは面の幅で 18 px（PC の面）・14 px（小さい面）・出さない（極小の面）。
+// 準備失敗で横向きのカードには出ない。拡大表示（印刷の面）には出ない。帰還整備でないカードには無い。幅は <html> の --mj-cw・--mj-cs を上書きして変える（上の検査と同じ）。
+{
+  /** @type {Record<string, number>} */
+  const seen = { row: 0, prep: 0, dock: 0, voidList: 0, bust: 0 };
+  for (const [fixture, size] of /** @type {[string, string][]} */ ([['4p-abyss-dock', '1440x900'], ['4p-abyss-full', '1440x900'], ['4p-abyss-return', '1440x900'], ['4p-void-many', '1440x900']])) {
+    const { page, context } = await openPage(fixture, size);
+    if (fixture === '4p-void-many') {
+      await page.locator('#mj-void-open').click();
+      await page.waitForTimeout(200);
+    }
+    for (const width of [50, 55, 61, 80, 89, 92, 100, 121, 184]) {
+      await page.addStyleTag({ content: `html{--mj-cw:${width}px !important;--mj-cs:${width}px !important;--mj-cv:${width}px !important;--mj-dock-w:${width}px !important;--mj-dock-ws:${width}px !important}` });
+      await page.waitForTimeout(150);
+      const label = `${fixture} 面の幅 ${width}`;
+      const r = await page.evaluate((cfg) => {
+        const game = /** @type {any} */ (window).__mjGame;
+        /** @type {string[]} */
+        const bad = [];
+        /** @type {Record<string, number>} */
+        const seenHere = { row: 0, prep: 0, dock: 0, voidList: 0, bust: 0 };
+        let n = 0;
+        for (const card of document.querySelectorAll('.mj-card[data-mj-key]')) {
+          const face = /** @type {HTMLElement | null} */ (card.querySelector('.mj-bf'));
+          if (face === null || face.offsetWidth === 0 || card.closest('#mj-zoom') !== null) continue;
+          const info = game.cardInfo[card.getAttribute('data-mj-key') ?? ''];
+          const marks = card.querySelectorAll('.mj-return-dock');
+          const key = card.getAttribute('data-mj-key');
+          if (info?.returnDock !== true) {
+            if (marks.length > 0) bad.push(`key=${key} 帰還整備でないのに印がある`);
+            continue;
+          }
+          const mark = /** @type {HTMLElement | undefined} */ (marks[0]);
+          if (marks.length !== 1 || mark === undefined) {
+            bad.push(`key=${key} 印が ${marks.length} 個`);
+            continue;
+          }
+          const inDock = card.classList.contains('mj-in-dock');
+          const bust = card.classList.contains('mj-sideways') && !inDock;
+          const place = card.closest('.mj-prep') !== null ? 'prep' : inDock ? 'dock' : card.closest('.mj-void-list') !== null ? 'voidList' : card.closest('.mj-slot') !== null ? 'row' : 'other';
+          if (bust) seenHere.bust++;
+          else seenHere[place] = (seenHere[place] ?? 0) + 1;
+          const cs = getComputedStyle(mark);
+          const w = face.offsetWidth;
+          if (bust) {
+            if (cs.display !== 'none') bad.push(`key=${key} 準備失敗（横向き）なのに印が出ている`);
+            continue;
+          }
+          n++;
+          if (w < cfg.tiny) {
+            if (cs.display !== 'none') bad.push(`key=${key} 幅 ${w}: 極小の面なのに印が出ている`);
+            continue;
+          }
+          if (cs.display === 'none') {
+            bad.push(`key=${key} 幅 ${w}: 印が出ていない`);
+            continue;
+          }
+          const want = w < cfg.small ? 14 : 18;
+          // 面（.mj-bf-in）の中での位置と大きさ（offset 系は、整備場の横向きの回転の影響を受けない）
+          const rel = (/** @type {HTMLElement} */ el) => {
+            let x = 0;
+            let y = 0;
+            /** @type {HTMLElement | null} */
+            let cur = el;
+            while (cur !== null && !cur.classList.contains('mj-bf-in')) {
+              x += cur.offsetLeft;
+              y += cur.offsetTop;
+              cur = /** @type {HTMLElement | null} */ (cur.offsetParent);
+            }
+            return { x, y, r: x + el.offsetWidth, b: y + el.offsetHeight, w: el.offsetWidth };
+          };
+          if (Math.abs(mark.offsetWidth - want) > 0.6 || Math.abs(mark.offsetHeight - want) > 0.6) bad.push(`key=${key} 幅 ${w}: 印の大きさ ${mark.offsetWidth}×${mark.offsetHeight}（期待 ${want}）`);
+          if (cs.pointerEvents !== 'none' || mark.getAttribute('aria-label') !== 'Return Dock') bad.push(`key=${key} pointer-events / aria-label`);
+          // 絵の左下: 絵の下端（面の高さの 267/480）の少し上。幅 81 px 以上は左の余白が探査コストの八角形と同じ
+          const m = rel(mark);
+          const artBottom = (267 / 480) * face.offsetHeight;
+          if (m.b > artBottom + 0.5 || m.b < artBottom - 12) bad.push(`key=${key} 幅 ${w}: 絵の下端の近くにない（下端 ${m.b.toFixed(1)} / 絵 ${artBottom.toFixed(1)}）`);
+          const costEl = /** @type {HTMLElement | null} */ (face.querySelector('.mj-bf-cost'));
+          if (w >= 81) {
+            const costLeft = costEl === null ? 7 * w / 400 : rel(costEl).x;
+            if (Math.abs(m.x - costLeft) > 1) bad.push(`key=${key} 幅 ${w}: 左の余白 ${m.x.toFixed(1)}（八角形 ${costLeft.toFixed(1)}）`);
+          } else if (m.x > w * 0.5 || m.x < 0) {
+            bad.push(`key=${key} 幅 ${w}: 左の位置 ${m.x.toFixed(1)}`);
+          }
+          // 所属・探査コストの八角形・探査力・名声に重ならない
+          for (const sel of ['.mj-bf-cost', '.mj-bf-sym', '.mj-bf-pow', '.mj-bf-fame']) {
+            const t = /** @type {HTMLElement | null} */ (face.querySelector(sel));
+            if (t === null || t.offsetWidth === 0) continue;
+            const b = rel(t);
+            if (Math.min(m.r, b.r) - Math.max(m.x, b.x) > 1 && Math.min(m.b, b.b) - Math.max(m.y, b.y) > 1) bad.push(`key=${key} 幅 ${w}: 印が ${sel} に重なる`);
+          }
+        }
+        return { bad: bad.slice(0, 5), n, seenHere };
+      }, { small: SMALL_BELOW, tiny: TINY_BELOW });
+      for (const [k, v] of Object.entries(r.seenHere)) seen[k] = (seen[k] ?? 0) + v;
+      check(label, '帰還整備の印: 絵の左下・大きさ（18 / 14 / なし）・準備失敗には無い・重ならない', r.bad.length === 0, r.bad.join(' / '));
+    }
+    await context.close();
+  }
+  check('帰還整備の印', '探査列・準備場・整備場・除外場の一覧・準備失敗の横向きのカードを検査できた', seen.row > 0 && seen.prep > 0 && seen.dock > 0 && seen.voidList > 0 && seen.bust > 0, JSON.stringify(seen));
+  // 拡大表示（印刷の面）には出ない
+  const { page, context } = await openPage('4p-abyss-dock', '1440x900');
+  const target = page.locator('.mj-slot .mj-card[data-mj-key="1043"]').first();
+  await target.hover();
+  await page.waitForTimeout(700);
+  const zoom = await page.evaluate(() => ({ open: document.getElementById('mj-zoom')?.hidden === false, marks: document.querySelectorAll('#mj-zoom .mj-return-dock').length }));
+  check('4p-abyss-dock 1440x900', '帰還整備のカードの拡大表示（印刷の面）に印は出ない', zoom.open && zoom.marks === 0, JSON.stringify(zoom));
+  await context.close();
+  // 選択パネル（M02 など）の面にも出る
+  const panel = await openPage('4p-abyss-select-deck', '1440x900');
+  const inPanel = await panel.page.evaluate(() => {
+    const game = /** @type {any} */ (window).__mjGame;
+    const cards = [...document.querySelectorAll('#mj-choice .mj-card[data-mj-key]')];
+    const wanted = cards.filter((c) => game.cardInfo[/** @type {HTMLElement} */ (c).dataset.mjKey ?? '']?.returnDock === true);
+    return { wanted: wanted.length, marked: wanted.filter((c) => c.querySelectorAll('.mj-return-dock').length === 1 && getComputedStyle(/** @type {Element} */ (c.querySelector('.mj-return-dock'))).display !== 'none').length };
+  });
+  check('4p-abyss-select-deck 1440x900', '選択パネルの帰還整備のカードの面にも印がある', inPanel.wanted > 0 && inPanel.marked === inPanel.wanted, JSON.stringify(inPanel));
+  await panel.context.close();
 }
 
 // 縦横比 1:1.2 が、盤面の全部の置き場に当たる（カード・空きスロット・裏面・山札・横向き・付加カード・獲得カード・整備場・除外場）。拡大表示だけ 400×559。準備場の送りは 0.45

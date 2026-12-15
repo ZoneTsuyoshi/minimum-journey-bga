@@ -630,6 +630,98 @@ body::before {
     outline: 2px solid var(--mj-accent);
 }
 
+/*
+ * 広い配置の除外場の専用の列（024 §1）: 探査場の右端、4 段の高さ全部。上に見出しのボタン、下にカードを準備場と同じ縦の重ねで置く
+ * （いちばん新しいカードが上で全部見え、古いカードはその下に送り --mj-prep-step で重なって帯だけ見える。Game.js の renderVoidColumn が新しい順に並べ、z を付ける）。
+ * 列の高さは格子の 4 段（contain: size で中身の高さを探査場の段の高さに数えない）。幅は --mj-cv（Game.js が round(0.6 × cL) を入れる）。
+ * 0 枚のときは空の破線の枠（最初の 1 枚が来ても配置が変わらない）。入りきらないときの「+M」の札は Game.js が畳む。
+ * 見出しのボタンは .mj-void-open（標準・狭いと同じ。押すと一覧）。
+ */
+.mj-board[data-mj-layout="wide"] .mj-void-wrap {
+    --mj-w: var(--mj-cv);
+    --mj-h: calc(var(--mj-w) * var(--mj-aspect));
+
+    box-sizing: border-box;
+    grid-column: -2;
+    grid-row: 1 / span 4;
+    align-items: stretch;
+    align-self: stretch;
+    width: var(--mj-w);
+    min-width: 0;
+    contain: size;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-void-top {
+    display: none;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-void-open {
+    flex-wrap: wrap;
+    order: -1;
+    min-width: 0;
+    padding: 2px 4px;
+}
+
+.mj-void-column {
+    display: none;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-void-column {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+}
+
+/* bga-cards の .card-stock.line-stock（中央寄せ）に勝つよう、詳細度を上げる（準備場と同じ） */
+.mj-board[data-mj-layout="wide"] .mj-scope .mj-void-column.line-stock,
+.mj-board[data-mj-layout="wide"] .mj-scope .mj-void-column.line-stock[data-center] {
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+/* 空の列: 破線の枠（カードを置く場所。空の探査スロットと同じ見た目） */
+.mj-board[data-mj-layout="wide"] .mj-void-column:not(:has(.mj-card)) {
+    box-sizing: border-box;
+    border: 2px dashed var(--mj-slot-border);
+    border-radius: 6px;
+    background: var(--mj-slot-bg);
+}
+
+/* 準備場と同じ重ね: 新しいカードが前、古いカードは --mj-prep-step ずつ下へ。最後のカードは全部見える（padding-bottom） */
+.mj-board[data-mj-layout="wide"] .mj-void-column .mj-card {
+    flex: none;
+    margin-bottom: calc(var(--mj-h) * (var(--mj-prep-step) - 1));
+}
+
+.mj-board[data-mj-layout="wide"] .mj-void-column:has(.mj-card):not(:has(.mj-void-more)) {
+    padding-bottom: calc(var(--mj-h) * (1 - var(--mj-prep-step)));
+}
+
+/* 畳んだときの「+M」の札: カードの帯 1 つぶんの高さ（整備場の「+N」と同じ見た目）。最後のカードは下の半分が流れの外へ出ているので、その下に続ける */
+.mj-void-more {
+    box-sizing: border-box;
+    flex: none;
+    width: var(--mj-w);
+    height: calc(var(--mj-h) * var(--mj-prep-step));
+    margin-top: calc(var(--mj-h) * (1 - var(--mj-prep-step)));
+    min-height: 32px;
+    padding: 0;
+    border: 2px dashed var(--mj-slot-border);
+    border-radius: 6px;
+    background: var(--mj-slot-bg);
+    color: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.mj-void-more:hover,
+.mj-void-more:focus-visible {
+    outline: 2px solid var(--mj-accent);
+}
+
 /* 除外場の一覧: 山札の一覧と同じ部品。スクロールは一覧の 1 つだけ。カードごとに、除外した人の名前を添える */
 .mj-void-list {
     display: flex;
@@ -729,21 +821,22 @@ body::before {
 }
 
 /*
- * 広い: 探査場はいつも 4 段（023 §2）。1〜3 段目（コスト 2・4・6）の右の列に未確認帯域と除外場を縦に置き、
- * 4 段目にコスト 8 の段と（ABYSS は）コスト 10 の段を横に並べる（.mj-row-last。標準・狭いでは display: contents で今の縦並び）。
- * 右の列は未確認帯域か除外場があるときだけ作る（Game.js の SIDE_GAP が列の間隔）。
+ * 広い: 探査場はいつも 4 段（023 §2）。1〜3 段目（コスト 2・4・6）の右の列に未確認帯域、4 段目にコスト 8 の段と（ABYSS は）コスト 10 の段を横に並べる
+ * （.mj-row-last。標準・狭いでは display: contents で今の縦並び）。さらに右の端に、4 段の高さ全部を使う除外場の専用の列（024 §1。0 枚でも出す。幅 --mj-cv）。
+ * .mj-top-row は箱を作らず（標準・狭いは未確認帯域の行）、未確認帯域と除外場を探査場の格子の直接の子にする。未確認帯域が無いときは列を作らない。
+ * 列の間隔は Game.js の SIDE_GAP。
  */
 .mj-row-last {
     display: contents;
 }
 
 .mj-board[data-mj-layout="wide"] .mj-explore {
-    grid-template-columns: auto;
+    grid-template-columns: auto auto;
     column-gap: 12px;
 }
 
-.mj-board[data-mj-layout="wide"] .mj-explore:has(> .mj-top-row .mj-card) {
-    grid-template-columns: auto auto;
+.mj-board[data-mj-layout="wide"] .mj-explore:has(> .mj-top-row .mj-unknown .mj-card) {
+    grid-template-columns: auto auto auto;
 }
 
 .mj-board[data-mj-layout="wide"] .mj-explore > .mj-row {
@@ -751,7 +844,10 @@ body::before {
 }
 
 .mj-board[data-mj-layout="wide"] .mj-explore > .mj-top-row {
-    flex-flow: column nowrap;
+    display: contents;
+}
+
+.mj-board[data-mj-layout="wide"] .mj-unknown-wrap {
     grid-column: 2;
     grid-row: 1 / span 3;
 }
@@ -760,7 +856,7 @@ body::before {
     display: flex;
     gap: 12px;
     align-items: flex-start;
-    grid-column: 1 / -1;
+    grid-column: 1 / -2;
 }
 
 /* 探査山札のコスト札。山を包む要素の上に重ねる（bga-cards が管理する山の要素の中には入れない。013 §4） */
@@ -1874,7 +1970,7 @@ body::before {
 }
 
 /*
- * 整備場（ABYSS。022 §4）。領域の中・準備場の下に、小さなカード（幅 max(32px, 0.45c)）を整備した順に左から折り返して並べる。
+ * 整備場（ABYSS。022 §4）。領域の中・準備場の下に、小さなカード（幅 max(32px, 0.45c)。広い配置は 024 §3 で max(55px, round(0.6c))）を整備した順に左から折り返して並べる。
  * 0 枚のときは見出しも含めて場所を取らない（hidden）。ABYSS を使わない卓には、要素そのものを作らない。
  * カードの大きさは、裏向きの山・除外場と同じく、その要素の中だけで --mj-w と --mj-h の両方を定義し直して小さくする。
  */
@@ -1910,6 +2006,18 @@ body::before {
 .mj-dock {
     --mj-w: max(32px, calc(var(--mj-cw) * 0.45));
     --mj-h: calc(var(--mj-w) * var(--mj-aspect));
+}
+
+/*
+ * 広い配置（024 §3）: 幅 max(55px, round(0.6c))（Game.js が自分 cL を --mj-dock-w、ほかの人 cS を --mj-dock-ws に入れる）。縦向き・横向きとも 1 行に 2 枚
+ * （cS 80 の横向きだけ 1 枚に折り返す）。小さい面（55 px 以上）になり、発動条件のアイコンが見える。標準・狭い配置は今のまま
+ */
+.mj-board[data-mj-layout="wide"] .mj-dock {
+    --mj-w: var(--mj-dock-w);
+}
+
+.mj-board[data-mj-layout="wide"] .mj-player:not(.mj-player-me) .mj-dock {
+    --mj-w: var(--mj-dock-ws);
 }
 
 /* 左詰め・折り返し・間隔 4px（押し間違いを避ける）。bga-cards の中央寄せと間隔に、詳細度で勝つ */
@@ -1990,35 +2098,56 @@ body::before {
     text-align: center;
 }
 
-/* 帰還整備のマーク（準備場の表向きのカードの、情報の帯の右上。積み重なっても見え、探査力・名声の数字に重ならない。022 §4-7、023 §5.2）。押せない飾り */
-.mj-return-dock {
-    position: absolute;
-    inset: calc(var(--mj-h) * 0.55 + 3px) calc(var(--mj-w) * 0.03) auto auto;
-    z-index: 5;
-    box-sizing: border-box;
+/*
+ * 帰還整備の印（024 §2）: 盤面用の面（.mj-bf-in）の一部。絵の左下（帯の左の列のすぐ上。左の余白は探査コストの八角形と同じ）。押せない飾り。
+ * PC の面（90 px 以上）は 18 px、小さい面（55〜89.5 px）は 14 px、極小の面（55 px 未満）は出さない。拡大表示（印刷の面）には無い。
+ * 準備失敗で横向きのカード（帰還整備されない）には出さない（整備場の横向きは別。.mj-in-dock）。
+ */
+.mj-bf-in > .mj-return-dock {
+    --rd: 18px;
+
+    top: calc(263 * var(--u) - var(--rd));
+    left: calc(7 * var(--u));
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
-    height: 18px;
+    width: var(--rd);
+    height: var(--rd);
     border: 1px solid #c9ced8;
     border-radius: 50%;
     background: #272c38;
-    pointer-events: none;
 }
 
 .mj-return-dock > .mj-ti {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--rd) - 4px);
+    height: calc(var(--rd) - 4px);
     margin: 0;
     vertical-align: 0;
+}
+
+.mj-sideways:not(.mj-in-dock) .mj-return-dock {
+    display: none;
+}
+
+/* 小さい面（55〜89.5 px）の帰還整備の印は 14 px。絵の左下だが、幅 81 px 未満では絵の高さに 八角形・所属・印が入らないので、八角形の右へずらす */
+@container (max-width: 89.5px) {
+    .mj-bf-in > .mj-return-dock {
+        --rd: 14px;
+    }
+}
+
+@container (max-width: 80.5px) {
+    .mj-bf-in > .mj-return-dock {
+        left: calc(7 * var(--u) + var(--bf-ck) + 3px);
+    }
 }
 
 /* 極小の面（幅 55 px 未満。整備場の小さいカード。022 §4-7）: 数字は 11 px 以上で 16 px 角が要り、収まらない。数字・所属・コスト・効果の面を出さない（拡大表示で読む） */
 @container (max-width: 54.5px) {
     .mj-bf-cost,
     .mj-bf-fx,
-    .mj-bf-stats {
+    .mj-bf-stats,
+    .mj-bf-in > .mj-return-dock {
         display: none;
     }
 }
