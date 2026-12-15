@@ -19,7 +19,8 @@ use Bga\Games\MinimumJourney\Material\Trigger;
  * 1 回の組で、人ごとに行を 1 つずつ始める（`EffectRunner::beginReturnStarts`。選択が要る人は状態 27 へ。整備時の効果が積んだ出来事は状態 44 へ）。
  * 行は、帰還時の行（準備場の横向きでない付加カードを含むカード。準備した順）→ 帰還整備の行（準備場の宿主。準備した順）の並び。
  * 解決する前に準備場を離れた（整備・除外された）カードの効果は発動しない（R9。Q374・Q436）ので、組のたびに残りの行を確かめ直す。
- * 順で結果が変わりうるとき（残りが 2 つ以上で、動かす行が 1 つ以上ある）は、人（AI を除く）に次に解決する行を選ばせる（未確定 No.1 の暫定案）。
+ * 順で結果が変わりうるとき（残りが 2 つ以上で、動かす行が 1 つ以上ある。帰還整備だけのときを除く）は、人（AI を除く）に次に解決する行を選ばせる（未確定 No.1 の暫定案）。
+ * 帰還整備だけが残るときは順を聞かない。A128 が無ければ残りを 1 回でまとめて整備し（'dockAll'）、あれば準備した順に 1 枚ずつ確認する（024 §5）。
  *
  * 終わったら、準備場に残っている優先度 1 の帰還時の効果（A111・A148）を `return_records` の `late` に記録する（記録するだけ。A111 は状態 55、A148 は状態 52 が解決する。I-45b）。
  */
@@ -132,7 +133,7 @@ final class ReturnStartPhase
      * 人ごとに、次に始める行を決める。残りの行は、解決する前に準備場を離れたものを外す（R9）。残りがなければその人は終わり。
      *
      * @param list<int> $seatOrder
-     * @return list<array{player_id: int, kind: string, card: Card, index: int, rows?: list<array{card: Card, kind: string}>}>
+     * @return list<array{player_id: int, kind: string, card: Card, index: int, rows?: list<array{card: Card, kind: string}>, cards?: list<Card>}>
      */
     private function nextStarts(array $seatOrder): array
     {
@@ -153,6 +154,19 @@ final class ReturnStartPhase
                         $pickAt = $i;
                         break;
                     }
+                }
+            } elseif ($chosen === null && count($rows) >= 2 && $this->allDock($rows)) {
+                // 帰還整備だけが残るとき、順は結果を変えない（024 §5）。A128 が無ければ、残りをまとめて整備する。A128 があれば、順は聞かず準備した順に 1 枚ずつ確認する
+                if (!$this->sources->hasAllOptional($playerId)) {
+                    $cursor['rows'][$playerId] = [];
+                    $starts[] = [
+                        'player_id' => $playerId,
+                        'kind' => 'dockAll',
+                        'card' => $this->cards->get($rows[0]['card_id']),
+                        'index' => 0,
+                        'cards' => array_map(fn(array $row): Card => $this->cards->get($row['card_id']), $rows),
+                    ];
+                    continue;
                 }
             } elseif ($chosen === null && !AiSeat::isAi($playerId) && count($rows) >= 2 && $this->hasMover($rows)) {
                 // 順で結果が変わるので、本人に次に解決する行を選ばせる
@@ -207,6 +221,21 @@ final class ReturnStartPhase
                 ? isset($hosts[$row['card_id']])
                 : isset($effects[$row['card_id'] . ':' . $row['index']]),
         ));
+    }
+
+    /**
+     * 残りの行が、全部帰還整備か。
+     *
+     * @param list<array{card_id: int, kind: string, index: int}> $rows
+     */
+    private function allDock(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            if ($row['kind'] !== self::KIND_DOCK) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

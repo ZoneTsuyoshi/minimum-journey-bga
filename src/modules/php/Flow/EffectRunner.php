@@ -150,9 +150,9 @@ final class EffectRunner
     /**
      * 帰還フェイズの状態 54（ReturnStart。021 §6-7）の、人ごとの 1 行を、いっぺんに始める。beginSimultaneous と同じく、選択が要る人の要求を人ごとに保存する。
      * 行の種類: `effect`（帰還時の効果。card の Trigger::Return の index 番目）・`dock`（帰還整備。card は準備場のカード）・
-     * `next`（次に解決する行の選択。rows は {card, kind} の並び）。要求があれば 'effect'、なければ 'finished'。
+     * `dockAll`（帰還整備だけが残る人の、まとめての整備。cards は準備場の宿主の並び）・`next`（次に解決する行の選択。rows は {card, kind} の並び）。要求があれば 'effect'、なければ 'finished'。
      *
-     * @param list<array{player_id: int, kind: string, card: Card, index: int, rows?: list<array{card: Card, kind: string}>}> $starts
+     * @param list<array{player_id: int, kind: string, card: Card, index: int, rows?: list<array{card: Card, kind: string}>, cards?: list<Card>}> $starts
      */
     public function beginReturnStarts(array $starts): ExploreStepResult
     {
@@ -160,6 +160,8 @@ final class EffectRunner
         foreach ($starts as $start) {
             if ($start['kind'] === 'dock') {
                 $step = $this->actions->beginReturnDock($start['player_id'], $start['card']);
+            } elseif ($start['kind'] === 'dockAll') {
+                $step = $this->actions->dockAllOnReturn($start['player_id'], $start['cards'] ?? []);
             } elseif ($start['kind'] === 'next') {
                 $step = $this->actions->askReturnNext($start['player_id'], $start['rows'] ?? []);
             } else {

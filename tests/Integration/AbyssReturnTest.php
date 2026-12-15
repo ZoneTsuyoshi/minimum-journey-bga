@@ -243,10 +243,12 @@ final class AbyssReturnTest extends DatabaseTestCase
 
         self::assertTrue($this->waiting(self::A));
         self::assertArrayNotHasKey('candidates', $this->game->gamestate->args()['pending'][0], '公開部分に要求の中身は載らない');
-        // 帰還整備の行が 2 つ（動かす行）なので、次に解決する行を選ぶ。そのあと、1 つずつ「する／しない」を聞かれる
-        self::assertSame('returnNext', $this->request(self::A)['prompt']);
+        // 帰還整備だけなので順は聞かず、準備した順に 1 つずつ「する／しない」を聞かれる（024 §5）
+        self::assertSame('confirm', $this->request(self::A)['type']);
+        self::assertSame($first->id, (int) $this->request(self::A)['source']['id']);
         $this->answerReturnDocks([$first->id => false, $second->id => true]);
 
+        self::assertFalse($this->returnNextAsked);
         self::assertTrue($this->reachedAmulet());
         self::assertSame(Zone::Prep, $this->zoneOf($first));
         self::assertSame(Zone::Dock, $this->zoneOf($second));
@@ -271,6 +273,54 @@ final class AbyssReturnTest extends DatabaseTestCase
                 $this->act(self::A, 'actEffectConfirm', ['yes' => $docks[(int) $request['source']['id']] ?? false]);
             }
         }
+    }
+
+    public function testOnlyReturnDocksLeftAreDockedAtOnceInPrepOrderWithoutAskingTheOrder(): void
+    {
+        $this->newGame();
+        $this->docked(CardKey::Crew, self::A, 1);
+        $first = $this->prep(self::A, CardKey::EverWatchingSkylight, 1);
+        $second = $this->prep(self::A, CardKey::FallenStone, 2);
+        $this->start();
+
+        self::assertTrue($this->reachedAmulet(), '順は聞かない');
+        self::assertSame(Zone::Dock, $this->zoneOf($first));
+        self::assertSame(Zone::Dock, $this->zoneOf($second));
+        self::assertLessThan($this->cards->get($second->id)->order, $this->cards->get($first->id)->order, '準備した順');
+        $docked = array_values(array_filter($this->game->bga->notify->log, static fn($n): bool => $n['name'] === 'cardDocked'));
+        self::assertCount(1, $docked, '1 回の通知にまとめる');
+        self::assertCount(2, $docked[0]['args']['cards']);
+    }
+
+    public function testReturnDocksWithAnAttachedHostAreAllDockedAtOnce(): void
+    {
+        $this->newGame();
+        $host = $this->prep(self::A, CardKey::MysteryPart, 1);
+        $part = $this->mk(CardKey::EverWatchingSkylight, Zone::Prep, self::A, 9);
+        $this->cards->attach($host, $part);
+        $other = $this->prep(self::A, CardKey::FallenStone, 2);
+        $this->start();
+
+        self::assertTrue($this->reachedAmulet());
+        foreach ([$host, $part, $other] as $card) {
+            self::assertSame(Zone::Dock, $this->zoneOf($card));
+        }
+    }
+
+    public function testReturnDocksMixedWithAReturnEffectStillAskTheOrderAndTheRestIsDockedAtOnce(): void
+    {
+        $this->newGame();
+        $a101 = $this->prep(self::A, CardKey::FundaCrane, 1);
+        $first = $this->prep(self::A, CardKey::EverWatchingSkylight, 2);
+        $second = $this->prep(self::A, CardKey::FallenStone, 3);
+        $this->start();
+
+        self::assertSame('returnNext', $this->request(self::A)['prompt']);
+        $this->pick(self::A, $a101);
+        // A101 の候補（準備場の[地球]）が無いので、要求なしで済む
+        self::assertTrue($this->reachedAmulet(), '残りが帰還整備だけなので、もう順は聞かない');
+        self::assertSame(Zone::Dock, $this->zoneOf($first));
+        self::assertSame(Zone::Dock, $this->zoneOf($second));
     }
 
     public function testAnAiWithA128DoesNotReturnDockAndZombieOwnerDoesNotEitherE2E21(): void
