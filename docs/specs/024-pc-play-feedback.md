@@ -170,6 +170,13 @@
 | 帰還整備と帰還時の効果が混在 | 順を聞く |
 | A128 の人 | 順を聞かず、1 枚ずつ確認 |
 
+#### 5.5 実装（I-73）で決まったこと
+
+- `ReturnStartPhase::nextStarts()` に、残りの行が全部帰還整備（新設の `allDock()`）で 2 行以上のときの分岐を足した。A128 が無い人は、新しい start の種類 `dockAll`（宿主の `cards`）を出し、行を空にする。`EffectRunner::beginReturnStarts` → `DisposeEffects::dockAllOnReturn`（まだ準備場にある宿主だけを、`dockOnReturn` で 1 回の `DockService::dock` に渡す）。
+- A128 がある人は、分岐の中で何も出さず、今の「先頭の行から 1 枚ずつ」の経路に進む（`returnDock` の確認）。AI は A128 が無ければ同じくまとめて整備する。
+- 整備時の効果の出来事は、`DockService::dock` が宿主の順に積むので、1 枚ずつのときと同じ並び。
+- テスト（`AbyssReturnTest`）: `testAHolderOfA128CanDeclineEachReturnDockCardQ343`（順を聞かず準備した順に確認）・`testOnlyReturnDocksLeftAreDockedAtOnceInPrepOrderWithoutAskingTheOrder`・`testReturnDocksWithAnAttachedHostAreAllDockedAtOnce`・`testReturnDocksMixedWithAReturnEffectStillAskTheOrderAndTheRestIsDockedAtOnce`。
+
 ### 6. 付加カードが 2 枚以上のとき（A117 と 146）
 
 #### 6.1 ルール
@@ -273,8 +280,8 @@ CSS `.mj-prep .mj-attached` が、全部の付加カードを同じ位置（本�
 - [ ] §3: ほかの人の整備場（cS 120）のカードが 55 px 以上（72 px）で、効果の面が見える。1 行に 2 枚入り、6 枚で 3 行。ページが横にはみ出さない
 - [ ] §3: 標準・狭い配置の整備場は今のまま
 - [ ] §4: A111 の確認で、今の面と裏の面が並び、どちらも拡大表示が出る。ボタンは今のまま
-- [ ] §5: 帰還整備だけ 2 枚で、順を聞かずに 1 回で整備する（準備した順。PHPUnit）
-- [ ] §5: 帰還時の効果と混在するときは順を聞く。A128 の人は順を聞かず 1 枚ずつ確認する（PHPUnit）
+- [x] §5: 帰還整備だけ 2 枚で、順を聞かずに 1 回で整備する（準備した順。PHPUnit）
+- [x] §5: 帰還時の効果と混在するときは順を聞く。A128 の人は順を聞かず 1 枚ずつ確認する（PHPUnit）
 - [ ] §6: 付加カード 2 枚・3 枚で、どの付加カードの帯も見える（fixture `4p-abyss-attached-many` と検査。自分・ほかの人の領域）
 - [ ] §7: A146 の選択パネルが、場所ごとの段と見出し（枚数つき）になり、面に札が重ならない
 - [ ] §7: 整備場の横向きなど場所以外の状態は、面の外の文字で出る。`assign` の選択パネルは場所の文字がカードの下に出る

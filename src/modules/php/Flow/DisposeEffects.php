@@ -1176,9 +1176,26 @@ final class DisposeEffects
         return $this->dockOnReturn($playerId, $host);
     }
 
-    private function dockOnReturn(int $playerId, Card $host): EffectStep
+    /**
+     * 帰還整備だけが残る人（整備場に A128 が無い）の、残り全部を 1 回で整備する（準備した順。付加カードは宿主と一緒。024 §5）。
+     *
+     * @param list<Card> $hosts 準備場の宿主
+     */
+    public function dockAllOnReturn(int $playerId, array $hosts): EffectStep
     {
-        $notifications = $this->dock->dock($playerId, [$host]);
+        $live = [];
+        foreach ($hosts as $host) {
+            $host = $this->cards->get($host->id);
+            if ($host->zone === Zone::Prep && $host->locationArg === $playerId) {
+                $live[] = $host;
+            }
+        }
+        return $live === [] ? new EffectStep() : $this->dockOnReturn($playerId, ...$live);
+    }
+
+    private function dockOnReturn(int $playerId, Card ...$hosts): EffectStep
+    {
+        $notifications = $this->dock->dock($playerId, array_values($hosts));
         $notifications[] = $this->dock->counters([$playerId]);
         return new EffectStep($notifications);
     }
