@@ -1097,7 +1097,21 @@ const readChoice = () => ({
   titleAttr: document.querySelectorAll('[title]').length,
   overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   panelCards: document.querySelectorAll('#mj-choice-cards .mj-card').length,
-  tags: [...document.querySelectorAll('#mj-choice-cards .mj-place-tag')].map((t) => ({ text: t.textContent ?? '', font: parseFloat(getComputedStyle(t).fontSize) })),
+  tags: [...document.querySelectorAll('#mj-choice-cards .mj-place-caption')].map((t) => ({ text: t.textContent ?? '', font: parseFloat(getComputedStyle(t).fontSize) })),
+  heads: [...document.querySelectorAll('#mj-choice-cards .mj-choice-head')].map((t) => t.textContent ?? ''),
+  pickHeads: [...document.querySelectorAll('#mj-choice-cards .mj-pick-head')].map((t) => t.textContent ?? ''),
+  overlayTags: document.querySelectorAll('#mj-choice-cards .mj-place-tag').length,
+  // 段ごとの見出しの直後のカード数（次の見出しまで）
+  sections: (() => {
+    const out = [];
+    for (const el of document.querySelectorAll('#mj-choice-cards > *')) {
+      if (el.classList.contains('mj-choice-head')) out.push(0);
+      else if (el.classList.contains('mj-card') && out.length > 0) out[out.length - 1]++;
+    }
+    return out;
+  })(),
+  // 文字が面（.mj-card の中のカード面）の外にある（面の上に重ならない）
+  captionsOutside: [...document.querySelectorAll('#mj-choice-cards .mj-place-caption')].every((t) => t.getBoundingClientRect().top >= (t.parentElement?.getBoundingClientRect().bottom ?? 0) - 0.5),
   actions: /** @type {any} */ (window).__mjActions.map((/** @type {any} */ a) => `${a.name}:${JSON.stringify(a.args)}`),
 });
 for (const size of ['1280x800', '360x780']) {
@@ -1183,8 +1197,8 @@ for (const size of ['1280x800', '360x780']) {
     const label = `${size} ${f}`;
     const o = await open(f);
     const r = await o.read();
-    const tagTexts = r.tags.map((t) => t.text).sort();
-    check(label, '効果の選択: 候補 8 枚が選択パネルに並び、場所の札（文字・11 px 以上）が付く', r.panelCards === 8 && tagTexts.join('|') === ['Gained', 'In deck', 'In deck', 'In deck', 'In dock', 'In dock · Sideways', 'In rig', 'In rig'].sort().join('|') && r.tags.every((t) => t.font >= 11), JSON.stringify(r.tags));
+    check(label, '効果の選択: 候補 8 枚が、場所ごとの段（準備場 → 山札 → 獲得 → 整備場）と見出し（枚数が候補の数と一致）になる', r.panelCards === 8 && r.heads.join('|') === 'In your rig (2)|In your deck (3)|Gained (1)|In your dock (2)' && r.sections.join(',') === '2,3,1,2', JSON.stringify({ heads: r.heads, sections: r.sections }));
+    check(label, '効果の選択: 面の上に札が無く、整備場の横向きは面の外の文字 Sideways（11 px 以上）', r.overlayTags === 0 && r.tags.length === 1 && r.tags[0].text === 'Sideways' && r.tags[0].font >= 11 && r.captionsOutside, JSON.stringify(r.tags));
     check(label, '効果の選択: 文が「up to 5」で、盤面の整備場は選べない', /may banish up to 5 of your cards/.test(r.title) && (await o.sel(`#mj-dock-${ME} .mj-card:has(.mj-card-front.mj-selectable)`).count()) === 0, r.title);
     const cards = o.sel('#mj-choice-cards .mj-card');
     for (let i = 0; i < 7; i++) await cards.nth(i).click();
@@ -1197,13 +1211,28 @@ for (const size of ['1280x800', '360x780']) {
     check(label, '効果の選択: 横にはみ出さない・エラーが無い（パネル）', r.overflow <= 0 && o.errors.length === 0, `${r.overflow} ${o.errors.join(' / ')}`);
     await o.context.close();
   }
+  // A111: お守りを裏返す確認。選択パネルに今の面と裏返した後の面（cardInfo.amuletBack）が並ぶ（024 §4）
+  {
+    const f = '4p-abyss-select-flip';
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    const cards = await o.page.evaluate(() => {
+      const game = /** @type {any} */ (window).__mjGame;
+      return { nos: game.choiceStock.getCards().map((/** @type {any} */ c) => c.cardNo), back: game.cardInfo[57].amuletBack };
+    });
+    check(label, 'A111 の確認: パネルに 2 枚（今の面 57 と裏の面 = amuletBack 58）で、見出しが Now・After flipping（面の外）', r.panelCards === 2 && cards.nos[0] === 57 && cards.nos[1] === cards.back && cards.back === 58 && r.pickHeads.join('|') === 'Now|After flipping' && r.overlayTags === 0, JSON.stringify({ cards, heads: r.pickHeads }));
+    check(label, 'A111 の確認: ボタンは Flip it・Do not flip のまま、選べない（見せるだけ）', r.buttons.map((b) => b.text).join('|') === 'Flip it|Do not flip' && (await o.sel('#mj-choice-cards .mj-selectable').count()) === 0, JSON.stringify(r.buttons));
+    await shot(o, f);
+    await o.context.close();
+  }
   // 除外場から（ちょうど 2 枚・強制）
   {
     const f = '4p-abyss-select-void';
     const label = `${size} ${f}`;
     const o = await open(f);
     const r = await o.read();
-    check(label, '効果の選択: 除外場の 4 枚がパネルにあり、札は In the void。強制なので「しない」が無い', r.panelCards === 4 && r.tags.every((t) => t.text === 'In the void') && r.buttons.length === 1 && /dock 2 card\(s\) from the void/.test(r.title), JSON.stringify(r));
+    check(label, '効果の選択: 除外場の 4 枚がパネルにあり、見出しは In the void (4)。強制なので「しない」が無い', r.panelCards === 4 && r.heads.join('|') === 'In the void (4)' && r.tags.length === 0 && r.overlayTags === 0 && r.buttons.length === 1 && /dock 2 card\(s\) from the void/.test(r.title), JSON.stringify(r));
     const cards = o.sel('#mj-choice-cards .mj-card');
     await cards.nth(0).click();
     const one = await o.read();
@@ -1727,6 +1756,39 @@ for (const fixture of fixtureNames.filter((name) => !abyssFixtures.includes(name
   const abyssImages = await o.page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((name) => /\/img\/abyss\//.test(name)));
   check(label, 'ABYSS を使わない卓: ABYSS の部品が DOM に無く、ABYSS のシート（img/abyss/）を読み込まない', n === 0 && abyssImages.length === 0, `${n} 個 / ${abyssImages.join(',')}`);
   await o.context.close();
+}
+
+// ---- 付加カードが 2 枚以上（024 §6）: どの付加カードも帯の大部分が別のカードに覆われていない ----
+for (const size of ['1440x900', '390x844']) {
+  const label = `${size} 4p-abyss-attached-many`;
+  const { page, context, errors } = await openPage(size, '4p-abyss-attached-many');
+  const cards = await page.evaluate(async () => {
+    const out = [];
+    for (const el of document.querySelectorAll('.mj-prep .mj-card.mj-attached')) {
+      el.scrollIntoView({ block: 'center', inline: 'center' });
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const r = el.getBoundingClientRect();
+      const top = r.top + r.height * 0.56; // 帯 = 下の 44 %
+      let seen = 0;
+      let total = 0;
+      for (let i = 0; i < 6; i++) {
+        for (let j = 0; j < 4; j++) {
+          const x = r.left + r.width * (0.1 + 0.16 * i);
+          const y = top + (r.bottom - top) * (0.1 + 0.25 * j);
+          total++;
+          if (document.elementFromPoint(x, y)?.closest('.mj-card') === el) seen++;
+        }
+      }
+      const host = /** @type {HTMLElement} */ (el).parentElement?.id ?? '';
+      out.push({ host, k: /** @type {HTMLElement} */ (el).dataset.mjAtt, visible: seen / total, z: getComputedStyle(el).zIndex });
+    }
+    const box = document.querySelector('.mj-prep .mj-attached');
+    return { cards: out, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, box: box !== null };
+  });
+  check(label, '付加カード: 付加カードが 10 枚（自分 5・Ben 2・Chika 3）あり、何枚目かが付く', cards.cards.length === 10 && cards.cards.every((c) => c.k !== undefined), JSON.stringify(cards.cards));
+  check(label, '付加カード: どの付加カードも帯の 80 % 以上が別のカードに覆われていない（自分・ほかの人の領域）', cards.cards.every((c) => c.visible >= 0.8), JSON.stringify(cards.cards.filter((c) => c.visible < 0.8)));
+  check(label, '付加カード: z が 1 枚目 > 2 枚目 > 3 枚目で、ページが横にはみ出さない・エラーが無い', cards.cards.every((c, i, all) => i === 0 || all[i - 1].host !== c.host || Number(c.k) === 1 || Number(all[i - 1].z) > Number(c.z) || Number(c.k) === 1) && cards.overflow <= 0 && errors.length === 0, `${cards.overflow} ${errors.join(' / ')}`);
+  await context.close();
 }
 
 // ---- 古い用語が画面・ソースの文言に残っていない（019 §8・docs/publishing/terms.md） ----

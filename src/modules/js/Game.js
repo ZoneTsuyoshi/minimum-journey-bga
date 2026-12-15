@@ -1771,7 +1771,7 @@ class EffectChoice {
 
     /**
      * assign: 見たカード（候補）を 1 枚ずつ順に聞く。ステータスバーに「どこに置くか」の文、ボタンは行き先（最大 4 つ。その候補に選べない行き先は押せない）、
-     * 聞いている 1 枚は選択パネルに本人にだけ見せる（場所の札つき）。全部決めたら 1 回だけ actEffectAssign を送る。
+     * 聞いている 1 枚は選択パネルに本人にだけ見せる（場所の文字つき）。全部決めたら 1 回だけ actEffectAssign を送る。
      *
      * @param {EffectRequest} request
      */
@@ -1793,7 +1793,7 @@ class EffectChoice {
         }));
         this.game.highlightCards([int(request.source.id)]);
         const label = candidates.length > 1 ? fmt(_('Card ${position} of ${total}'), { position: index + 1, total: candidates.length }) : _('Card to place');
-        this.game.showPickPanel(label, [{ id: int(card.id), cardNo: int(card.cardNo), art: int(card.art), tag: this.placeTag(card) }], 1, () => {});
+        this.game.showPickPanel(label, [{ id: int(card.id), cardNo: int(card.cardNo), art: int(card.art), caption: this.placeTag(card) }], 1, () => {});
         this.game.choiceStock?.setSelectionMode('none'); // 見せるだけ（選ぶのは行き先のボタン）
         this.bga.statusBar.removeActionButtons();
         const forbidden = new Set(card.noDests ?? []);
@@ -1873,9 +1873,32 @@ class EffectChoice {
         const texts = this.showTexts(request);
         const targets = request.candidates.length > 0 ? request.candidates.map((c) => int(c.id)) : [int(request.source.id)];
         this.game.highlightCards(targets);
+        if (request.prompt === 'flipAmulet') {
+            this.showFlipPreview(request);
+        }
         this.bga.statusBar.removeActionButtons();
         this.bga.statusBar.addActionButton(texts.button, () => this.send('actEffectConfirm', { yes: true }), { color: 'primary' });
         this.bga.statusBar.addActionButton(texts.skip, () => this.send('actEffectConfirm', { yes: false }), { color: 'secondary' });
+    }
+
+    /**
+     * A111 の確認（flipAmulet）で、お守りの今の面と裏返した後の面を選択パネルに並べる（見せるだけ。024 §4）。
+     * 裏の面は cardInfo の amuletBack（サーバーが ABYSS の卓で渡す）。無ければ何も出さない（文とボタンだけ）。
+     *
+     * @param {EffectRequest} request
+     */
+    showFlipPreview(request) {
+        const amulet = request.candidates[0];
+        const back = amulet === undefined ? undefined : this.game.cardInfo[int(amulet.cardNo)]?.amuletBack;
+        if (amulet === undefined || typeof back !== 'number' || back <= 0) {
+            return;
+        }
+        this.game.showPickPanel(_('Amulet'), [
+            { id: int(amulet.id), cardNo: int(amulet.cardNo), art: int(amulet.art), head: _('Now') },
+            { id: -int(amulet.id), cardNo: back, art: int(amulet.art), head: _('After flipping') },
+        ], 1, () => {});
+        this.game.choiceStock?.setSelectionMode('none');
+        this.cleanups.push(() => this.game.hideChoicePanel());
     }
 
     /**
@@ -1984,7 +2007,7 @@ class EffectChoice {
     }
 
     /**
-     * 見えないカード（山札・デッキ全体・除外場）を、選択パネルに並べて選ぶ。候補ごとに場所の札（文字）を付ける（022 §8-2 の M02）。
+     * 見えないカード（山札・デッキ全体・除外場）を、選択パネルに並べて選ぶ。場所ごとに段を分け、段ごとに見出し（場所の名前と枚数）を付ける（022 §8-2 の M02、024 §7）。
      *
      * @param {EffectRequest} request
      * @param {number} max
@@ -1992,7 +2015,7 @@ class EffectChoice {
     pickInPanel(request, max) {
         const zones = new Set(request.candidates.map((c) => c.zone));
         const label = zones.size === 1 && zones.has('void') ? _('The void') : zones.size === 1 && zones.has('deck') ? _('Cards in your deck') : _('Your cards');
-        this.game.showPickPanel(label, request.candidates.map((c) => ({ id: int(c.id), cardNo: int(c.cardNo), art: int(c.art), tag: this.placeTag(c) })), max, (ids) => {
+        this.game.showPickPanel(label, request.candidates.map((c) => ({ id: int(c.id), cardNo: int(c.cardNo), art: int(c.art), zone: c.zone, caption: c.zone === 'dock' && c.sideways === true ? _('Sideways') : '' })), max, (ids) => {
             this.selected = ids;
             this.renderPickButtons();
         });
@@ -2000,7 +2023,7 @@ class EffectChoice {
     }
 
     /**
-     * 選択パネルの候補の「場所の札」（文字。色だけにしない）。
+     * assign の選択パネルで、カードの下（面の外）に出す場所の文字（色だけにしない）。
      *
      * @param {{ zone: string, sideways?: boolean }} candidate
      * @returns {string}
@@ -2917,6 +2940,48 @@ function isDimColor(html) {
  */
 function fmt(text, values) {
     return Object.entries(values).reduce((acc, [key, value]) => acc.replaceAll('${' + key + '}', String(value)), text);
+}
+
+/** 準備場の z の刻み。本体は order × STACK_STEP、付加カードはその上に 1 枚目が最前面（024 §6.3） */
+const STACK_STEP = 10;
+
+/**
+ * 付加カード k 枚目（1 から）の z の足し分。1 枚目が最前面で、後ろの付加カードほど奥（2 枚目の絵を 1 枚目が覆う）。
+ *
+ * @param {number} k
+ * @returns {number}
+ */
+function attachedStackOffset(k) {
+    return Math.max(1, STACK_STEP / 2 - k);
+}
+
+/** 選択パネルの場所の段の順（024 §7.2）。これ以外の zone は最後に、見出しなしで置く */
+const PICK_ZONE_ORDER = ['prep', 'deck', 'acquired', 'facedown', 'dock', 'void'];
+
+/**
+ * 選択パネルの場所の見出し（024 §7.2。場所の名前と枚数）。知らない zone は空文字（見出しを出さない）。
+ *
+ * @param {string} zone
+ * @param {number} count
+ * @returns {string}
+ */
+function placeHeading(zone, count) {
+    switch (zone) {
+        case 'prep':
+            return fmt(_('In your rig (${count})'), { count });
+        case 'deck':
+            return fmt(_('In your deck (${count})'), { count });
+        case 'acquired':
+            return fmt(_('Gained (${count})'), { count });
+        case 'facedown':
+            return fmt(_('Face down (${count})'), { count });
+        case 'dock':
+            return fmt(_('In your dock (${count})'), { count });
+        case 'void':
+            return fmt(_('In the void (${count})'), { count });
+        default:
+            return '';
+    }
 }
 
 /**
@@ -3881,8 +3946,8 @@ export class Game {
      */
     prepEntryCards(entry) {
         const attached = entry.attached ?? [];
-        const host = this.toCard(entry.card, { stack: int(entry.order) * 2, sideways: entry.sideways === true, hasAttached: attached.length > 0 });
-        return [host, ...attached.map((a) => this.toCard(a, { attachedTo: int(host.id), stack: int(entry.order) * 2 + 1 }))];
+        const host = this.toCard(entry.card, { stack: int(entry.order) * STACK_STEP, sideways: entry.sideways === true, hasAttached: attached.length > 0 });
+        return [host, ...attached.map((a, i) => this.toCard(a, { attachedTo: int(host.id), stack: int(entry.order) * STACK_STEP + attachedStackOffset(i + 1) }))];
     }
 
     /**
@@ -4917,8 +4982,8 @@ export class Game {
                 moves.push(stock.removeCard(onScreen.card, { slideTo: area.deck.getElement() }));
             }
         } else if (args.to === 'rig') {
-            const top = Math.max(0, ...area.prep.getCards().map((/** @type {MjCard} */ c) => Math.floor((c.stack ?? 0) / 2)));
-            const card = this.toCard(args.card, { stack: (top + 1) * 2 });
+            const top = Math.max(0, ...area.prep.getCards().map((/** @type {MjCard} */ c) => Math.floor((c.stack ?? 0) / STACK_STEP)));
+            const card = this.toCard(args.card, { stack: (top + 1) * STACK_STEP });
             this.bumpStats(playerId, { prepCount: 1 });
             moves.push(area.prep.addCard(card, onScreen !== null ? { index: 0 } : { index: 0, fromElement: this.visibleElement(area.dockWrap) }));
             const element = area.prep.getCardElement(card);
@@ -5008,6 +5073,7 @@ export class Game {
         }
         /** @type {MjCard[]} */
         const cards = stock.getCards();
+        this.refreshAttachedGroups(stock);
         for (const card of cards) {
             const div = stock.getCardElement(card);
             if (div === undefined || div === null) {
@@ -5018,6 +5084,41 @@ export class Game {
                 .reduce((sum, c) => sum + int(this.cardInfo[c.cardNo]?.fame ?? 0), 0);
             this.renderFaceNumbers(div, card, attachedFame);
             this.renderReturnDockMark(div, card);
+        }
+    }
+
+    /**
+     * 準備場の付加カードに、何枚目か（付けた順 = stock の並び順。`data-mj-att`）と、本体ごとの枚数（1 枚目だけ `--mj-att-n`。破線の枠の高さ）を付ける（024 §6.3）。
+     * 2 枚目以降は 1 つ前の付加カードの下に送りずつ下がり、枠は本体とすべての付加カードを囲む。
+     *
+     * @param {any} stock 準備場の LineStock
+     */
+    refreshAttachedGroups(stock) {
+        /** @type {Map<number, HTMLElement[]>} */
+        const groups = new Map();
+        for (const card of /** @type {MjCard[]} */ (stock.getCards())) {
+            const div = stock.getCardElement(card);
+            if (div === undefined || div === null) {
+                continue;
+            }
+            if (card.attachedTo === undefined || card.attachedTo === null) {
+                delete div.dataset.mjAtt;
+                div.style.removeProperty('--mj-att-n');
+                continue;
+            }
+            const group = groups.get(int(card.attachedTo)) ?? [];
+            group.push(div);
+            groups.set(int(card.attachedTo), group);
+        }
+        for (const group of groups.values()) {
+            group.forEach((div, i) => {
+                div.dataset.mjAtt = String(i + 1);
+                if (i === 0) {
+                    div.style.setProperty('--mj-att-n', String(group.length));
+                } else {
+                    div.style.removeProperty('--mj-att-n');
+                }
+            });
         }
     }
 
@@ -5751,28 +5852,59 @@ export class Game {
     }
 
     /**
-     * 効果の選択（状態 27）の選択パネル。候補ごとに場所の札（文字）を付け、max 枚まで選ばせる（max が 1 なら単一の選択）。
+     * 効果の選択（状態 27）の選択パネル。max 枚まで選ばせる（max が 1 なら単一の選択）。
      * 盤面に同じカードがあっても要素が重ならないよう、パネル用の別の ID で並べ、選択は元の ID で返す。
      *
+     * 候補の文字は 3 通り（024）:
+     * - `zone` がある: 場所ごとに段を分け、段ごとに見出し（場所の名前と枚数）を付ける。段の順は PICK_ZONE_ORDER、段の中は渡された順。
+     *   `caption` は場所以外の状態（整備場の横向きなど）で、カードの下（面の外）に出す。
+     * - `caption` だけ: カードの下（面の外）に出す（assign の場所の文字）。
+     * - `head`: カードの上（面の外）の見出し（A111 の Now / After flipping）。
+     *
      * @param {string} label
-     * @param {{ id: number, cardNo: number, art: number, tag: string }[]} cards
+     * @param {{ id: number, cardNo: number, art: number, zone?: string, caption?: string, head?: string }[]} cards
      * @param {number} max
      * @param {(ids: number[]) => void} onChange
      */
     showPickPanel(label, cards, max, onChange) {
-        this.openChoicePanel(label, cards.map((c) => /** @type {MjCard} */ ({ ...this.toCard(c), id: `pick-${int(c.id)}` })), true);
+        const sectioned = cards.some((c) => c.zone !== undefined);
+        const rank = (/** @type {string | undefined} */ zone) => {
+            const i = PICK_ZONE_ORDER.indexOf(zone ?? '');
+            return i < 0 ? PICK_ZONE_ORDER.length : i;
+        };
+        const list = sectioned ? [...cards].sort((a, b) => rank(a.zone) - rank(b.zone)) : cards; // sort は安定
+        this.openChoicePanel(label, list.map((c) => /** @type {MjCard} */ ({ ...this.toCard(c), id: `pick-${int(c.id)}` })), true);
         const stock = this.choiceStock;
         if (stock === null) {
             return;
         }
-        for (const c of cards) {
+        /** @type {Set<string>} */
+        const headed = new Set();
+        for (const c of list) {
             const card = stock.getCards().find((/** @type {MjCard} */ x) => x.id === `pick-${int(c.id)}`);
             const element = card === undefined ? null : stock.getCardElement(card);
-            if (element !== null && element !== undefined && c.tag !== '') {
-                const tag = document.createElement('span');
-                tag.className = 'mj-place-tag';
-                tag.textContent = c.tag;
-                element.appendChild(tag);
+            if (element === null || element === undefined) {
+                continue;
+            }
+            if (sectioned && c.zone !== undefined && !headed.has(c.zone)) {
+                headed.add(c.zone);
+                const count = list.filter((x) => x.zone === c.zone).length;
+                const text = placeHeading(c.zone, count);
+                if (text !== '') {
+                    const head = document.createElement('div');
+                    head.className = 'mj-choice-head';
+                    head.textContent = text;
+                    element.before(head);
+                }
+            }
+            for (const [cls, text, flag] of /** @type {[string, string | undefined, string][]} */ ([['mj-place-caption', c.caption, 'mj-has-caption'], ['mj-pick-head', c.head, 'mj-has-head']])) {
+                if (text !== undefined && text !== '') {
+                    const span = document.createElement('span');
+                    span.className = cls;
+                    span.textContent = text;
+                    element.appendChild(span);
+                    element.classList.add(flag);
+                }
             }
         }
         stock.setSelectionMode(max > 1 ? 'multiple' : 'single');
@@ -5962,7 +6094,7 @@ export class Game {
         }
         this.bumpStats(playerId, { deckCount: -1, prepCount: 1 });
         // 新しいカードは先頭（一番上）へ置く
-        await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * 2 }), { index: 0, fromElement: area.deck.getElement() });
+        await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * STACK_STEP }), { index: 0, fromElement: area.deck.getElement() });
         this.refreshFaceNumbers(playerId);
     }
 
@@ -5985,7 +6117,8 @@ export class Game {
         }
         const hostIndex = area.prep.getCards().findIndex((/** @type {MjCard} */ c) => c.id === hostId);
         const lastAttached = area.prep.getCards().reduce((/** @type {number} */ acc, /** @type {MjCard} */ c, /** @type {number} */ i) => (c.attachedTo === hostId ? i : acc), hostIndex);
-        await area.prep.addCard(this.toCard(args.card, { attachedTo: hostId, stack: (host?.card.stack ?? 0) + 1 }), { index: lastAttached + 1, fromElement: area.deck.getElement() });
+        const attachedCount = area.prep.getCards().filter((/** @type {MjCard} */ c) => c.attachedTo === hostId).length;
+        await area.prep.addCard(this.toCard(args.card, { attachedTo: hostId, stack: (host?.card.stack ?? 0) + attachedStackOffset(attachedCount + 1) }), { index: lastAttached + 1, fromElement: area.deck.getElement() });
         this.refreshFaceNumbers(playerId);
     }
 
@@ -6444,7 +6577,7 @@ export class Game {
             s.prepFinished = false;
         }
         this.bumpStats(playerId, { facedownCount: -1, prepCount: 1 });
-        await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * 2 }), { index: 0, fromElement: area.facedown.getElement() });
+        await area.prep.addCard(this.toCard(args.card, { stack: int(args.order) * STACK_STEP }), { index: 0, fromElement: area.facedown.getElement() });
         this.refreshFaceNumbers(playerId);
         this.refreshStats(playerId);
     }

@@ -339,10 +339,25 @@ body::before {
     translate: calc(var(--mj-w) * 0.5) calc(var(--mj-h) * var(--mj-prep-step) * -1);
 }
 
+/*
+ * 付加カードが 2 枚以上（024 §6。A117 の 2 回・国家の効果で 3 回）: 2 枚目以降は 1 つ前の付加カードの下に、準備場の送りずつ下げて重ねる
+ * （前の付加カードが後の絵を覆い、後の付加カードの帯が見える）。組の高さは 1 枚ごとに送り 1 つぶん伸びる（普通のカードと同じ margin）。
+ * 何枚目かは Game.js が `data-mj-att`（付けた順）に入れる。z は 1 枚目 > 2 枚目 > 3 枚目（Game.js の stack）。
+ */
+.mj-prep .mj-attached[data-mj-att]:not([data-mj-att="1"]) {
+    margin-bottom: calc(var(--mj-h) * (var(--mj-prep-step) - 1));
+    translate: calc(var(--mj-w) * 0.5) 0;
+}
+
+.mj-prep .mj-attached[data-mj-att]:not([data-mj-att="1"])::after {
+    content: none;
+}
+
+/* 破線の枠は 1 枚目の付加カードの ::after。本体とすべての付加カード（--mj-att-n 枚）の下端まで囲む */
 .mj-prep .mj-attached::after {
     content: "";
     position: absolute;
-    inset: -3px -3px -3px calc(var(--mj-w) * -0.5 - 3px);
+    inset: -3px -3px calc(-3px - (var(--mj-att-n, 1) - 1) * var(--mj-h) * var(--mj-prep-step)) calc(var(--mj-w) * -0.5 - 3px);
     z-index: 4;
     box-sizing: border-box;
     border: 3px dashed var(--mj-accent);
@@ -406,25 +421,49 @@ body::before {
     margin-top: 4px;
 }
 
+/* 選択パネルの場所の見出し（024 §7）。場所ごとに段を分け、段ごとに「場所の名前（枚数）」を出す。段は折り返す列の 1 行ぶんの幅（flex-basis 100%） */
+.mj-choice-head {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    padding-bottom: 2px;
+    border-bottom: 1px solid currentcolor;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.3;
+}
+
 /*
- * 選択パネルの候補の「場所の札」（In deck・In rig・In dock・In the void など。022 §8-2 の M02）。文字で場所を示す（色だけに頼らない）。
- * カードの下端に重ねる。押せる記号「+」は札の上に出す。
+ * カードの下（面の外）の文字（整備場の横向き・assign の場所）と、上（面の外）の見出し（A111 の Now / After flipping）。
+ * 面の上に重ねない（探査コスト・名声・効果を覆わない）。11 px 以上の太字で、色だけに頼らない。
  */
-.mj-place-tag {
+.mj-place-caption,
+.mj-pick-head {
     position: absolute;
     right: 0;
-    bottom: 0;
     left: 0;
-    z-index: 4;
-    box-sizing: border-box;
-    padding: 2px 3px;
-    background: rgb(0 0 0 / 75%);
-    color: #fff;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: bold;
     line-height: 1.2;
     text-align: center;
     pointer-events: none;
+}
+
+.mj-place-caption {
+    top: 100%;
+    margin-top: 2px;
+}
+
+.mj-pick-head {
+    bottom: 100%;
+    margin-bottom: 3px;
+}
+
+.mj-choice-cards .mj-has-caption {
+    margin-bottom: 18px;
+}
+
+.mj-choice-cards .mj-has-head {
+    margin-top: 32px;
 }
 
 /* ---- 山・列・スロット ---- */
@@ -979,11 +1018,6 @@ body::before {
 .mj-sideways.mj-selectable::after {
     right: calc((var(--mj-w) - var(--mj-h)) / 2 + 2px);
     bottom: calc((var(--mj-h) - var(--mj-w)) / 2 + 2px);
-}
-
-/* 選択パネルでは「+」を場所の札より手前に出す */
-.mj-choice-cards .mj-selectable::after {
-    z-index: 5;
 }
 
 /*

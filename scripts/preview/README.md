@@ -56,6 +56,8 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 | `2p-end-ai-lost` | 2 人用、ゲーム終了。2 人とも AI に負け（`aiOutcome`・`finalDecks`・`finalSummaries` に AI のぶん） |
 | `2p-explore-ai-abyss` | 2 人用 + ABYSS、探査フェイズ。AI の整備場 8 枚（畳む）、自分 3 枚、Ben 2 枚 |
 | `2p-end-ai-abyss` | 2 人用 + ABYSS、ゲーム終了。深淵の枚数（`finalSummaries.abyss`）・整備場のカードつきの券面・2 人とも AI に負け |
+| `4p-abyss-attached-many` | 4 人 + ABYSS。付加カードが 2〜3 枚付く本体（自分 2 組、Ben・Chika に各 1 組。024 §6） |
+| `4p-abyss-select-flip` | 4 人 + ABYSS。状態 27 の confirm（`flipAmulet`）。選択パネルに今の面と裏返した後の面（024 §4） |
 | `4p-abyss-end` | 4 人 + ABYSS、ゲーム終了。コスト 10 の山が 0。深淵の枚数・整備場のカードつき |
 
 ## BGA の画面との違い
@@ -91,6 +93,8 @@ npm run preview:shots -- --fixture 4p-prep-late --size 1920x1080 --theme dark
 - 結果は **環境（代わりの書体）に依る**。ゲームの書体（barlow semi condensed）に和文の字は無く、CSS の代わりの書体（Hiragino Sans、Yu Gothic、Noto Sans JP など。019 §4.4）が使われる。macOS の Chromium と CI の Linux の Chromium では書体が違い、字の幅・行の高さが変わるので、縮めた数・切れた数も変わりうる。出力に、実際に使われた書体（Chromium の `CSS.getPlatformFontsForNode`）と字の幅を出す。数を比べるときは同じ環境で測る。
 - `preview:check` は CI（`.github/workflows`）では走らせていない（Chrome と Playwright が要る手元の検査）。
 - 所属名・語（`Game.js` の `_()` が持つもの）は CSV に無いので英語のまま。
+
+`check-board.mjs` の選択パネル・付加カードの検査（024）: `4p-abyss-select-deck` などで、選択パネルが場所ごとの段と見出し（枚数が候補の数と一致）で、面の上に札が無く、整備場の横向きが面の外の `Sideways` になる。`4p-abyss-select-flip` で、パネルに 2 枚（2 枚目が `amuletBack`）と見出し `Now`・`After flipping`。`4p-abyss-attached-many`（1440×900・390×844）で、どの付加カードも帯の 80 % 以上が別のカードに覆われていない。
 
 `check-board.mjs` の探査列の補充の検査（`4p-row-refill`）: 補充・追加したカードが通知の `slot` の位置（探査山札の側の隣）に入る、列に穴が無い、スロット 0 が遠い端のまま、広範囲レーダーの追加が最大のスロット番号 + 1（探査山札のいちばん隣）に出る。アニメーションを切った（既定）ときと `animations=1` のときで、各行の最終の配置（スロット・カード・位置）が同じことを比べる。崩れ方が実行ごとに変わる不具合（I-26c。`setup()` の animation が走ったまま `rowCompacted` が同じカードを動かす）があったので、アニメーションありの比較は `--repeat N` 回（既定 3）くり返し、全ての行で一致を要求する。
 
