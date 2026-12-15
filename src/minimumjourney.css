@@ -1000,18 +1000,12 @@ body::before {
     inset: calc(var(--mj-h) * 0.554) auto auto calc(var(--mj-w) * 0.1425 - 9.8px);
 }
 
-/* 小さい面（幅 90 px 未満）は所属・探査力・名声が横 1 列なので、左端の所属の場所 */
+/* 小さい面（幅 90 px 未満）は、左の列に探査力・名声、右に効果の面なので、帯の右上（選べる間だけ効果の面の右上の角に重なる。023 §5.3）。「+」（1.4em）は 11 px */
 @container (max-width: 89.5px) {
-    .mj-prep .mj-bf.mj-selectable::after {
-        inset: calc(var(--mj-h) * 0.554) auto auto 1px;
-
-        /* 所属・探査力・名声が 1 列に並ぶ幅では、「+」（1.4em）を 11 px にして、隣の探査力に掛からないようにする */
-        font-size: 11px;
-    }
-
-    /* 付加カードを持つ本体は所属を出さず、数字を左半分に縦に並べるので、絵の左下 */
+    .mj-prep .mj-bf.mj-selectable::after,
     .mj-prep .mj-has-attached .mj-bf.mj-selectable::after {
-        inset: auto auto calc(var(--mj-h) * 0.45 + 2px) 2px;
+        inset: calc(var(--mj-h) * 0.554) 1px auto auto;
+        font-size: 11px;
     }
 }
 
@@ -1435,7 +1429,7 @@ body::before {
  * 縦横比 1:1.2 は、面の高さ（--mj-h）を決める側の約束。この節は 4:4.8 の箱に収まるように組む（第 2 段で --mj-h を 1.2 にそろえる）。
  * 絵は上の 400×267、下の 216 が情報の帯（準備場で重なっても見える部分）。帯の左に 所属・探査力・名声、右に効果の面（発動条件・式。画像）。
  * 効果文・フレーバー・所属の名前・カード番号は出さない（拡大表示で読む）。面の中は全部飾り（aria-hidden）で、当たり判定は持たない。
- * 幅 90 px 未満（境目は小数の誤差で 90 ちょうどが割れないよう 89.5 px）では、効果の面・語・名前を出さず、帯に 所属・探査力・名声 を横 1 列に並べる。
+ * 幅 90 px 未満（境目は小数の誤差で 90 ちょうどが割れないよう 89.5 px）は小さい面（023 §5.3）。名前・語を出さず、所属を探査コストの下、探査力・名声を帯の左の列、効果の面を帯の右に置く。
  */
 .mj-bf {
     --bf-c: #888;
@@ -1684,64 +1678,70 @@ body::before {
 }
 /* stylelint-enable selector-class-pattern */
 
-/* 小さい面（幅 90 px 未満）: 効果の面・語・名前を出さず、帯に 所属・探査力・名声 を横 1 列。数字は 11 px 以上 */
+/*
+ * 小さい面（幅 90 px 未満。023 §5.3）: 名前・語を出さない。
+ * 絵の左に 探査コスト（八角形）と、その下に所属。帯は、左の列に 探査力（上）・名声（下）、右に効果の面（PC と同じ素材。縦横比 280:205）。
+ * 数字は 11 px 以上。--bf-col は帯の左の列の幅、--bf-sq は所属・歯車・星の一辺、--bf-ck は八角形、--bf-fxw は効果の面の幅（残りに入る最大）。
+ */
 @container (max-width: 89.5px) {
+    .mj-bf-in {
+        --bf-col: max(17px, calc(78 * var(--u)));
+        --bf-sq: max(14px, calc(56 * var(--u)));
+        --bf-ck: max(18px, calc(66 * var(--u)));
+        --bf-fxw: min(calc(100cqw - 18 * var(--u) - var(--bf-col)), calc(200 * var(--u) * 280 / 205));
+    }
+
     .mj-bf-name,
-    .mj-bf-fx,
     .mj-bf-word {
         display: none;
     }
 
     .mj-bf-cost {
-        width: max(18px, calc(66 * var(--u)));
-        height: max(18px, calc(66 * var(--u)));
+        width: var(--bf-ck);
+        height: var(--bf-ck);
     }
 
-    .mj-bf-sym {
-        width: max(13px, calc(60 * var(--u)));
-        height: max(13px, calc(60 * var(--u)));
+    /* 効果の面: 帯の右。縦横比 280:205 のまま（スプライトの background-size が % なので崩さない）、残りに入る最大で、残りの真ん中 */
+    .mj-bf-fx {
+        inset: auto calc(9 * var(--u) + (100cqw - 18 * var(--u) - var(--bf-col) - var(--bf-fxw)) / 2) calc(9 * var(--u) + (200 * var(--u) - var(--bf-fxw) * 205 / 280) / 2) auto;
+        width: var(--bf-fxw);
+        height: calc(var(--bf-fxw) * 205 / 280);
     }
 
+    /* 探査力（上）・名声（下）: 帯の左の列に縦に 2 つ。付加カードを持つ本体も同じ */
     .mj-bf-stats {
-        inset: 0;
-        flex-direction: row;
-        width: auto;
+        inset: 0 auto 0 0;
+        justify-content: space-evenly;
+        width: var(--bf-col);
     }
-
 
     .mj-bf-num {
-        width: max(16px, calc(70 * var(--u)));
-        height: max(16px, calc(70 * var(--u)));
+        width: var(--bf-sq);
+        height: var(--bf-sq);
         padding-top: 0;
     }
 
-    /* 2〜3 桁: 字を小さくし、枠を大きくして歯車・星に収める（字間は詰めない。「13」が「15」に見えるため）。所属は 13 px まで小さくして 1 列に収める */
+    /* 2〜3 桁: 字を小さくし、横に広い枠にして歯車・星に収める（字間は詰めない。「13」が「15」に見えるため） */
     .mj-bf-num[data-mj-len="2"],
     .mj-bf-num[data-mj-len="3"] {
-        width: max(20px, calc(78 * var(--u)));
-        height: max(20px, calc(78 * var(--u)));
+        width: max(19px, calc(76 * var(--u)));
+        height: var(--bf-sq);
         font-size: 11px;
     }
 
-    /* 付加カードを持つ本体: 付加カードが右半分を覆うので、所属は出さず、探査力・名声を左半分に縦に 2 つ並べる（13.5 px 角。字は 11 px） */
-    .mj-has-attached .mj-bf-sym {
-        display: none;
+    /* 所属: 探査コストの八角形の下（絵の左の端。八角形と左右の中心をそろえる）。帯（.mj-bf-stats）の中にあるが、絵の上に出す。帯の内側の上端は面の上から 271 単位 */
+    .mj-bf-sym {
+        position: absolute;
+        top: calc(7 * var(--u) - 271 * var(--u));
+        left: calc(7 * var(--u) - 9 * var(--u) + (var(--bf-ck) - var(--bf-sq)) / 2);
+        width: var(--bf-sq);
+        height: var(--bf-sq);
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 45%);
     }
 
-    .mj-has-attached .mj-bf-stats {
-        right: auto;
-        flex-direction: column;
-        width: 50%;
-    }
-
-    .mj-has-attached .mj-bf-num {
-        width: 13.5px;
-        height: 13.5px;
-    }
-
-    .mj-has-attached .mj-bf-num[data-mj-len="2"],
-    .mj-has-attached .mj-bf-num[data-mj-len="3"] {
-        width: 20px;
+    /* 探査コストがあるカードは、八角形の下。無いカード（初期カード・お守り）は、上の八角形の場所（左上）のまま。.mj-bf-cost は帯より前の兄弟 */
+    .mj-bf-in > .mj-bf-cost ~ .mj-bf-band .mj-bf-sym {
+        top: calc(7 * var(--u) + var(--bf-ck) + 2px - 271 * var(--u));
     }
 }
 
@@ -1980,9 +1980,10 @@ body::before {
     vertical-align: 0;
 }
 
-/* 極小の面（幅 55 px 未満。整備場の小さいカード。022 §4-7）: 数字は 11 px 以上で 16 px 角が要り、収まらない。数字・所属・コストを出さない（拡大表示で読む） */
+/* 極小の面（幅 55 px 未満。整備場の小さいカード。022 §4-7）: 数字は 11 px 以上で 16 px 角が要り、収まらない。数字・所属・コスト・効果の面を出さない（拡大表示で読む） */
 @container (max-width: 54.5px) {
     .mj-bf-cost,
+    .mj-bf-fx,
     .mj-bf-stats {
         display: none;
     }
