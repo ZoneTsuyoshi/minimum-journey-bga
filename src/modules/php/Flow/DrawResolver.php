@@ -968,7 +968,7 @@ final class DrawResolver
         return new DrawStep(null, [new Notification(
             null,
             'laserSightLocked',
-            clienttranslate('${player_name} reserves ${card_name} for this round'),
+            clienttranslate('${player_name} locks ${card_name} for this round'),
             [
                 'player_id' => $playerId,
                 'player_name' => ($this->playerName)($playerId),

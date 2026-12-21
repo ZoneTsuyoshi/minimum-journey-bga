@@ -3204,7 +3204,7 @@ export class Game {
         this.bga.states.register('LaserSightChoice', new RowCardChoice(this, bga, {
             title: _('${you} must choose a card to lock'),
             others: _('${actplayer} must choose a card to lock'),
-            button: _('Reserve the selected card'),
+            button: _('Lock the selected card'),
             action: 'actChooseLockedCard',
         }));
         this.bga.states.register('SimultaneousEffects', new SimultaneousEffects(this, bga));

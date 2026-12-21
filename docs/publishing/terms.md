@@ -101,6 +101,7 @@
 | `${you} must Stop (${card})` | Safety Lock | `safetyLock` |
 | `${radar}: …`・`${map}: …`（探査中の効果の状態の説明・ボタン） | Wide-Area Radar・Local Map | `wideAreaRadar`・`localMap` |
 | `Locked by ${card}: other players cannot gain this card` | Laser Sight | `laserSight` |
+| レーザーサイトの語は lock に揃える（ボタン `Lock the selected card`、履歴 `${player_name} locks ${card_name} for this round`。reserve は使わない。2026-12-21、作者） | Laser Sight | `laserSight` |
 
 PHP のログは、もとから `${card_name}`・`${source_name}` と `i18n` の形で、カード名を文に埋め込んでいない。
 

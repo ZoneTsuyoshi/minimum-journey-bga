@@ -166,6 +166,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-77 | Studio の通しの確認で見つかった画面側の不具合 4 件の修正（除外場の専用の列が動きの最中の描き直しで壊れる・選択パネルの場所の見出しが動きの最中に出ない・準備場の選べるカードが標準の点線の枠になる・獲得したカードに「+」と枠が残る。あわせて、選んだカードの「+」が「✓」に変わるようにした。Game.js・CSS・動きありの検査 `check-animations.mjs`） | `development/studio-playtest-2026-12-21.md` | I-74・I-75 | 完了（#174。Studio の実物で直ったことを確認済み（2026-12-21）） |
 | I-78 | Studio の通しの確認で見つかったサーバー側の不具合 2 件の修正（終了時のパネルの得点が 0 のまま: `FinalScoring` の `playerScore->set` の第 3 引数を省く。ラウンドの始めにお守りの分の探査出力が出ない: `RoundStart` で全席の `countersUpdate` を送る。テストと、確認の記録の文書） | `development/studio-playtest-2026-12-21.md`、007 N33 | I-76 | 完了（#173） |
 | I-79 | ブラックホール発生機（155。状態 47 `DeckExcludeChoice`）の選択パネルに、場所ごとの見出し（In your deck (4) など）を出す（見出しの無い `showMultiChoicePanel` を `showPickPanel` に替えて廃止。`deckViewFor` に `sideways` を足し、整備場の横向きに `Sideways` の文字。fixture 2 つと検査） | `development/studio-playtest-2026-12-21.md`、024 §7.2 | I-77 | 完了（#175） |
+| I-80 | レーザーサイト（Laser Sight）の画面・履歴の英語を lock に揃える（ボタン `Lock the selected card`、履歴 `${player_name} locks ${card_name} for this round`。reserve をやめる） | `development/studio-playtest-2026-12-21.md`、`publishing/terms.md` | I-79 | 完了（#176） |
 
 ## ユーザー側の準備事項
 

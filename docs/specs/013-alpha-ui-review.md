@@ -173,7 +173,7 @@ Not ready for Public Alpha yet. Please fix the Action Bar semantics, center and 
 | 31 | `ReturnPodDecision` | Return my drawn card | 青 | 青 |
 | 31 | `ReturnPodDecision` | Keep my drawn card | 白 | 白 |
 | 32 | `RowCardChoice`（`CopySourceChoice`） | Copy the selected card | 選択時だけ青 | 青。未選択は灰 |
-| 34 | `RowCardChoice`（`LaserSightChoice`） | Reserve the selected card | 選択時だけ青 | 青。未選択は灰 |
+| 34 | `RowCardChoice`（`LaserSightChoice`） | Lock the selected card | 選択時だけ青 | 青。未選択は灰 |
 | 33 | `WormholeChoice` | Swap with the selected card | 選択時だけ青 | 青。未選択は灰 |
 | 33 | `WormholeChoice` | Do not swap (shuffle only) | 白 | 白 |
 | 42 | `ExploreOnExploreChoice` | Wide-Area Radar: add the top card of the … pile to the row | 青 | 青 |
