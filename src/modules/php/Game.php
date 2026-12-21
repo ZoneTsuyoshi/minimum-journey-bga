@@ -41,6 +41,7 @@ use Bga\Games\MinimumJourney\Flow\ExplorePhase;
 use Bga\Games\MinimumJourney\Flow\FameTotals;
 use Bga\Games\MinimumJourney\Flow\ExploreRuleViolation;
 use Bga\Games\MinimumJourney\Flow\Notification;
+use Bga\Games\MinimumJourney\Flow\PlayerCounters;
 use Bga\Games\MinimumJourney\Flow\PrepPhase;
 use Bga\Games\MinimumJourney\Flow\PrepRuleViolation;
 use Bga\Games\MinimumJourney\Flow\ReturnAmuletPhase;
@@ -62,6 +63,7 @@ class Game extends \Bga\GameFramework\Table
     public AiRepository $aiRepository;
     private ?bool $aiEnabled = null;
     public ExploreOutputCalculator $outputCalculator;
+    public PlayerCounters $playerCounters;
     public PrepPhase $prepPhase;
     public ExplorePhase $explorePhase;
     public ReturnPhase $returnPhase;
@@ -82,6 +84,7 @@ class Game extends \Bga\GameFramework\Table
         $this->aiRepository = new AiRepository($database, fn(): bool => $this->mjIsAiEnabled());
         $this->playerValues = new PlayerValues($database);
         $this->outputCalculator = new ExploreOutputCalculator($this->cards, $this->globalValues, fn(): array => $this->mjSeatOrder());
+        $this->playerCounters = new PlayerCounters($this->cards, $this->globalValues, $this->outputCalculator);
         $this->prepPhase = new PrepPhase(
             $this->cards,
             $this->playerValues,

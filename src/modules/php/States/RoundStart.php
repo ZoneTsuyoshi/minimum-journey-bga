@@ -50,6 +50,8 @@ class RoundStart extends GameState
         $this->bga->notify->all('roundStarted', clienttranslate('Round ${round} begins'), [
             'round' => $round,
         ]);
+        // 帰還の cardsGatheredToDecks で画面の探査出力は 0 に戻るので、お守りなどの分（ラウンド番号を進めた後の値）を送り直す（007 N33）
+        $this->game->mjSendNotifications([$this->game->playerCounters->notification($this->game->mjSeatOrder())]);
 
         return 'toPrep';
     }

@@ -163,6 +163,8 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-75 | A111 の裏返し先を見せる・付加カードが 2 枚以上のときの重ね・選ぶカードの場所を段と見出しで見せる（Game.js・CSS・fixture・検査） | 024 §4・§6・§7 | T-030 | 完了（#168） |
 | T-031 | 改訂版（revision）の版の差分の確認（`07b9518` → `c09057b5`、2026-12-21。STANDARD・ABYSS で変わった 5 枚（135・143・A107・A140・A155）と A152 の優先度の確定を 017 に反映。ID の付け替えは 0 件。文書だけ） | `development/revision-diff-2026-12-21.md`、`specs/017-revised-card-data.md` | T-017b | 完了（#170） |
 | I-76 | revision `c09057b5` のカードのデータと絵の取り込み直し（STANDARD・ABYSS。文・段・A107 の改名・全 135 面とスプライト） | 017 の「2026-12-21 の版の更新」、`development/revision-diff-2026-12-21.md` | T-031 | 完了（#171。Studio の実機での見え方は作者の確認） |
+| I-77 | Studio の通しの確認で見つかった画面側の不具合 4 件の修正（除外場の専用の列が動きの最中の描き直しで壊れる・選択パネルの場所の見出しが動きの最中に出ない・準備場の選べるカードが標準の点線の枠になる・獲得したカードに「+」と枠が残る。Game.js・CSS。別のブランチで担当） | `development/studio-playtest-2026-12-21.md` | I-74・I-75 | 作業中 |
+| I-78 | Studio の通しの確認で見つかったサーバー側の不具合 2 件の修正（終了時のパネルの得点が 0 のまま: `FinalScoring` の `playerScore->set` の第 3 引数を省く。ラウンドの始めにお守りの分の探査出力が出ない: `RoundStart` で全席の `countersUpdate` を送る。テストと、確認の記録の文書） | `development/studio-playtest-2026-12-21.md`、007 N33 | I-76 | 作業中 |
 
 ## ユーザー側の準備事項
 
@@ -181,11 +183,11 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | 仕様書 011 の未確定事項 No.1〜8 への回答（`specs/011-power-mod-priority.md` の「未確定事項」。暫定案で実装済み） | アルファ申請まで | 済（2026-10-17。全て暫定案のとおり） |
 | BGA のライセンス確認（作者が権利者として BGA の申請フォームから許諾する。手順とフォームへの記入例は [publishing/bga-license.md](publishing/bga-license.md)） | アルファ申請まで | 公式サイトに告知を公開済み（2026-10-22）。作者の X への投稿とフォームの送信待ち |
 | BGA の wiki にルール概要のページ（`Gamehelpminimumjourney`）を作る（文面と手順は `publishing/rules-summary.md`） | アルファ申請まで | 文面を用意済み（2026-11-10。改訂版の内容への見直しは I-28 で済み）。wiki への掲載・更新は作者の作業。未 |
-| BGA Studio のコントロールパネルで、ゲーム情報・ゲームオプション・統計を再読込する（改訂版で `gameinfos.jsonc`・`gameoptions.jsonc`・`stats.jsonc` が変わったため） | 5A の Studio での確認の前 | 作者の作業。未 |
-| BGA Studio の実物での動作確認（5A。Studio での確認はまだ誰も行っていない） | Public Alpha の再申請の前 | 作者の作業。未 |
+| BGA Studio のコントロールパネルで、ゲーム情報・ゲームオプション・統計を再読込する（改訂版で `gameinfos.jsonc`・`gameoptions.jsonc`・`stats.jsonc` が変わったため） | 5A の Studio での確認の前 | 作者の作業。未（ゲーム情報の再読み込みは、作成画面に人数 2〜6 とオプションが出たので反映済み。2026-12-21 にメインエージェントが確認） |
+| BGA Studio の実物での動作確認（5A。作者自身の確認はまだ） | Public Alpha の再申請の前 | 作者の作業。未（2026-12-21 にメインエージェントが、作者のサインイン済みのブラウザで 4 つの卓を最後まで進めた。進行が止まる不具合は無し。記録は [development/studio-playtest-2026-12-21.md](development/studio-playtest-2026-12-21.md)。作者自身の確認は残っている） |
 | チュートリアルの作り直し（`specs/012-tutorial-script.md` の未確定事項 No.11〜14 の「要確認」4 件） | 再申請の前 | 作者の作業。未 |
 | BGA Studio のコントロールパネルで、ゲーム情報と統計を再読込する（5B で `gameinfos.jsonc`（人数に 2 を追加・推奨人数 3）と `stats.jsonc`（テーブル統計 15〜19）が変わったため）。統計の再読込で、`bool` 型のテーブル統計（16・19）がエラーにならないかを見る | 2 人のテーブルの確認の前 | 作者の作業。未 |
-| BGA Studio で 2 人のテーブル（人 2 人 + AI）を作って動作確認する（確かめる点は [020](specs/020-two-player-ai.md) の「確認の記録」と §10 の手動の行。Studio での確認はまだ誰も行っていない） | Public Alpha の再申請の前 | 作者の作業。未 |
+| BGA Studio で 2 人のテーブル（人 2 人 + AI）を作って動作確認する（確かめる点は [020](specs/020-two-player-ai.md) の「確認の記録」と §10 の手動の行。作者自身の確認はまだ） | Public Alpha の再申請の前 | 作者の作業。未（2026-12-21 にメインエージェントが 2 人 + AI の卓を 6 ラウンドで最後まで進め、名声 25・17・AI 22 が手計算と一致することを確かめた。記録は [development/studio-playtest-2026-12-21.md](development/studio-playtest-2026-12-21.md)。作者自身の確認は残っている） |
 | Public Alpha の再申請の判断 | Studio での確認の後 | 作者の判断。未 |
 
 ## 5A の後に残っている作業
