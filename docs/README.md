@@ -21,6 +21,7 @@ MINIMUM JOURNEY の BGA 実装に関する開発用ドキュメントの索引�
 | [development/revised-rulings-coverage.md](development/revised-rulings-coverage.md) | 改訂版の Q&A の裁定とテストの対応表（食い違いの記録を含む） |
 | [development/revision-diff-2026-12-13.md](development/revision-diff-2026-12-13.md) | revision の版の差分の確認（段階 5C の前。STANDARD・2 人用への影響と、ABYSS の ID の付け替え） |
 | [development/revision-diff-2026-12-21.md](development/revision-diff-2026-12-21.md) | revision の版の差分の確認（2026-12-21。STANDARD・ABYSS で変わった 5 枚・絵・裁定・ルールの文章と、取り込み直しの手順） |
+| [development/studio-playtest-2026-12-21.md](development/studio-playtest-2026-12-21.md) | BGA Studio の実物での通しの確認の記録（2026-12-21。4 つの卓を最後まで進めた結果、見つかった不具合、確かめていないこと） |
 
 ## 一次情報
 

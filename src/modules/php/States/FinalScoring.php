@@ -35,7 +35,9 @@ class FinalScoring extends GameState
                 $this->game->aiRepository->setScore($score, $aux);
                 continue;
             }
-            $this->bga->playerScore->set($playerId, $score, null);
+            // 第 3 引数を省くと、ログに文を出さず、パネルの得点だけ更新する（null だと通知を送らず画面は変わらない）
+            $this->bga->playerScore->set($playerId, $score);
+            // 同点処理の値は画面に出さないので通知しない
             $this->bga->playerScoreAux->set($playerId, $aux, null);
         }
 

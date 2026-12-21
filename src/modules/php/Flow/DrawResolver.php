@@ -55,6 +55,7 @@ final class DrawResolver
     private readonly DrawEffects $effects;
     private readonly AiEffectPolicy $ai;
     private readonly StopSwitch $switch;
+    private readonly PlayerCounters $counters;
 
     /**
      * @param callable(int): string $playerName
@@ -76,6 +77,7 @@ final class DrawResolver
         $this->effects = new DrawEffects($cards, $playerName);
         $this->ai = $ai ?? new LiteralAiEffectPolicy();
         $this->switch = new StopSwitch($cards, $players, $globals, $playerName);
+        $this->counters = new PlayerCounters($cards, $globals, $calculator);
     }
 
     // ---- 入口 ----
@@ -148,7 +150,7 @@ final class DrawResolver
      */
     private function finish(?string $transition, array $notifications, ?int $activePlayer = null): DrawStep
     {
-        $notifications[] = $this->counters();
+        $notifications[] = $this->counters->notification(($this->seatOrder)());
         return new DrawStep($transition, $notifications, $activePlayer);
     }
 
@@ -1684,26 +1686,5 @@ final class DrawResolver
         usort($rows, static fn(ResolveEntry $a, ResolveEntry $b): int => [$index[$a->player] ?? PHP_INT_MAX, $a->seq]
             <=> [$index[$b->player] ?? PHP_INT_MAX, $b->seq]);
         return $rows;
-    }
-
-    /**
-     * N33 countersUpdate（全員分。山札・裏向き・準備場の枚数と、現在の探査出力）。
-     */
-    private function counters(): Notification
-    {
-        $players = [];
-        foreach (($this->seatOrder)() as $playerId) {
-            $players[$playerId] = [
-                'deckCount' => $this->cards->count(Zone::Deck, $playerId),
-                'facedownCount' => $this->cards->count(Zone::Facedown, $playerId),
-                'prepCount' => $this->cards->count(Zone::Prep, $playerId),
-                'outputNow' => $this->calculator->outputNow($playerId),
-                'rigCards' => $this->calculator->rigCards($playerId),
-            ];
-            if ($this->globals->isAbyss()) {
-                $players[$playerId]['dockCount'] = $this->cards->count(Zone::Dock, $playerId);
-            }
-        }
-        return new Notification(null, 'countersUpdate', '', ['players' => $players]);
     }
 }

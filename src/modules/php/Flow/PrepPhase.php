@@ -27,6 +27,7 @@ final class PrepPhase
     private $playerName;
     private readonly ExploreOutputCalculator $calculator;
     private readonly EffectSources $sources;
+    private readonly PlayerCounters $counters;
     /** @var callable(int, int): int */
     private $rand;
 
@@ -46,6 +47,7 @@ final class PrepPhase
         $this->rand = $rand ?? static fn(int $min, int $max): int => bga_rand($min, $max);
         $this->calculator = $calculator ?? new ExploreOutputCalculator($cards, $globals);
         $this->sources = new EffectSources($cards);
+        $this->counters = new PlayerCounters($cards, $globals, $this->calculator);
     }
 
     /**
@@ -293,7 +295,7 @@ final class PrepPhase
             ]);
         }
 
-        $notifications[] = $this->counters($plan->drawers, $plan->stoppers);
+        $notifications[] = $this->counters->notification([...$plan->drawers, ...$plan->stoppers]);
 
         if ($this->globals->isAbyss()) {
             // ストップ→ドロー（A136・A120。021 §6-1）の対象。ドローが 2 人以上のときだけ（1 人だけのドローは解決しない。Q082・Q399）
@@ -412,30 +414,6 @@ final class PrepPhase
             ]);
         }
         return $result;
-    }
-
-    /**
-     * N33 countersUpdate（変更があったプレイヤーの枚数と、現在の探査出力 outputNow。お守りを含み半減は含めない）。
-     *
-     * @param list<int> $drawers
-     * @param list<int> $stoppers
-     */
-    private function counters(array $drawers, array $stoppers): Notification
-    {
-        $players = [];
-        foreach ([...$drawers, ...$stoppers] as $playerId) {
-            $players[$playerId] = [
-                'deckCount' => $this->cards->count(Zone::Deck, $playerId),
-                'facedownCount' => $this->cards->count(Zone::Facedown, $playerId),
-                'prepCount' => $this->cards->count(Zone::Prep, $playerId),
-                'outputNow' => $this->calculator->outputNow($playerId),
-                'rigCards' => $this->calculator->rigCards($playerId),
-            ];
-            if ($this->globals->isAbyss()) {
-                $players[$playerId]['dockCount'] = $this->cards->count(Zone::Dock, $playerId);
-            }
-        }
-        return new Notification(null, 'countersUpdate', '', ['players' => $players]);
     }
 
     /**
