@@ -2962,7 +2962,7 @@ function attachedStackOffset(k) {
     return Math.max(1, STACK_STEP / 2 - k);
 }
 
-/** 選択パネルの場所の段の順（024 §7.2）。これ以外の zone は最後に、見出しなしで置く */
+/** 選択パネルの場所のまとまりの順（024 §7.2）。これ以外の zone は最後に、見出しなしで置く */
 const PICK_ZONE_ORDER = ['prep', 'deck', 'acquired', 'facedown', 'dock', 'void'];
 
 /**
@@ -5981,7 +5981,7 @@ export class Game {
      * 盤面に同じカードがあっても要素が重ならないよう、パネル用の別の ID で並べ、選択は元の ID で返す。
      *
      * 候補の文字は 3 通り（024）:
-     * - `zone` がある: 場所ごとに段を分け、段ごとに見出し（場所の名前と枚数）を付ける。段の順は PICK_ZONE_ORDER、段の中は渡された順。
+     * - `zone` がある: 場所ごとのまとまり（見出し = 場所の名前と枚数、と、その場所のカード）を作り、左から右へ並べる（幅に入らなければ次の段へ折り返す）。まとまりの順は PICK_ZONE_ORDER、まとまりの中は渡された順。
      *   `caption` は場所以外の状態（整備場の横向きなど）で、カードの下（面の外）に出す。
      * - `caption` だけ: カードの下（面の外）に出す（assign の場所の文字）。
      * - `head`: カードの上（面の外）の見出し（A111 の Now / After flipping）。
@@ -6000,27 +6000,39 @@ export class Game {
         const list = sectioned ? [...cards].sort((a, b) => rank(a.zone) - rank(b.zone)) : cards; // sort は安定
         this.openChoicePanel(label, list.map((c) => /** @type {MjCard} */ ({ ...this.toCard(c), id: `pick-${int(c.id)}` })), true);
         const stock = this.choiceStock;
-        if (stock === null) {
+        const holder = document.getElementById('mj-choice-cards');
+        if (stock === null || holder === null) {
             return;
         }
-        /** @type {Set<string>} */
-        const headed = new Set();
+        /** @type {Map<string, HTMLElement>} 場所（見出しのない場所は ''）→ まとまりの中のカードの並び */
+        const groups = new Map();
         for (const c of list) {
             const card = stock.getCards().find((/** @type {MjCard} */ x) => x.id === `pick-${int(c.id)}`);
             const element = card === undefined ? null : stock.getCardElement(card);
             if (element === null || element === undefined) {
                 continue;
             }
-            if (sectioned && c.zone !== undefined && !headed.has(c.zone)) {
-                headed.add(c.zone);
-                const count = list.filter((x) => x.zone === c.zone).length;
-                const text = placeHeading(c.zone, count);
-                if (text !== '') {
-                    const head = document.createElement('div');
-                    head.className = 'mj-choice-head';
-                    head.textContent = text;
-                    element.before(head);
+            if (sectioned) {
+                // 場所ごとのまとまり（見出し + カードの並び）を作り、カードの要素を移す。stock は 1 つのまま（選択・removeAll は子孫の要素でも動く）
+                const text = c.zone === undefined ? '' : placeHeading(c.zone, list.filter((x) => x.zone === c.zone).length);
+                const key = text === '' ? '' : String(c.zone);
+                let cardsEl = groups.get(key);
+                if (cardsEl === undefined) {
+                    const group = document.createElement('div');
+                    group.className = 'mj-choice-group';
+                    if (text !== '') {
+                        const head = document.createElement('div');
+                        head.className = 'mj-choice-head';
+                        head.textContent = text;
+                        group.appendChild(head);
+                    }
+                    cardsEl = document.createElement('div');
+                    cardsEl.className = 'mj-choice-group-cards';
+                    group.appendChild(cardsEl);
+                    holder.appendChild(group);
+                    groups.set(key, cardsEl);
                 }
+                cardsEl.appendChild(element);
             }
             for (const [cls, text, flag] of /** @type {[string, string | undefined, string][]} */ ([['mj-place-caption', c.caption, 'mj-has-caption'], ['mj-pick-head', c.head, 'mj-has-head']])) {
                 if (text !== undefined && text !== '') {
@@ -6031,6 +6043,9 @@ export class Game {
                     element.classList.add(flag);
                 }
             }
+        }
+        if (sectioned) {
+            holder.classList.add('mj-pick-grouped');
         }
         stock.setSelectionMode(max > 1 ? 'multiple' : 'single');
         stock.onSelectionChange = (/** @type {MjCard[]} */ selection) => {
@@ -6094,6 +6109,7 @@ export class Game {
         const holder = document.getElementById('mj-choice-cards');
         if (holder !== null) {
             holder.innerHTML = '';
+            holder.classList.remove('mj-pick-grouped');
         }
         if (root !== null) {
             root.hidden = true;

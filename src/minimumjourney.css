@@ -423,15 +423,48 @@ body::before {
     margin-top: 4px;
 }
 
-/* 選択パネルの場所の見出し（024 §7）。場所ごとに段を分け、段ごとに「場所の名前（枚数）」を出す。段は折り返す列の 1 行ぶんの幅（flex-basis 100%） */
+/*
+ * 選択パネルの場所のまとまり（024 §7.2）。場所ごとに「見出し + その場所のカード」のまとまりを作り、左から右へ並べる。
+ * 幅に入らないまとまりは次の段へ折り返す。1 つだけで幅を超えるまとまりは幅いっぱいを使い、中のカードを折り返す（まとまりの途中では分けない）。
+ * 並びは中央寄せ・上の端をそろえる。bga-cards の LineStock が holder に付ける gap・align-items は、id で上書きする。
+ */
+#mj-choice-cards.mj-pick-grouped {
+    align-items: flex-start;
+    gap: 8px 24px;
+}
+
+.mj-choice-group {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.mj-choice-group-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+/* 見出しの下の線はまとまりの幅。字は折り返さない */
 .mj-choice-head {
-    flex: 0 0 100%;
     box-sizing: border-box;
     padding-bottom: 2px;
+    margin-bottom: 8px;
     border-bottom: 1px solid currentcolor;
     font-size: 13px;
     font-weight: bold;
     line-height: 1.3;
+    white-space: nowrap;
+}
+
+@media (width <= 599px) {
+    #mj-choice-cards.mj-pick-grouped {
+        gap: 8px 16px;
+    }
 }
 
 /*

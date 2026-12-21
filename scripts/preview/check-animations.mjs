@@ -150,14 +150,7 @@ for (const fixture of ['4p-abyss-select-deck', '4p-abyss-select-dock', '4p-abyss
     heads: [...document.querySelectorAll('#mj-choice-cards .mj-choice-head')].map((t) => t.textContent ?? ''),
     pickHeads: [...document.querySelectorAll('#mj-choice-cards .mj-pick-head')].map((t) => t.textContent ?? ''),
     cards: document.querySelectorAll('#mj-choice-cards .mj-card').length,
-    sections: (() => {
-      const out = /** @type {number[]} */ ([]);
-      for (const el of document.querySelectorAll('#mj-choice-cards > *')) {
-        if (el.classList.contains('mj-choice-head')) out.push(0);
-        else if (el.classList.contains('mj-card') && out.length > 0) out[out.length - 1]++;
-      }
-      return out;
-    })(),
+    sections: [...document.querySelectorAll('#mj-choice-cards .mj-choice-group')].filter((g) => g.querySelector('.mj-choice-head') !== null).map((g) => g.querySelectorAll('.mj-card').length),
     onSurface: document.querySelectorAll('.bga-animations_animation-surface .mj-card').length,
   });
   const label = `${fixture} 1280x800`;

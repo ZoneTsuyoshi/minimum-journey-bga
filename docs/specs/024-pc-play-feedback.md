@@ -278,6 +278,14 @@ CSS `.mj-prep .mj-attached` が、全部の付加カードを同じ位置（本�
 - 付加カードの z は、準備場の z の刻みを 2 から 10 に変え（`STACK_STEP`）、本体 = order × 10、付加カード k 枚目 = 本体 + max(1, 5 − k) とした。何枚目かと枠の高さは `refreshAttachedGroups`（`refreshFaceNumbers` から呼ぶ）が `data-mj-att`・`--mj-att-n` に入れる。
 - assign の場所の文字は、今までの札の語（`In deck` など）のまま、面の外に出す。
 
+### 実装（I-83）で決まったこと
+
+- `showPickPanel` は、`zone` がある候補だけ、カードを LineStock に入れた後に、場所ごとに `div.mj-choice-group`（中に見出し `.mj-choice-head` と、カードの並び `.mj-choice-group-cards`）を作り、カードの要素を移す。LineStock は 1 つのまま（選択・上限・`removeAll`・`removeStock` は変えない）。`zone` が無いパネルは作りも見た目も同じ。
+- bga-cards 1.x を読んで確かめた: クリックは stock の要素に付けた委譲（`closest('.bga-cards_card')`）、`getCardElement` は `document.getElementById`、`removeCard` は `element.contains` なので、カードが stock の要素の直下になくても動く。
+- LineStock が holder にインラインで付ける `--gap`・`align-items` は、id 付きの `#mj-choice-cards.mj-pick-grouped` で上書きする（まとまりの間 24 px・狭い配置 16 px、上の端をそろえる）。カードの間の 8 px はまとまりの中の並びで持つ。`hideChoicePanel` が holder の印のクラスと中身を消す。
+- 見出し・まとまりの順・枚数は変えない。見出しのない場所（知らない zone）は、見出しなしの 1 つのまとまりとして最後に出す。
+- 検査は `check-pick-groups.mjs`（fixture `4p-abyss-pick-places`）。パネルの高さは、変更前 1072 px → 295 px（1920×1080）、760 px → 217 px（1366×768）、472 px → 254 px（390×844）。
+
 ### Studio で見つかった不具合と直し方（2026-12-21。§7 選ぶカードの場所・選択の印）
 
 - 場所ごとの見出しが出なかった: `showPickPanel` は `addCards` の直後に `element.before(head)` で見出しを差し込むが、動きがあるとその要素は animation surface の中にあり、見出しがパネルに入らなかった。選択パネルのカードも動きなしで置いて直した（`animations=1` で、動きを切ったときと同じ見出し・段の枚数になることを検査）。
