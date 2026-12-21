@@ -493,6 +493,7 @@ final class AcquirePhase
             $attached = $this->cards->attachedTo($card)[0] ?? null;
             $view[] = DrawEffects::cardView($card) + [
                 'zone' => $card->zone->value,
+                'sideways' => $card->sideways,
                 'attached' => $attached === null ? null : DrawEffects::cardView($attached),
             ];
         }

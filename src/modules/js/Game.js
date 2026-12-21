@@ -1176,7 +1176,7 @@ class DeckExcludeChoice {
     }
 
     /**
-     * @param {{ max?: number, _private?: { deckCards?: { id: number, cardNo: number, art: number, zone: string }[] } }} args
+     * @param {{ max?: number, _private?: { deckCards?: { id: number, cardNo: number, art: number, zone: string, sideways?: boolean }[] } }} args
      * @param {boolean} isCurrentPlayerActive
      */
     onEnteringState(args, isCurrentPlayerActive) {
@@ -1187,7 +1187,8 @@ class DeckExcludeChoice {
         }
         this.bga.statusBar.setTitle(_('${you} may banish up to 2 of your cards'));
         const cards = args._private?.deckCards ?? [];
-        this.game.showMultiChoicePanel(_('All your cards (choose up to 2 to banish)'), cards, int(args.max ?? 2), (ids) => {
+        const candidates = cards.map((c) => ({ id: int(c.id), cardNo: int(c.cardNo), art: int(c.art), zone: c.zone, caption: c.zone === 'dock' && c.sideways === true ? _('Sideways') : '' }));
+        this.game.showPickPanel(_('All your cards (choose up to 2 to banish)'), candidates, int(args.max ?? 2), (ids) => {
             this.selected = ids;
             this.render();
         });
@@ -5960,31 +5961,6 @@ export class Game {
             this.choiceStock.setSelectionMode('single');
             this.choiceStock.onSelectionChange = (/** @type {MjCard[]} */ selection) => onSelect(selection.length > 0 ? int(selection[0].id) : null);
         }
-    }
-
-    /**
-     * 本人にだけ見せるカードの一覧から、max 枚まで選ばせる（055 のデッキ全体）。
-     * 盤面に同じカードがあっても要素が重ならないよう、パネル用の別の ID で並べ、選択は元の ID で返す。
-     *
-     * @param {string} label
-     * @param {{ id: number, cardNo: number, art: number, zone?: string }[]} cards
-     * @param {number} max
-     * @param {(ids: number[]) => void} onChange
-     */
-    showMultiChoicePanel(label, cards, max, onChange) {
-        this.openChoicePanel(label, cards.map((c) => /** @type {MjCard} */ ({ ...this.toCard(c), id: `pick-${int(c.id)}` })));
-        const stock = this.choiceStock;
-        if (stock === null) {
-            return;
-        }
-        stock.setSelectionMode('multiple');
-        stock.onSelectionChange = (/** @type {MjCard[]} */ selection) => {
-            while (selection.length > max) {
-                const extra = /** @type {MjCard} */ (selection.pop());
-                stock.unselectCard(extra, true);
-            }
-            onChange(selection.map((c) => int(String(c.id).replace('pick-', ''))));
-        };
     }
 
     /**

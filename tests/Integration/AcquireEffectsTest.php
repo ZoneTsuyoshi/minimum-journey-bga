@@ -561,6 +561,7 @@ final class AcquireEffectsTest extends DatabaseTestCase
         $view = $this->acquire->deckViewFor(self::A);
         self::assertCount(12, $view);
         self::assertContains('facedown', array_column($view, 'zone'), '別置き場の裏向きのカードの券面も本人には見せる');
+        self::assertSame([], array_filter($view, static fn(array $c): bool => !is_bool($c['sideways'] ?? null)), '向き（sideways）が真偽値で全候補に付く');
         self::assertSame([], $this->acquire->deckViewFor(self::B), '他人には送らない');
         self::assertSame([], $this->acquire->deckViewFor(self::C));
 

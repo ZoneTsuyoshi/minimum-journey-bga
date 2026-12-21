@@ -1216,6 +1216,45 @@ for (const size of ['1280x800', '360x780']) {
     check(label, '効果の選択: 横にはみ出さない・エラーが無い（パネル）', r.overflow <= 0 && o.errors.length === 0, `${r.overflow} ${o.errors.join(' / ')}`);
     await o.context.close();
   }
+  // ブラックホール発生機（状態 47 DeckExcludeChoice。I-79）: 場所ごとの見出し・2 枚まで・「✓」・送る ID
+  for (const [f, heads, sections, sidewaysN, allIds] of /** @type {[string, string, string, number, number[]][]} */ ([
+    ['4p-explore-deck-banish', 'In your rig (3)|In your deck (4)|Gained (1)|Face down (1)', '3,4,1,1', 0, [202, 101, 203, 3001, 3002, 3003, 3004, 3101, 3201]],
+    ['4p-abyss-deck-banish', 'In your rig (2)|In your deck (3)|Gained (1)|Face down (1)|In your dock (2)', '2,3,1,1,2', 1, [202, 101, 3001, 3002, 3003, 3101, 3201, 2002, 2001]],
+  ])) {
+    const label = `${size} ${f}`;
+    const o = await open(f);
+    const r = await o.read();
+    check(label, 'ブラックホール発生機の選択: 場所ごとの見出しと枚数が合う（見出しの数字 = 段の枚数）', r.heads.join('|') === heads && r.sections.join(',') === sections && r.panelCards === allIds.length, JSON.stringify({ heads: r.heads, sections: r.sections, cards: r.panelCards }));
+    check(label, 'ブラックホール発生機の選択: 整備場の横向きだけに面の外の文字 Sideways', r.overlayTags === 0 && r.tags.length === sidewaysN && r.tags.every((/** @type {{ text: string }} */ t) => t.text === 'Sideways') && r.captionsOutside, JSON.stringify(r.tags));
+    check(label, 'ブラックホール発生機の選択: ボタンは Banish the selected cards（無効）と Do not banish', r.buttons.map((b) => b.text).join('|') === 'Banish the selected cards|Do not banish' && r.buttons[0].disabled && !r.buttons[1].disabled, JSON.stringify(r.buttons));
+    const cards = o.sel('#mj-choice-cards .mj-card');
+    await cards.nth(0).click();
+    await cards.nth(3).click();
+    const picked = () => o.page.evaluate(() => {
+      const faces = [...document.querySelectorAll('#mj-choice-cards .mj-card-front.mj-selected')];
+      const marks = faces.map((el) => { const cs = getComputedStyle(el, '::after'); return cs.content !== 'none' && cs.content !== '"+"' && cs.backgroundImage.includes('url(') ? 'check' : cs.content; });
+      return { n: faces.length, marks };
+    });
+    const two = await picked();
+    check(label, 'ブラックホール発生機の選択: 2 枚選ぶと「✓」が 2 つ付き、確定が押せる', two.n === 2 && two.marks.every((m) => m === 'check') && !(await o.read()).buttons[0].disabled, JSON.stringify(two));
+    await shot(o, f);
+    await cards.nth(5).click();
+    const three = await picked();
+    check(label, 'ブラックホール発生機の選択: 3 枚目を選んでも 2 枚に保たれる', three.n === 2, JSON.stringify(three));
+    await o.sel('#pv-buttons button').first().click();
+    await o.page.waitForTimeout(100);
+    const sent = await o.read();
+    const ids = sent.actions[0] ? JSON.parse(sent.actions[0].replace('actExcludeDeckCards:', '')).cardIds : [];
+    check(label, 'ブラックホール発生機の選択: actExcludeDeckCards に元の ID で 2 枚送る', sent.actions.length === 1 && /^actExcludeDeckCards:/.test(sent.actions[0]) && ids.length === 2 && ids.every((/** @type {number} */ id) => allIds.includes(id)) && !ids.includes(allIds[5]), JSON.stringify(sent.actions));
+    check(label, 'ブラックホール発生機の選択: 横にはみ出さない・エラーが無い', r.overflow <= 0 && o.errors.length === 0, `${r.overflow} ${o.errors.join(' / ')}`);
+    await o.context.close();
+    const o2 = await open(f);
+    await o2.sel('#pv-buttons button').nth(1).click();
+    await o2.page.waitForTimeout(100);
+    const s2 = await o2.read();
+    check(label, 'ブラックホール発生機の選択: 「Do not banish」は空の cardIds を送る', s2.actions[0] === 'actExcludeDeckCards:{"cardIds":[]}', JSON.stringify(s2.actions));
+    await o2.context.close();
+  }
   // A111: お守りを裏返す確認。選択パネルに今の面と裏返した後の面（cardInfo.amuletBack）が並ぶ（024 §4）
   {
     const f = '4p-abyss-select-flip';
