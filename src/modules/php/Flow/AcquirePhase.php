@@ -257,7 +257,7 @@ final class AcquirePhase
      */
     public static function cardNameEn(CardKey $key): string
     {
-        return CardDefinitions::getById($key->value)?->nameEn ?? $key->value;
+        return CardDefinitions::getById($key->value)->nameEn ?? $key->value;
     }
 
     /**
