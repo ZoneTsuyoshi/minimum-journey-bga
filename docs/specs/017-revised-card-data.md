@@ -54,7 +54,7 @@
 - **カードのデータが変わったのは 5 枚**（STANDARD 2・ABYSS 3）。値（コスト・探査力・名声・帰還整備・所属）・優先度は 1 枚も変わらない。(1) **135 アップグレードパーツ・A140 女神の息吹**: 文の「所属」が「**宙域**」（英: affiliation types → region types）。数え方は同じ（[地球]〜[深淵]の 6 種類。[Unknown]・[お守り]は数えない）。(2) **143 先駆者の道標**: 効果の段の順が入れ替わった（1 段目 探査力変動、2 段目 獲得時。中身は同じ。revision が段の順の規則（探査力変動 → 獲得時）に揃えた）。**U-12 の「CLAUDE.md の段の順と逆」は解消した。** (3) **A107**: 名前が「短気なスパナ / Short-Fuse Wrench」から「**星間直行便 / Interstellar Express**」になり、フレーバー（和・英）と絵も変わった。効果は同じ。(4) **A155 門出のお守り**: 1 段の 2 文が **2 段**（どちらも探査力変動・優先度 2）に分かれた。1 段目「2ラウンド目以降なら[探査力]+1。」、2 段目「準備場の[地球]が1枚以下なら[探査力]+1。」（英: `+1 [Power] from round 2 on.` / `+1 [Power] if your rig has 1 or fewer [Earth].`）。結果は同じ（Q383。2 つは別の条件）。**U-16 の「和文に準備場と書かれていない」は解消した。** 効果の段の数は ABYSS 67 → **68**（§3.4）。
 - **A152 惰眠香の 2 段目の優先度は 5 で確定した**（作者 2026-12-20「a152は5ですね」。`07b9518` のコミット済みの値と同じ。作業ツリーの 2 は消えた）。**U-21 は解決。**
 - **§9（Q&A の索引）**: 214 行（239 行から、アーカイブになった 28 行が抜け、Q934・Q954・Q992 が足された）。答えの意味が変わったものはない。答えの文が変わったのは、言い回しの追随だけ（宙域: Q145・Q146・Q821、発動タイミング: Q054・Q083・Q867、引く: Q544・Q545、改名: Q450、国家の例: Q559）。アーカイブのうち STANDARD・ABYSS・共通は Q003・Q314・Q330・Q351・Q355・Q359・Q365・Q367・Q450・Q805（理由は、関係するカードの効果が変わったという自動の印。答えの文は変わっていない。Q330 は Q934、Q367 は Q954、Q805 は Q992（Q969 を経て）に引き継がれた）。Q060 は引き続きアーカイブ（U-22）。
-- 表は、変わった行だけを直した（§4.2・§6.1・§6.2・§7.2 の 135・143・A107・A140・A155 の行、§3.4 の段の数）。§9 と、§5.3・§5.4・§6.6 の「関係する Q&A」の列は、`git show c09057b5:data/qa.csv` からスクリプトで作り直した（作り方は下）。
+- 表は、変わった行だけを直した（§4.2・§6.1・§6.2・§7.2 の 135・143・A107・A140・A155 の行、§3.4 の段の数）。このうち 143・A107・A155 の名前と発動条件の行（§4.2・§6.1・§6.2）は、`check:cards` がカード定義のコードと照らすので、実装 I-76 の PR で直す。§9 と、§5.3・§5.4・§6.6 の「関係する Q&A」の列は、`git show c09057b5:data/qa.csv` からスクリプトで作り直した（作り方は下）。
 - **カード面の絵と文字は、STANDARD・ABYSS とも広く変わっている**（原画 STANDARD 18 ファイル・ABYSS 11 枚の描き直しと、カード面の枠・効果の行・文中アイコンの描き方の変更）。データの仕様ではないので本書の表には入らない。取り込み直しは実装 I-76（[revision-diff-2026-12-21](../development/revision-diff-2026-12-21.md)）。
 - 確かめ方（§9 の作り直し）: 同じスクリプトを `07b9518` の `qa.csv` に当てると、関係するカード・区分・status の列と、§5.3・§5.4・§6.6 の Q 番号の列（想定の印を含む）が元の表と 1 字も違わずに再現された（§9 の要点の列は人が言い換えた行があるので、答えが変わっていない行は元の要点を引き継いだ）。そのうえで `c09057b5` に当てた。
 
@@ -410,7 +410,7 @@
 | 140 | 妨害電波発信機 | `draw` (5) | このドローは全員、[おとめ座]の[ドロー時]だけ発動する。 | For this draw, everyone triggers only the [OnDraw] of [Virgo]. |
 | 141 | 大まかな地図 | `exploring` (2) | 手番が最初なら[コスト]-1。 | If you go first, [Cost]-1. |
 | 142 | アップグレードパッチ | `power-change` (2)<br>`fame-change` (2) | 直前が[太陽系]/[天の川]なら[探査力]+1。<br>デッキの[太陽系]と[天の川]の組ごとに[名声]+1。 | +1 [Power] if the previous card is [Solar]/[MilkyWay].<br>+1 [Fame] per pair of [Solar] and [MilkyWay] you own. |
-| 143 | 先駆者の道標 | `power-change` (2)<br>`gain` (2) | このカードが1枚目なら[探査力]+1。<br>帰還時のシャッフル後、このカードを山札の上に置く。 | +1 [Power] if this is your first card.<br>On return, after shuffling, put this card on top of your deck. |
+| 143 | 先駆者の道標 | `gain` (2)<br>`power-change` (2) | 帰還時のシャッフル後、このカードを山札の上に置く。<br>このカードが1枚目なら[探査力]+1。 | On return, after shuffling, put this card on top of your deck.<br>+1 [Power] if this is your first card. |
 | 144 | 祓串 | `power-change` (2)<br>`fame-change` (2) | [お守り]を保持していれば[探査力]+1。<br>[お守り]を保持していれば[名声]+1。 | +1 [Power] if you hold the [Amulet].<br>+1 [Fame] if you hold the [Amulet]. |
 | 145 | 暴走転送ポッド | `draw` (4) | 他の人はこのドローで引いたカードを引き直してよい。 | Other players may redraw the card they drew on this draw. |
 | 146 | 何かの部品 | `draw` (5) | 1枚引いて横に置き、[探査力]・[名声]・効果・所属を加える。 | Draw 1 card beside this. Add its [Power], [Fame], effects, and affiliations. |
@@ -567,7 +567,7 @@ ABYSS は整備（整備場・帰還整備・整備中(…)）と、コスト 10
 | A104 | A004 | まどろみの秒針 | Drowsy Second Hand | `solar` | 2 | 2 | 2 | — | 3 | draft | `drowsy_second_hand` |
 | A105 | A005 | マジックハンド | Magic Hand | `solar` | 2 | 2 | 2 | — | 3 | draft | `magic_hand` |
 | A106 | A006 | エマージェンシーボタン | Emergency Button | `solar` | 2 | 2 | 2 | — | 3 | draft | `emergency_button` |
-| A107 | A007 | 星間直行便 | Interstellar Express | `solar` | 2 | 2 | 2 | — | 2 | draft | `short_fuse_wrench` |
+| A107 | A007 | 短気なスパナ | Short-Fuse Wrench | `solar` | 2 | 2 | 2 | — | 2 | draft | `short_fuse_wrench` |
 | A108 | A008 | シャッフルバナナ | Shuffle Banana | `solar` | 2 | 2 | 2 | — | 2 | draft | `shuffle_banana` |
 | A109 | A010 | スパローボックス | Sparrow Box | `solar` | 2 | 2 | 2 | — | 4 | sample | `sparrow_box` |
 | A110 | A009 | 常視の天体窓 | Ever-Watching Skylight | `solar` | 2 | 2 | 2 | ○ | 3 | draft | `ever_watching_skylight` |
@@ -630,7 +630,7 @@ ABYSS は整備（整備場・帰還整備・整備中(…)）と、コスト 10
 | A104 | まどろみの秒針 | `draw` (2) | 山札の上1枚を見て、整備/上に戻す。 | Look at your top card. Dock it or put it back. | M02・M13 |
 | A105 | マジックハンド | `draw` (2) | 山札から[地球]1枚を整備し、山札をシャッフルする。 | Dock 1 [Earth] from your deck, then shuffle your deck. | M02 |
 | A106 | エマージェンシーボタン | `draw` (2) | 整備場の1枚を山札の上に置いてよい。 | You may put 1 card from your dock on top of your deck. | M05・M13 |
-| A107 | 星間直行便 | `exploring` (2) | 獲得したカードを任意整備。 | You may dock the card you gained. | M03 |
+| A107 | 短気なスパナ | `exploring` (2) | 獲得したカードを任意整備。 | You may dock the card you gained. | M03 |
 | A108 | シャッフルバナナ | `return` (2) | 準備場の表向きの1枚を整備する。 | Dock 1 face-up card in your rig. | M01・M25 |
 | A109 | スパローボックス | `exclude` (2) | [コスト]6以下を1枚獲得し、山札の上に置く。 | Gain 1 card of [Cost] 6 or less and put it on top of your deck. | M11・M14 |
 | A110 | 常視の天体窓 | `maintaining` (2) | いつでも山札の上1枚を見てよい。 | You may look at the top card of your deck at any time. | M08・M13 |
@@ -678,7 +678,7 @@ ABYSS は整備（整備場・帰還整備・整備中(…)）と、コスト 10
 | A152 | 惰眠香 | `maintaining:draw` (5)<br>`maintaining:exploring` (5) | 他の人の[ドロー時]は発動しない。<br>他の人の[探査中]は発動しない。 | Other players' [OnDraw] don't trigger.<br>Other players' [Exploring] don't trigger. | M08・M18 |
 | A153 | Unknown II | — | — | — | M27 |
 | A154 | Unknown III | — | — | — | M27 |
-| A155 | 門出のお守り | `power-change` (2)<br>`power-change` (2) | 2ラウンド目以降なら[探査力]+1。<br>準備場の[地球]が1枚以下なら[探査力]+1。 | +1 [Power] from round 2 on.<br>+1 [Power] if your rig has 1 or fewer [Earth]. | M21・M22 |
+| A155 | 門出のお守り | `power-change` (2) | 2ラウンド目以降なら[探査力]+1。[地球]1枚以下なら+1。 | +1 [Power] from round 2 on. +1 more if your rig has 1 or fewer [Earth]. | M21・M22 |
 | A156 | 招福のお守り | `gain` (2) | デッキの2枚までを整備/除外する。 | Dock/banish up to 2 of your cards. | M02・M09・M22 |
 
 #### 6.3 実装の観点での分類（使う仕組みごと）
