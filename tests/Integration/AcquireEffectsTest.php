@@ -15,6 +15,8 @@ use Bga\Games\MinimumJourney\Flow\ExplorePhase;
 use Bga\Games\MinimumJourney\Flow\ExploreRuleViolation;
 use Bga\Games\MinimumJourney\Flow\Notification;
 use Bga\Games\MinimumJourney\Flow\ReturnPhase;
+use Bga\Games\MinimumJourney\Material\CardDefinitions;
+use Bga\Games\MinimumJourney\Material\CardKey;
 use MinimumJourneyTests\Support\DatabaseTestCase;
 
 /**
@@ -116,6 +118,8 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertSame('void', $removed->args['to'], '除外の通知に行き先 void を持たせる（018 §11-3 N20）');
         self::assertSame(self::A, $this->card(3)->locationArg, '除外した人を除外場の location_arg に記録する');
         self::assertSame(Zone::Acquired, $this->card(4)->zone);
+        self::assertSame(CardDefinitions::getById(CardKey::ColonyCamp->value)?->nameEn, $removed->args['source_name'], '履歴の元のカードの名前は、定義の英語名（I-82）');
+        self::assertSame('Colony Camp', $removed->args['source_name']);
     }
 
     public function testTc0042SidewaysCardIsACandidate(): void
@@ -503,6 +507,10 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertSame(Zone::Void, $this->cards->get($facedown->id)->zone);
         self::assertSame(Zone::Void, $this->card(5)->zone);
         self::assertSame(2, count(self::named($result->notifications, 'cardsRemoved')));
+        foreach (self::named($result->notifications, 'cardsRemoved') as $removed) {
+            self::assertSame(CardDefinitions::getById(CardKey::BlackHoleGenerator->value)?->nameEn, $removed->args['source_name'], '履歴の元のカードの名前は、定義の英語名（I-82）');
+            self::assertSame('Black Hole Generator', $removed->args['source_name']);
+        }
         self::assertSame('finished', $this->acquire->next()->transition);
         // 山札と別置き場の ID は付け替わる（本人のクライアントが覚えている ID を使えなくする）
         $after = array_map(static fn(Card $c): int => $c->id, $this->cards->list(Zone::Deck, self::A));
@@ -611,6 +619,9 @@ final class AcquireEffectsTest extends DatabaseTestCase
         self::assertSame('done', $result->transition);
         self::assertSame([2], $this->prepNos(self::A));
         self::assertCount(1, self::named($result->notifications, 'cardsRemoved'));
+        $removed = self::named($result->notifications, 'cardsRemoved')[0];
+        self::assertSame(CardDefinitions::getById(CardKey::WardCharm->value)?->nameEn, $removed->args['source_name'], '履歴の元のカードの名前は、定義の英語名（I-82）');
+        self::assertSame('Ward Charm', $removed->args['source_name']);
     }
 
     public function testExcludingNothingIsAllowedAndOnlyTheHolderMayAct(): void

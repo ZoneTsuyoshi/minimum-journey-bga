@@ -167,7 +167,8 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-78 | Studio の通しの確認で見つかったサーバー側の不具合 2 件の修正（終了時のパネルの得点が 0 のまま: `FinalScoring` の `playerScore->set` の第 3 引数を省く。ラウンドの始めにお守りの分の探査出力が出ない: `RoundStart` で全席の `countersUpdate` を送る。テストと、確認の記録の文書） | `development/studio-playtest-2026-12-21.md`、007 N33 | I-76 | 完了（#173） |
 | I-79 | ブラックホール発生機（155。状態 47 `DeckExcludeChoice`）の選択パネルに、場所ごとの見出し（In your deck (4) など）を出す（見出しの無い `showMultiChoicePanel` を `showPickPanel` に替えて廃止。`deckViewFor` に `sideways` を足し、整備場の横向きに `Sideways` の文字。fixture 2 つと検査） | `development/studio-playtest-2026-12-21.md`、024 §7.2 | I-77 | 完了（#175） |
 | I-80 | レーザーサイト（Laser Sight）の画面・履歴の英語を lock に揃える（ボタン `Lock the selected card`、履歴 `${player_name} locks ${card_name} for this round`。reserve をやめる） | `development/studio-playtest-2026-12-21.md`、`publishing/terms.md` | I-79 | 完了（#176） |
-| I-81 | 卓の設定で ABYSS（103・104）が 2〜3 人の卓で既定値に戻る不具合の修正（`displaycondition` の人数の条件を、単一の値から人数の配列に替える: 103・104 は `minplayers: [2, 3, 4]`、105・106 は `minplayers: [5, 6]`。テストに「人数の条件は配列」と「2〜6 人の表示」を足す） | `development/studio-playtest-2026-12-21.md`、021 §12-1・§12-3 | I-80 | 実装中 |
+| I-81 | 卓の設定で ABYSS（103・104）が 2〜3 人の卓で既定値に戻る不具合の修正（`displaycondition` の人数の条件を、単一の値から人数の配列に替える: 103・104 は `minplayers: [2, 3, 4]`、105・106 は `minplayers: [5, 6]`。テストに「人数の条件は配列」と「2〜6 人の表示」を足す） | `development/studio-playtest-2026-12-21.md`、021 §12-1・§12-3 | I-80 | 完了（#177） |
+| I-82 | Studio の通しの確認（2 回目）で見つかった不具合 3 件の修正（お守り 158 の除外の履歴に旧名 `Misfortune-Warding Charm` が出る: `AcquirePhase` の除外の履歴の名前を、カードの定義の英語名から引く。スマホで、選んであるカードの拡大を押すと選択が外れる: 選択済みなら拡大を押しても閉じるだけにし、案内も出さない。あわせて、準備場を離れて整備したカードの面の探査力・名声が準備場での値のまま残る不具合: `renderFaceNumbers` が準備場のカード（`stack` あり）だけ `rigValues` を使うようにする。テストと `check-zoom.mjs`・`check-board-face.mjs` に足す） | `development/studio-playtest-2026-12-21.md`、014 §2.3、022 §4-7 | I-81 | 実装中 |
 
 ## ユーザー側の準備事項
 

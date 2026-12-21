@@ -253,6 +253,14 @@ final class AcquirePhase
     }
 
     /**
+     * 除外の履歴に出すカード名（英語）。文字を直書きすると改名で古くなるので、カードの定義から引く（I-82）。
+     */
+    public static function cardNameEn(CardKey $key): string
+    {
+        return CardDefinitions::getById($key->value)->nameEn ?? $key->value;
+    }
+
+    /**
      * 004（状態 45）。必ず 1 枚を除外する。
      *
      * @throws ExploreRuleViolation
@@ -262,7 +270,7 @@ final class AcquirePhase
         $this->assertCurrent($playerId, CardKey::ColonyCamp);
         $card = $this->pickPrep($playerId, $cardId);
         $this->dropCurrent(); // 除外が積む除外時の出来事（ABYSS）が、この解決待ちの前（先頭）に並ぶように、先に外す
-        $notifications = [$this->removal->remove($playerId, $card, 'Colony Camp'), $this->prepCount($playerId)];
+        $notifications = [$this->removal->remove($playerId, $card, self::cardNameEn(CardKey::ColonyCamp)), $this->prepCount($playerId)];
 
         return new ExploreStepResult('done', $notifications);
     }
@@ -280,7 +288,7 @@ final class AcquirePhase
         $notifications = [];
         if ($cardId !== null && $cardId > 0) {
             $card = $this->pickPrep($playerId, $cardId);
-            $notifications = [$this->removal->remove($playerId, $card, 'Misfortune-Warding Charm'), $this->prepCount($playerId)];
+            $notifications = [$this->removal->remove($playerId, $card, self::cardNameEn(CardKey::WardCharm)), $this->prepCount($playerId)];
         }
         return new ExploreStepResult('done', $notifications);
     }
@@ -524,7 +532,7 @@ final class AcquirePhase
         }
 
         $this->dropCurrent(); // 除外が積む除外時の出来事（ABYSS）が、この解決待ちの前（先頭）に並ぶように、先に外す
-        $notifications = $this->removal->removeAll($playerId, $chosen, 'Black Hole Generator');
+        $notifications = $this->removal->removeAll($playerId, $chosen, self::cardNameEn(CardKey::BlackHoleGenerator));
         if ($chosen !== []) {
             // 解決後は本人のクライアントが覚えている山札・別置き場の ID を使えなくする（007 §7.5）
             $hidden = [...$this->cards->list(Zone::Deck, $playerId), ...$this->cards->list(Zone::Facedown, $playerId)];

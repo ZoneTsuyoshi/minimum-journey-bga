@@ -264,6 +264,33 @@ for (const size of TOUCH_SIZES) {
     check(label, '拡大表示のタップでそのカードが選ばれ、閉じる', sel === 1 && !open, `selected=${sel} open=${open}`);
   });
 
+  // 2b. 選んであるカードの長押し → 拡大のタップは、閉じるだけで選択を変えない。案内も出ない（I-82）
+  await scenario(async ({ page, cdp, isOpen, selected, center }) => {
+    const t = /** @type {{ x: number, y: number } | null} */ (await center(selectableSel, 0));
+    if (t === null) {
+      return;
+    }
+    await page.touchscreen.tap(t.x, t.y);
+    await page.waitForTimeout(250);
+    check(label, '選んであるカードの検査の前提（単発タップで 1 枚選ばれる）', (await selected()) === 1, `selected=${await selected()}`);
+    const t2 = /** @type {{ x: number, y: number } | null} */ (await center('#mj-explore .mj-card:has(.mj-selected), #mj-explore .mj-card.mj-selected', 0));
+    if (t2 === null) {
+      check(label, '選んであるカードが見つかる', false, '見つかりません');
+      return;
+    }
+    await longPress(page, cdp, t2.x, t2.y);
+    const z = await page.evaluate(measureZoom);
+    check(label, '選んであるカードの長押しで拡大表示が開く', z !== null, '開いていません');
+    if (z === null) {
+      return;
+    }
+    check(label, '選んであるカードの拡大に「Tap the card to select it」が出ない', !z.html.includes('Tap the card to select it'), '文が出ています');
+    await page.touchscreen.tap((z.rect.left + z.rect.right) / 2, (z.rect.top + z.rect.bottom) / 2);
+    await page.waitForTimeout(200);
+    const [sel, open] = [await selected(), await isOpen()];
+    check(label, '選んであるカードの拡大のタップは閉じるだけで、選択が残る', sel === 1 && !open, `selected=${sel} open=${open}`);
+  });
+
   // 3. 選べるカードの単発タップは、拡大表示を開かずに選ぶ
   await scenario(async ({ page, isOpen, selected, center }) => {
     const t = /** @type {{ x: number, y: number } | null} */ (await center(selectableSel, 0));
