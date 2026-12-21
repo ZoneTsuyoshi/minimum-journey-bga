@@ -145,7 +145,7 @@ for (const [fixture, size] of [['4p-void', '1920x1080'], ['4p-void-many', '1920x
 }
 
 // ---- 2. 選択パネルの場所ごとの見出し: 動きがあっても、動きを切ったときと同じ見出しがパネルの中に出る ----
-for (const fixture of ['4p-abyss-select-deck', '4p-abyss-select-dock', '4p-abyss-select-flip']) {
+for (const fixture of ['4p-abyss-select-deck', '4p-abyss-select-dock', '4p-abyss-select-flip', '4p-explore-deck-banish', '4p-abyss-deck-banish']) {
   const read = () => ({
     heads: [...document.querySelectorAll('#mj-choice-cards .mj-choice-head')].map((t) => t.textContent ?? ''),
     pickHeads: [...document.querySelectorAll('#mj-choice-cards .mj-pick-head')].map((t) => t.textContent ?? ''),
@@ -167,7 +167,7 @@ for (const fixture of ['4p-abyss-select-deck', '4p-abyss-select-dock', '4p-abyss
   const o = await openPage('1280x800', fixture);
   const got = await o.page.evaluate(read);
   check(label, '選択パネル: animations=1 でも見出し・段の枚数・本人だけの文字が animations=0 と同じ', JSON.stringify({ ...got, onSurface: 0 }) === JSON.stringify({ ...expected, onSurface: 0 }) && got.onSurface === 0 && o.errors.length === 0, `animations=1 ${JSON.stringify(got)} / animations=0 ${JSON.stringify(expected)} ${o.errors.join(' | ')}`);
-  if (fixture === '4p-abyss-select-deck') {
+  if (fixture === '4p-abyss-select-deck' || fixture.endsWith('deck-banish')) {
     check(label, '選択パネル: 場所ごとの見出しが 2 つ以上出て、段の枚数の合計がカードの枚数', got.heads.length >= 2 && got.sections.reduce((a, b) => a + b, 0) === got.cards, JSON.stringify(got));
   }
   await o.context.close();
@@ -200,6 +200,7 @@ for (const [fixture, scope, label] of [
   ['4p-abyss-select-rig', `#mj-prep-${ME}`, '準備場'],
   ['4p-abyss-select-dock', `#mj-dock-${ME}`, '整備場'],
   ['4p-abyss-select-deck', '#mj-choice-cards', '選択パネル'],
+  ['4p-explore-deck-banish', '#mj-choice-cards', 'ブラックホール発生機の選択パネル'],
 ]) {
   const { page, context, errors } = await openPage('1280x800', fixture, { animations: '0' });
   const cards = page.locator(`${scope} .mj-card:has(.mj-card-front.mj-selectable)`);

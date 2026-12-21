@@ -274,6 +274,7 @@ CSS `.mj-prep .mj-attached` が、全部の付加カードを同じ位置（本�
 - 場所ごとの見出しが出なかった: `showPickPanel` は `addCards` の直後に `element.before(head)` で見出しを差し込むが、動きがあるとその要素は animation surface の中にあり、見出しがパネルに入らなかった。選択パネルのカードも動きなしで置いて直した（`animations=1` で、動きを切ったときと同じ見出し・段の枚数になることを検査）。
 - 準備場の選べるカードだけ、bga-cards の標準の太いオレンジの点線だった（選択のスタイルを渡していなかった）。探査場の列・整備場と同じ `mj-selectable`・`mj-unselectable`・`mj-selected` にした。
 - 列から獲得したカードに、青い枠と「+」が残った。bga-cards の `addCard` は移動先の stock のスタイルのクラスを外すので、移動先になりうる全部の stock（獲得・お守り・準備場・山札・伏せ札）とマネージャーに、同じ 3 つのスタイル（`SELECTION_STYLES`）を渡した。
+- ブラックホール発生機（155。状態 47 `DeckExcludeChoice`）の選択パネルにだけ見出しが出なかった（Studio の実物で発見。I-79）: 見出しの無い旧 `showMultiChoicePanel` を使っていたため。`showPickPanel`（`zone`・`caption` つき）に替え、旧関数を消した。サーバーの `deckViewFor` に `sideways` を足し、整備場の横向きに `Sideways` の文字を出す。
 
 ## 実装タスクの分け方
 
