@@ -1106,15 +1106,8 @@ const readChoice = () => ({
   heads: [...document.querySelectorAll('#mj-choice-cards .mj-choice-head')].map((t) => t.textContent ?? ''),
   pickHeads: [...document.querySelectorAll('#mj-choice-cards .mj-pick-head')].map((t) => t.textContent ?? ''),
   overlayTags: document.querySelectorAll('#mj-choice-cards .mj-place-tag').length,
-  // 段ごとの見出しの直後のカード数（次の見出しまで）
-  sections: (() => {
-    const out = [];
-    for (const el of document.querySelectorAll('#mj-choice-cards > *')) {
-      if (el.classList.contains('mj-choice-head')) out.push(0);
-      else if (el.classList.contains('mj-card') && out.length > 0) out[out.length - 1]++;
-    }
-    return out;
-  })(),
+  // 場所ごとのまとまり（見出しつき）の中のカード数
+  sections: [...document.querySelectorAll('#mj-choice-cards .mj-choice-group')].filter((g) => g.querySelector('.mj-choice-head') !== null).map((g) => g.querySelectorAll('.mj-card').length),
   // 文字が面（.mj-card の中のカード面）の外にある（面の上に重ならない）
   captionsOutside: [...document.querySelectorAll('#mj-choice-cards .mj-place-caption')].every((t) => t.getBoundingClientRect().top >= (t.parentElement?.getBoundingClientRect().bottom ?? 0) - 0.5),
   actions: /** @type {any} */ (window).__mjActions.map((/** @type {any} */ a) => `${a.name}:${JSON.stringify(a.args)}`),

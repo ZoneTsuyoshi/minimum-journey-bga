@@ -169,6 +169,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-80 | レーザーサイト（Laser Sight）の画面・履歴の英語を lock に揃える（ボタン `Lock the selected card`、履歴 `${player_name} locks ${card_name} for this round`。reserve をやめる） | `development/studio-playtest-2026-12-21.md`、`publishing/terms.md` | I-79 | 完了（#176） |
 | I-81 | 卓の設定で ABYSS（103・104）が 2〜3 人の卓で既定値に戻る不具合の修正（`displaycondition` の人数の条件を、単一の値から人数の配列に替える: 103・104 は `minplayers: [2, 3, 4]`、105・106 は `minplayers: [5, 6]`。テストに「人数の条件は配列」と「2〜6 人の表示」を足す） | `development/studio-playtest-2026-12-21.md`、021 §12-1・§12-3 | I-80 | 完了（#177） |
 | I-82 | Studio の通しの確認（2 回目）で見つかった不具合 3 件の修正（お守り 158 の除外の履歴に旧名 `Misfortune-Warding Charm` が出る: `AcquirePhase` の除外の履歴の名前を、カードの定義の英語名から引く。スマホで、選んであるカードの拡大を押すと選択が外れる: 選択済みなら拡大を押しても閉じるだけにし、案内も出さない。あわせて、準備場を離れて整備したカードの面の探査力・名声が準備場での値のまま残る不具合: `renderFaceNumbers` が準備場のカード（`stack` あり）だけ `rigValues` を使うようにする。テストと `check-zoom.mjs`・`check-board-face.mjs` に足す） | `development/studio-playtest-2026-12-21.md`、014 §2.3、022 §4-7 | I-81 | 完了（#178） |
+| I-83 | 選択パネルの場所ごとのまとまりを横に並べる（024 §7.2。4 か所に分かれても 1 段で並び、PC でパネルが低くなる。`showPickPanel` が場所ごとに `.mj-choice-group`（見出し + カードの並び）を作り、幅に入らないまとまりは折り返す。1 つで幅を超えるときは中でカードを折り返す。fixture `4p-abyss-pick-places` と `check-pick-groups.mjs` を足す） | `development/studio-playtest-2026-12-21.md`、024 §7.2 | I-82 | 完了（#181） |
 
 ## ユーザー側の準備事項
 
