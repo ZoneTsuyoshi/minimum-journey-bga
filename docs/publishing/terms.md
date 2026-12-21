@@ -49,7 +49,9 @@
 | お守り | お守り | Amulet | 決定 | そのまま。ログも `flips the Amulet to ${card_name}`（文中でも大文字）。カード名は … Charm（Safe Voyage Charm・Ward Charm） | パネル（aria-label）、オプション 100 |
 | 国旗・乗組員 | 国旗・乗組員 | Flag・Crew | 決定 | そのまま | 拡大表示の凡例 |
 | 初期探査船 | 初期探査船 | Starter Ship（Ship） | 決定 | カード名はそのまま | カード名 |
-| 所属 | 所属 | affiliation | 決定 | 画面の文言には使っていない | なし |
+| 所属 | 所属 | affiliation | 決定 | カードの所属のアイコン全部（領域 ＋ お守り ＋ Unknown。2026-12-19 の `terms.csv` の決め）。画面の文言には使っていない。カードの文では、135・A140 の「所属の種類」を「宙域の種類」に改めた（下の宙域） | なし |
+| 宙域 | 宙域 | region | 決定 | 地球〜深淵の 6 つ（2026-12-17 に追加）。カードの文（135「+1 [Power] per region type in your rig (max 3 [Power]).」・A140）に出る。画面の文言には使っていない | カード文 |
+| 領域 | 領域 | domain | 決定 | 宙域 ＋ 聖域・禁域の 8 つ（2026-12-19 に追加）。聖域・禁域は CREW & DUAL のカードにだけあるので、STANDARD・ABYSS の画面には出ない | なし |
 | 地球 | 地球 | Earth | 決定 | そのまま | 拡大表示、統計 |
 | 太陽系 | 太陽系 | Solar System | 決定 | そのまま | 同上 |
 | 天の川銀河 | 天の川銀河 | Milky Way | 決定 | そのまま | 同上 |

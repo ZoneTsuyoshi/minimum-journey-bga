@@ -299,13 +299,13 @@ K-1 を選ぶと、`card_no` の値の意味（初版の番号）が改訂版で
 | `knowledge_database` | 134 | `PREP_COUNT` | `max = 5`, `amount = 1` | `min(5, 準備枚数)`（横向きを含む。F）|
 | `pedal_generator` | 123 | `COUNT_SYMBOL`（earth） | `max = 3` | `min(3, 準備場の[地球]を持つカード数)`（横向きを数えない） |
 | `solar_array` | 124 | `COUNT_SYMBOL`（solar） | `max = 2` | 同上 |
-| `upgrade_parts` | 135 | `KIND_COUNT` | `max = 3` | `min(3, 準備場の所属の種類数)`（6 種。お守り・Unknown は数えない。Q805） |
+| `upgrade_parts` | 135 | `KIND_COUNT` | `max = 3` | `min(3, 準備場の宙域の種類数)`（6 種。お守り・Unknown は数えない。Q992。2026-12-21 までカードの文は「所属」。旧 Q805） |
 | `unbreakable_mirror` | 119 | `POWER_REFERENCE` | `max = 4` | `min(4, 直前の探査力)`。直前が無い（1 枚目）なら 0 |
 | `safe_voyage_charm` | 157 | `ROUND_AT_LEAST` | `round = 2`, `amount = 1` | ラウンド数が 2 以上なら +1 |
 | `patriot_robot` | 117 | `HAS_SUBTYPE_IN_PREP` | `subtype = flag`, `amount = 3` | 準備場に[国旗]があれば +3 |
 | `relay_camera` | 118 | `HAS_SUBTYPE_BEFORE` | `subtype = crew`, `amount = 2` | このカードより前に[乗組員]があれば +2 |
 
-名声変動（`FameModifiers`）の「N 枚につき」: `floor(数 / per)`。123 は地球の枚数 / 2、124 は太陽系の枚数 / 2、135 は所属の種類数 / 2（種類は 6 種）。142 は組の数（`min(太陽系の枚数, 天の川の枚数)`。アイコンの数で数える。Q064・Q142）。144 は「お守りを保持していれば +1」。端数は切り捨て【確認】（017 のエッジケース「割り切れない分を数えない」）。
+名声変動（`FameModifiers`）の「N 枚につき」: `floor(数 / per)`。123 は地球の枚数 / 2、124 は太陽系の枚数 / 2、135 は宙域の種類数 / 2（種類は 6 種。2026-12-21 までカードの文は「所属」）。142 は組の数（`min(太陽系の枚数, 天の川の枚数)`。アイコンの数で数える。Q064・Q142）。144 は「お守りを保持していれば +1」。端数は切り捨て【確認】（017 のエッジケース「割り切れない分を数えない」）。
 
 #### 4-5. 初版の列挙との対応表
 
@@ -625,7 +625,7 @@ total = Σ power[i] + extra
 | 125 | 小型衛星 | T | 優先度 1。`PowerMod` の `PREP_COUNT_LE_LEFT_NEIGHBOR` を優先度 1 の処理へ | Q775・Q778 | `PowerModTest` の `testTc022LeftNeighborCount` を優先度 1 に合わせて更新（結果は同じ） |
 | 130 | 大振りエンジン | E | `CostContext::rowBanned`: 対象を「実効コスト 4 以下」に。探査山札の上・Unknown も実効コストで判定する（探査山札の上は `rowBanned` の対象外だったので、`ExploreRules::targets` で山札の上にも `maxCost` の禁止を適用する） | Q070・Q135・Q136・Q468 | `CostContextTest`: コスト 6 が -2 で 4 になれば探査できない（Q070）。151（コスト 8）は探査できる（Q136）。コスト 2・4 の山札の上は探査できない（Q135） |
 | 134 | ナレッジデータベース | E・V | 名声 3。`PREP_COUNT` に `max = 5` | Q346 | `PowerModTest` |
-| 135 | アップグレードパーツ | E・V | 名声 1。探査力 `max = 3`。名声変動は所属の種類数 / 2。種類の集合に深淵を足す（5A は 0 枚） | Q044・Q145・Q146・Q805・Q821 | `FameModifiersTest` の `testKindCountOf045IgnoresTheCharmAndUnknownBand` を更新 |
+| 135 | アップグレードパーツ | E・V | 名声 1。探査力 `max = 3`。名声変動は宙域の種類数 / 2（旧「所属」）。種類の集合に深淵を足す（5A は 0 枚） | Q044・Q145・Q146・Q992（旧 Q805）・Q821 | `FameModifiersTest` の `testKindCountOf045IgnoresTheCharmAndUnknownBand` を更新 |
 | 136 | 粉塵バキューマ | E | `FreeAcquireChoice`・`AcquirePhase`: 候補を「実効コスト 4 以下の探査場のカード」にする（探査山札の上・列。Unknown は 10 なので入らない（裁定 Q559: コストの条件を満たせば Unknown も候補になる。STANDARD では実効コストが 8 までしか下がらず届かない。021 §6-5d））。コストは `CostContext::effective` | Q003・Q004・Q069・Q070・Q125・Q134・Q319・Q386・Q435・Q455・Q465・Q559 | `AcquireEffectsTest`: `testTc0341CandidatesAreSolarOrMilkyWayOnlyAndTheTwoLowPiles` を置き換える。曇った宇宙望遠鏡・大振りエンジンの禁止は効果による獲得を止めない（Q134） |
 | 138 | 簡易ワームホール | E・T | `DrawResolver::wormhole`・`wormholeKeep`・`State 33`: シャッフルしない・獲得時を `acquire_queue` に積まない・入れ替えなければ山札の上に戻して表のまま全員に見せる（Q476）。同じ「コスト」は印刷のコスト（017 U-09）。優先度 3 | Q124・Q125・Q139・Q328・Q330・Q413・Q416・Q474・Q476 | `DrawResolverTest`: `testWormholeSwapAndKeep`・`testWormholeKeepShufflesAndReturnsRevealedCard` を更新。`AcquireEffectsTest::testTc036SwappedInRowCardTriggersItsAcquireEffectAfterwards` を削除（獲得時は発動しない）して逆のテストを足す（Q124） |
 | 143 | 先駆者の道標 | C | `MARK_TOP_AFTER_SHUFFLE` の `only_phase` を外す（017 U-08 の (a)）。`ReturnPhase::placeBeacons`。「1 枚目」は 016 §3-10 とアーカイブ前の Q060 に従い現在の並びで判定（revision 側は未決定。N-13） | Q003・Q060（アーカイブ。未決定）・Q341・Q359・Q414・Q450・Q535・Q549 | `AcquireEffectsTest::testTc0401AndTcA2BeaconGoesOnTopAfterTheShuffleUnlessExcluded` を維持。`testTcA3BeaconSwappedIntoTheDeckInThePrepPhaseIsNotRecorded` は入れ替えが獲得でなくなったので意味が変わる（削除し、準備フェイズで獲得が起きないことの確認に置き換える） |
