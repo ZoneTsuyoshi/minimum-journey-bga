@@ -36,6 +36,8 @@
     "level": "additional"
   },
 
+  // 人数の条件（displaycondition の minplayers）は、単一の値でなく人数の配列で書く。単一の値だと BGA の従来の画面とサーバーが「ちょうどその人数」（==）と読み、
+  // 選んだ値が開始時に既定値へ戻る（Studio で確認、2026-12-21、I-81）。配列は「どれか」と読まれる。配列が公式で認められているのは minplayers なので、maxplayers は使わない。
   // 拡張 ABYSS を入れるか（021 §12-1）。4 人以下のときだけ出す。5〜6 人は人数で ABYSS を使う（サーバーは人数で判定し、この値を読んでも結果は変わらない）。
   // 値は GameSetup::OPTION_EXPANSION・GameVariant::EXPANSION_ABYSS（2）と一致させる。ゲームに 1 つの major（公式）。
   // ABYSS はルールが増える拡張なので nobeginner（公式: 初心者に勧めない値に付ける）。隠れたときの文は、103 と 104 の両方を 1 文で説明する
@@ -48,7 +50,7 @@
     "default": 1,
     "level": "major",
     "displaycondition": [
-      { "type": "maxplayers", "value": 4 }
+      { "type": "minplayers", "value": [2, 3, 4] }
     ],
     "notdisplayedmessage": "ABYSS and the Cost 10 supply pile are always used with 5 or 6 players."
   },
@@ -66,7 +68,7 @@
     "level": "base",
     "displaycondition": [
       { "type": "otheroption", "id": 103, "value": 2 },
-      { "type": "maxplayers", "value": 4 }
+      { "type": "minplayers", "value": [2, 3, 4] }
     ],
     "displayconditionoperand": "and"
   },
@@ -82,7 +84,7 @@
     "level": "base",
     "displaycondition": [
       { "type": "otheroption", "id": 103, "value": 2 },
-      { "type": "minplayers", "value": 5 }
+      { "type": "minplayers", "value": [5, 6] }
     ],
     "displayconditionoperand": "or"
   },
@@ -98,7 +100,7 @@
     "default": 1,
     "level": "base",
     "displaycondition": [
-      { "type": "minplayers", "value": 5 }
+      { "type": "minplayers", "value": [5, 6] }
     ]
   }
 }
