@@ -20,6 +20,17 @@
 - Q393・Q400・Q411 は、`related_card_ids`・`card_ids` の中の ABYSS・BLUR のカードの ID が付け替えられて直っただけ（A127 → A129、B108 → B109）。答えは同じ。Q409 は答えの中の CREW & DUAL のカード名（緋燕旗 → パワー・フラッグ）が変わっただけ。
 - **Q060（共通。「1 枚目」の判定）は、2026-12-12 にアーカイブ**（revision 側で決め直し中）。この表には入っていない。実装は 018 N-13 のとおり「今の並びの先頭」で判定し、`PowerModTest::testFirstPreparedBonusUsesTheCurrentOrder`（143・126）が押さえている。作者の決め直しの結果で変わりうる（016 の未確定事項 No.24）。
 
+## 2026-12-21 の版の更新（revision `c09057b5`）の注記
+
+017 §9 の索引を `07b9518` から `c09057b5` に作り直したとき、この表の Q 番号について確かめたこと（詳しくは [revision-diff-2026-12-21](revision-diff-2026-12-21.md)）。**テストは変えていない。**
+
+- **この表の Q 番号で、答えの意味が変わったもの・取り下げになったものは 0 件。**
+- **アーカイブになったもの（26 件）**: Q003・Q314・Q330・Q351・Q355・Q359・Q365・Q367・Q450・Q805 と、CREW & DUAL のカードにかかわる Q078・Q101・Q337・Q341・Q354・Q391・Q406・Q408・Q449・Q451・Q460・Q464・Q468・Q589・Q592・Q620。**答えの文は 1 字も変わっていない**（Q450 だけ、答えの中の A107 の名前が「星間直行便」になった）。アーカイブは、revision が、関係するカードの効果が変わったときに自動で付ける印（note に「効果が変わった: <カード>」とある。STANDARD・ABYSS・共通のうち 143「先駆者の道標」〔段の順の入れ替え〕・135・A140〔所属 → 宙域〕に由来するのは Q003・Q359・Q450・Q805。ほかは CREW & DUAL のカード〔O02「巡礼守り」・KA-04「破滅の宝珠」・N08-0「宇宙海賊連合」・CA-10・CA-05・Q03-1 など〕の変更）。**この表のテストが押さえる答えは今も有効なので、期待値は変えない**（アーカイブの裁定を根拠にした実装を巻き戻す必要はない）。
+- **Q805（「所属」は 6 種類）は Q992（「宙域」は 6 つ・領域は 8 つ・所属はアイコン全部）に引き継がれた**（Q969 を経て）。135 アップグレードパーツ・A140 女神の息吹の「宙域の種類数」は 6 種類で、お守り・Unknown は数えない。実装（`PowerMod::KINDS`・`FameModifiers::KINDS`）と同じで、`testKindCountOf135IsHalvedAndIgnoresTheCharmAndUnknownBand` などの期待値は同じ。Q145・Q146（STANDARD）は、答えの中の「所属」が「宙域」になっただけ。
+- Q054・Q083・Q867 の答えは「発動条件」が「発動タイミング」に、Q544・Q545 は「山札の上を表向きにして」が「先に引いて」に、Q559 は例から麒麟商会が外れただけ。意味は同じ。
+- 新しい裁定（STANDARD・ABYSS・共通）: **Q934**（遺物鑑定のドローで獲得・交換・入れ替える効果は使える。Q330 の引き継ぎ）、**Q954**（同じドローの他の効果で引いたカードが準備場から離れても、「引いた」ことをきっかけにする効果は発動する。Q367 の言い換えで、答えは同じ）、**Q992**（上）。**どれも遺物鑑定・国家効果（CREW & DUAL。BGA 版の対象外）の例を使った裁定で、この表の対象（STANDARD 58 種・ABYSS 56 種・2 人用）に新しい期待値は足さない。**
+- **Q060（共通。「1 枚目」の判定）は、`c09057b5` でも未決定のままアーカイブ**（017 U-22・016 No.24）。実装は変えない。
+
 ## 対応表
 
 | Q | 裁定の要点 | 区分 | テスト |
@@ -72,7 +83,7 @@
 | Q140 | 何かの部品の横が 140・153 のとき、まだ解決していないドロー時を止める | 既存 | `DrawResolverTest::testExample14AttachedJammer`、`testAttachedSuperflareStopsUnresolvedEffects` |
 | Q141・Q325 | 140 と 153 が同じドロー: お守りの持ち主から時計回りで先の方が後を止める | 既存 | `DrawResolverTest::testQ141TheEarlierOfJammerAndSuperflareStopsTheOther`、`testExample2JammerSuperflareAndPod` |
 | Q144 | 145 の引き直しで引いたカードのドロー時は発動しない | 既存 | `DrawResolverTest::testCardsDrawnAfterReturningDoNotTriggerTheirEffects` |
-| Q146・Q805 | アップグレードパーツは所属 2 種類につき名声 +1。お守り・Unknown は数えない | 既存 | `FameModifiersTest::testKindCountOf135IsHalvedAndIgnoresTheCharmAndUnknownBand`、`PowerModTest::testUpgradePartsCountKindsUpToThree` |
+| Q146・Q805（Q992 に引き継ぎ） | アップグレードパーツは宙域 2 種類につき名声 +1。お守り・Unknown は数えない | 既存 | `FameModifiersTest::testKindCountOf135IsHalvedAndIgnoresTheCharmAndUnknownBand`、`PowerModTest::testUpgradePartsCountKindsUpToThree` |
 | Q147 | お守りは準備枚数にも「準備場の〜」にも数えない | 追加（既存の `PowerModTest::testCharmDoesNotAddToAnyCard` に、準備枚数で数えるカードを足した） | `RevisedRulingsPowerTest::testQ147TheCharmIsNotCountedAsAPreparedCard` |
 | Q311 | 探査山札の上は、その段の所属で判定する | 既存 | `CostContextTest::testTcX1PileTopsAreJudgedByThePileSymbol` |
 | Q319 | 効果による獲得のコスト判定は、増減を反映した後 | 既存 | `AcquireEffectsTest::testTc0341CostIsJudgedAfterTheCostModifiersInEffect` |
@@ -234,7 +245,7 @@ ABYSS の裁定のうち、仕様書 [021](../specs/021-abyss-engine.md) が根�
 | Q513・Q514 | A144 は鉱石ミキサーの上位互換。同じ優先度の自分の効果どうしの順で最大の出力を選ぶ | 既存 | `Unit/AbyssPowerFameTest::testQ513HeroStatueIsASupersetOfOreMixer`、`testQ514HeroStatueAndGravityInverterShareTheSamePriority`、`testEveryPriority4Combination` |
 | Q408 | お守りの +1 は半減の前に足す | 既存 | `Unit/AbyssPowerFameTest::testQ408TheAmuletBonusesAreHalvedAfterTheyAreAdded` |
 | Q383 | A155 の 2 つの文は別の条件 | 既存 | `Unit/AbyssPowerFameTest::testQ383TheTwoSentencesOfA155AreSeparateConditions` |
-| Q805 | 「所属」は地球〜深淵の 6 種類で、お守り・Unknown は数えない | 既存 | `Unit/AbyssPowerFameTest::testA140AddsOnePerKindUpToTheRigSize`、`testUpgradePartsCountsTheAbyssAsTheSixthKind`、`FameModifiersTest::testKindCountOf135IsHalvedAndIgnoresTheCharmAndUnknownBand` |
+| Q805（Q992 に引き継ぎ） | 「宙域」は地球〜深淵の 6 種類で、お守り・Unknown は数えない（2026-12-21 までカードの文は「所属」） | 既存 | `Unit/AbyssPowerFameTest::testA140AddsOnePerKindUpToTheRigSize`、`testUpgradePartsCountsTheAbyssAsTheSixthKind`、`FameModifiersTest::testKindCountOf135IsHalvedAndIgnoresTheCharmAndUnknownBand` |
 | Q887（想定） | （強）のお守りでも A112 の +1 は 1 回 | 既存 | `Unit/AbyssPowerFameTest::testQ887A112AddsOnlyOnceEvenWithTheStrongAmulet` |
 
 ### 5〜6 人・コスト 10・同点
