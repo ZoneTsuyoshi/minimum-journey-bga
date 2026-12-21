@@ -134,15 +134,85 @@ final class GameOptionsDefinitionTest extends TestCase
     public function testDisplayConditions(): void
     {
         $options = self::options();
-        self::assertSame([['type' => 'maxplayers', 'value' => 4]], $options['103']['displaycondition']);
+        self::assertSame([['type' => 'minplayers', 'value' => [2, 3, 4]]], $options['103']['displaycondition']);
         self::assertSame('and', $options['104']['displayconditionoperand']);
         self::assertSame('or', $options['105']['displayconditionoperand']);
-        self::assertSame([['type' => 'minplayers', 'value' => 5]], $options['106']['displaycondition']);
+        self::assertSame([['type' => 'minplayers', 'value' => [5, 6]]], $options['106']['displaycondition']);
         // 隠れたときの文は 103 だけ（5〜6 人の説明）。104 は STANDARD だけの卓でも隠れるので、5〜6 人向けの文を付けない
         self::assertSame('ABYSS and the Cost 10 supply pile are always used with 5 or 6 players.', $options['103']['notdisplayedmessage']);
         self::assertArrayNotHasKey('notdisplayedmessage', $options['104']);
         self::assertArrayNotHasKey('notdisplayedmessage', $options['105']);
         self::assertArrayNotHasKey('notdisplayedmessage', $options['106']);
+    }
+
+    /**
+     * 人数の条件（minplayers・maxplayers）の値は、必ず人数の配列で書く（I-81）。
+     * 単一の値だと BGA の従来の画面・サーバーが「ちょうどその人数」（==）と読み、選んだ値が開始時に既定値へ戻る。
+     */
+    public function testPlayerCountConditionsAreAlwaysArrays(): void
+    {
+        $found = 0;
+        foreach (self::options() as $id => $option) {
+            /** @var list<array<string, mixed>> $conditions */
+            $conditions = $option['displaycondition'] ?? [];
+            foreach ($conditions as $condition) {
+                if (!in_array($condition['type'], ['minplayers', 'maxplayers'], true)) {
+                    continue;
+                }
+                $found++;
+                self::assertIsArray($condition['value'], "option $id: 人数の条件は配列で書く");
+                self::assertNotEmpty($condition['value'], "option $id");
+            }
+        }
+        self::assertGreaterThan(0, $found);
+    }
+
+    /**
+     * 従来の画面の読み方（配列なら「含まれるか」、単一の値なら ==）で、2〜6 人それぞれの表示を評価する。
+     * otheroption は 103 = 2（ABYSS を選んだ）と仮定して評価する。
+     */
+    public function testWhichOptionsAreShownForEachPlayerCount(): void
+    {
+        $options = self::options();
+        $matches = static function (array $condition, int $players, int $expansion): bool {
+            $value = $condition['value'];
+            switch ($condition['type']) {
+                case 'minplayers':
+                case 'maxplayers':
+                    return is_array($value) ? in_array($players, $value, true) : $players == $value;
+                case 'otheroption':
+                    $other = $condition['id'] === 103 ? $expansion : null;
+                    return is_array($value) ? in_array($other, $value, true) : $other == $value;
+                default:
+                    self::fail('未対応の条件: ' . $condition['type']);
+            }
+        };
+        $shown = static function (array $option, int $players, int $expansion) use ($matches): bool {
+            $results = array_map(static fn(array $c): bool => $matches($c, $players, $expansion), $option['displaycondition'] ?? []);
+            if ($results === []) {
+                return true;
+            }
+            return ($option['displayconditionoperand'] ?? 'and') === 'or' ? in_array(true, $results, true) : !in_array(false, $results, true);
+        };
+        // [人数 => [103 = 1 のとき表示される ID, 103 = 2 のとき表示される ID]]
+        $expected = [
+            2 => [[103], [103, 104, 105]],
+            3 => [[103], [103, 104, 105]],
+            4 => [[103], [103, 104, 105]],
+            5 => [[105, 106], [105, 106]],
+            6 => [[105, 106], [105, 106]],
+        ];
+        foreach ($expected as $players => [$standard, $abyss]) {
+            foreach ([1 => $standard, 2 => $abyss] as $expansion => $ids) {
+                $actual = [];
+                foreach (['103', '104', '105', '106'] as $id) {
+                    if ($shown($options[$id], $players, $expansion)) {
+                        $actual[] = (int) $id;
+                    }
+                }
+                self::assertSame($ids, $actual, "$players 人・103 = $expansion");
+            }
+        }
     }
 
     public function testTheLobbyTextIsOnlyOnNonDefaultValuesOfTheNewOptions(): void
