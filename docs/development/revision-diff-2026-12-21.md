@@ -55,7 +55,7 @@
 | ID・枚数・値・所属・帰還整備・複雑度（STANDARD・ABYSS） | `cards_v2.csv`・`card_complexity.csv`・`card_renumber.csv` を 1 行ずつ比べて、上の 5 枚・A107 の名前以外は全列が同じ | 合っている | なし | 0 |
 | 絵とカード面（STANDARD・ABYSS の全 135 面、文中アイコン、`layout.json`） | 下の「絵」 | **古い**（取り込み済みのスプライトは 2026-12-12 の絵と面） | `npm run import:faces`（STANDARD・`--set abyss`）で全面を取り込み直し、スプライト・`FaceCells.php`・`scripts/data/*.json` を作り直す。文字なしの画像の作り方は下の「取り込みの手順」 | 大 |
 | 用語の言い分け（宙域・領域・所属） | `data/en/terms.csv`・`docs/glossary.md` | 画面の文言に「所属」の語は使っていない（`docs/publishing/terms.md`）ので、画面は合っている。カードの文だけが変わる | `docs/publishing/terms.md` に宙域・領域を足した（この文書の PR） | 0 |
-| 「発動条件」→「発動タイミング」（遊ぶ人が読む文） | `docs/glossary.md`・説明書・Q&A の答え | リポジトリの議論・コードの「発動条件」は変えない。BGA の画面・ルール概要（wiki）の日本語に「発動条件」とある（`docs/publishing/rules-summary.md` に 5 か所）。**挙動は関係ない** | 作者が、wiki のルール概要の日本語を「発動タイミング」に揃えるか決める（下の「迷った点」） | 小（待ち） |
+| 「発動条件」→「発動タイミング」（遊ぶ人が読む文） | `docs/glossary.md`・説明書・Q&A の答え | リポジトリの議論・コードの「発動条件」は変えない。BGA の画面・ルール概要（wiki）の日本語に「発動条件」とある（`docs/publishing/rules-summary.md` に 5 か所）。**挙動は関係ない** | 作者が、wiki のルール概要の日本語を「発動タイミング」に揃えるか決める（下の「迷った点」） | 小（作者が変えると決め、直した（2026-12-21。`rules-summary.md` の日本語 4 か所、`terms.md` に決まりを追記）） |
 
 実装の挙動を変えるものは、ない。
 
@@ -131,7 +131,7 @@ revision の絵（`artwork/`・`build/`）は git の管理外なので、取り
 
 ## 迷った点
 
-- wiki のルール概要（`docs/publishing/rules-summary.md`）の日本語は「発動条件」と書いている。説明書は「発動タイミング」になった（遊ぶ人が読む文）。この PR では直していない（依頼の範囲外。直すなら作者の判断）。
+- wiki のルール概要（`docs/publishing/rules-summary.md`）の日本語は「発動条件」と書いている。説明書は「発動タイミング」になった（遊ぶ人が読む文）。この PR では直していない。のちに作者が変えると決め、直した（2026-12-21。別の PR）。
 - `docs/publishing/card-text-ja.csv` は直していない（I-76 が `npm run export:translations` で作り直す）。
 
 ## 確かめられなかったこと
