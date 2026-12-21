@@ -123,6 +123,8 @@ Object.assign(window, {
 let meta;
 /** @type {Record<string, any>} */
 const registered = {};
+/** 検査用: 状態のハンドラ（onLeavingState を検査から呼ぶ） */
+window.__mjStates = registered;
 /** @type {{ name: string, args: unknown }[]} */
 const actions = [];
 /** @type {any[]} */

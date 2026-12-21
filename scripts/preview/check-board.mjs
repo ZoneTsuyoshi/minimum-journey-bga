@@ -1182,12 +1182,12 @@ for (const size of ['1280x800', '360x780']) {
     const o = await open(f);
     const r = await o.read();
     check(label, '効果の選択: 知らない prompt は既定の文（may resolve）', /may resolve .*: choose cards/.test(r.title) && r.buttons.length === 2, r.title);
-    const cards = o.sel(`#mj-prep-${ME} .mj-card:has(.mj-card-front.bga-cards_selectable-card)`);
+    const cards = o.sel(`#mj-prep-${ME} .mj-card:has(.mj-card-front.mj-selectable)`);
     const n = await cards.count();
     const cardIds = await cards.evaluateAll((els) => els.map((el) => el.id));
     for (const id of cardIds) await o.sel(`#${id}`).dispatchEvent('click'); // 準備場の積みは重なるので、要素に直接 click を送る
     await o.page.waitForTimeout(50);
-    const picked = await o.sel(`#mj-prep-${ME} .mj-card:has(.mj-card-front.bga-cards_selected-card)`).count();
+    const picked = await o.sel(`#mj-prep-${ME} .mj-card:has(.mj-card-front.mj-selected)`).count();
     await shot(o, f);
     await o.sel('#pv-buttons button').first().click();
     await o.page.waitForTimeout(100);
@@ -1333,7 +1333,7 @@ for (const size of ['1280x800', '360x780']) {
   };
   const shot = async (/** @type {any} */ o, /** @type {string} */ fixture) => { if (saveShots) await o.page.screenshot({ path: path.join(shotDir, `${fixture}-${size}.png`), fullPage: true }); };
   const btn = (/** @type {any} */ o, /** @type {number} */ i) => o.sel('#pv-buttons button').nth(i);
-  const prepSelectable = `#mj-prep-${ME} .mj-card:has(.mj-card-front.bga-cards_selectable-card)`;
+  const prepSelectable = `#mj-prep-${ME} .mj-card:has(.mj-card-front.mj-selectable)`;
 
   // assign: A147。1 枚ずつ 4 つの行き先を聞き、最後に 1 回だけ送る
   {

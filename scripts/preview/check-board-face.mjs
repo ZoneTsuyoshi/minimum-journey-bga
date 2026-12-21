@@ -430,8 +430,10 @@ for (const fixture of ['4p-prep-late', '4p-abyss-faces']) {
     for (const width of [55, 61, 121, 184]) {
       await page.addStyleTag({ content: `html{--mj-cw:${width}px !important;--mj-cs:${width}px !important}` });
       await page.waitForTimeout(150);
-      const label = `${fixture} 幅${width}`;
-      const r = await page.evaluate((small) => {
+      for (const cls of ['mj-selectable', 'mj-selected']) {
+      const mark = cls === 'mj-selectable' ? '+' : '✓';
+      const label = `${fixture} 幅${width} ${mark}`;
+      const r = await page.evaluate(({ small, kind }) => {
         /** @type {string[]} */
         const bad = [];
         let prep = 0;
@@ -449,13 +451,19 @@ for (const fixture of ['4p-prep-late', '4p-abyss-faces']) {
           return { x, y, r: x + el.offsetWidth, b: y + el.offsetHeight };
         };
         // 準備場に選べるカードが出る状態が無い fixture でも位置を確かめられるよう、準備場の面に選べる印のクラスを付ける（印の位置は CSS だけで決まる）
-        for (const face of document.querySelectorAll('#mj-board .mj-prep .mj-bf')) face.classList.add('mj-selectable');
-        for (const face of document.querySelectorAll('#mj-board .mj-bf.mj-selectable')) {
+        // 「✓」は選んだカードの印（mj-selected。選べる印は外す）。場所・重なりの規則は「+」と同じ
+        const had = [...document.querySelectorAll('#mj-board .mj-bf.mj-selectable, #mj-board .mj-bf.mj-selected')];
+        for (const face of had) face.classList.remove('mj-selectable', 'mj-selected');
+        for (const face of had) face.classList.add(kind);
+        for (const face of document.querySelectorAll('#mj-board .mj-prep .mj-bf')) face.classList.add(kind);
+        for (const face of document.querySelectorAll(`#mj-board .mj-bf.${kind}`)) {
           const f = /** @type {HTMLElement} */ (face);
           const card = f.closest('.mj-card');
           if (f.offsetWidth === 0 || card === null || card.classList.contains('mj-sideways')) continue;
           const cs = getComputedStyle(f, '::after');
           if (cs.content === 'none' || cs.content === 'normal') continue;
+          const expectContent = kind === 'mj-selected' ? 'url' : '"+"';
+          if (kind === 'mj-selected' ? !cs.backgroundImage.includes(expectContent) || /\+/.test(cs.content) : cs.content !== expectContent) bad.push(`key=${/** @type {HTMLElement} */ (card).dataset.mjKey} 印の形が違う（${cs.content} / ${cs.backgroundImage.slice(0, 12)}）`);
           const inner = /** @type {HTMLElement} */ (f.querySelector(':scope > .mj-bf-in'));
           const plus = { x: parseFloat(cs.left), y: parseFloat(cs.top), r: parseFloat(cs.left) + parseFloat(cs.width), b: parseFloat(cs.top) + parseFloat(cs.height) };
           const inPrep = card.closest('.mj-prep') !== null;
@@ -471,10 +479,11 @@ for (const fixture of ['4p-prep-late', '4p-abyss-faces']) {
           if (plus.x < -1 || plus.y < -1 || plus.r > f.offsetWidth + 1 || plus.b > f.offsetHeight + 1) bad.push(`key=${/** @type {HTMLElement} */ (card).dataset.mjKey} 「+」が面の外`);
         }
         return { bad: bad.slice(0, 5), prep, other };
-      }, width < 89.5);
+      }, { small: width < 89.5, kind: cls });
       seenPrep += r.prep;
       seenOther += r.other;
-      check(label, '選べる印「+」が数字・効果の面・探査コストに重ならない', r.bad.length === 0, r.bad.join(' / '));
+      check(label, `選べる印「+」・選んだ印「✓」が数字・効果の面・探査コストに重ならない（${mark}）`, r.bad.length === 0, r.bad.join(' / '));
+      }
     }
     await context.close();
   }
