@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 // 生成物。手で編集しない。`node scripts/import-revised-cards.mjs --source <revision のチェックアウト>` で作る（018 §3-4）。
 // 入力の SHA-256:
-//   61a411d8ef544a4dc0746dba582220d84aa12fe6e0dcf546736e3d1c7788b8a5  data/cards_v2.csv
-//   43a661ed3a8cd02240d274fcf3432cd6b2659c0d003e45b2a0fabcd473213c3a  data/card_renumber.csv
-//   3310485baf8140db2c444a4f2666ab75e782249904c96391c175c3d7b17ed3d1  data/en/cards.csv
-//   644558fb3b4162d4599f8292bb4ad6d1e39ddfeb1d1156f80cef8dd5bf46e50e  data/en/flavor.csv
+//   bbe7825deae34f16386574056122c977f441e4ddcf17bd11154a5cb00f0d6fcc  data/cards_v2.csv
+//   002de65b0ed6df9cef51535ee758e5a63651aa91becb0785500d3ee9b7ad04dd  data/card_renumber.csv
+//   10f84c7ab187669a664ad9a33e50662900b0229ab73ad24d9f590a1c5b0aae9f  data/en/cards.csv
+//   0d8f11787ab6a48c852bbffb9924c4dbc6857d8c557d742d129ae96b570c581b  data/en/flavor.csv
 //   a5a6e2b0ff92e37a01df66d3b9c24d65e5c7b98e91991788a6615d40ffca34c1  data/icon_tokens.csv
-//   72e8fda721a8a33f481801b218e013b998b8199bdd6b31a7d856fdb71f769565  data/amulets.csv
-//   329ce178ac0a3bfa7206091cf2f7c8612aca9afd29a9afa7de21a6dcfeb76b42  card-effects.json
+//   bc0564670c1c42b06ca07e01019ccd13f0716ed876bdda416afee585df789ee8  data/amulets.csv
+//   d9f1ab438b7de00a74923d4d0f592d179dec5817bda2beb25b6bf6d2dbad3ca4  card-effects.json
 
 namespace Bga\Games\MinimumJourney\Material;
 

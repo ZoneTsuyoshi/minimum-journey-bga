@@ -111,7 +111,7 @@ final class CardDefinitionsTest extends TestCase
         self::assertCount(1, self::of(CardKey::LaserSight)->effects, '探査中の記述子は削除（1 つだけ）');
         self::assertSame(1, $effect(CardKey::Microsatellite)->priority);
         self::assertSame(4, $effect(CardKey::OreMixer)->priority);
-        self::assertSame([Trigger::Gain, Trigger::PowerChange], self::of(CardKey::PioneersBeacon)->triggers());
+        self::assertSame([Trigger::PowerChange, Trigger::Gain], self::of(CardKey::PioneersBeacon)->triggers());
         self::assertTrue($effect(CardKey::BigBangSeed)->isImmuneToSuppression());
         self::assertFalse($effect(CardKey::SignalJammer)->isImmuneToSuppression());
     }

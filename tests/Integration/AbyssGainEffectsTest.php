@@ -651,7 +651,7 @@ final class AbyssGainEffectsTest extends DatabaseTestCase
         $game->gamestate->activePlayers = $active;
     }
 
-    // ================= A107 短気なスパナ（探査中の反応） =================
+    // ================= A107 星間直行便（探査中の反応） =================
 
     public function testA107OffersToDockTheGainedCardOnlyAfterItsOwnGainEffectsHaveResolvedQ472Q450(): void
     {

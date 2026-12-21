@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "revisionCommit": "07b9518b2bb7bbf024189158dc0947a21713e7d8",
+  "revisionCommit": "c09057b5891218938be6db2d12bb99d3ba15cddd",
   "cards": [
     { "typeId": 1, "key": "flag", "v1": "001", "lastId": "101", "set": "standard" },
     { "typeId": 2, "key": "crew", "v1": "002", "lastId": "102", "set": "standard" },

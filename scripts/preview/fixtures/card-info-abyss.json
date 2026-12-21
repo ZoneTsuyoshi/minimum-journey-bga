@@ -248,9 +248,9 @@
    {
     "text": "COPY",
     "row": 1,
-    "x": 278.3,
-    "y": 398.9,
-    "size": 32.7
+    "x": 277.6,
+    "y": 399.5,
+    "size": 32.2
    }
   ],
   "set": "standard",
@@ -1295,18 +1295,18 @@
    {
     "text": "ONLY",
     "row": 1,
-    "x": 222,
+    "x": 208.5,
     "y": 752.2,
-    "size": 22.57
+    "size": 25.52
    }
   ],
   "boardWords": [
    {
     "text": "ONLY",
     "row": 1,
-    "x": 271.8,
-    "y": 403,
-    "size": 24
+    "x": 261.9,
+    "y": 400.5,
+    "size": 26.3
    }
   ],
   "set": "standard",
@@ -1328,16 +1328,16 @@
   ],
   "effects": [
    {
-    "trigger": "gain",
+    "trigger": "power-change",
     "priority": 2,
-    "text": "On return, after shuffling, put this card on top of your deck.",
+    "text": "+1 [Power] if this is your first card.",
     "dockedInner": null,
     "optional": false
    },
    {
-    "trigger": "power-change",
+    "trigger": "gain",
     "priority": 2,
-    "text": "+1 [Power] if this is your first card.",
+    "text": "On return, after shuffling, put this card on top of your deck.",
     "dockedInner": null,
     "optional": false
    }
@@ -1347,18 +1347,18 @@
   "words": [
    {
     "text": "FIRST",
-    "row": 2,
+    "row": 1,
     "x": 277.9,
-    "y": 863.6,
+    "y": 693.5,
     "size": 31.51
    }
   ],
   "boardWords": [
    {
     "text": "FIRST",
-    "row": 2,
+    "row": 1,
     "x": 309.7,
-    "y": 399.5,
+    "y": 292.5,
     "size": 26.4
    }
   ],
@@ -1517,14 +1517,14 @@
    {
     "trigger": "power-change",
     "priority": 2,
-    "text": "+1 [Power] per affiliation type in your rig (max 3 [Power]).",
+    "text": "+1 [Power] per region type in your rig (max 3 [Power]).",
     "dockedInner": null,
     "optional": false
    },
    {
     "trigger": "fame-change",
     "priority": 2,
-    "text": "+1 [Fame] per 2 affiliation types you own.",
+    "text": "+1 [Fame] per 2 region types you own.",
     "dockedInner": null,
     "optional": false
    }
@@ -2000,9 +2000,9 @@
    {
     "text": "ANY",
     "row": 1,
-    "x": 305.3,
-    "y": 342.1,
-    "size": 29.5
+    "x": 304,
+    "y": 343.7,
+    "size": 29
    }
   ],
   "set": "abyss",
@@ -2163,9 +2163,9 @@
  "1007": {
   "cardNo": 1007,
   "printedId": "A107",
-  "name": "Short-Fuse Wrench",
-  "nameEn": "Short-Fuse Wrench",
-  "nameJa": "短気なスパナ",
+  "name": "Interstellar Express",
+  "nameEn": "Interstellar Express",
+  "nameJa": "星間直行便",
   "cost": 2,
   "power": 2,
   "fame": 2,
@@ -2181,7 +2181,7 @@
     "optional": true
    }
   ],
-  "flavor": "Loose bolts make it steam.",
+  "flavor": "No detours. The destination is already set.",
   "face": 86,
   "words": [],
   "boardWords": [],
@@ -3242,14 +3242,14 @@
    {
     "trigger": "maintaining",
     "priority": 2,
-    "text": "+1 [Power] per affiliation type in your rig (up to your rig size).",
+    "text": "+1 [Power] per region type in your rig (up to your rig size).",
     "dockedInner": "power-change",
     "optional": false
    },
    {
     "trigger": "fame-change",
     "priority": 2,
-    "text": "+1 [Fame] per 2 affiliation types you own.",
+    "text": "+1 [Fame] per 2 region types you own.",
     "dockedInner": null,
     "optional": false
    }
@@ -3787,7 +3787,14 @@
    {
     "trigger": "power-change",
     "priority": 2,
-    "text": "+1 [Power] from round 2 on. +1 more if your rig has 1 or fewer [Earth].",
+    "text": "+1 [Power] from round 2 on.",
+    "dockedInner": null,
+    "optional": false
+   },
+   {
+    "trigger": "power-change",
+    "priority": 2,
+    "text": "+1 [Power] if your rig has 1 or fewer [Earth].",
     "dockedInner": null,
     "optional": false
    }
@@ -3798,18 +3805,18 @@
    {
     "text": "R≧2",
     "row": 1,
-    "x": 201.4,
+    "x": 251.4,
     "y": 693.5,
-    "size": 25.8
+    "size": 31.81
    }
   ],
   "boardWords": [
    {
     "text": "R≧2",
     "row": 1,
-    "x": 253.4,
-    "y": 343.3,
-    "size": 26.2
+    "x": 288.4,
+    "y": 285.5,
+    "size": 29.4
    }
   ],
   "set": "abyss",

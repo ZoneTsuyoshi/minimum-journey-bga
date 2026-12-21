@@ -410,7 +410,7 @@
 | 140 | 妨害電波発信機 | `draw` (5) | このドローは全員、[おとめ座]の[ドロー時]だけ発動する。 | For this draw, everyone triggers only the [OnDraw] of [Virgo]. |
 | 141 | 大まかな地図 | `exploring` (2) | 手番が最初なら[コスト]-1。 | If you go first, [Cost]-1. |
 | 142 | アップグレードパッチ | `power-change` (2)<br>`fame-change` (2) | 直前が[太陽系]/[天の川]なら[探査力]+1。<br>デッキの[太陽系]と[天の川]の組ごとに[名声]+1。 | +1 [Power] if the previous card is [Solar]/[MilkyWay].<br>+1 [Fame] per pair of [Solar] and [MilkyWay] you own. |
-| 143 | 先駆者の道標 | `gain` (2)<br>`power-change` (2) | 帰還時のシャッフル後、このカードを山札の上に置く。<br>このカードが1枚目なら[探査力]+1。 | On return, after shuffling, put this card on top of your deck.<br>+1 [Power] if this is your first card. |
+| 143 | 先駆者の道標 | `power-change` (2)<br>`gain` (2) | このカードが1枚目なら[探査力]+1。<br>帰還時のシャッフル後、このカードを山札の上に置く。 | +1 [Power] if this is your first card.<br>On return, after shuffling, put this card on top of your deck. |
 | 144 | 祓串 | `power-change` (2)<br>`fame-change` (2) | [お守り]を保持していれば[探査力]+1。<br>[お守り]を保持していれば[名声]+1。 | +1 [Power] if you hold the [Amulet].<br>+1 [Fame] if you hold the [Amulet]. |
 | 145 | 暴走転送ポッド | `draw` (4) | 他の人はこのドローで引いたカードを引き直してよい。 | Other players may redraw the card they drew on this draw. |
 | 146 | 何かの部品 | `draw` (5) | 1枚引いて横に置き、[探査力]・[名声]・効果・所属を加える。 | Draw 1 card beside this. Add its [Power], [Fame], effects, and affiliations. |
@@ -567,7 +567,7 @@ ABYSS は整備（整備場・帰還整備・整備中(…)）と、コスト 10
 | A104 | A004 | まどろみの秒針 | Drowsy Second Hand | `solar` | 2 | 2 | 2 | — | 3 | draft | `drowsy_second_hand` |
 | A105 | A005 | マジックハンド | Magic Hand | `solar` | 2 | 2 | 2 | — | 3 | draft | `magic_hand` |
 | A106 | A006 | エマージェンシーボタン | Emergency Button | `solar` | 2 | 2 | 2 | — | 3 | draft | `emergency_button` |
-| A107 | A007 | 短気なスパナ | Short-Fuse Wrench | `solar` | 2 | 2 | 2 | — | 2 | draft | `short_fuse_wrench` |
+| A107 | A007 | 星間直行便 | Interstellar Express | `solar` | 2 | 2 | 2 | — | 2 | draft | `short_fuse_wrench` |
 | A108 | A008 | シャッフルバナナ | Shuffle Banana | `solar` | 2 | 2 | 2 | — | 2 | draft | `shuffle_banana` |
 | A109 | A010 | スパローボックス | Sparrow Box | `solar` | 2 | 2 | 2 | — | 4 | sample | `sparrow_box` |
 | A110 | A009 | 常視の天体窓 | Ever-Watching Skylight | `solar` | 2 | 2 | 2 | ○ | 3 | draft | `ever_watching_skylight` |
@@ -630,7 +630,7 @@ ABYSS は整備（整備場・帰還整備・整備中(…)）と、コスト 10
 | A104 | まどろみの秒針 | `draw` (2) | 山札の上1枚を見て、整備/上に戻す。 | Look at your top card. Dock it or put it back. | M02・M13 |
 | A105 | マジックハンド | `draw` (2) | 山札から[地球]1枚を整備し、山札をシャッフルする。 | Dock 1 [Earth] from your deck, then shuffle your deck. | M02 |
 | A106 | エマージェンシーボタン | `draw` (2) | 整備場の1枚を山札の上に置いてよい。 | You may put 1 card from your dock on top of your deck. | M05・M13 |
-| A107 | 短気なスパナ | `exploring` (2) | 獲得したカードを任意整備。 | You may dock the card you gained. | M03 |
+| A107 | 星間直行便 | `exploring` (2) | 獲得したカードを任意整備。 | You may dock the card you gained. | M03 |
 | A108 | シャッフルバナナ | `return` (2) | 準備場の表向きの1枚を整備する。 | Dock 1 face-up card in your rig. | M01・M25 |
 | A109 | スパローボックス | `exclude` (2) | [コスト]6以下を1枚獲得し、山札の上に置く。 | Gain 1 card of [Cost] 6 or less and put it on top of your deck. | M11・M14 |
 | A110 | 常視の天体窓 | `maintaining` (2) | いつでも山札の上1枚を見てよい。 | You may look at the top card of your deck at any time. | M08・M13 |
@@ -678,7 +678,7 @@ ABYSS は整備（整備場・帰還整備・整備中(…)）と、コスト 10
 | A152 | 惰眠香 | `maintaining:draw` (5)<br>`maintaining:exploring` (5) | 他の人の[ドロー時]は発動しない。<br>他の人の[探査中]は発動しない。 | Other players' [OnDraw] don't trigger.<br>Other players' [Exploring] don't trigger. | M08・M18 |
 | A153 | Unknown II | — | — | — | M27 |
 | A154 | Unknown III | — | — | — | M27 |
-| A155 | 門出のお守り | `power-change` (2) | 2ラウンド目以降なら[探査力]+1。[地球]1枚以下なら+1。 | +1 [Power] from round 2 on. +1 more if your rig has 1 or fewer [Earth]. | M21・M22 |
+| A155 | 門出のお守り | `power-change` (2)<br>`power-change` (2) | 2ラウンド目以降なら[探査力]+1。<br>準備場の[地球]が1枚以下なら[探査力]+1。 | +1 [Power] from round 2 on.<br>+1 [Power] if your rig has 1 or fewer [Earth]. | M21・M22 |
 | A156 | 招福のお守り | `gain` (2) | デッキの2枚までを整備/除外する。 | Dock/banish up to 2 of your cards. | M02・M09・M22 |
 
 #### 6.3 実装の観点での分類（使う仕組みごと）
