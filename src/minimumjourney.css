@@ -34,6 +34,7 @@ body::before {
     --mj-badge-bg: #1f2937;
     --mj-badge-fg: #fff;
     --mj-accent: #1d4ed8;
+    --mj-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.8 5.4 4.1 7.7 8.4 2.6' fill='none' stroke='%231d4ed8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --mj-tooltip-bg: #fff;
     --mj-tooltip-fg: #1b1b1f;
 }
@@ -66,6 +67,7 @@ body::before {
     --mj-badge-bg: #e5e7eb;
     --mj-badge-fg: #111827;
     --mj-accent: #93b4ff;
+    --mj-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.8 5.4 4.1 7.7 8.4 2.6' fill='none' stroke='%2393b4ff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
     box-sizing: border-box;
     display: grid;
@@ -1069,7 +1071,8 @@ body::before {
     cursor: pointer;
 }
 
-.mj-selectable::after {
+.mj-selectable::after,
+.mj-selected::after {
     content: "+";
     position: absolute;
     right: 2px;
@@ -1111,7 +1114,8 @@ body::before {
     outline-offset: -3px;
 }
 
-.mj-sideways.mj-selectable::after {
+.mj-sideways.mj-selectable::after,
+.mj-sideways.mj-selected::after {
     right: calc((var(--mj-w) - var(--mj-h)) / 2 + 2px);
     bottom: calc((var(--mj-h) - var(--mj-w)) / 2 + 2px);
 }
@@ -1121,26 +1125,31 @@ body::before {
  * 「+」は面（.mj-bf。幅のコンテナ）の ::after なので、小さい面の形はコンテナクエリで追従する。
  * 通常（探査列・選択の画面・一覧など）は、絵の右下（情報の帯のすぐ上）。
  */
-.mj-bf.mj-selectable::after {
+.mj-bf.mj-selectable::after,
+.mj-bf.mj-selected::after {
     inset: auto 2px calc(var(--mj-h) * 0.45 + 2px) auto;
 }
 
 /* 準備場は古いカードの帯しか見えないので、所属のアイコンの場所（帯の左上。所属は枠の色でも分かる）に重ねる。「+」の上端を帯の上端に合わせ、下の探査力の数字に掛からないようにする */
-.mj-prep .mj-bf.mj-selectable::after {
+.mj-prep .mj-bf.mj-selectable::after,
+.mj-prep .mj-bf.mj-selected::after {
     inset: calc(var(--mj-h) * 0.554) auto auto calc(var(--mj-w) * 0.1425 - 9.8px);
 }
 
 /* 小さい面（幅 90 px 未満）は、左の列に探査力・名声、右に効果の面なので、帯の右上（選べる間だけ効果の面の右上の角に重なる。023 §5.3）。「+」（1.4em）は 11 px */
 @container (max-width: 89.5px) {
     .mj-prep .mj-bf.mj-selectable::after,
-    .mj-prep .mj-has-attached .mj-bf.mj-selectable::after {
+    .mj-prep .mj-bf.mj-selected::after,
+    .mj-prep .mj-has-attached .mj-bf.mj-selectable::after,
+    .mj-prep .mj-has-attached .mj-bf.mj-selected::after {
         inset: calc(var(--mj-h) * 0.554) 1px auto auto;
         font-size: 11px;
     }
 }
 
 /* 山の「+」は右上（右下は、半分の大きさの山で枚数のバッジに隠れる。左上は探査コストの札） */
-.mj-pile.mj-selectable::after {
+.mj-pile.mj-selectable::after,
+.mj-pile.mj-selected::after {
     inset: 2px 2px auto auto;
 }
 
@@ -1152,6 +1161,17 @@ body::before {
 .mj-selected {
     outline: 6px double var(--mj-accent);
     outline-offset: -3px;
+}
+
+/*
+ * 選んだら「+」が「✓」に変わる（024 §7・I-77。選べる印との見分けを保つ）。場所・大きさは「+」と同じ（上のセレクタを共有）。
+ * 配色は「+」と逆（濃い地に明るい縁と明るい字形）。書体に依らないよう、字ではなく CSS の背景の絵（--mj-check）で描く。
+ * 選べて選ばれている（山など、両方のクラスが付く）ときも「✓」。
+ */
+.mj-selected::after {
+    content: "\00a0";
+    background: var(--mj-check) center / 72% no-repeat, var(--mj-badge-fg);
+    box-shadow: inset 0 0 0 2px var(--mj-accent);
 }
 
 /*
@@ -2166,6 +2186,7 @@ html[data-theme="dark"] .mj-pile-modal {
     --mj-badge-bg: #e5e7eb;
     --mj-badge-fg: #111827;
     --mj-accent: #93b4ff;
+    --mj-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.8 5.4 4.1 7.7 8.4 2.6' fill='none' stroke='%2393b4ff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --mj-tooltip-bg: #1f2433;
     --mj-tooltip-fg: #eceff6;
 }

@@ -163,8 +163,8 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-75 | A111 の裏返し先を見せる・付加カードが 2 枚以上のときの重ね・選ぶカードの場所を段と見出しで見せる（Game.js・CSS・fixture・検査） | 024 §4・§6・§7 | T-030 | 完了（#168） |
 | T-031 | 改訂版（revision）の版の差分の確認（`07b9518` → `c09057b5`、2026-12-21。STANDARD・ABYSS で変わった 5 枚（135・143・A107・A140・A155）と A152 の優先度の確定を 017 に反映。ID の付け替えは 0 件。文書だけ） | `development/revision-diff-2026-12-21.md`、`specs/017-revised-card-data.md` | T-017b | 完了（#170） |
 | I-76 | revision `c09057b5` のカードのデータと絵の取り込み直し（STANDARD・ABYSS。文・段・A107 の改名・全 135 面とスプライト） | 017 の「2026-12-21 の版の更新」、`development/revision-diff-2026-12-21.md` | T-031 | 完了（#171。Studio の実機での見え方は作者の確認） |
-| I-77 | Studio の通しの確認で見つかった画面側の不具合 4 件の修正（除外場の専用の列が動きの最中の描き直しで壊れる・選択パネルの場所の見出しが動きの最中に出ない・準備場の選べるカードが標準の点線の枠になる・獲得したカードに「+」と枠が残る。Game.js・CSS。別のブランチで担当） | `development/studio-playtest-2026-12-21.md` | I-74・I-75 | 作業中 |
-| I-78 | Studio の通しの確認で見つかったサーバー側の不具合 2 件の修正（終了時のパネルの得点が 0 のまま: `FinalScoring` の `playerScore->set` の第 3 引数を省く。ラウンドの始めにお守りの分の探査出力が出ない: `RoundStart` で全席の `countersUpdate` を送る。テストと、確認の記録の文書） | `development/studio-playtest-2026-12-21.md`、007 N33 | I-76 | 作業中 |
+| I-77 | Studio の通しの確認で見つかった画面側の不具合 4 件の修正（除外場の専用の列が動きの最中の描き直しで壊れる・選択パネルの場所の見出しが動きの最中に出ない・準備場の選べるカードが標準の点線の枠になる・獲得したカードに「+」と枠が残る。あわせて、選んだカードの「+」が「✓」に変わるようにした。Game.js・CSS・動きありの検査 `check-animations.mjs`） | `development/studio-playtest-2026-12-21.md` | I-74・I-75 | 完了（#174。Studio の実物での再確認はマージ後） |
+| I-78 | Studio の通しの確認で見つかったサーバー側の不具合 2 件の修正（終了時のパネルの得点が 0 のまま: `FinalScoring` の `playerScore->set` の第 3 引数を省く。ラウンドの始めにお守りの分の探査出力が出ない: `RoundStart` で全席の `countersUpdate` を送る。テストと、確認の記録の文書） | `development/studio-playtest-2026-12-21.md`、007 N33 | I-76 | 完了（#173） |
 
 ## ユーザー側の準備事項
 

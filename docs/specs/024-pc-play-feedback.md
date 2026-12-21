@@ -117,6 +117,11 @@
 - 畳み（7 枚以上は 5 枚と「+N」。022 §4-5）は今のまま。高さの見込み: 6 枚で 3 行（縦向きの高さは `1.2 × dw`）。選択のときの全部並べる動きも今のまま。
 - 標準・狭い配置は今のまま（`max(32 px, 0.45c)`）。→ 未確定事項 U-05。
 
+### Studio で見つかった不具合と直し方（2026-12-21。§1 除外場の列）
+
+- 不具合: 除外場にカードがある卓を読み込み直すと、列が空になりカードが画面の左上に取り残された（Studio の実物で 5 回中 5 回。対戦中の除外でも起きた）。原因は、bga-cards の `addCard` が、要素がまだ document に無いと既定で fadeIn することにある。動いている間（約 500 ms）、要素は置き場でなく `bga-animations_animation-surface` にあり、その間に `renderVoid` がもう一度呼ばれる（`updateLayout`・次の除外の通知）と、`replaceChildren()` では消えず、次の `addCard` が「The card element exists but is not attached to any Stock」を投げる。
+- 直し方: 描き直すだけの表示専用のカード（除外場の積み・列・一覧、整備場・山札の一覧）は `withoutAnimation()` で包んで動きなしで置く。整備場の一覧と除外場の列の表示用 ID が同じ値（5000000）だったので、整備場の一覧を 6000000 にした。一覧の窓・選択パネルは、描き直す前に前の stock を `removeStock` で外す。検査は `check-animations.mjs`（`animations=1`）。
+
 ### 実装（I-74）で決まったこと
 
 §1〜§3 の実装で、仕様書に書いていなかった点と実測。
@@ -263,6 +268,12 @@ CSS `.mj-prep .mj-attached` が、全部の付加カードを同じ位置（本�
 - A111 の裏の面の絵柄（art）は、今の面の art と同じ。`amuletBack` が無いときは確認の文とボタンだけ。
 - 付加カードの z は、準備場の z の刻みを 2 から 10 に変え（`STACK_STEP`）、本体 = order × 10、付加カード k 枚目 = 本体 + max(1, 5 − k) とした。何枚目かと枠の高さは `refreshAttachedGroups`（`refreshFaceNumbers` から呼ぶ）が `data-mj-att`・`--mj-att-n` に入れる。
 - assign の場所の文字は、今までの札の語（`In deck` など）のまま、面の外に出す。
+
+### Studio で見つかった不具合と直し方（2026-12-21。§7 選ぶカードの場所・選択の印）
+
+- 場所ごとの見出しが出なかった: `showPickPanel` は `addCards` の直後に `element.before(head)` で見出しを差し込むが、動きがあるとその要素は animation surface の中にあり、見出しがパネルに入らなかった。選択パネルのカードも動きなしで置いて直した（`animations=1` で、動きを切ったときと同じ見出し・段の枚数になることを検査）。
+- 準備場の選べるカードだけ、bga-cards の標準の太いオレンジの点線だった（選択のスタイルを渡していなかった）。探査場の列・整備場と同じ `mj-selectable`・`mj-unselectable`・`mj-selected` にした。
+- 列から獲得したカードに、青い枠と「+」が残った。bga-cards の `addCard` は移動先の stock のスタイルのクラスを外すので、移動先になりうる全部の stock（獲得・お守り・準備場・山札・伏せ札）とマネージャーに、同じ 3 つのスタイル（`SELECTION_STYLES`）を渡した。
 
 ## 実装タスクの分け方
 

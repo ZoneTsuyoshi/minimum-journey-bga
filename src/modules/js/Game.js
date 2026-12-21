@@ -3040,8 +3040,17 @@ const VOID_TOP_ID_OFFSET = 3000000;
 const VOID_LIST_ID_OFFSET = 4000000;
 /** 広い配置の除外場の専用の列（024 §1）の表示用 ID のずらし幅 */
 const VOID_COLUMN_ID_OFFSET = 5000000;
-/** 整備場の一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように） */
-const DOCK_LIST_ID_OFFSET = 5000000;
+/** 整備場の一覧の表示用 ID のずらし幅（盤面のカードと ID が重ならないように。除外場の列とは別の値にする） */
+const DOCK_LIST_ID_OFFSET = 6000000;
+/**
+ * 全部の stock に同じ選択の見た目を渡す（bga-cards の addCard は、移動先の stock のスタイルのクラスを外す。
+ * 渡さない stock があると、別の stock で付いた mj-selectable が、動いた先に残る）。
+ */
+const SELECTION_STYLES = {
+    selectableCardStyle: { class: 'mj-selectable' },
+    unselectableCardStyle: { class: 'mj-unselectable' },
+    selectedCardStyle: { class: 'mj-selected' },
+};
 /** 整備場の畳み方（022 §4-5）: この枚数を超えたら、左から DOCK_FOLD_SHOWN 枚 + 「+N」の札にする */
 const DOCK_FOLD_MAX = 6;
 const DOCK_FOLD_SHOWN = 5;
@@ -3079,6 +3088,8 @@ export class Game {
         this.gameEnded = false;
         /** setup() の間だけ true。初期配置のカードはアニメーションなしで置く（走ったままの animation に、続く通知の移動が重なるのを防ぐ） */
         this.inSetup = false;
+        /** withoutAnimation() の中だけ 0 より大きい。表示専用のカードを動きなしで置くための旗（入れ子に対応して数える） */
+        this.noAnimationDepth = 0;
         /** @type {Record<number, { holder: number, strong: boolean }>} お守り（カード ID → 保持者と強弱。022 §7。1 枚の卓は弱 1 枚だけ） */
         this.amulets = {};
         /** 強弱の名札を出すか（お守りが 2 枚の卓だけ。022 §7-1） */
@@ -3105,6 +3116,15 @@ export class Game {
         this.voidTopStock = null;
         /** @type {any} 広い配置の除外場の専用の列の stock（描き直すたびに作り直す。024 §1） */
         this.voidColumnStock = null;
+        /** 一覧の窓（除外場・整備場・山札）と終了時のデッキ一覧の stock。描き直すときに前のものを外す */
+        /** @type {any[]} */
+        this.voidListStocks = [];
+        /** @type {any[]} */
+        this.dockListStocks = [];
+        /** @type {any[]} */
+        this.pileListStocks = [];
+        /** @type {any[]} */
+        this.finalDeckStocks = [];
         /** 広い配置の除外場の列を最後に描いたときの、列に入る枚数 N（列・見出しの大きさが変わって N が変わったら描き直す） */
         this.voidCapacity = 0;
         /** @type {Record<number, { id: number, cardNo: number, art: number, sideways: boolean, order: number }[]>} プレイヤー ID => 整備場のカード（整備した順 = 左から。畳んでいても全部を持つ。これが画面の真実） */
@@ -3242,7 +3262,7 @@ export class Game {
         }
 
         const animationManager = new BgaAnimations.Manager({
-            animationsActive: () => !this.inSetup && this.bga.gameui.bgaAnimationsActive(),
+            animationsActive: () => !this.inSetup && this.noAnimationDepth === 0 && this.bga.gameui.bgaAnimationsActive(),
         });
         this.cardsManager = new BgaCards.Manager({
             animationManager,
@@ -3253,6 +3273,7 @@ export class Game {
             // bga-cards 1.x は戻り値を 90° 単位の回数として扱う（1 = 90°）
             getCardRotation: (/** @type {MjCard} */ card) => (card.sideways === true ? 1 : 0),
             fakeCardGenerator: (/** @type {string} */ deckId) => ({ id: `${deckId}-top`, cardNo: 0, art: 0 }),
+            ...SELECTION_STYLES,
             cardWidth: 120,
             cardHeight: Math.round(120 * CARD_ASPECT),
             cardBorderRadius: '4%',
@@ -3449,6 +3470,51 @@ export class Game {
     }
 
     /**
+     * fn を実行する間だけ、カードの動き（fadeIn・slideIn・slideAndAttach）を切る。fn は同期で、中で addCard / addCards / removeAll を呼ぶ。
+     * 描き直すだけの表示専用のカード（除外場の列・一覧の窓・選択パネルなど）はこれで置く。
+     * bga-cards の addCard は、要素がまだ document に無いと既定で fadeIn する。動いている間（約 500 ms）、要素は置き場ではなく
+     * body の下の animation surface にあり、その間に描き直しが重なると要素が消せず、次の addCard が失敗して列が壊れる。
+     * 動きは呼ばれた時点で同期に animationsActive() を見るので、同期の間だけ旗を立てれば足りる。
+     *
+     * @template T
+     * @param {() => T} fn
+     * @returns {T}
+     */
+    withoutAnimation(fn) {
+        this.noAnimationDepth++;
+        try {
+            return fn();
+        } finally {
+            this.noAnimationDepth--;
+        }
+    }
+
+    /**
+     * 一覧の窓の stock を外す（描き直す前に呼ぶ）。
+     *
+     * @param {any[]} stocks
+     */
+    clearListStocks(stocks) {
+        for (const stock of stocks.splice(0)) {
+            this.cardsManager.removeStock(stock);
+        }
+    }
+
+    /**
+     * 一覧の窓の置き場に、表示専用のカードを動きなしで置く。作った stock は stocks に控える（次の描き直しで clearListStocks が外す）。
+     *
+     * @param {any[]} stocks
+     * @param {HTMLElement} holder
+     * @param {object} settings
+     * @param {MjCard[]} cards
+     */
+    addListCards(stocks, holder, settings, cards) {
+        const stock = new BgaCards.LineStock(this.cardsManager, holder, settings);
+        stocks.push(stock);
+        this.withoutAnimation(() => stock.addCards(cards));
+    }
+
+    /**
      * 最終ラウンドのバナー（BGA 標準）。reason は通知 gameEndTriggered の reason（unknown / pile8。
      * コスト 10 を使う卓は最も遠い山のコスト 10 が尽きたときの値で、名前は 021 §13-4 の確定待ち。想定は pile10。
      * unknown と pile8 以外は、最も遠い探査山札が尽きた理由として出す。022 §13 R-15）。
@@ -3541,12 +3607,7 @@ export class Game {
         const unknownCost = int(this.cardInfo[gamedatas.unknown?.cardNo]?.cost ?? 10);
         this.describe(document.getElementById('mj-unknown'), fmt(_('Unknown: Cost ${cost}'), { cost: unknownCost }), false);
 
-        const stockStyles = {
-            selectableCardStyle: { class: 'mj-selectable' },
-            unselectableCardStyle: { class: 'mj-unselectable' },
-            selectedCardStyle: { class: 'mj-selected' },
-        };
-        this.unknownStock = this.registerStock(new BgaCards.LineStock(this.cardsManager, document.getElementById('mj-unknown'), { gap: '0', ...stockStyles }));
+        this.unknownStock = this.registerStock(new BgaCards.LineStock(this.cardsManager, document.getElementById('mj-unknown'), { gap: '0', ...SELECTION_STYLES }));
         if (gamedatas.unknown) {
             this.unknownStock.addCard(this.toCard(gamedatas.unknown));
         }
@@ -3557,7 +3618,7 @@ export class Game {
             this.exploreDecks[cost] = this.registerStock(new BgaCards.Deck(this.cardsManager, deckEl, {
                 cardNumber: this.pileCounts[cost],
                 counter: { show: true, position: 'bottom', extraClasses: 'mj-count' },
-                ...stockStyles,
+                ...SELECTION_STYLES,
             }));
             const slotCount = Math.max(int(quota[cost] ?? 0), ...(gamedatas.rows?.[cost] ?? []).map((/** @type {{ slot: number }} */ r) => int(r.slot) + 1));
             this.rowStocks[cost] = this.registerStock(new BgaCards.SlotStock(this.cardsManager, document.getElementById(`mj-row-${cost}`), {
@@ -3565,7 +3626,7 @@ export class Game {
                 slotClasses: ['mj-slot'],
                 mapCardToSlot: (/** @type {MjCard} */ card) => card.slot ?? 0,
                 gap: '0',
-                ...stockStyles,
+                ...SELECTION_STYLES,
             }));
             for (const entry of gamedatas.rows?.[cost] ?? []) {
                 this.rowStocks[cost].addCard(this.toCard(entry.card, { slot: int(entry.slot) }));
@@ -3668,8 +3729,10 @@ export class Game {
         if (wide) {
             this.renderVoidColumn(wrap, column);
         } else if (last !== undefined) {
-            this.voidTopStock = new BgaCards.LineStock(this.cardsManager, top, { gap: '0' });
-            this.voidTopStock.addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id });
+            const topStock = new BgaCards.LineStock(this.cardsManager, top, { gap: '0' });
+            this.voidTopStock = topStock;
+            // 描き直すだけの表示専用のカードは動きなしで置く（動きの最中に描き直しが重なると、要素が消せず壊れる）
+            this.withoutAnimation(() => topStock.addCard({ ...last, id: VOID_TOP_ID_OFFSET + last.id }));
         }
         const modalCount = document.getElementById('mj-void-modal-count');
         if (modalCount !== null) {
@@ -3679,6 +3742,7 @@ export class Game {
             return;
         }
         const list = /** @type {HTMLElement} */ (document.getElementById('mj-void-modal-cards'));
+        this.clearListStocks(this.voidListStocks);
         list.replaceChildren();
         for (const card of cards) {
             const item = document.createElement('div');
@@ -3686,7 +3750,7 @@ export class Game {
             const holder = document.createElement('div');
             item.appendChild(holder);
             list.appendChild(item);
-            new BgaCards.LineStock(this.cardsManager, holder, { gap: '0' }).addCard({ ...card, id: VOID_LIST_ID_OFFSET + card.id });
+            this.addListCards(this.voidListStocks, holder, { gap: '0' }, [{ ...card, id: VOID_LIST_ID_OFFSET + card.id }]);
             if (card.by !== 0) {
                 const by = document.createElement('span');
                 by.className = 'mj-void-by';
@@ -3710,9 +3774,12 @@ export class Game {
         const folded = newest.length > capacity;
         const shown = folded ? newest.slice(0, Math.max(0, capacity - 1)) : newest;
         if (shown.length > 0) {
-            this.voidColumnStock = new BgaCards.LineStock(this.cardsManager, column, { gap: '0' });
-            shown.forEach((card, index) => {
-                this.voidColumnStock.addCard({ ...card, id: VOID_COLUMN_ID_OFFSET + card.id, stack: shown.length - index });
+            const columnStock = new BgaCards.LineStock(this.cardsManager, column, { gap: '0' });
+            this.voidColumnStock = columnStock;
+            this.withoutAnimation(() => {
+                shown.forEach((card, index) => {
+                    columnStock.addCard({ ...card, id: VOID_COLUMN_ID_OFFSET + card.id, stack: shown.length - index });
+                });
             });
         }
         if (folded) {
@@ -3831,11 +3898,11 @@ export class Game {
         /** @type {PlayerArea} */
         const area = {
             root,
-            deck: this.registerStock(new BgaCards.Deck(this.cardsManager, el('mj-deck'), { cardNumber: deckCount, counter })),
-            facedown: this.registerStock(new BgaCards.Deck(this.cardsManager, el('mj-facedown'), { cardNumber: facedownCount, counter })),
-            prep: this.registerStock(new BgaCards.LineStock(this.cardsManager, el('mj-prep'), { direction: 'column', wrap: 'nowrap', gap: '0' })),
-            acquired: this.registerStock(new BgaCards.AllVisibleDeck(this.cardsManager, el('mj-acquired'), { shift: '14px', direction: 'horizontal' })),
-            charm: this.registerStock(new BgaCards.LineStock(this.cardsManager, el('mj-charm'), { gap: '0' })),
+            deck: this.registerStock(new BgaCards.Deck(this.cardsManager, el('mj-deck'), { cardNumber: deckCount, counter, ...SELECTION_STYLES })),
+            facedown: this.registerStock(new BgaCards.Deck(this.cardsManager, el('mj-facedown'), { cardNumber: facedownCount, counter, ...SELECTION_STYLES })),
+            prep: this.registerStock(new BgaCards.LineStock(this.cardsManager, el('mj-prep'), { direction: 'column', wrap: 'nowrap', gap: '0', ...SELECTION_STYLES })),
+            acquired: this.registerStock(new BgaCards.AllVisibleDeck(this.cardsManager, el('mj-acquired'), { shift: '14px', direction: 'horizontal', ...SELECTION_STYLES })),
+            charm: this.registerStock(new BgaCards.LineStock(this.cardsManager, el('mj-charm'), { gap: '0', ...SELECTION_STYLES })),
             facedownWrap: /** @type {HTMLElement} */ (el('mj-facedown').parentElement),
             charmWrap: /** @type {HTMLElement} */ (el('mj-charm').parentElement),
             acquiredWrap: /** @type {HTMLElement} */ (el('mj-acquired').parentElement),
@@ -3848,9 +3915,7 @@ export class Game {
                 gap: '3px',
                 center: false,
                 sort: (/** @type {MjCard} */ a, /** @type {MjCard} */ b) => (a.order ?? 0) - (b.order ?? 0),
-                selectableCardStyle: { class: 'mj-selectable' },
-                unselectableCardStyle: { class: 'mj-unselectable' },
-                selectedCardStyle: { class: 'mj-selected' },
+                ...SELECTION_STYLES,
             }));
             area.dockWrap = /** @type {HTMLElement} */ (el('mj-dock').parentElement);
             this.bga.gameui.addTooltip(`mj-dock-head-${playerId}`, _('Docked effects work while the cards are here.'), '');
@@ -4070,8 +4135,8 @@ export class Game {
                 ? _('Tie-breakers, in order: Unknown gained, then fewer Abyss, Laniakea, Virgo Cluster, Milky Way, Solar System cards owned')
                 : _('Tie-breakers, in order: Unknown gained, then fewer Laniakea, Virgo Cluster, Milky Way, Solar System cards owned'), '');
         }
-        const stock = new BgaCards.LineStock(this.cardsManager, document.getElementById(`mj-final-deck-${playerId}`), { gap: '4px', wrap: 'wrap' });
-        stock.addCards(cards.map((c) => this.toCard({ ...c, id: FINAL_DECK_ID_OFFSET + int(c.id) })));
+        this.addListCards(this.finalDeckStocks, /** @type {HTMLElement} */ (document.getElementById(`mj-final-deck-${playerId}`)), { gap: '4px', wrap: 'wrap' },
+            cards.map((c) => this.toCard({ ...c, id: FINAL_DECK_ID_OFFSET + int(c.id) })));
     }
 
     /**
@@ -4183,9 +4248,9 @@ export class Game {
             count.textContent = `(${cards.length})`;
         }
         const holder = /** @type {HTMLElement} */ (document.getElementById('mj-pile-modal-cards'));
+        this.clearListStocks(this.pileListStocks);
         holder.replaceChildren();
-        const stock = new BgaCards.LineStock(this.cardsManager, holder, { gap: '4px', wrap: 'wrap' });
-        stock.addCards(cards.map((c) => this.toCard({ ...c, id: DRAW_PILE_ID_OFFSET + int(c.id) })));
+        this.addListCards(this.pileListStocks, holder, { gap: '4px', wrap: 'wrap' }, cards.map((c) => this.toCard({ ...c, id: DRAW_PILE_ID_OFFSET + int(c.id) })));
     }
 
     /** 山札の一覧（N36）。山札の持ち主にだけ届く */
@@ -4921,6 +4986,7 @@ export class Game {
             count.textContent = `(${entries.length})`;
         }
         const list = /** @type {HTMLElement} */ (document.getElementById('mj-dock-modal-cards'));
+        this.clearListStocks(this.dockListStocks);
         list.replaceChildren();
         for (const entry of entries) {
             const item = document.createElement('div');
@@ -4928,7 +4994,7 @@ export class Game {
             const holder = document.createElement('div');
             item.appendChild(holder);
             list.appendChild(item);
-            new BgaCards.LineStock(this.cardsManager, holder, { gap: '0' }).addCard({ ...this.dockCardOf(entry, playerId), id: DOCK_LIST_ID_OFFSET + entry.id });
+            this.addListCards(this.dockListStocks, holder, { gap: '0' }, [{ ...this.dockCardOf(entry, playerId), id: DOCK_LIST_ID_OFFSET + entry.id }]);
             const state = document.createElement('span');
             state.className = 'mj-dock-item-state';
             state.textContent = entry.sideways ? _('Sideways') : _('Upright');
@@ -6014,7 +6080,8 @@ export class Game {
                 selectedCardStyle: { class: 'mj-selected' },
             }
             : { gap: '8px', wrap: 'wrap' });
-        this.choiceStock.addCards(cards);
+        const stock = this.choiceStock;
+        this.withoutAnimation(() => stock.addCards(cards));
         this.scrollToChoicePanel();
     }
 
@@ -6028,7 +6095,10 @@ export class Game {
 
     hideChoicePanel() {
         if (this.choiceStock !== null) {
-            this.choiceStock.removeAll?.();
+            const stock = this.choiceStock;
+            // 同じ要素に stock を重ねて登録しない（Studio のコンソールに「A stock is already registered」が出る）
+            this.withoutAnimation(() => stock.removeAll?.());
+            this.cardsManager.removeStock(stock);
             this.choiceStock = null;
         }
         const root = document.getElementById('mj-choice');
