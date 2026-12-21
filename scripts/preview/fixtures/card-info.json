@@ -210,9 +210,9 @@
    {
     "text": "COPY",
     "row": 1,
-    "x": 278.3,
-    "y": 398.9,
-    "size": 32.7
+    "x": 277.6,
+    "y": 399.5,
+    "size": 32.2
    }
   ]
  },
@@ -1067,18 +1067,18 @@
    {
     "text": "ONLY",
     "row": 1,
-    "x": 222,
+    "x": 208.5,
     "y": 752.2,
-    "size": 22.57
+    "size": 25.52
    }
   ],
   "boardWords": [
    {
     "text": "ONLY",
     "row": 1,
-    "x": 271.8,
-    "y": 403,
-    "size": 24
+    "x": 261.9,
+    "y": 400.5,
+    "size": 26.3
    }
   ]
  },
@@ -1096,14 +1096,14 @@
   ],
   "effects": [
    {
-    "trigger": "gain",
-    "priority": 2,
-    "text": "On return, after shuffling, put this card on top of your deck."
-   },
-   {
     "trigger": "power-change",
     "priority": 2,
     "text": "+1 [Power] if this is your first card."
+   },
+   {
+    "trigger": "gain",
+    "priority": 2,
+    "text": "On return, after shuffling, put this card on top of your deck."
    }
   ],
   "flavor": "The first to walk this way left a light.",
@@ -1111,18 +1111,18 @@
   "words": [
    {
     "text": "FIRST",
-    "row": 2,
+    "row": 1,
     "x": 277.9,
-    "y": 863.6,
+    "y": 693.5,
     "size": 31.51
    }
   ],
   "boardWords": [
    {
     "text": "FIRST",
-    "row": 2,
+    "row": 1,
     "x": 309.7,
-    "y": 399.5,
+    "y": 292.5,
     "size": 26.4
    }
   ]
@@ -1249,12 +1249,12 @@
    {
     "trigger": "power-change",
     "priority": 2,
-    "text": "+1 [Power] per affiliation type in your rig (max 3 [Power])."
+    "text": "+1 [Power] per region type in your rig (max 3 [Power])."
    },
    {
     "trigger": "fame-change",
     "priority": 2,
-    "text": "+1 [Fame] per 2 affiliation types you own."
+    "text": "+1 [Fame] per 2 region types you own."
    }
   ],
   "flavor": "If it plugs in, it runs.",

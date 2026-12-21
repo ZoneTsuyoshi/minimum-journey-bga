@@ -67,8 +67,8 @@ key,kind,en,ja
 134:name,name,Knowledge Database,ナレッジデータベース
 134:e1,effect,+1 [Power] per card in your rig (max 5 [Power]).,準備場1枚につき[Power]+1（最大5）。
 135:name,name,Upgrade Parts,アップグレードパーツ
-135:e1,effect,+1 [Power] per affiliation type in your rig (max 3 [Power]).,準備場の所属1種類につき[Power]+1（最大3）。
-135:e2,effect,+1 [Fame] per 2 affiliation types you own.,デッキの所属2種類につき[Fame]+1。
+135:e1,effect,+1 [Power] per region type in your rig (max 3 [Power]).,準備場の宙域1種類につき[Power]+1（最大3）。
+135:e2,effect,+1 [Fame] per 2 region types you own.,デッキの宙域2種類につき[Fame]+1。
 136:name,name,Dust Vacuum,粉塵バキューマ
 136:e1,effect,Gain 1 card of [Cost] 4 or less.,[Cost]4以下を1枚獲得する。
 137:name,name,Milky Way Survey Manual,天の川探査マニュアル
@@ -85,8 +85,8 @@ key,kind,en,ja
 142:e1,effect,+1 [Power] if the previous card is [Solar]/[MilkyWay].,直前が[Solar]/[MilkyWay]なら[Power]+1。
 142:e2,effect,+1 [Fame] per pair of [Solar] and [MilkyWay] you own.,デッキの[Solar]と[MilkyWay]の組ごとに[Fame]+1。
 143:name,name,Pioneer's Beacon,先駆者の道標
-143:e1,effect,"On return, after shuffling, put this card on top of your deck.",帰還時のシャッフル後、このカードを山札の上に置く。
-143:e2,effect,+1 [Power] if this is your first card.,このカードが1枚目なら[Power]+1。
+143:e1,effect,+1 [Power] if this is your first card.,このカードが1枚目なら[Power]+1。
+143:e2,effect,"On return, after shuffling, put this card on top of your deck.",帰還時のシャッフル後、このカードを山札の上に置く。
 144:name,name,Purification Wand,祓串
 144:e1,effect,+1 [Power] if you hold the [Amulet].,[Amulet]を保持していれば[Power]+1。
 144:e2,effect,+1 [Fame] if you hold the [Amulet].,[Amulet]を保持していれば[Fame]+1。
@@ -207,7 +207,7 @@ A105:name,name,Magic Hand,マジックハンド
 A105:e1,effect,"Dock 1 [Earth] from your deck, then shuffle your deck.",山札から[Earth]1枚を整備し、山札をシャッフルする。
 A106:name,name,Emergency Button,エマージェンシーボタン
 A106:e1,effect,You may put 1 card from your dock on top of your deck.,整備場の1枚を山札の上に置いてよい。
-A107:name,name,Short-Fuse Wrench,短気なスパナ
+A107:name,name,Interstellar Express,星間直行便
 A107:e1,effect,You may dock the card you gained.,獲得したカードを任意整備。
 A108:name,name,Shuffle Banana,シャッフルバナナ
 A108:e1,effect,Dock 1 face-up card in your rig.,準備場の表向きの1枚を整備する。
@@ -281,8 +281,8 @@ A139:name,name,Angel's Red Feather,天使の紅き羽
 A139:e1,effect,[Solar] cards get +2 [Power] (max 2 cards).,[Solar]の[Power]+2（最大2枚）。
 A139:e2,effect,+1 [Fame] per [Solar] you own.,デッキの[Solar]1枚につき[Fame]+1。
 A140:name,name,Goddess's Breath,女神の息吹
-A140:e1,effect,+1 [Power] per affiliation type in your rig (up to your rig size).,準備場の所属1種類につき[Power]+1（準備枚数まで）。
-A140:e2,effect,+1 [Fame] per 2 affiliation types you own.,デッキの所属2種類につき[Fame]+1。
+A140:e1,effect,+1 [Power] per region type in your rig (up to your rig size).,準備場の宙域1種類につき[Power]+1（準備枚数まで）。
+A140:e2,effect,+1 [Fame] per 2 region types you own.,デッキの宙域2種類につき[Fame]+1。
 A141:name,name,Aurora Curtain,オーロラのカーテン
 A141:e1,effect,[PowerChange] cards get +1 [Power] (max 3 cards).,[PowerChange]の[Power]+1（最大3枚）。
 A141:e2,effect,+1 [Fame] per 2 [PowerChange] you own.,デッキの[PowerChange]2枚につき[Fame]+1。
@@ -315,7 +315,8 @@ A152:e2,effect,Other players' [Exploring] don't trigger.,他の人の[Exploring]
 A153:name,name,Unknown II,Unknown II
 A154:name,name,Unknown III,Unknown III
 A155:name,name,Send-off Charm,門出のお守り
-A155:e1,effect,+1 [Power] from round 2 on. +1 more if your rig has 1 or fewer [Earth].,2ラウンド目以降なら[Power]+1。[Earth]1枚以下なら+1。
+A155:e1,effect,+1 [Power] from round 2 on.,2ラウンド目以降なら[Power]+1。
+A155:e2,effect,+1 [Power] if your rig has 1 or fewer [Earth].,準備場の[Earth]が1枚以下なら[Power]+1。
 A156:name,name,Fortune Charm,招福のお守り
 A156:e1,effect,Dock/banish up to 2 of your cards.,デッキの2枚までを整備/除外する。
 A101:flavor,flavor,Every load at the base passes under this arm.,基地の荷はみな、この腕を一度はくぐる。
@@ -324,7 +325,7 @@ A103:flavor,flavor,No one has ever heard it blink.,まばたきの音を、聞�
 A104:flavor,flavor,Five more minutes... the next job can sleep.,あと五分だけ……と、次の仕事を寝かせる。
 A105:flavor,flavor,Plucks up whatever is out of reach.,届かない場所のものも、ひょいとつまむ。
 A106:flavor,flavor,"Once in a lifetime, they told me.",押すのは一生に一度、と教わった。
-A107:flavor,flavor,Loose bolts make it steam.,緩んだネジを見ると、湯気が出る。
+A107:flavor,flavor,No detours. The destination is already set.,寄り道なし。宛先は、もう決まっている。
 A108:flavor,flavor,"Every peel, the inside has changed.",皮をむくたび、中身が入れ替わっている。
 A109:flavor,flavor,"A small gift, as it leaves the nest.",巣立つときに、ちいさな贈り物をひとつ。
 A110:flavor,flavor,Someone is always watching through that window.,窓の向こうから、誰かがいつも見ている。

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 // phpcs:disable Generic.Files.LineLength
 // 生成物。手で編集しない。`node scripts/import-revised-faces.mjs --source <revision のチェックアウト>` で作る（019 §3.3）。
-// 取り込んだ revision のコミット: 11466b1a7cb821a89fafd324d7a4cd39bfd211ca（scripts/data/revised-source.json に面ごとの SHA-256 がある）
-// ABYSS（typeId 1001 以降）の取り込み元の revision のコミット: 07b9518b2bb7bbf024189158dc0947a21713e7d8（同じ記録の sets.abyss）
+// 取り込んだ revision のコミット: c09057b5891218938be6db2d12bb99d3ba15cddd（scripts/data/revised-source.json に面ごとの SHA-256 がある）
+// ABYSS（typeId 1001 以降）の取り込み元の revision のコミット: c09057b5891218938be6db2d12bb99d3ba15cddd（同じ記録の sets.abyss）
 
 namespace Bga\Games\MinimumJourney\Material;
 
@@ -145,8 +145,8 @@ final class FaceCells
         29 => [['text' => 'MUST', 'row' => 1, 'x' => 237.5, 'y' => 752.2, 'size' => 30.29]],
         37 => [['text' => 'LAST', 'row' => 1, 'x' => 278.2, 'y' => 693.5, 'size' => 31.81]],
         38 => [['text' => 'FIRST', 'row' => 1, 'x' => 277.9, 'y' => 693.5, 'size' => 31.51]],
-        39 => [['text' => 'ONLY', 'row' => 1, 'x' => 222.0, 'y' => 752.2, 'size' => 22.57]],
-        40 => [['text' => 'FIRST', 'row' => 2, 'x' => 277.9, 'y' => 863.6, 'size' => 31.51]],
+        39 => [['text' => 'ONLY', 'row' => 1, 'x' => 208.5, 'y' => 752.2, 'size' => 25.52]],
+        40 => [['text' => 'FIRST', 'row' => 1, 'x' => 277.9, 'y' => 693.5, 'size' => 31.51]],
         49 => [['text' => 'WAIT', 'row' => 1, 'x' => 288.4, 'y' => 722.9, 'size' => 30.29]],
         54 => [['text' => 'MUST', 'row' => 1, 'x' => 237.5, 'y' => 752.2, 'size' => 30.29]],
         57 => [['text' => 'R≧2', 'row' => 1, 'x' => 251.4, 'y' => 693.5, 'size' => 31.81]],
@@ -157,31 +157,31 @@ final class FaceCells
         1037 => [['text' => 'ANY', 'row' => 1, 'x' => 278.2, 'y' => 693.5, 'size' => 31.81]],
         1043 => [['text' => 'LAST', 'row' => 1, 'x' => 288.4, 'y' => 722.9, 'size' => 30.29]],
         1045 => [['text' => 'MAX', 'row' => 1, 'x' => 219.2, 'y' => 752.2, 'size' => 24.71]],
-        1055 => [['text' => 'R≧2', 'row' => 1, 'x' => 201.4, 'y' => 693.5, 'size' => 25.8]],
+        1055 => [['text' => 'R≧2', 'row' => 1, 'x' => 251.4, 'y' => 693.5, 'size' => 31.81]],
     ];
 
     /** @var array<int, list<array{text: string, row: int, x: float, y: float, size: float}>> typeId => 盤面用の語（盤面の面の効果の面に重ねる字。単位は盤面の面 400×480。x・y は字の中心、size は字の大きさ。023 §5） */
     private const BOARD_WORDS = [
-        8 => [['text' => 'COPY', 'row' => 1, 'x' => 278.3, 'y' => 398.9, 'size' => 32.7]],
+        8 => [['text' => 'COPY', 'row' => 1, 'x' => 277.6, 'y' => 399.5, 'size' => 32.2]],
         15 => [['text' => 'MIN', 'row' => 1, 'x' => 336.6, 'y' => 336.0, 'size' => 39.8]],
         27 => [['text' => 'LAST', 'row' => 1, 'x' => 330.8, 'y' => 335.4, 'size' => 39.2]],
         28 => [['text' => 'MUST', 'row' => 1, 'x' => 287.5, 'y' => 402.2, 'size' => 33.0]],
         29 => [['text' => 'MUST', 'row' => 1, 'x' => 289.4, 'y' => 406.9, 'size' => 34.1]],
         37 => [['text' => 'LAST', 'row' => 1, 'x' => 330.4, 'y' => 335.1, 'size' => 39.5]],
         38 => [['text' => 'FIRST', 'row' => 1, 'x' => 329.2, 'y' => 339.1, 'size' => 34.7]],
-        39 => [['text' => 'ONLY', 'row' => 1, 'x' => 271.8, 'y' => 403.0, 'size' => 24.0]],
-        40 => [['text' => 'FIRST', 'row' => 2, 'x' => 309.7, 'y' => 399.5, 'size' => 26.4]],
+        39 => [['text' => 'ONLY', 'row' => 1, 'x' => 261.9, 'y' => 400.5, 'size' => 26.3]],
+        40 => [['text' => 'FIRST', 'row' => 1, 'x' => 309.7, 'y' => 292.5, 'size' => 26.4]],
         49 => [['text' => 'WAIT', 'row' => 1, 'x' => 340.7, 'y' => 372.5, 'size' => 30.4]],
         54 => [['text' => 'MUST', 'row' => 1, 'x' => 287.5, 'y' => 402.2, 'size' => 33.0]],
         57 => [['text' => 'R≧2', 'row' => 1, 'x' => 300.4, 'y' => 327.6, 'size' => 39.8]],
-        1001 => [['text' => 'ANY', 'row' => 1, 'x' => 305.3, 'y' => 342.1, 'size' => 29.5]],
+        1001 => [['text' => 'ANY', 'row' => 1, 'x' => 304.0, 'y' => 343.7, 'size' => 29.0]],
         1016 => [['text' => 'MAX', 'row' => 1, 'x' => 333.9, 'y' => 331.2, 'size' => 39.8]],
         1025 => [['text' => 'ANY', 'row' => 1, 'x' => 335.7, 'y' => 337.9, 'size' => 39.8]],
         1028 => [['text' => 'ANY', 'row' => 1, 'x' => 335.1, 'y' => 331.2, 'size' => 39.8]],
         1037 => [['text' => 'ANY', 'row' => 1, 'x' => 277.5, 'y' => 318.0, 'size' => 28.5]],
         1043 => [['text' => 'LAST', 'row' => 1, 'x' => 341.3, 'y' => 372.5, 'size' => 30.6]],
         1045 => [['text' => 'MAX', 'row' => 1, 'x' => 270.5, 'y' => 404.3, 'size' => 25.4]],
-        1055 => [['text' => 'R≧2', 'row' => 1, 'x' => 253.4, 'y' => 343.3, 'size' => 26.2]],
+        1055 => [['text' => 'R≧2', 'row' => 1, 'x' => 288.4, 'y' => 285.5, 'size' => 29.4]],
     ];
 
     /**

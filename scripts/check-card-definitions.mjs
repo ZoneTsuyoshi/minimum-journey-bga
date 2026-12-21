@@ -262,7 +262,7 @@ if (abyssExplore.length !== 52 || abyssUnknown !== 2 || abyssAmulets !== 2) fail
 if (costCounts[0] + abyssCosts[0] !== 28 || abyssCosts[4] < 12) fail('STANDARD と ABYSS を合わせた探査カードが規定枚数に足りません');
 const abyssEffectCount = defsAbyss.reduce((a, d) => a + d.effects.length, 0);
 const abyssWithEffects = defsAbyss.filter((d) => d.effects.length > 0).length;
-if (abyssEffectCount !== 67 || abyssWithEffects !== 54) fail(`ABYSS の効果の段・効果のあるカードが 67・54 ではありません: ${abyssEffectCount}・${abyssWithEffects}`);
+if (abyssEffectCount !== 68 || abyssWithEffects !== 54) fail(`ABYSS の効果の段・効果のあるカードが 68・54 ではありません: ${abyssEffectCount}・${abyssWithEffects}`);
 const returnDockCount = defsAbyss.filter((d) => d.returnDock).length;
 if (returnDockCount !== 19 || defsStd.some((d) => d.returnDock)) fail(`帰還整備が ABYSS の 19 枚だけではありません: ${returnDockCount}`);
 

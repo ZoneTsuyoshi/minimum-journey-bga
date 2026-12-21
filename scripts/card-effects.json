@@ -545,11 +545,6 @@
     ],
     "pioneers_beacon": [
       {
-        "trigger": "gain",
-        "priority": 2,
-        "kind": "MARK_TOP_AFTER_SHUFFLE"
-      },
-      {
         "trigger": "power-change",
         "priority": 2,
         "kind": "POWER_SELF_BONUS",
@@ -557,6 +552,11 @@
           "rule": "IS_FIRST_PREPARED",
           "amount": 1
         }
+      },
+      {
+        "trigger": "gain",
+        "priority": 2,
+        "kind": "MARK_TOP_AFTER_SHUFFLE"
       }
     ],
     "purification_wand": [
@@ -1621,20 +1621,20 @@
         "priority": 2,
         "kind": "POWER_SELF_BONUS",
         "params": {
-          "rule": "SUM_OF",
-          "parts": [
-            {
-              "rule": "ROUND_AT_LEAST",
-              "round": 2,
-              "amount": 1
-            },
-            {
-              "rule": "SYMBOL_AT_MOST",
-              "symbol": "EARTH",
-              "max": 1,
-              "amount": 1
-            }
-          ]
+          "rule": "ROUND_AT_LEAST",
+          "round": 2,
+          "amount": 1
+        }
+      },
+      {
+        "trigger": "power-change",
+        "priority": 2,
+        "kind": "POWER_SELF_BONUS",
+        "params": {
+          "rule": "SYMBOL_AT_MOST",
+          "symbol": "EARTH",
+          "max": 1,
+          "amount": 1
         }
       }
     ],

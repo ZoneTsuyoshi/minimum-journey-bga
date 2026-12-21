@@ -577,11 +577,6 @@ final class PowerMod
             'DOCK_COUNT' => $amount * $context->dockCount,
             // A155: 準備場の（横向きでない）symbol が max 枚以下なら amount。max は上限でなく条件のしきい値（Q383）
             'SYMBOL_AT_MOST' => self::countSymbol($nodes, $live, Symbol::from((string) $params['symbol'])) <= (int) $params['max'] ? $amount : 0,
-            // A155: 別々の条件の合計（Q383）
-            'SUM_OF' => array_sum(array_map(
-                static fn($part): int => self::bonus((array) $part, $nodes, $live, $pos, $prev, $context),
-                (array) $params['parts'],
-            )),
             default => 0,
         };
         if (!isset($params['max']) || $rule === 'SYMBOL_AT_MOST') {

@@ -10,6 +10,7 @@ use Bga\Games\MinimumJourney\Material\CardDefinition;
 use Bga\Games\MinimumJourney\Material\CardDefinitions;
 use Bga\Games\MinimumJourney\Material\CardKey;
 use Bga\Games\MinimumJourney\Material\CardSet;
+use Bga\Games\MinimumJourney\Material\EffectDefinition;
 use Bga\Games\MinimumJourney\Material\EffectKind;
 use Bga\Games\MinimumJourney\Material\ExploringStage;
 use Bga\Games\MinimumJourney\Material\Symbol;
@@ -173,6 +174,16 @@ final class AbyssCardDefinitionsTest extends TestCase
         }
     }
 
+    public function testA155HasTwoPowerChangeStages(): void
+    {
+        // 2026-12-21 の版: 「2 ラウンド目以降」と「[地球] 1 枚以下」が別々の段（どちらも探査力変動・優先度 2。結果は同じ。Q383）
+        $effects = self::of(CardKey::SendOffCharm)->effects;
+        self::assertCount(2, $effects);
+        self::assertSame([Trigger::PowerChange, Trigger::PowerChange], array_map(static fn(EffectDefinition $e): Trigger => $e->trigger, $effects));
+        self::assertSame([2, 2], array_map(static fn(EffectDefinition $e): int => $e->priority, $effects));
+        self::assertSame(['ROUND_AT_LEAST', 'SYMBOL_AT_MOST'], array_map(static fn(EffectDefinition $e): string => (string) $e->params['rule'], $effects));
+    }
+
     public function testAmuletStrengthAndBack(): void
     {
         $weak157 = self::of(CardKey::SafeVoyageCharm);
@@ -279,10 +290,10 @@ final class AbyssCardDefinitionsTest extends TestCase
                 self::assertSame($expected === null ? null : ['state' => 27, 'action' => $expected], $effect->choice, $definition->id);
             }
         }
-        // 効果のあるカードは 54 枚（A153・A154 は効果なし）、効果の段は 67
+        // 効果のあるカードは 54 枚（A153・A154 は効果なし）、効果の段は 68（A155 は 2 段。Q383）
         $withEffects = array_filter(self::abyss(), static fn(CardDefinition $d): bool => $d->effects !== []);
         self::assertCount(54, $withEffects);
-        self::assertSame(67, array_sum(array_map(static fn(CardDefinition $d): int => count($d->effects), self::abyss())));
+        self::assertSame(68, array_sum(array_map(static fn(CardDefinition $d): int => count($d->effects), self::abyss())));
     }
 
     public function testNewEffectKindsExistAndHeroStatueDoesNotStopPowerChange(): void
