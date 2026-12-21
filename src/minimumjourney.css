@@ -2101,6 +2101,7 @@ body::before {
 /*
  * 帰還整備の印（024 §2）: 盤面用の面（.mj-bf-in）の一部。絵の左下（帯の左の列のすぐ上。左の余白は探査コストの八角形と同じ）。押せない飾り。
  * PC の面（90 px 以上）は 18 px、小さい面（55〜89.5 px）は 14 px、極小の面（55 px 未満）は出さない。拡大表示（印刷の面）には無い。
+ * 色と角は印刷の面のバッジ（暗い地・赤い縁・赤いアイコン。revision の 2026-12-21 の版）に合わせる。
  * 準備失敗で横向きのカード（帰還整備されない）には出さない（整備場の横向きは別。.mj-in-dock）。
  */
 .mj-bf-in > .mj-return-dock {
@@ -2113,16 +2114,18 @@ body::before {
     justify-content: center;
     width: var(--rd);
     height: var(--rd);
-    border: 1px solid #c9ced8;
-    border-radius: 50%;
-    background: #272c38;
+    border: 1px solid #ff5a5a;
+    border-radius: 25%;
+    background: #101820;
 }
 
+/* 文中アイコンは明るい地の上の濃い赤（#9d0d3f）。暗い地で読めるように、印刷の面のバッジ（#ff5a5a）くらいまで明るくする */
 .mj-return-dock > .mj-ti {
-    width: calc(var(--rd) - 4px);
-    height: calc(var(--rd) - 4px);
+    width: calc(var(--rd) - 2px);
+    height: calc(var(--rd) - 2px);
     margin: 0;
     vertical-align: 0;
+    filter: hue-rotate(20deg) brightness(1.9);
 }
 
 .mj-sideways:not(.mj-in-dock) .mj-return-dock {
