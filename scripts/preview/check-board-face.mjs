@@ -725,6 +725,46 @@ for (const [fixture, size] of /** @type {[string, string][]} */ ([['4p-prep-late
   await context.close();
 }
 
+// 準備場を離れたカードの数字は、rigValues に前の値が残っていても印字の値になり、「変わった」印も残さない（I-82）。
+// 効果で変わった値を持つカードを整備場へ動かして（cardDocked）確かめる
+{
+  const { page, context } = await openPage('4p-abyss-full', '1920x1080');
+  await page.addStyleTag({ content: 'html{--mj-cw:121px !important;--mj-cs:121px !important}' });
+  await page.waitForTimeout(150);
+  const r = await page.evaluate(async () => {
+    const game = /** @type {any} */ (window).__mjGame;
+    for (const [pidText, area] of Object.entries(game.areas)) {
+      const pid = Number(pidText);
+      const card = /** @type {any} */ (area).prep.getCards().find((/** @type {any} */ c) => c.sideways !== true && (c.attachedTo === undefined || c.attachedTo === null) && typeof game.cardInfo[c.cardNo]?.power === 'number');
+      if (card === undefined) continue;
+      const info = game.cardInfo[card.cardNo];
+      // 準備場での値を、印字と違う値（準備失敗の 0 のような値・効果で増えた値）にする
+      game.rigValues.set(Number(card.id), { power: info.power + 7, fame: info.fame + 5 });
+      game.refreshFaceNumbers(pid);
+      const before = /** @type {any} */ (area).prep.getCardElement(card).querySelector('.mj-bf-pow')?.dataset.mjChanged;
+      await game.notif_cardDocked({ player_id: pid, from: 'prep', sideways: false, cards: [{ id: card.id, cardNo: card.cardNo, art: card.art }] });
+      const found = game.locate(Number(card.id));
+      const el = found?.stock.getCardElement(found.card);
+      const pow = el?.querySelector('.mj-bf-pow');
+      const fame = el?.querySelector('.mj-bf-fame');
+      return {
+        inDock: found?.stock === /** @type {any} */ (area).dock,
+        before: before !== undefined,
+        pow: pow?.textContent, fame: fame?.textContent,
+        wantPow: String(info.power), wantFame: String(info.fame),
+        powMark: pow?.dataset.mjChanged !== undefined, fameMark: fame?.dataset.mjChanged !== undefined,
+      };
+    }
+    return null;
+  });
+  check('4p-abyss-full', '整備場へ動かす検査ができる', r !== null && r.inDock, JSON.stringify(r));
+  if (r !== null) {
+    check('4p-abyss-full', '準備場で値が変わっていたカードに「変わった」印が付く（検査の前提）', r.before, JSON.stringify(r));
+    check('4p-abyss-full', '整備したカードの数字が印字の値で、変わった印が残らない', r.pow === r.wantPow && r.fame === r.wantFame && !r.powMark && !r.fameMark, JSON.stringify(r));
+  }
+  await context.close();
+}
+
 await browser.close();
 server.close();
 console.log('合格した項目（数）:');

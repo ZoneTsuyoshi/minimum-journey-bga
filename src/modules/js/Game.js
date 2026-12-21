@@ -4658,7 +4658,9 @@ export class Game {
         if (info === undefined || typeof info.power !== 'number') {
             return;
         }
-        const live = card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
+        // 効果後の値（rigValues）を使うのは準備場のカードだけ（stack を持つ。除外場の列の写しも持つが、ID をずらしてあるので rigValues に当たらない）。
+        // 準備場を離れたカード（整備場・除外・探査場の列・獲得・一覧）は、rigValues に前の値が残っていても印字の値で描く（読み込み直した画面と同じ。I-82）
+        const live = card.stack !== undefined && card.sideways !== true && (card.attachedTo === undefined || card.attachedTo === null);
         const rig = live ? this.rigValues.get(int(card.id)) : undefined;
         const values = { power: rig?.power ?? info.power, fame: rig?.fame ?? info.fame };
         const printed = { power: info.power, fame: info.fame + attachedFame };
@@ -5573,7 +5575,8 @@ export class Game {
                 }
                 event.preventDefault();
                 event.stopPropagation();
-                if (onZoom && target !== null && target.isConnected && this.isSelectableCard(target)) {
+                // もう選んであるカード（押した時点の状態）は、拡大を押しても閉じるだけにして、選択を変えない（014 §2.3 の 8）
+                if (onZoom && target !== null && target.isConnected && this.isSelectableCard(target) && !this.isSelectedCard(target)) {
                     target.click();
                 }
                 return;
@@ -5660,6 +5663,16 @@ export class Game {
     }
 
     /**
+     * もう選んであるカードか（`.mj-selected`。面に付くので子孫も見る）。
+     *
+     * @param {HTMLElement} cardEl
+     * @returns {boolean}
+     */
+    isSelectedCard(cardEl) {
+        return cardEl.matches('.mj-selected') || cardEl.querySelector('.mj-selected') !== null;
+    }
+
+    /**
      * 拡大表示に足す、カードの状態の説明（014 §3）。
      *
      * @param {HTMLElement} cardEl
@@ -5724,7 +5737,7 @@ export class Game {
                 return;
             }
             const faces = this.renderFaceText(image, info, art, zw);
-            text.innerHTML = this.zoomExtraHtml(info, art, faces, cardEl, selectable && touch);
+            text.innerHTML = this.zoomExtraHtml(info, art, faces, cardEl, selectable && touch && !this.isSelectedCard(cardEl));
         };
 
         // 上部のステータスバー（[Explore] などのボタン）を隠さない
