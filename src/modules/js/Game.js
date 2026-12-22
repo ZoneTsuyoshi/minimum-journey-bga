@@ -73,6 +73,8 @@ class PrepChoice {
         /** @type {{ player_id: number, choice?: string | null, reason?: string }[]} */
         this.forced = [];
         this.deckPress = new DeckPress(game, bga);
+        /** この状態にいる間だけ true（遅れて返ってきた返事で、次の状態の画面を触らないための印。I-84） */
+        this.inState = false;
     }
 
     /**
@@ -103,6 +105,7 @@ class PrepChoice {
      * @param {boolean} isCurrentPlayerActive
      */
     onEnteringState(args, isCurrentPlayerActive) {
+        this.inState = true;
         this.myChoice = args._private?.myChoice ?? null;
         this.canDraw = args._private?.canDraw ?? true;
         this.forced = args.forced ?? [];
@@ -114,6 +117,7 @@ class PrepChoice {
      * @param {boolean} _isCurrentPlayerActive
      */
     onLeavingState(_args, _isCurrentPlayerActive) {
+        this.inState = false;
         this.deckPress.unbind();
     }
 
@@ -155,7 +159,14 @@ class PrepChoice {
      * @param {'draw' | 'stop'} choice
      */
     async choose(choice) {
-        await this.bga.actions.performAction('actSelectPrep', { choice }, { checkAction: false });
+        try {
+            await this.bga.actions.performAction('actSelectPrep', { choice }, { checkAction: false });
+        } catch {
+            return; // 失敗は BGA が表示する。ここでは何も足さない（unhandled にしない）
+        }
+        if (!this.inState) {
+            return; // 返事が来る前に状態が移った（確定後に届いた変更はサーバーが無視する。006 §4.4）。次の状態の画面を触らない
+        }
         this.myChoice = choice;
         this.onPlayerActivationChange({}, false);
     }
@@ -522,6 +533,8 @@ class ReturnPodDecision {
         this.myCard = null;
         /** @type {boolean | null} */
         this.myDecision = null;
+        /** この状態にいる間だけ true（遅れて返ってきた返事で、次の状態の画面を触らないための印。I-84） */
+        this.inState = false;
     }
 
     /**
@@ -529,6 +542,7 @@ class ReturnPodDecision {
      * @param {boolean} isCurrentPlayerActive
      */
     onEnteringState(args, isCurrentPlayerActive) {
+        this.inState = true;
         this.myCard = args._private?.myCard ?? null;
         this.myDecision = args._private?.myDecision ?? null;
         this.game.highlightCards(this.myCard === null ? [] : [int(this.myCard.id)]);
@@ -548,6 +562,7 @@ class ReturnPodDecision {
      * @param {boolean} _isCurrentPlayerActive
      */
     onLeavingState(_args, _isCurrentPlayerActive) {
+        this.inState = false;
         this.game.highlightCards([]);
     }
 
@@ -580,7 +595,14 @@ class ReturnPodDecision {
         this.bga.statusBar.addActionButton(
             label,
             async () => {
-                await this.bga.actions.performAction('actDecideReturn', { doReturn }, { checkAction: false });
+                try {
+                    await this.bga.actions.performAction('actDecideReturn', { doReturn }, { checkAction: false });
+                } catch {
+                    return; // 失敗は BGA が表示する。ここでは何も足さない（unhandled にしない）
+                }
+                if (!this.inState) {
+                    return; // 返事が来る前に状態が移った（遅れた操作はサーバーが無視する。006 §4.4）
+                }
                 this.myDecision = doReturn;
                 this.render(false);
             },
@@ -1332,6 +1354,22 @@ class SimultaneousEffects {
     }
 
     /**
+     * 操作を送る。失敗は BGA が表示するので、ここでは受け止めるだけ（unhandled にしない）。
+     * 状態が移った直後に届いた操作はサーバーが無視する（Game.php の受け皿。006 §4.4）。
+     *
+     * @param {string} action
+     * @param {Record<string, unknown>} params
+     * @returns {Promise<void>}
+     */
+    async perform(action, params) {
+        try {
+            await this.bga.actions.performAction(action, params);
+        } catch {
+            // BGA が表示する
+        }
+    }
+
+    /**
      * @param {string} label
      * @param {() => Promise<unknown> | void} handler
      * @param {'primary' | 'secondary'} [color]
@@ -1370,11 +1408,11 @@ class SimultaneousEffects {
             this.bga.statusBar.removeActionButtons();
             this.selected = id;
             const other = int(first.id) === id ? second : first;
-            this.confirmButton(_('Put the selected card on top'), id, (cardId) => this.bga.actions.performAction('actArrangeTop', { firstId: cardId, secondId: int(other.id) }));
-            this.button(_('Keep this order'), () => this.bga.actions.performAction('actArrangeTop', { firstId: int(first.id), secondId: int(second.id) }), 'secondary');
+            this.confirmButton(_('Put the selected card on top'), id, (cardId) => this.perform('actArrangeTop', { firstId: cardId, secondId: int(other.id) }));
+            this.button(_('Keep this order'), () => this.perform('actArrangeTop', { firstId: int(first.id), secondId: int(second.id) }), 'secondary');
         });
         this.confirmButton(_('Put the selected card on top'), null, () => {});
-        this.button(_('Keep this order'), () => this.bga.actions.performAction('actArrangeTop', { firstId: int(first.id), secondId: int(second.id) }), 'secondary');
+        this.button(_('Keep this order'), () => this.perform('actArrangeTop', { firstId: int(first.id), secondId: int(second.id) }), 'secondary');
     }
 
     /**
@@ -1384,8 +1422,8 @@ class SimultaneousEffects {
      */
     topOrBottom(mine) {
         this.game.showChoicePanel(_('The top card of your deck'), mine.seenCards, null);
-        this.button(_('Put it back on top'), () => this.bga.actions.performAction('actTopOrBottom', { position: 'top' }));
-        this.button(_('Put it on the bottom'), () => this.bga.actions.performAction('actTopOrBottom', { position: 'bottom' }), 'secondary');
+        this.button(_('Put it back on top'), () => this.perform('actTopOrBottom', { position: 'top' }));
+        this.button(_('Put it on the bottom'), () => this.perform('actTopOrBottom', { position: 'bottom' }), 'secondary');
     }
 
     /**
@@ -1397,7 +1435,7 @@ class SimultaneousEffects {
         this.game.showChoicePanel(_('Choose the card to put on top (the other goes to the bottom)'), mine.seenCards, (id) => {
             this.bga.statusBar.removeActionButtons();
             this.selected = id;
-            this.confirmButton(_('Put the selected card on top'), id, (cardId) => this.bga.actions.performAction('actPickOne', { cardId }));
+            this.confirmButton(_('Put the selected card on top'), id, (cardId) => this.perform('actPickOne', { cardId }));
         });
         this.confirmButton(_('Put the selected card on top'), null, () => {});
     }
@@ -1411,11 +1449,11 @@ class SimultaneousEffects {
         this.game.showChoicePanel(_('Cards in your deck you may put on top'), mine.candidates, (id) => {
             this.bga.statusBar.removeActionButtons();
             this.selected = id;
-            this.confirmButton(_('Put the selected card on top'), id, (cardId) => this.bga.actions.performAction('actPickFromDeck', { cardId }));
-            this.button(_('Do not pick (shuffle only)'), () => this.bga.actions.performAction('actPickFromDeck', { cardId: 0 }), 'secondary');
+            this.confirmButton(_('Put the selected card on top'), id, (cardId) => this.perform('actPickFromDeck', { cardId }));
+            this.button(_('Do not pick (shuffle only)'), () => this.perform('actPickFromDeck', { cardId: 0 }), 'secondary');
         });
         this.confirmButton(_('Put the selected card on top'), null, () => {});
-        this.button(_('Do not pick (shuffle only)'), () => this.bga.actions.performAction('actPickFromDeck', { cardId: 0 }), 'secondary');
+        this.button(_('Do not pick (shuffle only)'), () => this.perform('actPickFromDeck', { cardId: 0 }), 'secondary');
     }
 
     /**
@@ -1426,8 +1464,8 @@ class SimultaneousEffects {
     yesNo(mine) {
         const targets = mine.prevCard !== null ? [mine.prevCard] : mine.candidates;
         this.game.highlightCards(targets.map((c) => int(c.id)));
-        this.button(_('Return and redraw'), () => this.bga.actions.performAction('actYesNo', { yes: true }));
-        this.button(_('Do not return'), () => this.bga.actions.performAction('actYesNo', { yes: false }), 'secondary');
+        this.button(_('Return and redraw'), () => this.perform('actYesNo', { yes: true }));
+        this.button(_('Do not return'), () => this.perform('actYesNo', { yes: false }), 'secondary');
     }
 }
 

@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\MinimumJourney;
 
+use Bga\GameFramework\Actions\CheckAction;
+use Bga\GameFramework\States\PossibleAction;
 use Bga\GameFramework\UserException;
 use Bga\Games\MinimumJourney\Ai\AiSeat;
 use Bga\Games\MinimumJourney\Data\AiRepository;
@@ -129,6 +131,66 @@ class Game extends \Bga\GameFramework\Table
             $this->globalValues,
             $this->explorePhase->acquirePhase()->effectRunner(),
         );
+    }
+
+    // ---- 遅れて届いた手番外の操作の受け皿（I-84。006 §1.1・§4.4、009 §9.1） ----
+    // 今の状態クラスに無い操作は、フレームワークが Game を探す。どちらにも無いと「… method is not defined in this game」の
+    // 予期しない例外になる（2026-12-22 に Studio で、準備の選択の確定と同時に届いた actSelectPrep で発生）。
+    // 状態クラスで `#[CheckAction(false)]` を付けた操作は、すべて同じ名前・引数の受け皿をここに置く（tests/Unit/LateActionFallbackTest.php が検査する）。
+    // 何もしない（例外・DB の変更・通知なし）。確定済みであることは、その後の開示の通知で本人の画面に出る。
+
+    #[PossibleAction]
+    #[CheckAction(false)]
+    public function actSelectPrep(string $choice): void
+    {
+        $this->mjIgnoreLateAction();
+    }
+
+    #[PossibleAction]
+    #[CheckAction(false)]
+    public function actArrangeTop(int $firstId, int $secondId): void
+    {
+        $this->mjIgnoreLateAction();
+    }
+
+    #[PossibleAction]
+    #[CheckAction(false)]
+    public function actYesNo(bool $yes): void
+    {
+        $this->mjIgnoreLateAction();
+    }
+
+    #[PossibleAction]
+    #[CheckAction(false)]
+    public function actTopOrBottom(string $position): void
+    {
+        $this->mjIgnoreLateAction();
+    }
+
+    #[PossibleAction]
+    #[CheckAction(false)]
+    public function actPickFromDeck(int $cardId): void
+    {
+        $this->mjIgnoreLateAction();
+    }
+
+    #[PossibleAction]
+    #[CheckAction(false)]
+    public function actPickOne(int $cardId): void
+    {
+        $this->mjIgnoreLateAction();
+    }
+
+    #[PossibleAction]
+    #[CheckAction(false)]
+    public function actDecideReturn(bool $doReturn): void
+    {
+        $this->mjIgnoreLateAction();
+    }
+
+    /** 状態が移った直後に届いた手番外の操作を受け流す（006 §4.4、009 §9.1）。 */
+    private function mjIgnoreLateAction(): void
+    {
     }
 
     /**
