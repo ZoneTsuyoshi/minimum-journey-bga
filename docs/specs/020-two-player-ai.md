@@ -84,7 +84,7 @@
 | プレイヤーごとの値 | `player` の追加列 4 つ（`prep_finished`・`prep_choice`・`is_halved`・`explore_output`）。読み書きは `Data/PlayerValues` に集まっている | `PlayerValues` が、AI の ID なら `playerextra` を読み書きする（§5-2。**窓口が 1 つなので変更は小さい**） |
 | プレイヤー ID | `card.card_location_arg`（INT・符号あり）、グローバル値の JSON、`resolve_entry.entry_player`（**INT UNSIGNED**） | AI の ID は負の値（§5-2）。`entry_player` だけ符号ありに直す必要がある【実測】 |
 | 名前・色 | `getPlayerNameById` を 4 つのクロージャで渡している（`Game.php`。`Flow/` の 8 ファイルが受ける） | `Game::mjPlayerName()` に差し替える（1 か所） |
-| 通知の宛先 | `notify->player($playerId, ...)` を席順で回す（`mjSendFameUpdate`・`mjSendDrawPileUpdate`・`Notification::$to`） | 人の席順で回す。宛先が AI の通知は作らない |
+| 通知の宛先 | `notify->player($playerId, ...)` を席順で回す（`mjSendFameUpdate`・`mjSendDrawPileUpdateTo`・`Notification::$to`） | 人の席順で回す。宛先が AI の通知は作らない |
 | アクティブ化 | `changeActivePlayer`（`ExploreTurnStart`）、`PrepChoice` の多重アクティブ、各選択の状態（ACTIVE_PLAYER） | AI は一度もアクティブにしない（公式: 偽のプレイヤーはアクティブにできない）。AI の手番は GAME 状態の中で自動で解決する（§5-4） |
 | 得点・同点処理 | `FinalScoring` が全員分を `playerScore`・`playerScoreAux` に保存 | 人だけ保存する。AI は `playerextra` と通知 |
 | 統計 | `StatsRecorder` が `playerStats` を `player_id` ごとに記録 | AI のぶんはテーブル統計へ（§6-7）。人のプレイヤー統計は変えない |
@@ -324,7 +324,7 @@ AI のデッキに入りうるカードは、初期カード（国旗 101・乗�
 | `AcquireDispatch`（44）・`AcquirePhase` | 現在の獲得者が AI なら、`AiEffectPolicy` で解決して続ける（アクティブにしない） |
 | `DrawResolver`・`DrawEffects` | AI の行の待ち（`laser`・`copy`・`wormhole`・`simul`）を、アクティブにせず `AiEffectPolicy` で解決する。`podTargetPlayers` から AI を外す |
 | `ReturnAmulet`（50） | 持ち主が AI なら、厄除けのお守りの獲得時（任意）は使わず `next` へ |
-| `Game::mjSendFameUpdate`・`mjSendDrawPileUpdate` | 人の席順で回す |
+| `Game::mjSendFameUpdate`・`mjSendDrawPileUpdateTo` | 人の席順で回す |
 
 #### 5-3. 見積り（まとめ）
 

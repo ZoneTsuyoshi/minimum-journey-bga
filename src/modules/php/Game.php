@@ -193,6 +193,9 @@ class Game extends \Bga\GameFramework\Table
     {
     }
 
+    /** player_id を持たなくても、デッキの一覧の更新の位置を決める「関わる通知」に数えない通知（表示だけの更新） */
+    private const DRAW_PILE_NEUTRAL_NOTIFICATIONS = ['countersUpdate'];
+
     /**
      * 準備フェイズの処理が返した通知を送る（to が null なら全員、そうでなければ本人のみ）。
      *
@@ -206,22 +209,59 @@ class Game extends \Bga\GameFramework\Table
             $this->globalValues->isAbyss(),
             $this->globalValues->farthestCost() >= 10,
         );
-        foreach ($notifications as $n) {
+        $viewable = $notifications !== [] && $this->mjIsDrawPileViewable();
+        // デッキの一覧の更新は、人ごとに 1 回、その人に関わる最後の通知の直後に送る（開示の動きの間に一覧が遅れないため。I-85）
+        $updateAfter = $viewable ? self::mjLastRelatedIndexes($notifications, $this->mjHumanOrder()) : [];
+        foreach ($notifications as $index => $n) {
             if ($n->to === null) {
                 $this->bga->notify->all($n->name, $n->message, $n->args);
-            } elseif (AiSeat::isAi($n->to)) {
+            } elseif (!AiSeat::isAi($n->to)) {
                 // AI は BGA のプレイヤーではないので、個人あての通知は送れない（宛先にしない。020 §5-2）
-                continue;
-            } else {
                 $this->bga->notify->player($n->to, $n->name, $n->message, $n->args);
+            }
+            foreach ($updateAfter as $playerId => $after) {
+                if ($after === $index) {
+                    $this->mjSendDrawPileUpdateTo($playerId);
+                }
             }
         }
         if ($this->mjIsFameShown() && FameTotals::affectedBy($notifications)) {
             $this->mjSendFameUpdate();
         }
-        if ($notifications !== [] && $this->mjIsDrawPileViewable()) {
-            $this->mjSendDrawPileUpdate();
+        foreach ($updateAfter as $playerId => $after) {
+            if ($after === null) {
+                $this->mjSendDrawPileUpdateTo($playerId);
+            }
         }
+    }
+
+    /**
+     * 人ごとに、その人に関わる最後の通知の位置を返す。関わる通知が無い人は null（まとまりの最後に送る）。
+     * 関わる通知: 本人あて、または全員あて（to が null）で、args の player_id がその人（int にそろえて比べる）か、player_id が無いもの。
+     * ただし、山札の一覧に関わらない表示だけの通知（DRAW_PILE_NEUTRAL_NOTIFICATIONS）は、player_id が無くても数えない
+     * （準備フェイズの開示は最後に countersUpdate が付くので、数えると全員の更新が最後に回って直らない。I-85）。
+     *
+     * @param list<Notification> $notifications
+     * @param list<int> $humans
+     * @return array<int, int|null> プレイヤー ID => 通知の位置
+     */
+    private static function mjLastRelatedIndexes(array $notifications, array $humans): array
+    {
+        $last = [];
+        foreach ($humans as $playerId) {
+            $last[$playerId] = null;
+            foreach ($notifications as $index => $n) {
+                $related = $n->to === null
+                    ? (array_key_exists('player_id', $n->args)
+                        ? (int) $n->args['player_id'] === $playerId
+                        : !in_array($n->name, self::DRAW_PILE_NEUTRAL_NOTIFICATIONS, true))
+                    : $n->to === $playerId;
+                if ($related) {
+                    $last[$playerId] = $index;
+                }
+            }
+        }
+        return $last;
     }
 
     /**
@@ -234,13 +274,12 @@ class Game extends \Bga\GameFramework\Table
 
     /**
      * N36 drawPileUpdate: 山札の一覧（カード番号順）を、その山札の持ち主にだけ送る。notify->all は観戦者に届くので使わない。
-     * 通知を送るたびに全員ぶんを送る（山札が変わる契機が多く、取りこぼしを避けるため。007 §13.1）。
+     * 通知のまとまりごとに、人ごとに 1 回、その人に関わる最後の通知の直後に送る（関わる通知が無ければまとまりの最後。
+     * 画面は通知を順に処理し、開示は 1 人ずつ動きつきで見せるので、全員ぶんをまとまりの最後に送ると先に開示された席の一覧が遅れる。I-85、007 §13.1）。
      */
-    public function mjSendDrawPileUpdate(): void
+    public function mjSendDrawPileUpdateTo(int $playerId): void
     {
-        foreach ($this->mjHumanOrder() as $playerId) {
-            $this->bga->notify->player($playerId, 'drawPileUpdate', '', ['cards' => DrawPileView::cards($this->cards, $playerId)]);
-        }
+        $this->bga->notify->player($playerId, 'drawPileUpdate', '', ['cards' => DrawPileView::cards($this->cards, $playerId)]);
     }
 
     /**
