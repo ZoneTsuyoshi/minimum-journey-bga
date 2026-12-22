@@ -190,6 +190,17 @@ final class StateMachine
             throw new \LogicException("$method after the game ended");
         }
         $state = $this->current();
+        if (!method_exists($state, $method) && method_exists($this->table, $method)) {
+            // 本物のフレームワークと同じく、今の状態に無い操作は Game の同名のメソッドを探す（状態が移った直後に届いた手番外の操作の受け皿。I-84）。
+            // 状態は変えない（遷移の判定もしない）。
+            $fallback = new \ReflectionMethod($this->table, $method);
+            if (($fallback->getAttributes(CheckAction::class)[0] ?? null)?->newInstance()->enabled ?? true) {
+                throw new \LogicException("$method of the game is not available outside the requester's turn without #[CheckAction(false)]");
+            }
+            Environment::$currentPlayerId = $playerId;
+            $fallback->invokeArgs($this->table, $this->arguments($state, $fallback, $args));
+            return;
+        }
         $ref = new \ReflectionMethod($state, $method);
         if ($ref->getAttributes(PossibleAction::class) === []) {
             throw new \LogicException("$method is not a possible action of " . $state::class);

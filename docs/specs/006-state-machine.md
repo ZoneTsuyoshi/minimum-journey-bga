@@ -55,14 +55,15 @@ BGA のゲームはサーバー側の状態機械で進行する。この仕様�
 | B10 | `updateGameProgression: true` の状態に入るたびに `getGameProgression()`（0〜100）が呼ばれる。進行度は離脱時の ELO 計算に使われる | StateDir、GamePhp |
 | B11 | 公開通知（`notify->all`）に非公開データを入れてはならない。本人だけに送るには `_private`（通知の引数内）か `notify->player()` | GamePhp |
 | B12 | 乱数は `bga_rand(min, max)` / `random_int()`。`rand()`・`mt_rand()`・`array_rand()`・SQL の `RAND()` は避ける | GamePhp |
+| B13 | 今の状態クラスに無い操作は、フレームワークが `Game.php` の同名のメソッドを探す（どの状態でも受け付ける操作を定義できる）。どちらにも無いと予期しない例外「`… method is not defined in this game`」になる（HTTP 500。画面に「The server reported an error.」、クライアントに unhandled promise rejection）。状態クラスのメソッドには `#[PossibleAction]` を付け、`Game` は受け皿の操作を持てる。`#[CheckAction(false)]` は手番外の人から受け付ける操作にだけ付け、参加・脱落・権限・今の状態の規則は自前で検査する。Studio で 2026-12-22 に実際に起きた（5 人の卓で、準備の選択の確定と同時に届いた `actSelectPrep`）。受け皿は I-84 で `Game.php` に足した（§4.4） | https://doc.studio.boardgamearena.com/framework-documentation/back-end/game-state-classes/ 、https://doc.studio.boardgamearena.com/framework-documentation/back-end/main-game-logic/actions/ |
 
 #### 1.2 【未確認】のまま設計に影響する点
 
 | No. | 事項 | 設計上の扱い |
 | --- | --- | --- |
-| U1 | `setPlayerNonMultiactive` 済みの（非アクティブな）プレイヤーのアクションを、状態クラス方式で `#[CheckAction(false)]` と `checkPossibleAction()` により受け付けた場合の、フレームワーク側の拒否条件（状態が変わった後の呼び出し時の挙動を含む） | 準備選択の変更に使う（§4）。Studio で最初に検証し、だめなら §4 の代替案 A に切り替える |
+| U1 | `setPlayerNonMultiactive` 済みの（非アクティブな）プレイヤーのアクションを、状態クラス方式で `#[CheckAction(false)]` と `checkPossibleAction()` により受け付けた場合の、フレームワーク側の拒否条件（状態が変わった後の呼び出し時の挙動を含む） | 準備選択の変更に使う（§4）。**確認済み（I-84）**: 非アクティブな人の操作は `#[CheckAction(false)]` で受け付けられる（Studio の通しの確認で動作）。状態が変わった後に届いた操作は、今の状態クラスに無ければ `Game.php` を探し、どちらにも無いと予期しない例外になる（B13。2026-12-22 に Studio で発生）。対策として、`#[CheckAction(false)]` の操作と同名の何もしない受け皿を `Game.php` に置いた（§4.4） |
 | U2 | 複数アクティブ状態で、選び終えてもアクティブのまま待つプレイヤーの持ち時間が、待っている間も減るか | §4 の比較材料。減ると仮定して設計する |
-| U3 | 同一テーブルへのリクエストが直列化されるか（最後の 1 人の選択と他プレイヤーの変更が同時に届いたとき） | サーバーが先に処理した方を有効とし、後続は状態チェックで弾く（§4.4）。直列化されない場合の対策は実機で確認 |
+| U3 | 同一テーブルへのリクエストが直列化されるか（最後の 1 人の選択と他プレイヤーの変更が同時に届いたとき） | サーバーが先に処理した方を有効とし、後続は状態チェックで弾く（§4.4）。**確認済み（I-84）**: 遅れた `actSelectPrep` が、最後の 1 人の確定（21 → 22 → 24）の後に処理された（直列化され、先着順に処理される）。後続は受け皿が受け流す（§4.4） |
 | U4 | private 状態に入った後、`initialPrivate` から別の private 状態へ `nextPrivateState` で飛ばせるか、private 状態の `onEnteringState` の戻り値で遷移できるか | private parallel states を採用しない推奨のため影響は小さい（§5.3） |
 | U5 | クラス方式で終了状態（ID 99）へ遷移する書き方（`return 99;` で足りるか） | §2 では「99 へ遷移」と書く。実装時に Hearts チュートリアル（https://en.doc.boardgamearena.com/Tutorial_hearts ）で確認**確認済み（I-04）**: State_classes: State directory（https://en.doc.boardgamearena.com/State_classes:_State_directory ）に「`return 99;`（int。文字列は不可）またはクラス名」で遷移できると明記。 |
 | U6 | GAME 状態を連鎖させたときの 1 リクエスト内の再帰上限 | 本設計の GAME 連鎖は最長でも十数段。実機で確認 |
@@ -146,13 +147,13 @@ BGA のゲームはサーバー側の状態機械で進行する。この仕様�
 
 | 状態 | アクション |
 | --- | --- |
-| 21 | `actSelectPrep(string $choice)`（`#[CheckAction(false)]`。案 B） |
+| 21 | `actSelectPrep(string $choice)`（`#[CheckAction(false)]`。案 B。確定後に届いたものは `Game.php` の受け皿が受け流す） |
 | 23 | `actSelectPrepLate(string $choice)` |
-| 31 | `actDecideReturn(bool $doReturn)` |
+| 31 | `actDecideReturn(bool $doReturn)`（`#[CheckAction(false)]`。決定後に届いたものは `Game.php` の受け皿が受け流す） |
 | 32 | `actChooseCopySource(int $cardId)` |
 | 33 | `actWormhole(int $rowCardId)`（`0` = 入れ替えない） |
 | 34 | `actChooseLockedCard(int $cardId)` |
-| 35 | `actArrangeTop(int $firstId, int $secondId)`、`actYesNo(bool $yes)`、`actTopOrBottom(string $position)`、`actPickFromDeck(int $cardId)`、`actPickOne(int $cardId)`（いずれも `#[CheckAction(false)]`） |
+| 35 | `actArrangeTop(int $firstId, int $secondId)`、`actYesNo(bool $yes)`、`actTopOrBottom(string $position)`、`actPickFromDeck(int $cardId)`、`actPickOne(int $cardId)`（いずれも `#[CheckAction(false)]`。状態が移った後に届いたものは `Game.php` の受け皿が受け流す） |
 | 42 | `actUseOnExplore(int $cardId, int $deckCost)`、`actSkipOnExplore()` |
 | 43 | `actExplore(string $source, int $cardId, int $cost)`、`actPass()` |
 | 45 | `actExcludePrepCard(int $cardId)` |
@@ -162,7 +163,8 @@ BGA のゲームはサーバー側の状態機械で進行する。この仕様�
 
 - **args**: 43 は表の項目に加えて `canPass`、`lockedCard` を返す。32 は `copyCardId`、34・33 は `ownerId`、31 は `podOwner`、35 は `effectCardNo`・`effectName` も返す。21 の `forced` は `{player_id, reason}` の配列。
 - **準備フェイズの内部値**: 20 は、この回に選択が確定した人の理由（`memoryAlbum` / `safetyDevice` / `bigBang` / `emptyDeck`）をグローバル値 `prep_reasons` に書き、N2 `choiceRevealed` の `reason` と 21 の `forced` に使う（007 §4.2）。
-- **U1〜U4・U6・U7 は未確認のまま**: 21 と 35 の変更・再選択は案 B（`#[CheckAction(false)]` と自前検証）で実装したが、Studio での実機確認はこれから（非アクティブな人のアクションを受け付けるか。U1）。確認の結果、案 A への切り替えが必要になる可能性は残る。U5 は I-04 で確認済み（上記）。
+- **U2・U4・U6・U7 は未確認のまま**: 21 と 35 の変更・再選択は案 B（`#[CheckAction(false)]` と自前検証）で実装した。U1・U3 は I-84 で確認済み（上記）、U5 は I-04 で確認済み。
+- **遅れて届いた手番外の操作の受け皿（I-84）**: `#[CheckAction(false)]` を付けた操作（21 の `actSelectPrep`、35 の 5 操作、31 の `actDecideReturn`）は、状態が移った直後に届くと今の状態クラスに無い。`Game.php` に同名・同じ引数の何もしない受け皿（`#[CheckAction(false)]`）を置いて受け流す（B13）。状態クラスに同名の操作があればそちらが先に呼ばれる。取りこぼしは `tests/Unit/LateActionFallbackTest.php` が検査する。
 
 ### 3. 状態遷移図
 
@@ -283,7 +285,7 @@ actSelectPrep(choice):           # #[CheckAction(false)] で自前検証
     # 2 回目以降（変更）は何もせず、アクティブ状態も変えない
 ```
 
-- 変更の可否はサーバーが「現在の状態が `PrepChoice` で、自分が選択者で、`prep_choice` が既にある」ことで判定する。確定（`allChosen` 遷移）後は状態が変わるので、変更アクションはフレームワーク側で拒否される（U1）。
+- 変更の可否はサーバーが「現在の状態が `PrepChoice` で、自分が選択者で、`prep_choice` が既にある」ことで判定する。確定（`allChosen` 遷移）後は状態が変わるので、遅れて届いた変更アクションは今の状態クラスに無い。`Game.php` の同名の受け皿が何もせず受け流す（エラーは出さない。§4.4）。
 - クライアントは `allChosen` 後の公開通知（開示）を受けたら、[Draw]/[Stop]/[Change] を無効にする（009 §9.1）。
 - 公開される情報は `chosen`（選び終えた人の ID）だけ。args の公開部分には選択内容を絶対に入れない（B5、B11）。`myChoice` は `_private` で本人にだけ返す。再読み込み（F5）後も `getArgs` が `_private.myChoice` を返すので、選択済み表示と [Change] 操作が復元できる。
 
@@ -293,7 +295,7 @@ actSelectPrep(choice):           # #[CheckAction(false)] で自前検証
 
 | 状況 | 結果 |
 | --- | --- |
-| 最後の 1 人の `actSelectPrep` が先に処理された | 全員の選択が確定し 22 `PrepLock` へ遷移。後から届いた変更要求は状態不一致で拒否される。拒否された人の画面は、開示通知で確定した選択に更新される。エラー表示は「The choices are already locked」程度の穏当な文言にする（009 §9.1 は「エラーにせず無視」だが、フレームワークが状態不一致を例外にする場合は文言で穏当にする。U1） |
+| 最後の 1 人の `actSelectPrep` が先に処理された | 全員の選択が確定し 22 `PrepLock` へ遷移。後から届いた変更要求は、今の状態（22 以降）に `actSelectPrep` が無いので、`Game.php` の受け皿が何もせず受け流す（B13。受け皿が無いと「`actSelectPrep method is not defined in this game`」の予期しない例外になる。2026-12-22 に Studio で発生）。エラーは出さない（009 §9.1「エラーにせず無視」）。確定済みであることは、その後の開示（24 `PrepReveal` の公開通知）で本人の画面に出る。クライアントは、返事が来たときに状態が 21 でなければ、選択の表示とボタンを触らない |
 | 変更要求が先に処理された | 変更後の選択が有効。その後に最後の 1 人が選ぶ |
 | 同時に届いた | サーバーが処理した順（U3）。どちらが先でも不整合は起きない（選択は上書き、確定は「全員の選択が埋まった」ときに 1 回だけ） |
 
