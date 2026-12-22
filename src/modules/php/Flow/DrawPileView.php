@@ -15,6 +15,15 @@ use Bga\Games\MinimumJourney\Data\Zone;
 final class DrawPileView
 {
     /**
+     * 山札の枚数を変える通知（画面側 Game.js で deckCount を変える処理を持つもの）。デッキの一覧の更新を送る位置の判定に使う（I-86）。
+     * countersUpdate は最終の値で上書きするだけ、deckShuffled と cardLeftVoid は枚数を変えないので入れない。
+     */
+    public const DECK_CHANGING = [
+        'cardDrawn', 'attachedCardDrawn', 'faceDownSet', 'cardReturned', 'cardsRemoved',
+        'cardAcquired', 'cardDocked', 'dockMoved', 'cardsGatheredToDecks',
+    ];
+
+    /**
      * @return list<array{id: int, cardNo: int, art: int}>
      */
     public static function cards(CardRepository $cards, int $playerId): array
