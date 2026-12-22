@@ -193,9 +193,6 @@ class Game extends \Bga\GameFramework\Table
     {
     }
 
-    /** player_id を持たなくても、デッキの一覧の更新の位置を決める「関わる通知」に数えない通知（表示だけの更新） */
-    private const DRAW_PILE_NEUTRAL_NOTIFICATIONS = ['countersUpdate'];
-
     /**
      * 準備フェイズの処理が返した通知を送る（to が null なら全員、そうでなければ本人のみ）。
      *
@@ -210,7 +207,7 @@ class Game extends \Bga\GameFramework\Table
             $this->globalValues->farthestCost() >= 10,
         );
         $viewable = $notifications !== [] && $this->mjIsDrawPileViewable();
-        // デッキの一覧の更新は、人ごとに 1 回、その人に関わる最後の通知の直後に送る（開示の動きの間に一覧が遅れないため。I-85）
+        // デッキの一覧の更新は、人ごとに 1 回、その人の山札の枚数を変える最後の通知の直後に送る（動きの間に一覧が遅れないため。I-85、I-86）
         $updateAfter = $viewable ? self::mjLastRelatedIndexes($notifications, $this->mjHumanOrder()) : [];
         foreach ($notifications as $index => $n) {
             if ($n->to === null) {
@@ -236,10 +233,11 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /**
-     * 人ごとに、その人に関わる最後の通知の位置を返す。関わる通知が無い人は null（まとまりの最後に送る）。
-     * 関わる通知: 本人あて、または全員あて（to が null）で、args の player_id がその人（int にそろえて比べる）か、player_id が無いもの。
-     * ただし、山札の一覧に関わらない表示だけの通知（DRAW_PILE_NEUTRAL_NOTIFICATIONS）は、player_id が無くても数えない
-     * （準備フェイズの開示は最後に countersUpdate が付くので、数えると全員の更新が最後に回って直らない。I-85）。
+     * 人ごとに、その人の山札の枚数を変える最後の通知の位置を返す。そういう通知が無い人は null（まとまりの最後に送る）。
+     * 山札の枚数を変える通知は DrawPileView::DECK_CHANGING（名前の一覧）で判定する。本人あて（to がその人）か、
+     * 全員あて（to が null）で args の player_id がその人（int にそろえて比べる）か player_id が無いものが、その人に関わる。
+     * 一覧に無い通知で山札の枚数が変わっても、一覧はまとまりの最後かその人の最後の山札の通知の後に必ず送るので、
+     * まとまりの後には最終の内容になる（I-85、I-86）。
      *
      * @param list<Notification> $notifications
      * @param list<int> $humans
@@ -251,10 +249,11 @@ class Game extends \Bga\GameFramework\Table
         foreach ($humans as $playerId) {
             $last[$playerId] = null;
             foreach ($notifications as $index => $n) {
+                if (!in_array($n->name, DrawPileView::DECK_CHANGING, true)) {
+                    continue;
+                }
                 $related = $n->to === null
-                    ? (array_key_exists('player_id', $n->args)
-                        ? (int) $n->args['player_id'] === $playerId
-                        : !in_array($n->name, self::DRAW_PILE_NEUTRAL_NOTIFICATIONS, true))
+                    ? (!array_key_exists('player_id', $n->args) || (int) $n->args['player_id'] === $playerId)
                     : $n->to === $playerId;
                 if ($related) {
                     $last[$playerId] = $index;
@@ -274,7 +273,7 @@ class Game extends \Bga\GameFramework\Table
 
     /**
      * N36 drawPileUpdate: 山札の一覧（カード番号順）を、その山札の持ち主にだけ送る。notify->all は観戦者に届くので使わない。
-     * 通知のまとまりごとに、人ごとに 1 回、その人に関わる最後の通知の直後に送る（関わる通知が無ければまとまりの最後。
+     * 通知のまとまりごとに、人ごとに 1 回、その人の山札の枚数を変える最後の通知の直後に送る（そういう通知が無ければまとまりの最後。
      * 画面は通知を順に処理し、開示は 1 人ずつ動きつきで見せるので、全員ぶんをまとまりの最後に送ると先に開示された席の一覧が遅れる。I-85、007 §13.1）。
      */
     public function mjSendDrawPileUpdateTo(int $playerId): void

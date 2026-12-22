@@ -14,7 +14,7 @@ use MinimumJourneyTests\Support\Schema;
 
 /**
  * デッキの一覧の更新（N36 drawPileUpdate）を送る位置の回帰テスト（I-85）。
- * 人ごとに 1 回、その人に関わる最後の通知の直後に送る（関わる通知が無ければまとまりの最後）。
+ * 人ごとに 1 回、その人の山札の枚数を変える最後の通知の直後に送る（そういう通知が無ければまとまりの最後。I-86 で、関わる通知を山札の通知に限った）。
  */
 final class DrawPileUpdateTimingTest extends DatabaseTestCase
 {
@@ -72,75 +72,110 @@ final class DrawPileUpdateTimingTest extends DatabaseTestCase
         return $out;
     }
 
-    public function testEachPlayerGetsTheUpdateRightAfterTheirOwnNotification(): void
+    public function testEachPlayerGetsTheUpdateRightAfterTheirOwnDeckNotification(): void
     {
         [$game, [$p1, $p2, $p3]] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
         $game->mjSendNotifications([
-            self::note('a1', $p1),
-            self::note('a2', (string) $p2),
-            self::note('a3', $p3),
+            self::note('cardDrawn', $p1),
+            self::note('cardDrawn', (string) $p2),
+            self::note('cardDrawn', $p3),
         ]);
         self::assertSame(
-            ['a1', "drawPileUpdate:$p1", 'a2', "drawPileUpdate:$p2", 'a3', "drawPileUpdate:$p3"],
+            ['cardDrawn', "drawPileUpdate:$p1", 'cardDrawn', "drawPileUpdate:$p2", 'cardDrawn', "drawPileUpdate:$p3"],
             self::sequence($game),
         );
     }
 
-    public function testNotificationWithoutPlayerIdConcernsEveryone(): void
+    public function testNonDeckNotificationsWithoutPlayerIdDoNotDelayTheUpdate(): void
     {
         [$game, [$p1, $p2, $p3]] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
         $game->mjSendNotifications([
-            self::note('a1', $p1),
-            self::note('common', null),
-        ]);
-        $seq = self::sequence($game);
-        self::assertSame(['a1', 'common'], array_slice($seq, 0, 2));
-        self::assertEqualsCanonicalizing(["drawPileUpdate:$p1", "drawPileUpdate:$p2", "drawPileUpdate:$p3"], array_slice($seq, 2));
-    }
-
-    public function testCountersUpdateWithoutPlayerIdIsNotCountedAsRelated(): void
-    {
-        [$game, [$p1, $p2, $p3]] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
-        $game->mjSendNotifications([
-            self::note('a1', $p1),
-            self::note('a2', $p2),
-            self::note('a3', $p3),
+            self::note('cardDrawn', $p1),
+            self::note('cardDrawn', $p2),
+            self::note('cardDrawn', $p3),
+            self::note('rowRefilled', null),
+            self::note('roundStarted', null),
             self::note('countersUpdate', null),
         ]);
         self::assertSame(
-            ['a1', "drawPileUpdate:$p1", 'a2', "drawPileUpdate:$p2", 'a3', "drawPileUpdate:$p3", 'countersUpdate'],
+            [
+                'cardDrawn', "drawPileUpdate:$p1", 'cardDrawn', "drawPileUpdate:$p2", 'cardDrawn', "drawPileUpdate:$p3",
+                'rowRefilled', 'roundStarted', 'countersUpdate',
+            ],
             self::sequence($game),
         );
     }
 
-    public function testPrivateNotificationToAPlayerCountsForThatPlayerOnly(): void
+    public function testDeckNotificationWithoutPlayerIdConcernsEveryone(): void
     {
         [$game, [$p1, $p2, $p3]] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
         $game->mjSendNotifications([
-            self::note('a1', $p1),
-            self::note('a2', $p2),
-            self::note('a3', $p3),
-            self::note('secret', $p2, $p2),
+            self::note('cardDrawn', $p1),
+            self::note('cardsGatheredToDecks', null),
+            self::note('dockTurned', $p1),
+            self::note('rowRefilled', null),
+            self::note('roundStarted', null),
+        ]);
+        $seq = self::sequence($game);
+        self::assertSame(['cardDrawn', 'cardsGatheredToDecks'], array_slice($seq, 0, 2));
+        self::assertEqualsCanonicalizing(["drawPileUpdate:$p1", "drawPileUpdate:$p2", "drawPileUpdate:$p3"], array_slice($seq, 2, 3));
+        self::assertSame(['dockTurned', 'rowRefilled', 'roundStarted'], array_slice($seq, 5));
+    }
+
+    public function testPlayerWithOnlyNonDeckNotificationsGetsItAtTheEndExactlyOnce(): void
+    {
+        [$game, [$p1, $p2, $p3]] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
+        $game->mjSendNotifications([
+            self::note('cardDrawn', $p1),
+            self::note('dockTurned', $p2),
+            self::note('rowRefilled', null),
+        ]);
+        $seq = self::sequence($game);
+        self::assertSame(['cardDrawn', "drawPileUpdate:$p1", 'dockTurned', 'rowRefilled'], array_slice($seq, 0, 4));
+        self::assertEqualsCanonicalizing(["drawPileUpdate:$p2", "drawPileUpdate:$p3"], array_slice($seq, 4));
+        self::assertCount(3, array_filter($seq, static fn(string $s): bool => str_starts_with($s, 'drawPileUpdate')));
+    }
+
+    public function testPrivateDeckNotificationToAPlayerCountsForThatPlayerOnly(): void
+    {
+        [$game, [$p1, $p2, $p3]] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
+        $game->mjSendNotifications([
+            self::note('cardDrawn', $p1),
+            self::note('cardDrawn', $p2),
+            self::note('cardDrawn', $p3),
+            self::note('cardReturned', $p2, $p2),
         ]);
         self::assertSame(
-            ['a1', "drawPileUpdate:$p1", 'a2', 'a3', "drawPileUpdate:$p3", 'secret', "drawPileUpdate:$p2"],
+            ['cardDrawn', "drawPileUpdate:$p1", 'cardDrawn', 'cardDrawn', "drawPileUpdate:$p3", 'cardReturned', "drawPileUpdate:$p2"],
             self::sequence($game),
         );
     }
 
-    public function testPlayerWithNoRelatedNotificationGetsItAtTheEndExactlyOnce(): void
+    public function testRealReturnPhaseSendsEachUpdateRightAfterTheGather(): void
     {
-        [$game, [$p1, $p2, $p3]] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
-        $game->mjSendNotifications([
-            self::note('a1', $p1),
-            self::note('secret', $p2, $p3),
-        ]);
-        self::assertSame(
-            ['a1', "drawPileUpdate:$p1", 'secret', "drawPileUpdate:$p3", "drawPileUpdate:$p2"],
-            self::sequence($game),
-        );
-        $updates = array_filter(self::sequence($game), static fn(string $s): bool => str_starts_with($s, 'drawPileUpdate'));
-        self::assertCount(3, $updates);
+        [$game, $ids] = $this->newGame(3, [100 => 1, 101 => 1, 102 => 2]);
+        $game->globalValues->setRoundNo(1);
+        $order = $game->mjSeatOrder();
+        $notifications = [
+            ...$game->returnPhase->shuffle($order),
+            ...$game->returnPhase->refill($order)->notifications,
+            self::note('roundStarted', null),
+        ];
+        $game->bga->notify->log = [];
+        $game->mjSendNotifications($notifications);
+
+        $seq = self::sequence($game);
+        $gatherAt = array_search('cardsGatheredToDecks', $seq, true);
+        $roundAt = array_search('roundStarted', $seq, true);
+        self::assertIsInt($gatherAt);
+        self::assertIsInt($roundAt);
+        foreach ($ids as $playerId) {
+            $at = array_search("drawPileUpdate:$playerId", $seq, true);
+            self::assertIsInt($at);
+            self::assertGreaterThan($gatherAt, $at);
+            self::assertLessThan($roundAt, $at, 'before roundStarted');
+        }
+        self::assertCount(3, array_filter($seq, static fn(string $s): bool => str_starts_with($s, 'drawPileUpdate')));
     }
 
     public function testNothingIsSentWhenTheOptionIsOffOrThereAreNoNotifications(): void
