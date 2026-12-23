@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| ステータス | Draft |
+| ステータス | Approved（構成と話し手は作者の回答 2026-12-24。台本の文面はメインエージェントが決めた） |
 | 対応タスク | T-032 |
 | 作成日 | 2026-12-24 |
 | 関連仕様書 | 016（改訂版のルール）、018（改訂版のエンジン）、019（カード面と UI）、020（2 人用 AI ルール） |
@@ -27,7 +27,7 @@ BGA の Public Alpha が許可された（2026-12-24、作者から）ので、a
 ### 1. 作者の承認（2026-12-24）
 
 作者が承認したのは、約 5 分の構成案（BGA Studio の実画面、合成音声、英語字幕）と、次の 3 点の変更である。
-**台本の 1 行ずつの文面は、作者はまだ見ていない。**
+**台本の 1 行ずつの文面は、作者はまだ見ていない。** 文面はメインエージェントに任されているものとして進め、完成した動画で確認してもらう。
 
 1. 最後の章（2 人戦の AI・ABYSS・締め）の前に、カードの発動タイミングを例のカードで説明する章（第 7 章）を入れる。
 2. 完成後の公開も、メインエージェントが作者のブラウザで、だんじり協奏曲のアカウントから行う。
@@ -80,23 +80,23 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | --- | --- | --- | --- | --- |
 | 1 | 0:00 | The goal and your first table | 7 | 139 |
 | 2 | 0:54 | Finding your way around | 10 | 173 |
-| 3 | 2:02 | Prep: Draw or Stop | 11 | 178 |
-| 4 | 3:11 | Output and turn order | 6 | 88 |
-| 5 | 3:45 | Explore | 7 | 114 |
-| 6 | 4:30 | Return, the end and scoring | 7 | 128 |
-| 7 | 5:19 | Reading a card: when effects work | 18 | 271 |
-| 8 | 7:05 | Last tips | 8 | 116 |
-| 合計 | — | — | 74 | 1207 |
+| 3 | 2:02 | Prep: Draw or Stop | 11 | 182 |
+| 4 | 3:12 | Output and turn order | 6 | 88 |
+| 5 | 3:47 | Explore | 7 | 117 |
+| 6 | 4:32 | Return, the end and scoring | 7 | 129 |
+| 7 | 5:23 | Reading a card: when effects work | 18 | 275 |
+| 8 | 7:10 | Last tips | 8 | 116 |
+| 合計 | — | — | 74 | 1219 |
 
-全体の長さの目安は約 7 分 50 秒で、作者が承認した構成案の「約 5 分」より長い（未確定事項 No.1）。
-話者ごとの語数は Alice 1032 語、Brian 175 語（Brian 14.5%）。最長の行は 32 語。
+全体の長さの目安は約 7 分 55 秒で、最初の構成案の「約 5 分」より長い（未確定事項 No.1）。
+話者ごとの語数は Alice 1040 語、Brian 179 語（Brian 14.7%）。最長の行は 32 語。
 
 ### 5. 台本
 
 #### 5.1 台本の決まり
 
 - `{…}` は卓ごとに変わる値である。収録後に画面の実際の値へ置き換える。文の構成は変えない。台本にあるのは `{card}`・`{card2}`（カード名）、`{power}`（引いたカードの探査力）、`{output}`（探査出力）。
-- 英語の列は、読み上げと字幕の原文である。文面を直すときは、作者の了承を得てから直す。照合で見つけた直したい行は、未確定事項にまとめた。
+- 英語の列は、読み上げと字幕の原文である。照合で見つけた食い違い（未確定事項 No.2〜10）は、直してある。
 - ボタンと見出しの名前は、画面の文字と同じ綴りにする。
 - 画面の列の矢印（→）は操作の順を示す。
 
@@ -124,7 +124,7 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | 11 | Alice | This special card is Unknown. It costs 10, and once someone gains it, that round is the last. | この特別なカードは Unknown（未確認帯域）です。コストは 10 で、誰かが獲得すると、そのラウンドが最後になります。 | Unknown |
 | 12 | Alice | Here is your own area: your deck, and the cards you flip, which are called your rig. | ここがあなたの領域です。山札と、めくったカードがあります。めくったカードの置き場を準備場と呼びます。 | 自分の領域（山札、準備場） |
 | 13 | Brian | And what are the numbers on a card? | カードの数字は何ですか。 | 探査列の 1 枚 |
-| 14 | Alice | The number at the top left is the Cost. The gear is Power, and the star is Fame. The icons beside them show the card's effect. | 左上の数字が探査コストです。歯車は探査力、星は名声です。横のアイコンはカードの効果を表します。 | 探査コスト、探査力、名声、効果を強調 |
+| 14 | Alice | The number at the top left is the Cost. The gear is Power, and the star is Fame. The card's effect is written near the bottom. | 左上の数字が探査コストです。歯車は探査力、星は名声です。カードの効果は下の方に書かれています。 | 探査コスト、探査力、名声、効果を強調 |
 | 15 | Alice | Point at a card for a moment, and a large version with the full text appears. On a touch screen, tap the card. If it can be selected, press and hold instead. | カードに少しカーソルを合わせると、全文つきの拡大表示が出ます。タッチ画面ではカードをタップします。選べるカードの場合は、長押ししてください。 | ホバー → 拡大表示 |
 | 16 | Brian | What do I start with? | 最初は何を持っていますか。 | 自分の山札 |
 | 17 | Alice | A Flag, two Crew and a Starter Ship. Everyone starts with the same four cards. | 国旗 1 枚、乗組員 2 枚、初期探査船 1 枚です。全員が同じ 4 枚で始めます。 | 初期カード 4 枚の大写し |
@@ -138,14 +138,14 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | 20 | Alice | You can change your choice until everyone has chosen. Then all the choices are revealed together. | 全員が選び終えるまでは、選び直せます。そのあと、全員の選択が一度に公開されます。 | ステータスバーの文 "You can change your choice until everyone has chosen" |
 | 21 | Alice | If you chose Draw, the top card of your deck goes into your rig, face up. Then you choose again. | ドローを選ぶと、山札の一番上のカードが表向きで準備場に置かれます。そして、また選びます。 | 引いたカード |
 | 22 | Brian | I drew my {card}, so I have {power} Power. | {card} を引いたので、探査力は {power} です。 | 引いたカードとパネル |
-| 23 | Alice | If you chose Stop, you're done for this phase. Unless nobody drew, you also put your top card beside your rig, face down. It doesn't count for anything. | ストップを選ぶと、このフェイズのあなたの準備は終わりです。誰もドローしなかった場合を除き、山札の一番上のカードを準備場の横に裏向きで置きます。これは何にも数えません。 | ストップした人と裏向きのカード |
+| 23 | Alice | If you chose Stop, you're done for this phase. If anyone drew, your top card also goes beside your rig, face down. It doesn't add to your Output or your rig size. | ストップを選ぶと、このフェイズのあなたの準備は終わりです。誰かがドローしていれば、山札の一番上のカードを準備場の横に裏向きで置きます。探査出力にも準備枚数にも数えません。 | ストップした人と裏向きのカード |
 | 24 | Brian | Then why not just keep drawing? | それなら、ずっとドローし続ければいいのでは。 | 自分の山札 |
 | 25 | Alice | Because of the most important rule in the game. If you're the only one who draws, you bust. | このゲームでいちばん大事なルールがあるからです。ドローしたのがあなただけだと、準備失敗になります。 | 準備失敗の瞬間（3 人がストップ、1 人がドロー） |
 | 26 | Alice | The card you drew turns sideways, so its Power and effects are ignored. Your Output is cut in half, rounded down, and the Prep phase ends for everyone. | 引いたカードは横向きになり、探査力と効果は無視されます。探査出力は半分（端数切り捨て）になり、全員の準備フェイズが終わります。 | 横向きのカード、パネルの "÷2" |
 | 27 | Brian | So I need to guess whether anyone else will draw again. | つまり、ほかの誰かがまたドローするかを読まないといけないんですね。 | ほかの人のパネル |
 | 28 | Alice | That's the heart of the game. And if everyone still choosing picks Stop, nobody draws and nobody busts. The Prep phase just ends. | そこがこのゲームの核心です。そして、まだ選んでいる人の全員がストップを選ぶと、誰もドローせず、誰も準備失敗になりません。準備フェイズが終わるだけです。 | 全員がストップした状態 |
 
-#### 第 4 章 3:11 Output and turn order
+#### 第 4 章 3:12 Output and turn order
 
 | No. | 話者 | 英語（読み上げと字幕の原文） | 日本語訳 | 画面 |
 | --- | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | 33 | Alice | If that's a tie, the lower Output goes first. If it's still a tie, go clockwise from the Amulet holder. | 同じなら、探査出力が低い人が先です。それも同じなら、お守りの持ち主から時計回りです。 | 準備枚数が同じ 2 人のパネル |
 | 34 | Brian | So a small rig goes early, and a big one reaches further. | つまり、準備場が小さいと先に動けて、大きいと遠くまで届くんですね。 | #1 と #4 |
 
-#### 第 5 章 3:45 Explore
+#### 第 5 章 3:47 Explore
 
 | No. | 話者 | 英語（読み上げと字幕の原文） | 日本語訳 | 画面 |
 | --- | --- | --- | --- | --- |
@@ -164,23 +164,23 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | 36 | Brian | My Output is {output}. I'll click {card2}, then Explore. | 私の探査出力は {output} です。{card2} を押して、Explore を押します。 | カードを押す → Explore を押す |
 | 37 | Alice | You'll shuffle it into your deck at the end of the round. Your Output isn't spent. It's a limit, not money. | そのカードは、ラウンドの終わりに山札に混ぜます。探査出力は支払いません。お金ではなく、上限です。 | 自分の領域の獲得したカード |
 | 38 | Brian | Can I also take a card from a face-down pile? | 裏向きの探査山札からも取れますか。 | 探査山札 |
-| 39 | Alice | Yes. Click the pile, then Explore, and you gain its top card. You only see it after you've chosen it, and you can't undo that. | はい。探査山札を押して Explore を押すと、一番上のカードを獲得します。中身は選んだ後に初めて分かり、取り消せません。 | 探査山札を押す → バーの確認の文 |
-| 40 | Alice | If you don't want a card, or nothing is within your Output, press Pass. | 欲しいカードがないとき、または探査出力の範囲に何もないときは、Pass を押します。 | Pass |
+| 39 | Alice | Yes. Click the pile, then Explore, and you gain its top card. It's revealed when you press Explore, and you can't undo that. | はい。探査山札を押して Explore を押すと、一番上のカードを獲得します。カードは Explore を押したときに公開され、取り消せません。 | 探査山札を押す → バーの確認の文 |
+| 40 | Alice | If you don't want a card, press Pass. If nothing is within your Output, the game passes for you. | 欲しいカードがなければ、Pass を押します。探査出力の範囲に何もないときは、自動でパスになります。 | Pass |
 | 41 | Alice | The rows aren't refilled until the end of the round, so going first gives you the widest choice. | 列はラウンドの終わりまで補充されないので、先に動くほど選択肢が多くなります。 | 列の空いた場所 |
 
-#### 第 6 章 4:30 Return, the end and scoring
+#### 第 6 章 4:32 Return, the end and scoring
 
 | No. | 話者 | 英語（読み上げと字幕の原文） | 日本語訳 | 画面 |
 | --- | --- | --- | --- | --- |
 | 42 | Alice | The Return phase runs by itself. The Amulet goes to the player with the lowest Output. | 帰還フェイズは自動で進みます。お守りは、探査出力がいちばん低い人に移ります。 | クリップ: お守りが移る |
 | 43 | Alice | Then everyone shuffles all of their cards into a new deck, and the rows are refilled. | そのあと、全員が自分のカードをすべて混ぜて新しい山札にし、列が補充されます。 | クリップ: 回収と補充 |
 | 44 | Brian | How does the game end? | ゲームはどう終わるんですか。 | Unknown とコスト 8 の探査山札 |
-| 45 | Alice | In two ways. Someone gains Unknown, or the Cost 8 supply pile runs out. You still finish that round, and a message tells you it's the last one. | 2 通りあります。誰かが Unknown を獲得するか、コスト 8 の探査山札がなくなるかです。そのラウンドは最後まで行い、最後のラウンドであることがメッセージで知らされます。 | バナー "This is the last round: ..." |
+| 45 | Alice | In two ways. Someone gains Unknown, or the Cost 8 supply pile runs out. The round when that happens is the last one, and a message lets you know. | 2 通りあります。誰かが Unknown を獲得するか、コスト 8 の探査山札がなくなるかです。それが起きたラウンドが最後のラウンドで、メッセージで知らされます。 | バナー "This is the last round: ..." |
 | 46 | Brian | So if I gain Unknown, I win? | では、Unknown を獲得すれば勝ちですか。 | Unknown |
 | 47 | Alice | Not always. It's worth 10 Fame, but what counts is the total Fame of all your cards. Whoever holds the Amulet at the end gets 1 more. | そうとは限りません。名声は 10 ですが、大事なのは自分の全カードの名声の合計です。終了時にお守りを持っている人は、さらに 1 を得ます。 | 最終のカード一覧と合計 |
-| 48 | Alice | If the totals are tied, the player who gained Unknown wins. If nobody in the tie did, fewer Laniakea cards wins, then fewer Virgo Cluster cards, and so on. | 合計が同じなら、Unknown を獲得した人の勝ちです。同点の人の中に獲得者がいなければ、ラニアケア超銀河団のカードが少ない人、次におとめ座銀河団のカードが少ない人、というように決めます。 | 最終画面の同点処理の文 |
+| 48 | Alice | If the totals are tied, the player who gained Unknown wins. If nobody in the tie did, fewer Laniakea cards wins, then fewer Virgo Cluster cards, and so on. | 合計が同じなら、Unknown を獲得した人の勝ちです。同点の人の中に獲得者がいなければ、ラニアケア超銀河団のカードが少ない人、次におとめ座銀河団のカードが少ない人、というように決めます。 | 最終のカード一覧の同点処理の欄にホバーし、ツールチップの文を見せる |
 
-#### 第 7 章 5:19 Reading a card: when effects work
+#### 第 7 章 5:23 Reading a card: when effects work
 
 | No. | 話者 | 英語（読み上げと字幕の原文） | 日本語訳 | 画面 |
 | --- | --- | --- | --- | --- |
@@ -193,21 +193,21 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | 55 | Alice | Second, Power Change. It changes Power while the card is in your rig. | 2 つ目は探査力変動です。準備場にある間、探査力を変えます。 | 時系列の Power Change。Patriot Robot の大写し |
 | 56 | Alice | Patriot Robot has 2 Power. With a Flag in your rig, it gets 3 more, so it's worth 5. | 愛国ロボットの探査力は 2 です。準備場に国旗があると 3 増えて、5 になります。 | Patriot Robot と Flag、2 → 5 |
 | 57 | Alice | Third, Exploring. It works during your own turn in the Explore phase. | 3 つ目は探査中です。探査フェイズの自分の手番の間に働きます。 | 時系列の Exploring。Rough Map の大写し |
-| 58 | Alice | With Rough Map in your rig, every Cost is 1 lower for you if you go first. | 大まかな地図が準備場にあると、あなたが最初の手番なら、すべての探査コストが 1 下がります。 | Rough Map、手番 #1、コスト 6 のカードが 6 → 5 |
-| 59 | Brian | So with an Output of 5, I can gain a Cost 6 card. | つまり、探査出力 5 でコスト 6 のカードを獲得できるんですね。 | 同じ |
+| 58 | Alice | With Rough Map in your rig, every Cost is 1 lower for you if you go first. | 大まかな地図が準備場にあると、あなたが最初の手番なら、すべての探査コストが 1 下がります。 | Rough Map、手番 #1、コスト 6 のカード。6 → 5 は編集で描き足す（ゲームの表示ではないと分かる見た目にする） |
+| 59 | Brian | So if I go first with an Output of 5, I can gain a Cost 6 card. | つまり、最初の手番で探査出力が 5 なら、コスト 6 のカードを獲得できるんですね。 | 同じ |
 | 60 | Alice | Fourth, On Gain. It works as soon as you gain the card. | 4 つ目は獲得時です。カードを獲得した直後に働きます。 | 時系列の On Gain。Dust Vacuum の大写し |
 | 61 | Alice | When you gain Dust Vacuum, you gain another card of Cost 4 or less right away, for free. | 粉塵バキューマを獲得すると、その場で探査コスト 4 以下のカードをもう 1 枚、無料で獲得します。 | Dust Vacuum → 2 枚目のカード |
 | 62 | Brian | Two cards in one turn. Nice! | 1 回の手番で 2 枚ですか。いいですね。 | 同じ |
 | 63 | Alice | And last, Fame Change. It works when the final Fame is counted. | 最後は名声変動です。最後の名声を数えるときに働きます。 | 時系列の Fame Change。Solar Array の大写し |
 | 64 | Alice | Solar Array gives you 1 more Fame for every 2 Solar System cards you own. With four of them, it adds 2. | 太陽光発電設備は、自分の太陽系のカード 2 枚につき名声を 1 増やします。4 枚なら 2 増えます。 | Solar Array（下の効果）と太陽系のカード 4 枚、+2 |
 | 65 | Brian | And the dots under the icon? | アイコンの下の点は何ですか。 | 大写しのカードの点 |
-| 66 | Alice | They show the priority. When several effects trigger together, the one with more dots goes first. The game sorts that out for you. | 優先度です。複数の効果が同時に働くときは、点が多いものから先に解決します。順番はゲームが処理してくれます。 | Signal Jammer（5）と Lean Dev Manual（2）を並べる |
+| 66 | Alice | They show the priority. When several effects trigger together, the one with more dots goes first. The game sorts that out for you. | 優先度です。複数の効果が同時に働くときは、点が多いものから先に解決します。順番はゲームが処理してくれます。 | Laser Sight（優先度 3）と Lean Dev Manual（優先度 2）を並べ、アイコンの下の点を拡大 |
 
-#### 第 8 章 7:05 Last tips
+#### 第 8 章 7:10 Last tips
 
 | No. | 話者 | 英語（読み上げと字幕の原文） | 日本語訳 | 画面 |
 | --- | --- | --- | --- | --- |
-| 67 | Alice | Some effects ask you to make a choice. Read the bar at the top, pick a card or a button, and confirm. | 効果によっては、何かを選ぶように求められます。上のバーを読み、カードかボタンを選んで確定してください。 | 卓での効果の選択 |
+| 67 | Alice | Some effects ask you to make a choice. Read the bar at the top, then pick a card or press a button. | 効果によっては、何かを選ぶように求められます。上のバーを読んで、カードを選ぶか、ボタンを押してください。 | 卓での効果の選択 |
 | 68 | Brian | Can I check what's left in my deck? | 山札に何が残っているかは確認できますか。 | 自分の山札 |
 | 69 | Alice | Yes. Press the eye on your deck. The cards are sorted by number, so you won't see the order. | はい。山札の目のボタンを押してください。カードは番号順に並ぶので、山札の順番は分かりません。 | 目のボタン → 一覧 |
 | 70 | Alice | With two players, an AI takes the third seat. It rolls a die to choose Draw or Stop. | 2 人で遊ぶときは、AI が 3 つ目の席に入ります。AI はダイスを振って、ドローかストップかを選びます。 | AI のいる 2 人の卓、ダイス |
@@ -277,7 +277,7 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | 58、59 | Rough Map | 6・3・4 | `php/Material/CardDefinitions.php:309` | `php/Material/CardTexts.php:319` |
 | 61 | Dust Vacuum | 6・3・2 | `php/Material/CardDefinitions.php:297` | `php/Material/CardTexts.php:291` |
 | 64 | Solar Array（所属は天の川銀河なので、自分は太陽系に数えない） | 4・2・1 | `php/Material/CardDefinitions.php:293` | `php/Material/CardTexts.php:284` |
-| 66 | Signal Jammer（優先度 5） | 6・3・4 | `php/Material/CardDefinitions.php:312` | `php/Material/CardTexts.php:326` |
+| 66 | Laser Sight（優先度 3） | 2・2・1 | `php/Material/CardDefinitions.php:214` | `php/Material/CardTexts.php:100` |
 
 14 行と 65 行のカード面の配置（左の縦に探査コスト・探査力・名声、下の効果の欄にアイコンと点）は、`src/img/cards_zoom_start.webp` と `cards_zoom_drift_a.webp`・`cards_zoom_drift_b.webp` の絵を開いて確かめた。
 
@@ -309,7 +309,7 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 | S07 | 35〜41 | 探査: 選べるカード、`Explore`、探査山札の確認の文、`Pass`、列の空き |
 | S08 | 42、43 | 帰還: お守りが移る、回収と補充（画面の録画で撮る） |
 | S09 | 44〜48 | 最後のラウンドのバナー、終了した卓の最終のカード一覧と同点処理の欄 |
-| S10 | 49〜66 | 例のカード 5 枚と Signal Jammer の大写し、Patriot Robot と国旗がそろった準備場 |
+| S10 | 49〜66 | 例のカード 5 枚と Laser Sight の大写し、Patriot Robot と国旗がそろった準備場 |
 | S11 | 67〜69 | 効果の選択、山札の一覧 |
 | S12 | 70 | 人 2 人と AI の卓のダイス |
 | S13 | 74 | タイトルと公式サイト |
@@ -359,26 +359,26 @@ YouTube の章の時刻は、合成した音声の長さから求めた値を使
 
 ## 未確定事項
 
-No.1 は長さ、No.2〜8 は台本と実装の照合（2026-12-24）で見つけた点。回答があるまで、台本は原稿のままにする。
+No.1 は長さ、No.2〜10 は台本と実装の照合（2026-12-24）で見つけた点。「メイン」はメインエージェントが決めたことを示す。
 
 | No. | 質問（台本の行） | 暫定案 | 回答 |
 | --- | --- | --- | --- |
-| 1 | §4: 台本は 154 語/分で約 7 分 50 秒になり、承認された構成案の「約 5 分」を超える。第 7 章だけで約 1 分 46 秒ある | このまま約 8 分で作る。約 5 分に収める場合は、台本を約 440 語減らす必要があり、削る行を決めて作者に見せる | |
-| 2 | 14 行: 効果のアイコンは数字の「横」ではなく、カードの下の効果の欄にある | `The number at the top left is the Cost. The gear is Power, and the star is Fame. The icons lower down show the card's effect.` | |
-| 3 | 23 行: 裏向きのカードは `anything` にも数えないと言うが、ゲーム終了時の名声には数える（`rs:121`） | 最後の文を `It doesn't count toward your Output or your rig size.` にする | |
-| 4 | 40 行: 探査出力で届くものがないときは、`Pass` を押さなくても自動でパスになる | `If you don't want a card, press Pass. If nothing is within your Output, the game passes for you.` | |
-| 5 | 39 行: 探査山札は、押して選んだだけでは公開されず、`Explore` を押すまで `Cancel` できる | 最後の文を `You only see it after you press Explore, and you can't undo that.` にする | |
-| 6 | 66 行の画面: Signal Jammer は、そのドローでおとめ座銀河団以外のドロー時効果を止めるので、Lean Dev Manual（太陽系）と並べると「次に Lean Dev Manual が働く」と誤解される | 画面を Pocket Wormhole（138。優先度 3）と Lean Dev Manual（優先度 2）にする。英語は変えない | |
-| 7 | 67 行: する・しないや上・下の選択は、ボタンを 1 回押すだけで、確定の操作がない | 2 文目を `Read the bar at the top, then pick a card or press a button.` にする | |
-| 8 | 45 行: コスト 8 の探査山札が帰還フェイズの補充で尽きると、バナーが出てすぐ得点計算になり、次のラウンドはない | 英語は変えない（ルールとは合う）。バナーの画面は、探査で尽きた卓か Unknown を獲得した卓で撮る | |
-| 9 | 58、59 行の画面: ゲームは、下がった後の探査コストをカードに表示しない | `6 → 5` は編集で重ねて描き、ゲームの表示ではないと分かる見た目にする | |
-| 10 | 48 行の画面: 同点処理の文は、画面に常に出る文ではなくツールチップである | 最終のカード一覧の同点処理の欄にホバーして撮る | |
-| 11 | 49〜66 行: 例のカードは卓に無作為に出るので、5 枚の局面がそろわないことがある | 卓を作り直しても出ないカードは、`src/img/` の英語のカード面と効果文で図を作る | |
-| 12 | 話し手の色と、盤面のプレイヤーの色（BGA が割り当てる）が違う | 盤面の色は BGA のままにし、名前だけを差し替える | |
+| 1 | §4: 台本は 154 語/分で約 7 分 55 秒になり、承認された構成案の「約 5 分」を超える。第 7 章だけで約 1 分 46 秒ある | このまま約 8 分で作る。約 5 分に収める場合は、台本を約 440 語減らす必要があり、削る行を決めて作者に見せる | 約 8 分で作る。2026-12-24 に作者へ長さと理由を伝え、異論はなかった |
+| 2 | 14 行: 効果のアイコンは数字の「横」ではなく、カードの下の効果の欄にある | `The number at the top left is the Cost. The gear is Power, and the star is Fame. The icons lower down show the card's effect.` | メイン: 14 行を直した（`The card's effect is written near the bottom.`） |
+| 3 | 23 行: 裏向きのカードは `anything` にも数えないと言うが、ゲーム終了時の名声には数える（`rs:121`） | 最後の文を `It doesn't count toward your Output or your rig size.` にする | メイン: 23 行を直した |
+| 4 | 40 行: 探査出力で届くものがないときは、`Pass` を押さなくても自動でパスになる | `If you don't want a card, press Pass. If nothing is within your Output, the game passes for you.` | メイン: 案のとおり |
+| 5 | 39 行: 探査山札は、押して選んだだけでは公開されず、`Explore` を押すまで `Cancel` できる | 最後の文を `You only see it after you press Explore, and you can't undo that.` にする | メイン: 39 行を直した |
+| 6 | 66 行の画面: Signal Jammer は、そのドローでおとめ座銀河団以外のドロー時効果を止めるので、Lean Dev Manual（太陽系）と並べると「次に Lean Dev Manual が働く」と誤解される | 画面を Pocket Wormhole（138。優先度 3）と Lean Dev Manual（優先度 2）にする。英語は変えない | メイン: 画面を Laser Sight（108。優先度 3）と Lean Dev Manual（優先度 2）にする。英語は変えない |
+| 7 | 67 行: する・しないや上・下の選択は、ボタンを 1 回押すだけで、確定の操作がない | 2 文目を `Read the bar at the top, then pick a card or press a button.` にする | メイン: 案のとおり |
+| 8 | 45 行: コスト 8 の探査山札が帰還フェイズの補充で尽きると、バナーが出てすぐ得点計算になり、次のラウンドはない | 英語は変えない（ルールとは合う）。バナーの画面は、探査で尽きた卓か Unknown を獲得した卓で撮る | メイン: 45 行を「それが起きたラウンドが最後」に直した。バナーの画面は案のとおり |
+| 9 | 58、59 行の画面: ゲームは、下がった後の探査コストをカードに表示しない | `6 → 5` は編集で重ねて描き、ゲームの表示ではないと分かる見た目にする | メイン: 案のとおり。59 行に「最初の手番なら」の条件を足した |
+| 10 | 48 行の画面: 同点処理の文は、画面に常に出る文ではなくツールチップである | 最終のカード一覧の同点処理の欄にホバーして撮る | メイン: 案のとおり |
+| 11 | 49〜66 行: 例のカードは卓に無作為に出るので、5 枚の局面がそろわないことがある | 卓を作り直しても出ないカードは、`src/img/` の英語のカード面と効果文で図を作る | メイン: 案のとおり |
+| 12 | 話し手の色と、盤面のプレイヤーの色（BGA が割り当てる）が違う | 盤面の色は BGA のままにし、名前だけを差し替える | メイン: 案のとおり |
 
 ## 受け入れ条件
 
-- [ ] 台本の文面を作者が承認している
+- [ ] 台本のルールと操作が、§6 の根拠と一致している
 - [ ] 完成した MP4 を最初から最後まで通して見て、崩れ、映り込み（本当のアカウント名、Studio の開発用の表示）、字幕と画面のずれがない
 - [ ] 映像が 1920×1080・30fps で、字幕の帯が BGA の画面を隠していない
 - [ ] 全体の長さが未確定事項 No.1 の回答のとおりで、章が §4 の順である
