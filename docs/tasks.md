@@ -174,7 +174,7 @@ BGA の Public Alpha 審査を 2026-11-18 に受け、UI/UX の指摘（Action B
 | I-85 | デッキの一覧（102）の更新を、その人に関わる最後の通知の直後に送る（Studio の 6 人の卓で、準備場にカードを開く動きの間だけ、一覧のボタンの枚数が山札の枚数より 1 多いままになった。`mjSendNotifications` が、全員ぶんの `drawPileUpdate` をまとまりの最後にまとめて送っていたため。人ごとに 1 回、その人に関わる最後の通知の直後に送る。関わる通知が無ければまとまりの最後。表示だけの `countersUpdate` は数えない。テストは `DrawPileUpdateTimingTest`） | `development/studio-playtest-2026-12-21.md`、007 §13.1 | I-84 | 完了（#184） |
 | I-86 | デッキの一覧（102）の更新を送る位置を、山札の枚数を変える通知で決める（I-85 の後も、Studio の 6 人の卓で 0.9〜2.6 秒遅れた。帰還フェイズなどで、`cardsGatheredToDecks` の後に `dockTurned`・`rowRefilled`・`roundStarted` など山札と関係のない全員宛ての通知が続き、`player_id` の無い通知を「全員に関わる」と数えたため、全員の一覧がそれらの後ろに回っていた。関わる通知を、山札の枚数を変える通知の名前の一覧に限る。テストは `DrawPileUpdateTimingTest`） | `development/studio-playtest-2026-12-21.md`、007 §13.1 | I-85 | 完了（#185） |
 | T-032 | BGA 版の遊び方動画（英語。alpha reviewer 向けのルールと操作）の仕様と台本 | `specs/025-bga-how-to-play-video.md` | T-017, T-018 | 完了 |
-| I-87 | 遊び方動画の制作と公開（収録・音声・編集、YouTube と BGA のゲームページへの登録。動画と素材はこのリポジトリに入れない） | `~/Developments/minimum-journey-movie/`（リポジトリの外）、025 | T-032 | 未着手 |
+| I-87 | 遊び方動画の制作と公開（収録・音声・編集、YouTube と BGA のゲームページへの登録。動画と素材はこのリポジトリに入れない） | `~/Developments/minimum-journey-movie/`（リポジトリの外）、025 | T-032 | 完了 |
 
 ## ユーザー側の準備事項
 
