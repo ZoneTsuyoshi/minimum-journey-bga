@@ -37,7 +37,7 @@ BGA Studio はゲームのソースを SFTP で受け取ります。`main` へ�
 - 認証情報（秘密鍵・ユーザー名）は GitHub Secrets、ホスト・ポート・パス・known_hosts は Variables で管理し、リポジトリには置かない。
 - 手動実行（`workflow_dispatch`）もできるようにする。
 - BGA Studio への同期は、事前の確認なしに行ってよい（2026-12-13 に作者が決定。「同期は常にしていいよ」）。
-- 同期できるのは `main` だけ（`sync` job の `if` は `github.ref == 'refs/heads/main'`）。改訂版の段階 5A の間は、統合用のブランチを手動で同期できるようにしていたが、2026-12-13 に 5A が `main` に入って終わったので、条件を外した（[005 第 14 節](../specs/005-bga-sync.md)。経緯は [git-workflow.md](git-workflow.md)）。lint は `main` 宛ての PR だけで走る。同期で変わるのは Studio のファイルだけで、本番（Alpha のテーブル）の版は、作者が BGA Studio の管理画面でビルド（Commit & build a new version now）してデプロイ（Deploy to production）したときに変わる（2026-12-22 に管理画面で確認）。
+- 同期できるのは `main` だけ（`sync` job の `if` は `github.ref == 'refs/heads/main'`）。改訂版の段階 5A の間は、統合用のブランチを手動で同期できるようにしていたが、2026-12-13 に 5A が `main` に入って終わったので、条件を外した（[005 第 14 節](../specs/005-bga-sync.md)。経緯は [git-workflow.md](git-workflow.md)）。lint は `main` 宛ての PR だけで走る。同期で変わるのは Studio のファイルだけで、本番（Alpha のテーブル）の版は、作者が BGA Studio の管理画面でビルド（Commit & build a new version now）してデプロイ（Deploy to production）したときに変わる（2026-12-22 に管理画面で確認）。作者の了承があれば、メインエージェントが作者のブラウザで行ってよい（了承は 1 回ごとに取る。2026-12-24 の 261224-0330 が最初）。出す前に、Display differences between local and production で差が意図した変更だけであることと、Dry run build でエラーが無いことを確かめる。
 - スプライトは作者の手元で生成してコミットし、CD は検査（`check:sprites`）だけにする（[019 §2.3](../specs/019-revised-card-faces-ui.md)）。`lint.yml` の `node` job は `check:cards`・`check:sprites`・`test:scripts` も実行し、`push` の `paths` から `data/` を外している。5A で `src/` から消えたファイルは `scripts/bga-sync/remote-delete.txt` で Studio から消す。
 
 仕様書で確定させる事項:
