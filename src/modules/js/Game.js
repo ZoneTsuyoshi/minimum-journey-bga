@@ -6673,8 +6673,8 @@ export class Game {
     async notif_finalScore(/** @type {{ player_id: number, fame: number, deck_cards?: any[], unknown_acquired?: boolean, symbols?: Record<string, number>, earth?: number }} */ args) {
         this.gameEnded = true;
         if (args.deck_cards !== undefined) {
-            // ABYSS を使う卓だけ、通知の値から同点処理の欄も出す（再読み込みと同じ形にする。使わない卓は従来どおり欄を出さない）
-            const summary = abyssEnabled && args.symbols !== undefined
+            // どの卓でも、通知の値から再読み込みと同じ同点処理の欄を出す（深淵の枚数の欄は ABYSS の卓だけ）
+            const summary = args.symbols !== undefined
                 ? toTieSummary({ fame: args.fame, unknown: args.unknown_acquired, ...args.symbols, earth: args.earth })
                 : undefined;
             this.showFinalDeck(int(args.player_id), args.deck_cards, summary);

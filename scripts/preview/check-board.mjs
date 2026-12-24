@@ -1084,6 +1084,23 @@ for (const size of ['360x780', '768x1024', '1280x800']) {
   await context.close();
 }
 {
+  // ABYSS を使わない卓でも、通知 finalScore から再読み込みと同じ欄が出る（I-88）
+  const { page, context, errors } = await openPage('1280x800', '4p-end');
+  const r = await page.evaluate(async () => {
+    const game = /** @type {any} */ (window).__mjGame;
+    const labels = () => [...document.querySelectorAll('#mj-tie-summary-2310001 [role="img"]')].map((el) => el.getAttribute('aria-label')).join(',');
+    const reloaded = labels();
+    document.getElementById('mj-final')?.replaceChildren();
+    await game.notif_finalScore({ player_id: 2310001, fame: 20, deck_cards: [{ id: 9901, cardNo: 1, art: 1 }], unknown_acquired: false, symbols: { laniakea: 0, virgo: 1, milkyWay: 2, solar: 3, abyss: 0 }, earth: 5 });
+    const live = [...document.querySelectorAll('#mj-tie-summary-2310001 .mj-tie-item b')].map((el) => el.textContent).join(',');
+    return { live, liveLabels: labels(), reloaded };
+  });
+  check('1280x800 4p-end notif', 'ABYSS を使わない卓でも、通知 finalScore から同点処理の欄を出す（深淵の欄は無い）', r.live === '–,0,1,2,3,5', JSON.stringify(r.live));
+  check('1280x800 4p-end notif', '通知の欄のアイコンの名前の並びが再読み込みと同じ', r.reloaded !== '' && r.liveLabels === r.reloaded, JSON.stringify({ live: r.liveLabels, reloaded: r.reloaded }));
+  check('1280x800 4p-end notif', 'ページのエラーが無い（finalScore・ABYSS を使わない卓）', errors.length === 0, errors.join(' / '));
+  await context.close();
+}
+{
   // 使わない卓（既存の終了の fixture）: 欄に深淵が増えない
   for (const fixture of ['4p-end', '2p-end-ai-lost']) {
     const { page, context } = await openPage('1280x800', fixture);

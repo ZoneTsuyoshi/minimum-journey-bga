@@ -737,7 +737,7 @@ AI の領域（020 §6-6・`setupPlayerArea`）にも、人と**同じ整備場�
 ### 12-1. 実装（I-69）で決まったこと
 
 - **同点処理の欄（`tieSummaryHtml`）**: ABYSS を使う卓（`options.abyss`）で、サーバーが深淵の枚数を届けたときだけ、Unknown の次に深淵のアイコン（`mj-ti-abyss`。`aria-label` は Abyss）と枚数を出す。順は 016 §3-8 のとおり Unknown → Abyss → Laniakea → Virgo Cluster → Milky Way → Solar System（地球は薄く）。ツールチップは ABYSS の卓だけ `Tie-breakers, in order: Unknown gained, then fewer Abyss, Laniakea, …` に替える。使わない卓の欄・ツールチップは変えない。
-- **届く形（`toTieSummary`）**: `finalSummaries[id]` は、いまのサーバー（`FameTotals::tieBreakSummaries`）の平らな形（`fame`・`unknown`・`laniakea`…）。深淵は、平らな `abyss` と、021 §16 の書き方の `symbols.abyss` のどちらでも受ける。**まだサーバーにない**: `tieBreakSummaries` に深淵の枚数がない（I-46 が足す）。届かないあいだは 0 と決めつけず、欄を出さない。通知 `finalScore`（N35）は `symbols.abyss`（いまは 0 固定）を持つので、ABYSS の卓では通知の値から同じ欄を出す（再読み込みと同じ見た目）。
+- **届く形（`toTieSummary`）**: `finalSummaries[id]` は、いまのサーバー（`FameTotals::tieBreakSummaries`）の平らな形（`fame`・`unknown`・`laniakea`…）。深淵は、平らな `abyss` と、021 §16 の書き方の `symbols.abyss` のどちらでも受ける。**まだサーバーにない**: `tieBreakSummaries` に深淵の枚数がない（I-46 が足す）。届かないあいだは 0 と決めつけず、欄を出さない。通知 `finalScore`（N35）は `symbols.abyss`（いまは 0 固定）を持つので、ABYSS の卓では通知の値から同じ欄を出す（再読み込みと同じ見た目）。2026-12-24 の I-88 で、ABYSS を使わない卓でも通知の値から出すようにした（007 §8.4・009 §8.2.1 のとおり）。
 - **券面**: `finalDecks` には整備場のカードが入る（`zone: 'dock'` の印つき）。画面は印を見ず、ほかのカードと同じに並べる（デッキに数えるので。見出しの枚数は券面の枚数）。除外場は入れない。
 - **AI の勝敗**: 020 の文（`Both players scored less than the AI (… Fame)`）のまま。ABYSS の卓でも変わらない。AI も同点処理の欄を持つ（`finalSummaries[-1]`）。
 - **終了の理由とバナー**: 終了後はバナーを出さない（`showLastTurnBannerOnLoad` は `gameEnded` で何もしない）ので、コスト 10 の `pile10` の終了でも、結果の表示と食い違う文は出ない。結果の表示は理由を出さない。
